@@ -234,13 +234,15 @@ class FoodLibrary {
         if (!fits(all)) continue;
         final score = name == q || name == plain
             ? 0
-            : name.startsWith(q) || name.startsWith(plain)
+            : name.startsWith('$plain ')
                 ? 1
-                : starts.hasMatch(name)
+                : name.startsWith(q) || name.startsWith(plain)
                     ? 2
-                    : name.contains(first)
+                    : starts.hasMatch(name)
                         ? 3
-                        : 4;
+                        : name.contains(first)
+                            ? 4
+                            : 5;
         scored.add((score * 1000 + name.length, f));
       }
     }

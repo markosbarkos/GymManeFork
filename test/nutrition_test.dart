@@ -284,6 +284,7 @@ void main() {
     test('plurals, everyday names and small typos find the food', () {
       String first(String q) => FoodLibrary.search(q).first.name;
       expect(first('eggs'), 'Egg');
+      expect(FoodLibrary.search('eggs').take(3).map((f) => f.name), isNot(contains('Eggplant')));
       expect(first('bananas'), 'Banana');
       expect(first('strawberries'), 'Strawberry');
       expect(first('potatoes'), 'Potato');
