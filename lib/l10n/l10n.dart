@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:intl/intl.dart';
@@ -267,7 +268,13 @@ extension GymL10n on AppLocalizations {
 
   String shortDate(DateTime d) => DateFormat.MMMd().format(d);
 
-  String clockTime(DateTime d) => DateFormat.Hm().format(d);
+  String clockTime(DateTime d) => PlatformDispatcher.instance.alwaysUse24HourFormat
+      ? DateFormat.Hm().format(d)
+      : DateFormat.jm().format(d).replaceAll('\u202f', ' ');
+
+  String hourTime(DateTime d) => PlatformDispatcher.instance.alwaysUse24HourFormat
+      ? DateFormat.Hm().format(d)
+      : DateFormat.j().format(d).replaceAll('\u202f', ' ');
 
   String shortDateYear(DateTime d) => DateFormat.yMMMd().format(d);
 

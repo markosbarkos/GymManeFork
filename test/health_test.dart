@@ -266,12 +266,12 @@ void main() {
       fit.addBurned = false;
     });
 
-    test('muchas lecturas se resumen sin perder la última zona', () {
+    test('muchas lecturas se resumen y acaban en la última de verdad', () {
       final all = [for (var i = 0; i < 100; i++) r(0, 0, i.toDouble())];
       final thin = thinReadings(all, 10);
       expect(thin.length, 10);
       expect(thin.first, 4.5);
-      expect(thin.last, 94.5);
+      expect(thin.last, 99);
       expect(thinReadings(all.take(3).toList(), 10), [0, 1, 2]);
     });
   });

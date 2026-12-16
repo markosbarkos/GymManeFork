@@ -726,7 +726,6 @@ Future<void> showWaterSheet(BuildContext context) => _sheet<void>(context, (cont
           final sips = fit.waterSipsOn(day).reversed.toList();
           final drinks = [for (final e in fit.entriesOn(day).reversed) if (e.waterMl > 0) e];
           final big = fit.isLb ? 473 : 500;
-          String time(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
           return _sheetFrame(context, [
             SheetTitle(sentenceCase(t.waterLabel), subtitle: '${fit.waterLabel(fit.waterOn(day))} / ${fit.waterLabel(g.waterMl)}'),
             const SizedBox(height: 16),
@@ -771,7 +770,7 @@ Future<void> showWaterSheet(BuildContext context) => _sheet<void>(context, (cont
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary)),
                           ),
-                          Text(time(e.at), style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary)),
+                          Text(t.clockTime(e.at), style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary)),
                         ]),
                       ),
                     for (final w in sips)
@@ -782,7 +781,7 @@ Future<void> showWaterSheet(BuildContext context) => _sheet<void>(context, (cont
                           const SizedBox(width: 10),
                           Text(fit.waterLabel(w.ml), style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
                           const Spacer(),
-                          Text(time(w.at), style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary)),
+                          Text(t.clockTime(w.at), style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary)),
                           const SizedBox(width: 4),
                           IconButton(
                             tooltip: t.delete,

@@ -435,7 +435,7 @@ class _DayPainter extends CustomPainter {
             ..strokeWidth = 1,
         );
       }
-      final tag = _text(t.clockTime(at), AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary));
+      final tag = _text(t.hourTime(at), AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary));
       tag.paint(canvas, Offset(h == 0 ? 0 : x - tag.width / 2, size.height - tag.height - 1));
     }
 

@@ -29,7 +29,8 @@ void main() {
     final d = DateTime(2026, 7, 16, 18, 5);
     expect(t.longDate(d), 'Thursday, Jul 16');
     expect(t.monthYear(d), 'July 2026');
-    expect(t.clockTime(d), '18:05');
+    expect(t.clockTime(d), '6:05 PM');
+    expect(t.hourTime(DateTime(2026, 7, 16, 18)), '6 PM');
     expect([for (var i = 1; i <= 7; i++) t.weekdayInitial(i)], ['M', 'T', 'W', 'T', 'F', 'S', 'S']);
     expect(groupedInt(12345), '12,345');
   });
