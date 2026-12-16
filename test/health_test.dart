@@ -114,6 +114,7 @@ void main() {
         ..clear()
         ..addAll([HealthMetric.restingHr, HealthMetric.sleep, HealthMetric.activeKcal, HealthMetric.spo2]);
       fit.healthPinned.clear();
+      fit.healthByDay[HealthMetric.restingHr] = {key(0): [58]};
       fit.toggleHealthPin(HealthMetric.restingHr);
       expect(fit.healthTop, [HealthMetric.sleep, HealthMetric.activeKcal]);
       fit.toggleHealthPin(HealthMetric.restingHr);

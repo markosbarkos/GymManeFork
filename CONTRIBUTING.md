@@ -11,8 +11,6 @@
 - **Bugs and small fixes:** open a pull request straight away.
 - **Anything bigger:** open an issue first so we can agree on the direction
   before you spend an evening on it.
-- **Translations:** edit the `.arb` file of your language and send a pull
-  request, see [TRANSLATING.md](TRANSLATING.md).
 
 ## Working on an issue
 
@@ -55,7 +53,7 @@ Requires Flutter 3.41+ (Dart 3.11+). Android only for now.
 lib/
 ├── app/          the MaterialApp, the shell and the bottom nav
 ├── catalog/      the exercise database and the body-map SVG paths
-├── l10n/         ARB translations + generated strings
+├── l10n/         app texts (ARB) + generated strings
 ├── models/       plain data classes (exercise, workout, profile…)
 ├── screens/      one file per screen
 ├── services/     storage, backup/import, alarms, home-screen widgets

@@ -133,7 +133,7 @@ Tap the muscles you want to train, log your sets and watch your numbers go up.
 - Import from **Hevy**, **Strong**, **Lyfta**, **Liftosaur**, **JEFIT**, **StrongLifts**, **FitNotes** or **openGym**
 - **Health Connect** in and out, and workouts to **Strava** as a `.fit` file
 - No account, no ads, no analytics, no **internet permission**
-- **22 languages**, light and dark, kg or lb
+- Light and dark, kg or lb
 - Delete everything in one tap
 
 </td>
@@ -194,8 +194,7 @@ notification and the widgets.
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome. For anything big, open an
-issue first. Want to translate? Edit your language's file and send a pull
-request, [TRANSLATING.md](TRANSLATING.md) shows how.
+issue first.
 
 ```bash
 git clone https://github.com/InlitX/GymMane.git
@@ -206,7 +205,7 @@ flutter build apk --release
 
 ## Support
 
-GymMane is free and will stay that way. A star, a translation or a clear bug
+GymMane is free and will stay that way. A star or a clear bug
 report helps a lot. If you want to buy me a coffee:
 
 <div align="center">

@@ -685,7 +685,8 @@ class HomeScreen extends StatelessWidget {
         onTap: granted ? () => showStepsSheet(context) : fit.askStepsAccess,
       ));
     }
-    for (final m in const [HealthMetric.sleep, HealthMetric.restingHr]) {
+    final heart = fit.healthWaiting(HealthMetric.restingHr) ? HealthMetric.heartRate : HealthMetric.restingHr;
+    for (final m in [HealthMetric.sleep, heart]) {
       if (!fit.healthShown.contains(m)) continue;
       final latest = fit.healthLatest(m);
       tiles.add(_glanceTile(

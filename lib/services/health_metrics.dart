@@ -25,7 +25,7 @@ enum HealthMetric {
 
   static const offered = [sleep, restingHr, heartRate, hrv, spo2, respiration, activeKcal, distance];
 
-  bool get onlyWithData => this == hrv || this == respiration;
+  bool get onlyWithData => this == restingHr || this == hrv || this == respiration;
 
   bool get daily => switch (this) {
         restingHr || heartRate || distance || floors || elevation || activeKcal => true,

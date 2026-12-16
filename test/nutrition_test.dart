@@ -282,7 +282,7 @@ void main() {
     });
 
     test('apuntar en gramos guarda los gramos y escala por 100 g', () {
-      final rice = FoodLibrary.search('white rice').first.item;
+      final rice = FoodLibrary.search('rice').first.item;
       expect(rice.grams, 100);
       final e = fit.logFood(rice, servings: 1.5);
       expect(e.totalGrams, 150);
@@ -340,7 +340,7 @@ void main() {
     });
 
     test('#355 la foto de una comida guardada se conserva al editarla y al guardar', () {
-      final dish = fit.searchDishes('chicken and rice').single;
+      final dish = fit.searchDishes('rice with tomato').single;
       final r = fit.saveRecipe('Mi arroz', dish.items, photo: 'recipe_1.jpg')!;
       expect(r.photo, 'recipe_1.jpg');
       fit.updateRecipe(r.id, dish.items.take(1).toList());
@@ -363,7 +363,7 @@ void main() {
     });
 
     test('editar una comida propia cambia sus ingredientes y no se queda vacía', () {
-      final dish = fit.searchDishes('chicken and rice').single;
+      final dish = fit.searchDishes('rice with tomato').single;
       final r = fit.saveRecipe('Mi arroz', dish.items)!;
       expect(fit.isOwnRecipe(r.id), isTrue);
       fit.updateRecipe(r.id, [r.items.first.copyWith(servings: r.items.first.servings * 2)]);
@@ -730,7 +730,7 @@ void main() {
       fit.setNutritionDay(other);
       fit.logFood(lib('Banana'), meal: Meal.breakfast);
       expect(fit.logPlanDay(fit.planOn(other)!), 1);
-      expect(fit.entriesOn(other).where((e) => e.meal == Meal.lunch).single.name, contains('Arroz'));
+      expect(fit.entriesOn(other).where((e) => e.meal == Meal.lunch).single.name, contains('Rice'));
       expect(fit.entriesOn(other).where((e) => e.meal == Meal.breakfast).length, 1);
     });
 
@@ -745,7 +745,7 @@ void main() {
 
       fit.persistNow();
       fit.loadFromStore();
-      expect(fit.mealPlans.single.itemsOf(Meal.dinner).single.name, contains('Huevo'));
+      expect(fit.mealPlans.single.itemsOf(Meal.dinner).single.name, contains('Egg'));
       expect(fit.mealWeek, {1: fit.mealPlans.single.id});
     });
 
@@ -915,7 +915,7 @@ void main() {
       expect(back.name, 'Volumen');
       expect(back.itemsOf(Meal.breakfast).single.servings, 2);
       final slot = fit.mealSlots.firstWhere((s) => s.name == 'Preentreno');
-      expect(back.itemsOf(slot.meal).single.name, contains('Plátano'));
+      expect(back.itemsOf(slot.meal).single.name, contains('Banana'));
       expect(fit.mealWeek[3], back.id);
     });
 
