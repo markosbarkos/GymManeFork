@@ -110,7 +110,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     final shown = toDisplayWeight(kg);
     if (shown < 1000) return (shown.round().toString(), units);
     final k = shown / 1000;
-    return (k >= 10 ? groupedInt(k.round()) : decimalText(k.toStringAsFixed(1)), units == 'kg' ? 't' : 'k $units');
+    return (k >= 10 ? groupedInt(k.round()) : k.toStringAsFixed(1), units == 'kg' ? 't' : 'k $units');
   }
 
   (String, String) get liftedSpan => liftedSpanOf(totalVolumeKg);
@@ -397,7 +397,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     if (named != null && named.trim().isNotEmpty) return named;
     final count = <String, int>{};
     final lifts = s.exercises.where((e) => countsForMuscles(e.id));
-    if (lifts.isEmpty && s.exercises.length == 1) return t.catalogName(s.exercises.single.id, s.exercises.single.name);
+    if (lifts.isEmpty && s.exercises.length == 1) return s.exercises.single.name;
     for (final e in lifts.isEmpty ? s.exercises : lifts) {
       final g = muscleGroup(e.primary);
       count[g] = (count[g] ?? 0) + e.workingSets.length;
@@ -448,7 +448,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     for (final e in s.exercises) {
       out
         ..add('')
-        ..add(t.catalogName(e.id, e.name));
+        ..add(e.name);
       for (var i = 0; i < e.sets.length; i++) {
         final x = e.sets[i];
         if (x.counts) reps += x.reps;
@@ -723,7 +723,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     final names = <String>[];
     for (final s in ofDay) {
       for (final e in s.exercises) {
-        final n = t.catalogName(e.id, e.name);
+        final n = e.name;
         if (!names.contains(n)) names.add(n);
       }
     }

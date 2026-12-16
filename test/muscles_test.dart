@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
-import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -228,7 +227,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     test('#238 la prensa de piernas trabaja sobre todo cuádriceps', () {
@@ -244,7 +242,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     test('sentadillas y zancadas tienen cuádriceps como músculo principal', () {

@@ -108,7 +108,6 @@ void main() {
       fit.resetAllData();
       fit.onboarded = true;
       fit.setUnits('kg');
-      setAppLanguage('en');
     });
 
     String bench() => fit.matchExerciseByName('Bench Press')!.id;

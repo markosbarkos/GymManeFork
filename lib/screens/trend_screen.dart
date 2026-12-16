@@ -295,7 +295,7 @@ class _TrendScreenState extends State<TrendScreen> {
             TextSpan(children: [
               if (touch == null && enough && delta.abs() > 1e-9)
                 TextSpan(
-                  text: '${ltr(signed(delta))}  ',
+                  text: '${signed(delta)}  ',
                   style: AppTheme.f(13, weight: FontWeight.w700, color: tone(delta)),
                 ),
               TextSpan(
@@ -488,7 +488,7 @@ class _TrendScreenState extends State<TrendScreen> {
                 style: AppTheme.f(14, weight: FontWeight.w500, color: gc.textSecondary)),
           ),
           const SizedBox(width: 12),
-          Text(ltr(value),
+          Text(value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
@@ -532,10 +532,10 @@ class _TrendScreenState extends State<TrendScreen> {
             ),
             const SizedBox(width: 12),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(ltr(_withUnit(s, s.format(p.value))),
+              Text(_withUnit(s, s.format(p.value)),
                   style: AppTheme.f(14.5, weight: FontWeight.w800, color: gc.text)),
               if (change != null && change.abs() > 1e-9)
-                Text(ltr(signed(change)), style: AppTheme.f(11.5, weight: FontWeight.w700, color: tone(change))),
+                Text(signed(change), style: AppTheme.f(11.5, weight: FontWeight.w700, color: tone(change))),
             ]),
           ]),
         ),

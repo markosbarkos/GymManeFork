@@ -122,7 +122,7 @@ String _pct(num now, num before) {
   return '${p >= 0 ? '+' : ''}$p %';
 }
 
-String _one(double v) => decimalText(v.toStringAsFixed(1));
+String _one(double v) => v.toStringAsFixed(1);
 
 List<ReportBlock> _trainingSummary(RangeReport r) {
   if (r.sessions == 0) return const [];
@@ -133,7 +133,7 @@ List<ReportBlock> _trainingSummary(RangeReport r) {
       RepStat('${r.sets}', t.setsCaps, prev == null ? '' : _pct(r.sets, prev.sets)),
       RepStat(fit.volumeLabel(r.volume), t.volume, prev == null ? '' : _pct(r.volume, prev.volume)),
       RepStat(_one(r.perWeek), t.reportPerWeek),
-      if (r.minutes > 0) RepStat(decimalText((r.minutes / 60).toStringAsFixed(r.minutes < 600 ? 1 : 0)), t.reportHours),
+      if (r.minutes > 0) RepStat((r.minutes / 60).toStringAsFixed(r.minutes < 600 ? 1 : 0), t.reportHours),
     ]),
     if (prev != null) RepNote(t.reportVsPrev),
     if (r.records.isNotEmpty) ...[
@@ -167,7 +167,7 @@ List<ReportBlock> _trainingSummary(RangeReport r) {
       RepSection(t.reportMuscles),
       RepBars([
         for (final m in r.muscles.take(10))
-          (t.muscle(m.muscle), m.sets, decimalText(m.sets.toStringAsFixed(m.sets % 1 == 0 ? 0 : 1))),
+          (t.muscle(m.muscle), m.sets, m.sets.toStringAsFixed(m.sets % 1 == 0 ? 0 : 1)),
       ]),
     ],
   ];
@@ -343,7 +343,7 @@ List<ReportBlock> _sessionGroups(LoggedSession s) => [
       for (final e in s.exercises)
         if (e.sets.isNotEmpty)
           RepGroup(
-            t.catalogName(e.id, e.name),
+            e.name,
             trailing: t.setCount(e.workingSets.length),
             lines: [
               for (final (i, x) in e.sets.indexed)

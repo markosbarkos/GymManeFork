@@ -33,7 +33,6 @@ void main() {
   }
 
   setUp(() {
-    setAppLanguage('en');
     exId = fit.allExercises.any((e) => e.id == _exId) ? _exId : fit.allExercises.first.id;
     fit.notes.clear();
     fit.noteScope = '';

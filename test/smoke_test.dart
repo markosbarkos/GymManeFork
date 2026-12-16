@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
-import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_colors.dart';
@@ -74,15 +73,4 @@ void main() {
     await visit(tester, 'exercise-detail');
   });
 
-  testWidgets('the app draws in every shipped language', (tester) async {
-    final before = fit.language;
-    for (final code in appLanguages) {
-      fit.setLanguage(code);
-      fit.persistNow();
-      await visit(tester, 'home');
-      await visit(tester, 'progress');
-    }
-    fit.setLanguage(before);
-    fit.persistNow();
-  });
 }

@@ -121,7 +121,6 @@ void main() {
       fit.resetAllData();
       fit.onboarded = true;
       fit.setUnits('kg');
-      setAppLanguage('en');
     });
 
     void lift(String name, int reps, double kg) {
@@ -268,7 +267,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     void logSession(String exId, double kg) {
@@ -322,10 +320,9 @@ void main() {
           isNot(t.finishHeadline(prs: 0, streak: 0, goalHit: false)));
       expect(t.finishHeadline(prs: 0, streak: 0, goalHit: true),
           isNot(t.finishHeadline(prs: 0, streak: 0, goalHit: false)));
-      setAppLanguage('es');
-      expect(t.finishHeadline(prs: 2, streak: 0, goalHit: false), 'Récord personal nuevo');
-      expect(t.finishBody(prs: 2, streak: 0, goalHit: false), contains('2 ejercicios'));
-      expect(t.finishBody(prs: 1, streak: 0, goalHit: false), contains('un ejercicio'));
+      expect(t.finishHeadline(prs: 2, streak: 0, goalHit: false), t.finishHeadlinePr);
+      expect(t.finishBody(prs: 2, streak: 0, goalHit: false), contains('2 '));
+      expect(t.finishBody(prs: 2, streak: 0, goalHit: false), isNot(t.finishBody(prs: 1, streak: 0, goalHit: false)));
     });
 
     test('nothing logged means no fake celebration', () {

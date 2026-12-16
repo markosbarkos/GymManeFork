@@ -233,7 +233,7 @@ Widget _exerciseList(GymColors gc, int from, {List<String> sets = const ['3 × 8
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(t.catalogName(e.id, e.name),
+            child: Text(e.name,
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
           ),
           const SizedBox(width: 8),
@@ -457,7 +457,7 @@ class AlertsShowcase extends StatelessWidget {
       gc,
       icon: PhosphorIconsFill.barbell,
       tone: gc.accent,
-      title: t.catalogName('EIeI8Vf', 'Barbell Bench Press'),
+      title: 'Barbell Bench Press',
       body: '${t.liveSet(3, 4)} · 80 kg × 8',
       when: t.liveChannel,
       extra: Padding(

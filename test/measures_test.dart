@@ -213,7 +213,6 @@ void main() {
   });
 
   testWidgets('the weight sheet shows the last 10 weigh-ins, body fat beside them and a way to see all', (tester) async {
-    setAppLanguage('en');
     final now = DateTime.now();
     for (var d = 0; d < 14; d++) {
       fit.bodyweight.add(BodyweightEntry(now.subtract(Duration(days: d * 3)), 80 + d * 0.1));

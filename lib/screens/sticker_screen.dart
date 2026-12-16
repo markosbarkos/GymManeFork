@@ -991,7 +991,7 @@ class _Sticker extends StatelessWidget {
 
   String get _dateLine {
     final d = session.date;
-    return '${t.longDate(d)} · ${DateFormat.Hm(intlLocale).format(d)}';
+    return '${t.longDate(d)} · ${DateFormat.Hm().format(d)}';
   }
 
   String get _duration => durationClock(session.durationSec);
@@ -1271,7 +1271,7 @@ class _Sticker extends StatelessWidget {
           for (final e in shown) ...[
             Ltr(child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
               Expanded(
-                child: Text(t.catalogName(e.id, e.name),
+                child: Text(e.name,
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: _s(14, FontWeight.w800, height: 1.2)),
               ),
               const SizedBox(width: 10),
@@ -1345,7 +1345,7 @@ class _Sticker extends StatelessWidget {
     final sets = e.workingSets.isEmpty ? e.sets : e.workingSets;
     if (sets.isEmpty) return '';
     final top = sets.reduce((a, b) => a.weight * (a.reps + 1) >= b.weight * (b.reps + 1) ? a : b);
-    if (top.weight > 0 && top.reps > 0 && (top.km ?? 0) <= 0) return ltr('${fit.weightLabel(top.weight)} × ${top.reps}');
+    if (top.weight > 0 && top.reps > 0 && (top.km ?? 0) <= 0) return '${fit.weightLabel(top.weight)} × ${top.reps}';
     return fit.loggedSetLabel(top);
   }
 

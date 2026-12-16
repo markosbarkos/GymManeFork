@@ -128,7 +128,7 @@ Widget _sheetBox(BuildContext context, List<Widget> children) {
 
 String _exerciseTitle(String id) {
   final ex = fit.exerciseById(id);
-  return ex == null ? '' : t.catalogName(ex.id, ex.name);
+  return ex == null ? '' : ex.name;
 }
 
 Future<void> showWorkoutNotesSheet(BuildContext context, String exerciseId, {String? slot}) => showAppSheet<void>(

@@ -45,7 +45,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await Store.instance.init();
     fit.resetAllData();
-    setAppLanguage('en');
   });
 
   tearDown(fit.persistNow);

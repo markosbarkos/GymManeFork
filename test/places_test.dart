@@ -23,7 +23,6 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await Store.instance.init();
-    setAppLanguage('es');
     fit.places.clear();
     fit.activePlaceId = '';
     fit.exNoGearOnly = false;

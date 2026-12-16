@@ -98,7 +98,6 @@ class _MealAiSheetState extends State<_MealAiSheet> {
       if (!eaten.contains(e.name)) eaten.add(e.name);
     }
     return buildMealAiPrompt(MealAiBrief(
-      language: languageNameOf(appLanguage),
       day: _day,
       mealId: widget.meal.id,
       mealLabel: mealName(widget.meal),
@@ -150,7 +149,7 @@ class _MealAiSheetState extends State<_MealAiSheet> {
     final drafts = reply.isEmpty
         ? const <AiDraftOption>[]
         : resolveMealAi(reply,
-            lang: appLanguage, meal: widget.meal, slots: fit.mealSlots, day: _day, own: fit.foods);
+            meal: widget.meal, slots: fit.mealSlots, day: _day, own: fit.foods);
     HapticFeedback.selectionClick();
     setState(() {
       _reviewed = true;
@@ -303,7 +302,7 @@ class _MealAiSheetState extends State<_MealAiSheet> {
               gc,
               sentenceCase(t.macroProtein),
               StepperControl(
-                value: ltr('$_protein g'),
+                value: '$_protein g',
                 minWidth: 86,
                 fontSize: 15,
                 onDec: () => setState(() => _protein = (_protein - 5).clamp(5, 250)),
@@ -317,7 +316,7 @@ class _MealAiSheetState extends State<_MealAiSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Text(
-                  '${_energy(_kcal)} · ${ltr('$_protein g')} ${t.macroProtein.toLowerCase()} · ${ltr('$_carbs g')} ${t.macroCarbs.toLowerCase()} · ${ltr('$_fat g')} ${t.macroFat.toLowerCase()}',
+                  '${_energy(_kcal)} · $_protein g ${t.macroProtein.toLowerCase()} · $_carbs g ${t.macroCarbs.toLowerCase()} · $_fat g ${t.macroFat.toLowerCase()}',
                   style: AppTheme.f(13, weight: FontWeight.w600, color: gc.text, height: 1.4)),
             ),
         ]),
@@ -731,7 +730,7 @@ class _FoodAiSheetState extends State<_FoodAiSheet> {
   bool _showText = false;
   bool _failed = false;
 
-  String get _prompt => buildFoodAiPrompt(languageNameOf(appLanguage));
+  String get _prompt => buildFoodAiPrompt();
 
   @override
   void dispose() {

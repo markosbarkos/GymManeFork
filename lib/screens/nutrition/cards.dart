@@ -701,7 +701,7 @@ class _WaterTile extends StatelessWidget {
           liquid: const Color(0xFF4FB4F2),
         ),
       ),
-      value: decimalText(fit.waterValue(ml)),
+      value: fit.waterValue(ml),
       unit: '/ ${fit.waterLabel(goals.waterMl)}',
       hint: done ? t.waterDone : t.waterTapHint(fit.waterLabel(goals.glassMl)),
       hintColor: done ? gc.sage : gc.water,

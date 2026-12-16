@@ -14,10 +14,9 @@ void main() {
   });
 
   List<AiDraftOption> resolve(String raw, {bool day = false, Meal meal = Meal.snacks, List<FoodItem> own = const []}) =>
-      resolveMealAi(parseMealAi(raw), lang: 'en', meal: meal, slots: kDefaultMeals, day: day, own: own);
+      resolveMealAi(parseMealAi(raw), meal: meal, slots: kDefaultMeals, day: day, own: own);
 
   const brief = MealAiBrief(
-    language: 'English',
     day: false,
     mealId: 'snacks',
     mealLabel: 'Snack',
@@ -49,7 +48,6 @@ void main() {
     test('el ejemplo del prompt se lee solo con el mismo lector de la app', () {
       for (final day in [false, true]) {
         final p = buildMealAiPrompt(MealAiBrief(
-          language: 'Español',
           day: day,
           mealId: brief.mealId,
           mealLabel: brief.mealLabel,
@@ -70,8 +68,7 @@ void main() {
 
     test('una sola opción no pide varias y el día lo reparte', () {
       final one = buildMealAiPrompt(MealAiBrief(
-        language: 'English',
-        day: true,
+            day: true,
         mealId: 'snacks',
         mealLabel: 'Snack',
         slots: brief.slots,
@@ -262,12 +259,11 @@ void main() {
       expect(d.on, isTrue);
     });
 
-    test('nombres en español, plurales y descripciones se encuentran', () {
+    test('plurales y descripciones se encuentran', () {
       final r = resolveMealAi(
-        parseMealAi('{"items":[{"food":"Huevos","grams":120,"kcal":172,"protein":15,"carbs":1,"fat":11},'
+        parseMealAi('{"items":[{"food":"Eggs","grams":120,"kcal":172,"protein":15,"carbs":1,"fat":11},'
             '{"food":"Walnuts (shelled)","grams":20,"kcal":131,"protein":3,"carbs":3,"fat":13},'
             '{"food":"Rolled oats, dry","grams":50,"kcal":190,"protein":7,"carbs":34,"fat":3}]}'),
-        lang: 'es',
         meal: Meal.breakfast,
         slots: kDefaultMeals,
       ).single;
@@ -490,7 +486,7 @@ void main() {
       final pick = parseFoodAi('{"food": {"name": "Lentejas", "grams": 200, "per100": {"kcal": 116, "protein": 9, "carbs": 20, "fat": 0.4, "iron": 3.3, "potassium": 369}}}');
       expect(pick, isNotNull);
       expect([pick!.food.iron, pick.food.potassium], [3.3, 369]);
-      expect(buildFoodAiPrompt('Spanish'), contains('"iron" and "potassium" in milligrams'));
+      expect(buildFoodAiPrompt(), contains('"iron" and "potassium" in milligrams'));
     });
 
     test('sin valores no rellena nada', () {
@@ -498,11 +494,11 @@ void main() {
       expect(parseFoodAi('{"food": {"name": "Pan"}}'), isNull);
     });
 
-    test('la petición pide un solo alimento por 100 g en el idioma de la app y su ejemplo se lee bien', () {
-      final p = buildFoodAiPrompt('Spanish');
+    test('la petición pide un solo alimento por 100 g en inglés y su ejemplo se lee bien', () {
+      final p = buildFoodAiPrompt();
       expect(p, contains('ONE food'));
       expect(p, contains('"per100"'));
-      expect(p, contains('in Spanish'));
+      expect(p, contains('in English'));
       expect(parseFoodAi(p), isNotNull);
     });
   });

@@ -35,7 +35,7 @@ void showAutoBackupSheet(BuildContext context) {
     if (b.failed) return t.autoBackupLost;
     final at = b.lastAt;
     if (at == null) return t.autoBackupNever;
-    return t.autoBackupLast(DateFormat.MMMd(intlLocale).add_Hm().format(at));
+    return t.autoBackupLast(DateFormat.MMMd().add_Hm().format(at));
   }
 
   final modes = [

@@ -116,9 +116,9 @@ const List<Muscle> kMuscles = [
 
 String muscleLabel(String id) => t.muscle(id);
 
-String exerciseName(Exercise e) => t.catalogName(e.id, e.name);
+String exerciseName(Exercise e) => e.name;
 
-List<String> exerciseSteps(Exercise e) => t.catalogSteps(e.id, e.steps);
+List<String> exerciseSteps(Exercise e) => e.steps;
 
 String muscleGroup(String muscleId) {
   switch (muscleId) {

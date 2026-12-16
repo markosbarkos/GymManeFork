@@ -16,7 +16,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await Store.instance.init();
     ProgressReminder.instance.enabled = false;
-    setAppLanguage('es');
     fit.onboarded = true;
     fit.session = null;
     fit.setBodyTimeline(false);

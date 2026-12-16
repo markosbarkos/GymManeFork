@@ -164,7 +164,6 @@ void main() {
     });
 
     testWidgets('el historial cambia de mes en la app de verdad', (tester) async {
-      setAppLanguage('es');
       fit.refreshAwards(silent: true);
       fit.pendingAwards.clear();
       fit.resetRoute('settings');
@@ -192,7 +191,6 @@ void main() {
       fit.resetAllData();
       fit.onboarded = true;
       fit.setUnits('kg');
-      setAppLanguage('en');
     });
 
     String startOne() {
@@ -333,7 +331,6 @@ void main() {
       fit.resetAllData();
       fit.onboarded = true;
       fit.setUnits('kg');
-      setAppLanguage('en');
     });
 
     String bench() => fit.matchExerciseByName('Bench Press')!.id;
@@ -488,7 +485,6 @@ void main() {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.reset);
-      setAppLanguage('es');
       final bench = fit.matchExerciseByName('Barbell Bench Press')!;
       final s = LoggedSession(DateTime.now().subtract(const Duration(days: 1)), 3000, [
         LoggedExercise(bench.id, bench.name, bench.primary, [
@@ -506,7 +502,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(fit.route, 'workout');
-      expect(find.text(t.catalogName(bench.id, bench.name)), findsOneWidget);
+      expect(find.text(bench.name), findsOneWidget);
       expect(find.text(fit.effortTag(8)), findsOneWidget);
       expect(find.text('Codo bien'), findsOneWidget);
       expect(find.text('W'), findsOneWidget);

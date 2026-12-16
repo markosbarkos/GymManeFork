@@ -69,7 +69,7 @@ class RouteStats {
 
   String paceOf(double units, int seconds) {
     if (units <= 0 || seconds <= 0) return '–';
-    if (ride) return '${decimalText((units / (seconds / 3600)).toStringAsFixed(1))} $speedUnit';
+    if (ride) return '${(units / (seconds / 3600)).toStringAsFixed(1)} $speedUnit';
     final per = (seconds / units).round();
     return '${per ~/ 60}:${(per % 60).toString().padLeft(2, '0')} /$unit';
   }
@@ -737,7 +737,7 @@ class RouteHeroCard extends StatelessWidget {
               child: Icon(icon, size: 13, color: gc.textTertiary),
             ),
           ),
-        TextSpan(text: ltr(text)),
+        TextSpan(text: text),
       ],
     ];
     return SoftCard(

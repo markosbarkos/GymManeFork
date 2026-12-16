@@ -17,7 +17,6 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await Store.instance.init();
-    setAppLanguage('es');
     fit.resetAllData();
     fit.onboarded = true;
   });
@@ -382,7 +381,6 @@ void main() {
   group('#565 la pantalla retoma el temporizador', () {
     setUp(() {
       ProgressReminder.instance.enabled = false;
-      setAppLanguage('es');
     });
     tearDown(() => ProgressReminder.instance.enabled = true);
 

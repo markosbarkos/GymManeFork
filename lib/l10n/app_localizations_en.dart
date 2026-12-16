@@ -9,9 +9,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get languageName => 'English';
-
-  @override
   String vsLastMonthLabel(String pct) {
     return '$pct% vs last month';
   }
@@ -1336,9 +1333,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get secondaryPickHint => 'Tap the other muscles this exercise works.';
-
-  @override
-  String get languageLabel => 'Language';
 
   @override
   String get unitsLabel => 'Units';
@@ -9872,15 +9866,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Anything you log before this time (workouts, meals, water) counts for the day before. Handy if you go to bed late.';
 
   @override
-  String get voiceLangLabel => 'Voice language';
-
-  @override
-  String get voiceLangSame => 'Same as the app';
-
-  @override
-  String get voiceLangHint => 'It can differ from the app\'s';
-
-  @override
   String platesFrom(String gym) {
     return 'Plates at $gym';
   }
@@ -10653,10 +10638,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get healthRestEstimated =>
-      'Worked out from your calmest readings that day';
-
-  @override
   String healthUpdated(String time) {
     return 'Updated at $time';
   }
@@ -10691,5 +10672,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String recipeMinutes(int n) {
     return '$n min';
+  }
+
+  @override
+  String get stepsFromBand => 'Mi Band';
+
+  @override
+  String get stepsFromPhone => 'Phone';
+
+  @override
+  String get stepsBandWaiting => 'Waiting for Mi Band';
+
+  @override
+  String get stepsInfoBand => 'Today\'s steps come from your Mi Band.';
+
+  @override
+  String get stepsInfoPhone =>
+      'Today\'s steps come from your phone, because Mi Fitness has not shared any from your band yet. Turn on Health Connect in Mi Fitness and allow steps.';
+
+  @override
+  String get stepsInfoWaiting =>
+      'Your band has not synced today. Open Mi Fitness and pull down to sync.';
+
+  @override
+  String get healthWaitingData => 'Shows up once your band sends it';
+
+  @override
+  String get dishMains => 'Lunch and dinner';
+
+  @override
+  String get dishShakes => 'Shakes and drinks';
+
+  @override
+  String dishRow(int protein, int n) {
+    return '$protein g protein · $n min';
+  }
+
+  @override
+  String get readyMeals => 'Ready meals and shakes';
+
+  @override
+  String readyMealsHint(int n) {
+    return '$n to pick from, with ingredients and steps';
   }
 }

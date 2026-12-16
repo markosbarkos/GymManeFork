@@ -612,7 +612,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
 
   FoodItem? customOf(String libraryId) {
     for (final f in foods) {
-      if (f.photo.isNotEmpty && f.photo == FoodLibrary.byId(libraryId)?.item(appLanguage).photo) return f;
+      if (f.photo.isNotEmpty && f.photo == FoodLibrary.byId(libraryId)?.item.photo) return f;
     }
     return null;
   }
@@ -801,7 +801,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     for (final f in foods) {
       if (f.id == id) return f;
     }
-    return FoodLibrary.byId(id)?.item(appLanguage);
+    return FoodLibrary.byId(id)?.item;
   }
 
   bool isFavoriteFood(String id) => favoriteFoods.contains(id);
@@ -816,15 +816,29 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
 
   Recipe dishRecipe(ReadyDish d) => Recipe(
         id: '$kDishPrefix${d.id}',
-        name: d.nameFor(appLanguage),
+        name: d.name,
         items: [
           for (final (slug, grams, cooked) in d.items)
-            if (FoodLibrary.byId('$kLibraryPrefix$slug')?.item(appLanguage) case final f?)
+            if (FoodLibrary.byId('$kLibraryPrefix$slug')?.item case final f?)
               entryFor(f, servings: (cooked && f.canCook ? grams / f.cookedYield : grams) / f.grams, cooked: cooked),
         ],
+        steps: d.steps,
+        minutes: d.minutes,
       );
 
-  List<Recipe> searchDishes(String query) => [for (final d in FoodLibrary.searchDishes(query, appLanguage)) dishRecipe(d)];
+  List<Recipe> searchDishes(String query) => [for (final d in FoodLibrary.searchDishes(query)) dishRecipe(d)];
+
+  List<(DishKind, List<Recipe>)> dishesFor(Meal meal) {
+    final first = switch (meal) {
+      Meal.breakfast => DishKind.breakfast,
+      Meal.snacks => DishKind.snack,
+      _ => DishKind.main,
+    };
+    return [
+      for (final kind in [first, for (final k in DishKind.values) if (k != first) k])
+        (kind, [for (final d in FoodLibrary.dishes) if (d.kind == kind) dishRecipe(d)]),
+    ];
+  }
 
   bool isOwnRecipe(String id) => recipes.any((r) => r.id == id);
 

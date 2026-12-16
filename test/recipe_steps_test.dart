@@ -19,14 +19,12 @@ void main() {
 
   AiDraftOption read(String extra, {bool day = false, Meal meal = Meal.lunch}) => resolveMealAi(
         parseMealAi('{"options":[{"name":"Eggs",$extra"items":[$item]}]}'),
-        lang: 'en',
         meal: meal,
         slots: kDefaultMeals,
         day: day,
       ).single;
 
   MealAiBrief brief(bool day) => MealAiBrief(
-        language: 'English',
         day: day,
         mealId: 'lunch',
         mealLabel: 'Lunch',

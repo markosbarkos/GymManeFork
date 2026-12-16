@@ -69,7 +69,7 @@ class ShareFacts {
 
   String get title {
     final e = stats?.exercise;
-    if (e != null) return t.catalogName(e.id, e.name);
+    if (e != null) return e.name;
     return fit.sessionHeading(session);
   }
 
@@ -148,7 +148,7 @@ class ShareFacts {
     final sets = e.workingSets.isEmpty ? e.sets : e.workingSets;
     if (sets.isEmpty) return '';
     final top = sets.reduce((a, b) => a.weight * (a.reps + 1) >= b.weight * (b.reps + 1) ? a : b);
-    if (top.weight > 0 && top.reps > 0 && (top.km ?? 0) <= 0) return ltr('${fit.weightLabel(top.weight)} × ${top.reps}');
+    if (top.weight > 0 && top.reps > 0 && (top.km ?? 0) <= 0) return '${fit.weightLabel(top.weight)} × ${top.reps}';
     return fit.loggedSetLabel(top);
   }
 
@@ -273,7 +273,7 @@ class ShareLook extends StatelessWidget {
 
   String _count(double value, int decimals, double p) {
     final v = value * p;
-    return decimalText(v.toStringAsFixed(decimals));
+    return v.toStringAsFixed(decimals);
   }
 
   String get _dateLine => '${facts.weekday} · ${facts.clock}';
@@ -324,7 +324,7 @@ class ShareLook extends StatelessWidget {
             pill: color,
             ink: _ink,
             progress: run,
-            label: (f) => ltr('${decimalText((s.shown * f).toStringAsFixed(2))} ${s.unit}'),
+            label: (f) => '${(s.shown * f).toStringAsFixed(2)} ${s.unit}',
             style: _wide(11, weight: 820),
           ),
         ),
@@ -339,7 +339,7 @@ class ShareLook extends StatelessWidget {
               Text('   ·   ', style: _wide(15, weight: 500, alpha: 0.6)),
               Text(s.pace.toUpperCase().replaceAll(' ', ''), style: _wide(15, weight: 800)),
             ] else
-              Text(ltr('${s.distance} ${s.unit}'), style: _wide(15, weight: 800)),
+              Text('${s.distance} ${s.unit}', style: _wide(15, weight: 800)),
           ]),
         ),
       ),
@@ -384,7 +384,7 @@ class ShareLook extends StatelessWidget {
               shareStep(at, start, start + 0.16),
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Expanded(
-                  child: Text(t.catalogName(e.id, e.name).toUpperCase(),
+                  child: Text(e.name.toUpperCase(),
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: _wide(10.5, weight: 780, spacing: 0.3)),
                 ),
                 const SizedBox(width: 10),
@@ -638,7 +638,7 @@ class ShareLook extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       Text(t.prBestSet.toUpperCase(), style: _wide(9.5, weight: 700, alpha: 0.8, spacing: 1.6)),
       const SizedBox(height: 4),
-      _stretch(t.catalogName(top.e.id, top.e.name).toUpperCase(), _wide(30, weight: 840, spacing: -0.4)),
+      _stretch(top.e.name.toUpperCase(), _wide(30, weight: 840, spacing: -0.4)),
       const SizedBox(height: 2),
       _stretch('$w × ${top.s.reps}', _anton(96)),
       const SizedBox(height: 10),
@@ -670,7 +670,7 @@ class ShareLook extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: Ltr(
             child: Row(children: [
-              Expanded(child: Text(t.catalogName(e.id, e.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: _mono(10.5))),
+              Expanded(child: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _mono(10.5))),
               const SizedBox(width: 10),
               SizedBox(width: 58, child: Text(sets(e), maxLines: 1, style: _mono(10.5, alpha: 0.75))),
               SizedBox(width: 76, child: Text(facts.best(e), textAlign: TextAlign.right, style: _mono(10.5, bold: true))),
@@ -763,7 +763,7 @@ class ShareLook extends StatelessWidget {
                 shareStep(at, 0.35 + k * 0.08, 0.6 + k * 0.08),
                 Row(children: [
                   Expanded(child: Text(t.muscle(m.key), maxLines: 1, overflow: TextOverflow.ellipsis, style: _mono(10.5))),
-                  Text(decimalText(fmt(m.value)), style: _mono(10.5, bold: true)),
+                  Text(fmt(m.value), style: _mono(10.5, bold: true)),
                 ]),
               ),
               const SizedBox(height: 3),
@@ -787,7 +787,7 @@ class ShareLook extends StatelessWidget {
     final decimals = s.shown >= 100 ? 0 : 1;
     final unit = s.unit.toUpperCase();
     final number = _count(s.shown, decimals, count);
-    final finalNumber = decimalText(s.shown.toStringAsFixed(decimals));
+    final finalNumber = s.shown.toStringAsFixed(decimals);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       Stack(clipBehavior: Clip.none, children: [
         SizedBox(
@@ -1029,7 +1029,7 @@ class ShareLook extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 2.2),
           child: Ltr(
             child: Row(children: [
-              SizedBox(width: 44, child: Text(decimalText(rest.toStringAsFixed(2)), style: _mono(10, alpha: 0.6))),
+              SizedBox(width: 44, child: Text(rest.toStringAsFixed(2), style: _mono(10, alpha: 0.6))),
               const Spacer(),
               Text(s.paceOf(rest, restSec).split(' ').first, style: _mono(10.5, alpha: 0.6)),
             ]),
@@ -1266,7 +1266,7 @@ class ShareLook extends StatelessWidget {
           shareStep(at, 0.3 + k * 0.06, 0.5 + k * 0.06),
           Row(children: [
             Expanded(
-              child: Text(t.catalogName(e.id, e.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: _mono(10.5)),
+              child: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: _mono(10.5)),
             ),
             const SizedBox(width: 8),
             Text(facts.best(e), style: _mono(10.5, bold: true)),

@@ -51,7 +51,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await Store.instance.init();
     fit.resetAllData();
-    setAppLanguage('en');
   });
 
   Future<List<String>> captureSharedFiles(Future<void> Function() triggerShare) async {

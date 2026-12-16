@@ -163,7 +163,7 @@ class _ExerciseCard extends StatelessWidget {
           onTap: () => showExerciseHistorySheet(context, e.id),
           child: Row(children: [
             Expanded(
-              child: Text(t.catalogName(e.id, e.name),
+              child: Text(e.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text)),

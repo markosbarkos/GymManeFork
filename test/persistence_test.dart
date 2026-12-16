@@ -40,7 +40,6 @@ void main() {
     fit.updateProfile(name: 'Alex', sex: 'male');
     fit.setRestSeconds(120);
     fit.setUnits('lb');
-    fit.setLanguage('es');
     fit.toggleFavorite(kFirstId);
     fit.saveNote(
         exerciseId: kFirstId,
@@ -81,7 +80,6 @@ void main() {
     expect(fit.profile.name, 'Alex');
     expect(fit.restSeconds, 120);
     expect(fit.units, 'lb');
-    expect(fit.language, 'es');
     expect(fit.favorites[kFirstId], true);
     expect(fit.notesFor(kFirstId).first.text, 'Subir 2.5 kg la próxima');
     expect(fit.notesFor(kFirstId).first.kind, NoteKind.plan);

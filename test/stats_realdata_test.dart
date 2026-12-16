@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -71,7 +70,6 @@ void main() {
 
   tearDown(() {
     fit.resetAllData();
-    setAppLanguage('en');
   });
 
   test('the whole backup lands', () {
@@ -81,7 +79,6 @@ void main() {
     expect(fit.routines.single.name, 'Empuje');
     expect(fit.favorites.length, 2);
     expect(fit.notesFor('EIeI8Vf').single.text, 'Subir a 82.5 la próxima.');
-    expect(fit.language, 'es', reason: 'el idioma del backup manda');
   });
 
   test('30-day volume matches the number worked out from the fixture', () {
@@ -157,7 +154,7 @@ void main() {
     fit.setUnits('lb');
     expect(fit.volume30dKg, kg, reason: 'lo guardado no se toca');
     expect(fit.volumeUnit, 'k lb');
-    expect(fit.weightLabel(100), '${decimalText('220.5')} lb');
+    expect(fit.weightLabel(100), '220.5 lb');
     fit.setUnits('kg');
   });
 

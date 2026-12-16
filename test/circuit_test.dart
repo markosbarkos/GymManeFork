@@ -12,7 +12,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await Store.instance.init();
     fit.resetAllData();
-    setAppLanguage('en');
   });
 
   Circuit navySeal() {

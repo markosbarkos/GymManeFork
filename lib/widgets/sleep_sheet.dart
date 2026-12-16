@@ -144,7 +144,7 @@ class _SleepSheetState extends State<_SleepSheet> {
         ),
       ),
       const SizedBox(height: 4),
-      Text(ltr('${_clock(night.start)} – ${_clock(night.end)}'),
+      Text('${_clock(night.start)} – ${_clock(night.end)}',
           textAlign: TextAlign.center, style: AppTheme.f(13, weight: FontWeight.w600, color: gc.textSecondary)),
       if (usual != null) ...[
         const SizedBox(height: 4),

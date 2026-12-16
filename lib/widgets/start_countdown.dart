@@ -122,7 +122,7 @@ class _StartCountdownState extends State<StartCountdown> with TickerProviderStat
                       if (first != null)
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 32),
-                          child: Text(t.catalogName(first.id, first.name),
+                          child: Text(first.name,
                               textAlign: TextAlign.center,
                               maxLines: 2,
                               style: AppTheme.f(20, weight: FontWeight.w800, color: gc.text)),

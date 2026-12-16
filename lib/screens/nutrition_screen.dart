@@ -50,7 +50,7 @@ part 'nutrition/supp_progress.dart';
 
 String mealInSentence(Meal m) {
   final name = mealName(m);
-  if ((fit.slotOf(m)?.name ?? '').isNotEmpty || appLanguage == 'de') return name;
+  if ((fit.slotOf(m)?.name ?? '').isNotEmpty) return name;
   return name.toLowerCase();
 }
 
@@ -77,7 +77,7 @@ String _amtUnit(bool liquid) => fit.isLb ? (liquid ? 'fl oz' : 'oz') : _unitOf(l
 
 String _amount(double grams, bool liquid) => fit.amountLabel(grams, liquid);
 
-String _energy(num kcal) => ltr('${fit.energyOf(kcal)} ${fit.energyUnit}');
+String _energy(num kcal) => '${fit.energyOf(kcal)} ${fit.energyUnit}';
 
 String portionName(PortionKind k, [int n = 1]) => switch (k) {
       PortionKind.unit => t.portionUnit(n),

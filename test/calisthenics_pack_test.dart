@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/exercise_aliases.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
-import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/services/exercise_match.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -15,7 +14,6 @@ void main() {
     await Store.instance.init();
     fit.resetAllData();
     fit.onboarded = true;
-    setAppLanguage('en');
   });
 
   test('every progression chain references real exercises with unique steps', () {
@@ -90,16 +88,11 @@ void main() {
     }
   });
 
-  test('weighted tricep dips instructions match parallel bar dip across languages', () {
+  test('weighted tricep dips instructions match the parallel bar dip', () {
     final ex = fit.exerciseById('bZq4bwK')!;
     expect(ex.art, 'weighted-dip');
     expect(ex.steps.length, 5);
     expect(ex.steps.first.toLowerCase(), contains('dip belt'));
     expect(ex.steps[1].toLowerCase(), contains('parallel bars'));
-    for (final lang in ['en', 'es', 'it', 'pt', 'zh', 'vi']) {
-      setAppLanguage(lang);
-      final steps = t.catalogSteps('bZq4bwK', ex.steps);
-      expect(steps.length, 5, reason: 'step count mismatch for $lang');
-    }
   });
 }

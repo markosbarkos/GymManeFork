@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/screens/routine_edit_screen.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -46,7 +45,6 @@ void main() {
       fit.resetAllData();
       fit.onboarded = true;
       fit.setUnits('kg');
-      setAppLanguage('en');
     });
 
     testWidgets('#251 arrastrar al borde de abajo desplaza la lista de la rutina', (tester) async {

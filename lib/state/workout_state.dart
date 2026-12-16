@@ -794,13 +794,13 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     if (target == null) return null;
     if (isRepsOnly(id)) return '${target.reps} ${t.repsCol.toLowerCase()}';
     if (target.move == NextMove.wave) {
-      return ltr('${weightLabelFor(id, target.weightKg)} × ${target.reps}${waveState(id)?.week == 3 ? '' : '+'}');
+      return '${weightLabelFor(id, target.weightKg)} × ${target.reps}${waveState(id)?.week == 3 ? '' : '+'}';
     }
     final reps = target.move == NextMove.reps && target.perSet.toSet().length > 1 && !_schemed(id)
         ? target.perSet.join('/')
         : '${target.reps}';
     final main = '${weightLabelFor(id, target.weightKg)} × $reps';
-    return ltr(target.move == NextMove.addSet ? '${target.sets} × $main' : main);
+    return target.move == NextMove.addSet ? '${target.sets} × $main' : main;
   }
 
   void _beginSession(List<Exercise> exs,
@@ -1463,10 +1463,10 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     _armRest(seconds);
     session!.restSwitch = switchSides;
     if (voiceCoach && switchSides) {
-      VoiceCoach.say(vt.switchSides, voiceLocale);
+      VoiceCoach.say(t.switchSides, voiceLocale);
     } else if (voiceCoach) {
       final next = voiceNext();
-      if (next != null) VoiceCoach.say('${vt.voiceRest(voiceDuration(seconds))} $next', voiceLocale);
+      if (next != null) VoiceCoach.say('${t.voiceRest(voiceDuration(seconds))} $next', voiceLocale);
     }
     askAlarmPermission();
     notifyListeners();
@@ -1475,9 +1475,9 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
   String voiceDuration(int sec) {
     final m = sec ~/ 60;
     final s = sec % 60;
-    if (m == 0) return vt.voiceSeconds(s);
-    if (s == 0) return vt.voiceMinutes(m);
-    return '${vt.voiceMinutes(m)} ${vt.voiceAnd} ${vt.voiceSeconds(s)}';
+    if (m == 0) return t.voiceSeconds(s);
+    if (s == 0) return t.voiceMinutes(m);
+    return '${t.voiceMinutes(m)} ${t.voiceAnd} ${t.voiceSeconds(s)}';
   }
 
   String? voiceNext() {
@@ -1494,18 +1494,18 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     }
     final ex = s.exercises[i];
     final st = ex.sets[pending];
-    final name = voiceCatalogName(ex.id, ex.name);
+    final name = ex.name;
     final String load;
     if (st.sec != null) {
       load = voiceDuration(st.sec!);
     } else if (st.km != null) {
       load = fit.loggedSetLabel(st.logged);
     } else if (isRepsOnly(ex.id) || st.weight <= 0) {
-      load = vt.voiceReps(st.reps);
+      load = t.voiceReps(st.reps);
     } else {
-      load = vt.voiceLoad(st.reps, weightLabelFor(ex.id, st.weight));
+      load = t.voiceLoad(st.reps, weightLabelFor(ex.id, st.weight));
     }
-    return vt.voiceNext(name, load);
+    return t.voiceNext(name, load);
   }
 
   void _armRest(int seconds) {
@@ -1537,7 +1537,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     _restTimer?.cancel();
     s.clearRest();
     restDoneTick++;
-    if (voiceCoach && voiceNext() != null) VoiceCoach.say(vt.voiceGo, voiceLocale);
+    if (voiceCoach && voiceNext() != null) VoiceCoach.say(t.voiceGo, voiceLocale);
     RestAlarm.instance.fireNow();
     _holdNextOnItsOwn();
     notifyListeners();

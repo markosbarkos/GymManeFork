@@ -175,4 +175,4 @@ class _MedalSheet extends StatelessWidget {
 }
 
 String medalShort(int v) =>
-    v >= 1000 ? '${decimalText((v / 1000).toStringAsFixed(v % 1000 == 0 ? 0 : 1))}k' : '$v';
+    v >= 1000 ? '${(v / 1000).toStringAsFixed(v % 1000 == 0 ? 0 : 1)}k' : '$v';

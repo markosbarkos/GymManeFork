@@ -13,11 +13,9 @@ void main() {
     await Store.instance.init();
     fit.resetAllData();
     fit.onboarded = true;
-    setAppLanguage('en');
   });
 
   tearDown(() {
-    setAppLanguage('en');
   });
 
   test('all calisthenics progression template exercise names resolve in catalog', () {
@@ -99,22 +97,9 @@ void main() {
     }
   });
 
-  test('templateBlurbs for calis-push, calis-pull and calis-squat exist in en, es and vi', () {
-    for (final lang in const ['en', 'es', 'vi']) {
-      setAppLanguage(lang);
-      final enFallback = lang == 'en';
-      final blurbs = [
-        t.templateBlurb('calis-push'),
-        t.templateBlurb('calis-pull'),
-        t.templateBlurb('calis-squat'),
-      ];
-      expect(blurbs.toSet().length, 3);
-      for (final b in blurbs) {
-        expect(b.trim(), isNotEmpty);
-        if (!enFallback) {
-          expect(b, isNot(equals(t.tplHome)));
-        }
-      }
-    }
+  test('every calisthenics template has its own blurb', () {
+    final blurbs = [for (final id in const ['calis-push', 'calis-pull', 'calis-squat']) t.templateBlurb(id)];
+    expect(blurbs.toSet().length, 3);
+    expect(blurbs.every((b) => b.trim().isNotEmpty), isTrue);
   });
 }

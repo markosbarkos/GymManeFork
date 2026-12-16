@@ -347,7 +347,7 @@ class WorkoutHistoryCard extends StatelessWidget {
               style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.textTertiary)),
         ),
         Expanded(
-          child: Text(t.catalogName(e.id, e.name),
+          child: Text(e.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.f(13, weight: FontWeight.w600, color: gc.text)),

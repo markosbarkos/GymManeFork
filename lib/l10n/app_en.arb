@@ -1,7 +1,6 @@
 {
   "@@locale": "en",
 
-  "languageName": "English",
   "@languageName": { "description": "This language, written in itself. Shown in the language picker." },
 
   "vsLastMonthLabel": "{pct}% vs last month",
@@ -460,7 +459,6 @@
   "nameWorkout": "Name it",
   "sessionNameHint": "e.g. Legs, Push, Full body",
   "secondaryPickHint": "Tap the other muscles this exercise works.",
-  "languageLabel": "Language",
   "unitsLabel": "Units",
   "restTimer": "Rest timer",
   "alarmBlockedTitle": "Notifications are off",
@@ -3461,9 +3459,6 @@
   "dayStartMidnight": "Midnight",
   "dayStartHint": "Anything you log before this time (workouts, meals, water) counts for the day before. Handy if you go to bed late.",
 
-  "voiceLangLabel": "Voice language",
-  "voiceLangSame": "Same as the app",
-  "voiceLangHint": "It can differ from the app's",
 
   "platesFrom": "Plates at {gym}",
   "@platesFrom": {"placeholders": {"gym": {"type": "String"}}},
@@ -3735,7 +3730,6 @@
   "sleepEstimate": "Stages are an estimate from your band, not a medical test.",
   "healthHrRange": "Lowest {low} · highest {high} bpm",
   "@healthHrRange": {"placeholders": {"low": {"type": "int"}, "high": {"type": "int"}}},
-  "healthRestEstimated": "Worked out from your calmest readings that day",
   "healthUpdated": "Updated at {time}",
   "@healthUpdated": {"placeholders": {"time": {"type": "String"}}},
   "healthBandStale": "No new data from your band",
@@ -3748,5 +3742,19 @@
   "recipeStepsLabel": "Steps",
   "recipeStepsHint": "One step per line",
   "recipeMinutes": "{n} min",
-  "@recipeMinutes": {"placeholders": {"n": {"type": "int"}}}
+  "@recipeMinutes": {"placeholders": {"n": {"type": "int"}}},
+  "stepsFromBand": "Mi Band",
+  "stepsFromPhone": "Phone",
+  "stepsBandWaiting": "Waiting for Mi Band",
+  "stepsInfoBand": "Today's steps come from your Mi Band.",
+  "stepsInfoPhone": "Today's steps come from your phone, because Mi Fitness has not shared any from your band yet. Turn on Health Connect in Mi Fitness and allow steps.",
+  "stepsInfoWaiting": "Your band has not synced today. Open Mi Fitness and pull down to sync.",
+  "healthWaitingData": "Shows up once your band sends it",
+  "dishMains": "Lunch and dinner",
+  "dishShakes": "Shakes and drinks",
+  "dishRow": "{protein} g protein · {n} min",
+  "@dishRow": {"placeholders": {"protein": {"type": "int"}, "n": {"type": "int"}}},
+  "readyMeals": "Ready meals and shakes",
+  "readyMealsHint": "{n} to pick from, with ingredients and steps",
+  "@readyMealsHint": {"placeholders": {"n": {"type": "int"}}}
 }

@@ -5,27 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
-import 'app_localizations_ar.dart';
-import 'app_localizations_bn.dart';
-import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
-import 'app_localizations_es.dart';
-import 'app_localizations_fa.dart';
-import 'app_localizations_fr.dart';
-import 'app_localizations_hi.dart';
-import 'app_localizations_id.dart';
-import 'app_localizations_it.dart';
-import 'app_localizations_ja.dart';
-import 'app_localizations_ko.dart';
-import 'app_localizations_nl.dart';
-import 'app_localizations_pl.dart';
-import 'app_localizations_pt.dart';
-import 'app_localizations_ru.dart';
-import 'app_localizations_tr.dart';
-import 'app_localizations_uk.dart';
-import 'app_localizations_ur.dart';
-import 'app_localizations_vi.dart';
-import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
 
@@ -109,36 +89,7 @@ abstract class AppLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('ar'),
-    Locale('bn'),
-    Locale('de'),
-    Locale('en'),
-    Locale('es'),
-    Locale('fa'),
-    Locale('fr'),
-    Locale('hi'),
-    Locale('id'),
-    Locale('it'),
-    Locale('ja'),
-    Locale('ko'),
-    Locale('nl'),
-    Locale('pl'),
-    Locale('pt'),
-    Locale('ru'),
-    Locale('tr'),
-    Locale('uk'),
-    Locale('ur'),
-    Locale('vi'),
-    Locale('zh'),
-    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-  ];
-
-  /// This language, written in itself. Shown in the language picker.
-  ///
-  /// In en, this message translates to:
-  /// **'English'**
-  String get languageName;
+  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
 
   /// No description provided for @vsLastMonthLabel.
   ///
@@ -2455,12 +2406,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap the other muscles this exercise works.'**
   String get secondaryPickHint;
-
-  /// No description provided for @languageLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Language'**
-  String get languageLabel;
 
   /// No description provided for @unitsLabel.
   ///
@@ -17396,24 +17341,6 @@ abstract class AppLocalizations {
   /// **'Anything you log before this time (workouts, meals, water) counts for the day before. Handy if you go to bed late.'**
   String get dayStartHint;
 
-  /// No description provided for @voiceLangLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Voice language'**
-  String get voiceLangLabel;
-
-  /// No description provided for @voiceLangSame.
-  ///
-  /// In en, this message translates to:
-  /// **'Same as the app'**
-  String get voiceLangSame;
-
-  /// No description provided for @voiceLangHint.
-  ///
-  /// In en, this message translates to:
-  /// **'It can differ from the app\'s'**
-  String get voiceLangHint;
-
   /// No description provided for @platesFrom.
   ///
   /// In en, this message translates to:
@@ -18878,12 +18805,6 @@ abstract class AppLocalizations {
   /// **'Lowest {low} · highest {high} bpm'**
   String healthHrRange(int low, int high);
 
-  /// No description provided for @healthRestEstimated.
-  ///
-  /// In en, this message translates to:
-  /// **'Worked out from your calmest readings that day'**
-  String get healthRestEstimated;
-
   /// No description provided for @healthUpdated.
   ///
   /// In en, this message translates to:
@@ -18943,6 +18864,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} min'**
   String recipeMinutes(int n);
+
+  /// No description provided for @stepsFromBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Mi Band'**
+  String get stepsFromBand;
+
+  /// No description provided for @stepsFromPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get stepsFromPhone;
+
+  /// No description provided for @stepsBandWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Mi Band'**
+  String get stepsBandWaiting;
+
+  /// No description provided for @stepsInfoBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Today's steps come from your Mi Band.'**
+  String get stepsInfoBand;
+
+  /// No description provided for @stepsInfoPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Today's steps come from your phone, because Mi Fitness has not shared any from your band yet. Turn on Health Connect in Mi Fitness and allow steps.'**
+  String get stepsInfoPhone;
+
+  /// No description provided for @stepsInfoWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your band has not synced today. Open Mi Fitness and pull down to sync.'**
+  String get stepsInfoWaiting;
+
+  /// No description provided for @healthWaitingData.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows up once your band sends it'**
+  String get healthWaitingData;
+
+  /// No description provided for @dishMains.
+  ///
+  /// In en, this message translates to:
+  /// **'Lunch and dinner'**
+  String get dishMains;
+
+  /// No description provided for @dishShakes.
+  ///
+  /// In en, this message translates to:
+  /// **'Shakes and drinks'**
+  String get dishShakes;
+
+  /// No description provided for @dishRow.
+  ///
+  /// In en, this message translates to:
+  /// **'{protein} g protein · {n} min'**
+  String dishRow(int protein, int n);
+
+  /// No description provided for @readyMeals.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready meals and shakes'**
+  String get readyMeals;
+
+  /// No description provided for @readyMealsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} to pick from, with ingredients and steps'**
+  String readyMealsHint(int n);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -18954,91 +18947,18 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>[
-    'ar',
-    'bn',
-    'de',
-    'en',
-    'es',
-    'fa',
-    'fr',
-    'hi',
-    'id',
-    'it',
-    'ja',
-    'ko',
-    'nl',
-    'pl',
-    'pt',
-    'ru',
-    'tr',
-    'uk',
-    'ur',
-    'vi',
-    'zh',
-  ].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
-  // Lookup logic when language+script codes are specified.
-  switch (locale.languageCode) {
-    case 'zh':
-      {
-        switch (locale.scriptCode) {
-          case 'Hant':
-            return AppLocalizationsZhHant();
-        }
-        break;
-      }
-  }
-
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'ar':
-      return AppLocalizationsAr();
-    case 'bn':
-      return AppLocalizationsBn();
-    case 'de':
-      return AppLocalizationsDe();
     case 'en':
       return AppLocalizationsEn();
-    case 'es':
-      return AppLocalizationsEs();
-    case 'fa':
-      return AppLocalizationsFa();
-    case 'fr':
-      return AppLocalizationsFr();
-    case 'hi':
-      return AppLocalizationsHi();
-    case 'id':
-      return AppLocalizationsId();
-    case 'it':
-      return AppLocalizationsIt();
-    case 'ja':
-      return AppLocalizationsJa();
-    case 'ko':
-      return AppLocalizationsKo();
-    case 'nl':
-      return AppLocalizationsNl();
-    case 'pl':
-      return AppLocalizationsPl();
-    case 'pt':
-      return AppLocalizationsPt();
-    case 'ru':
-      return AppLocalizationsRu();
-    case 'tr':
-      return AppLocalizationsTr();
-    case 'uk':
-      return AppLocalizationsUk();
-    case 'ur':
-      return AppLocalizationsUr();
-    case 'vi':
-      return AppLocalizationsVi();
-    case 'zh':
-      return AppLocalizationsZh();
   }
 
   throw FlutterError(

@@ -189,7 +189,6 @@ void main() {
     });
 
     testWidgets('sale un PDF válido con una página por cada tanda', (tester) async {
-      setAppLanguage('es');
       final id = fit.createRoutine('Empuje');
       for (final name in ['Bench Press', 'Barbell Squat', 'Barbell Bent Over Row']) {
         fit.toggleRoutineExercise(id, fit.matchExerciseByName(name)!.id);
@@ -203,7 +202,7 @@ void main() {
       expect(RegExp(r'/Type /Page ').allMatches(text).length, 1);
       String hex(String v) => '<FEFF${v.codeUnits.map((u) => u.toRadixString(16).padLeft(4, '0').toUpperCase()).join()}>';
       expect(text, contains('/Author ${hex('InlitX')}'));
-      expect(text, contains('/Lang (es)'));
+      expect(text, contains('/Lang (en)'));
       expect(text, contains('<dc:creator><rdf:Seq><rdf:li>InlitX</rdf:li></rdf:Seq></dc:creator>'));
       expect(text, contains('<xmp:CreatorTool>GymMane</xmp:CreatorTool>'));
       final xref = int.parse(RegExp(r'startxref\n(\d+)').firstMatch(text)!.group(1)!);
@@ -215,7 +214,6 @@ void main() {
     });
 
     testWidgets('una rutina larga pasa a otra página', (tester) async {
-      setAppLanguage('es');
       final id = fit.createRoutine('Larga');
       for (final e in fit.allExercises.take(24)) {
         fit.toggleRoutineExercise(id, e.id);
@@ -234,7 +232,6 @@ void main() {
       fit.resetAllData();
       fit.onboarded = true;
       fit.setUnits('kg');
-      setAppLanguage('en');
     });
 
     String own() {

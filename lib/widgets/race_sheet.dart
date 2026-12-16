@@ -171,7 +171,7 @@ class _RaceSheet extends StatelessWidget {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ex == null ? r.name : t.catalogName(ex.id, ex.name),
+              Text(ex == null ? r.name : ex.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),

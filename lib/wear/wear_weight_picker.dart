@@ -178,7 +178,7 @@ class _WearWeightPickerState extends State<WearWeightPicker> {
                 _wheel(gc, _whole, WearWeightPicker.maxWhole + 1, (i) => '$i', 74),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Text(decimalSeparator,
+                  child: Text('.',
                       style: AppTheme.f(24, weight: FontWeight.w800, color: gc.textSecondary)),
                 ),
                 _wheel(gc, _part, _parts.length, (i) => _parts[i].toString().padLeft(2, '0'), 58),

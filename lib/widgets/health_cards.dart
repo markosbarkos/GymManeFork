@@ -19,7 +19,7 @@ import 'glass.dart';
 import 'liquid_notch.dart';
 import 'nutrition_art.dart' show ValueLineChart;
 import 'sleep_sheet.dart';
-import 'steps_card.dart' show showStepsSheet;
+import 'steps_card.dart';
 import 'ui_kit.dart';
 
 String healthName(HealthMetric m) => switch (m) {
@@ -569,7 +569,7 @@ class _StepsTile extends StatelessWidget {
                   style: AppTheme.f(25, weight: FontWeight.w800, color: gc.text)),
             ),
             const SizedBox(height: 3),
-            Text(t.stepsOfGoal(MaterialLocalizations.of(context).formatDecimal(fit.stepsGoal)),
+            Text('${t.stepsOfGoal(stepCount(fit.stepsGoal))} · ${stepsSource()}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
@@ -731,7 +731,17 @@ Widget _pickRow(GymColors gc, HealthMetric m) {
       child: Row(children: [
         Icon(healthIcon(m), size: 17, color: healthTone(gc, m.group)),
         const SizedBox(width: 12),
-        Expanded(child: Text(healthName(m), style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text))),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(healthName(m), style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
+              if (fit.healthWaiting(m))
+                FitText(t.healthWaitingData, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
+            ],
+          ),
+        ),
         TinySwitch(on: on),
       ]),
     ),
@@ -832,9 +842,9 @@ void showHealthDetail(BuildContext context, HealthMetric metric) {
           Text(latest == null ? (fit.healthFailed.contains(metric) ? t.healthReadFailed : t.healthNoData) : healthWhen(latest.day),
               textAlign: TextAlign.center,
               style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textTertiary)),
-          if (latest != null && _detailNote(metric, latest.day, latest.values) != null) ...[
+          if (latest != null && _detailNote(metric, latest.values) != null) ...[
             const SizedBox(height: 4),
-            Text(_detailNote(metric, latest.day, latest.values)!,
+            Text(_detailNote(metric, latest.values)!,
                 textAlign: TextAlign.center,
                 style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary)),
           ],
@@ -920,9 +930,8 @@ void showHealthDetail(BuildContext context, HealthMetric metric) {
   );
 }
 
-String? _detailNote(HealthMetric m, DateTime day, List<double> v) => switch (m) {
+String? _detailNote(HealthMetric m, List<double> v) => switch (m) {
       HealthMetric.heartRate when v.length > 2 => t.healthHrRange(v[1].round(), v[2].round()),
-      HealthMetric.restingHr when fit.restingEstimated(day) => t.healthRestEstimated,
       _ => null,
     };
 

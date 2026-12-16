@@ -89,19 +89,25 @@ void main() {
     expect(fit.bedtimeSpread(day), (minutes: 0, nights: 5));
   });
 
-  test('resting heart rate is worked out only on days without a real one', () {
-    final slots = [
-      for (var i = 0; i < 10; i++) [ms(i, 0), i < 3 ? 52.0 + i : 80.0],
-      for (var i = 0; i < 3; i++) [ms(i, 0, 1), 50.0],
-      for (var i = 0; i < 10; i++) [ms(i, 0, 2), 60.0],
-    ];
-    final days = HealthState.fillResting({'2026-12-12': [57]}, slots);
-    expect(days['2026-12-10'], [53, 1]);
-    expect(days.containsKey('2026-12-11'), isFalse);
-    expect(days['2026-12-12'], [57]);
-    fit.healthByDay[HealthMetric.restingHr] = days;
-    expect(fit.restingEstimated(day), isTrue);
-    expect(fit.restingEstimated(DateTime(2026, 12, 12)), isFalse);
+  test('an old resting estimate is dropped, a real reading stays', () {
+    fit.loadHealth({
+      'on': ['restingHr'],
+      'days': {
+        'restingHr': {'2026-12-10': [53, 1], '2026-12-11': [57]},
+      },
+    });
+    expect(fit.healthByDay[HealthMetric.restingHr], {'2026-12-11': [57.0]});
+  });
+
+  test('HRV and breathing rate stay out of sight until there is data', () {
+    fit.loadHealth({
+      'on': ['sleep', 'hrv', 'respiration'],
+    });
+    expect(fit.healthMetrics, [HealthMetric.sleep]);
+    expect(fit.healthWaiting(HealthMetric.hrv), isTrue);
+    expect(fit.healthJson()['on'], contains('hrv'));
+    fit.healthByDay[HealthMetric.hrv] = {'2026-12-10': [48]};
+    expect(fit.healthMetrics, [HealthMetric.hrv, HealthMetric.sleep]);
   });
 
   test('metrics the band never sends leave the list', () {

@@ -134,7 +134,7 @@ double starFill(double? stars, int i) {
   return d >= 1 ? 1 : (d >= 0.5 ? 0.5 : 0);
 }
 
-String starsText(double v) => v % 1 == 0 ? '${v.toInt()}' : decimalText(v.toStringAsFixed(1));
+String starsText(double v) => v % 1 == 0 ? '${v.toInt()}' : v.toStringAsFixed(1);
 
 class StarIcon extends StatelessWidget {
   const StarIcon(this.fill, {super.key, required this.size, required this.on, required this.off});

@@ -64,7 +64,7 @@ Future<Uint8List> buildPlanPdf(List<Routine> routines, {bool week = false, DateT
       } catch (_) {}
     }
   }
-  final doc = _PlanDoc(runner, arts, rtl: kRtlLanguages.contains(appLanguage));
+  final doc = _PlanDoc(runner, arts);
   doc.lay(routines, week: week, now: now ?? DateTime.now());
   final pages = await _rasterize(doc);
   runner.dispose();
@@ -111,19 +111,18 @@ Future<ui.Image> _loadImage(String asset) async {
 }
 
 class _PlanDoc {
-  _PlanDoc(this.runner, this.arts, {required this.rtl});
+  _PlanDoc(this.runner, this.arts);
 
   final ui.Image runner;
   final Map<String, ExerciseArtData> arts;
-  final bool rtl;
   final pages = <List<_Op>>[];
   final _painters = <TextPainter>[];
   double _y = _margin;
   (int, double)? _chainFrom;
 
-  TextDirection get _dir => rtl ? TextDirection.rtl : TextDirection.ltr;
+  static const _dir = TextDirection.ltr;
 
-  double _x(double left, double width) => rtl ? _pageW - left - width : left;
+  double _x(double left, double width) => left;
 
   TextStyle _st(double size, {FontWeight weight = FontWeight.w600, Color color = _ink, double spacing = 0, double? height}) =>
       TextStyle(
@@ -226,7 +225,7 @@ class _PlanDoc {
       final left = _margin + i * (w + gap);
       _rect(left, _y, w, h, _soft, radius: 12);
       _text(stats[i].$1, _st(19, weight: FontWeight.w900), left + 12, _y + 9, w - 24,
-          ltr: true, align: rtl ? TextAlign.right : TextAlign.left);
+          ltr: true);
       _text(stats[i].$2, _st(7, weight: FontWeight.w800, color: _faint, spacing: 1), left + 12, _y + 34, w - 24);
     }
     _y += h + 22;
@@ -329,9 +328,8 @@ class _PlanDoc {
             ..strokeCap = StrokeCap.round
             ..style = PaintingStyle.stroke;
           c.drawLine(from, to, p);
-          final back = rtl ? 3.5 : -3.5;
-          c.drawLine(to, to.translate(back, -3), p);
-          c.drawLine(to, to.translate(back, 3), p);
+          c.drawLine(to, to.translate(-3.5, -3), p);
+          c.drawLine(to, to.translate(-3.5, 3), p);
         });
       }
       x += w + arrow + 4;
@@ -598,7 +596,7 @@ class _PlanDoc {
     final page = TextPainter(
       text: TextSpan(text: '${index + 1} / ${pages.length}', style: _st(8.5, weight: FontWeight.w700, color: _faint)),
       textDirection: TextDirection.ltr,
-      textAlign: rtl ? TextAlign.left : TextAlign.right,
+      textAlign: TextAlign.right,
     )..layout(minWidth: 60, maxWidth: 60);
     page.paint(c, Offset(_x(_pageW - _margin - 60, 60), y));
     brand.dispose();
@@ -684,7 +682,7 @@ Uint8List _writePdf(List<(int, int, Uint8List)> pages, String title, DateTime no
   w('%PDF-1.4\n');
   raw([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]);
   final n = pages.length;
-  final lang = intlLocale.replaceAll('_', '-');
+  const lang = 'en';
   final kind = kicker ?? t.pdfKicker;
   final subject = '${sentenceCase(kind)} · $_app';
   final keywords = '$_app, ${kind.toLowerCase()}';

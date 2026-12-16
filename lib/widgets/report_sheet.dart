@@ -232,8 +232,8 @@ class _ReportSheetState extends State<ReportSheet> {
                   t.reportFoodLine('${fit.energyOf(food.kcal)} ${fit.energyUnit}', food.protein.round(), food.days)),
             if (lifting && (r.sleep != null || r.energy != null))
               line(PhosphorIconsRegular.moon, [
-                if (r.sleep != null) '${t.checkInSleep} ${decimalText(r.sleep!.toStringAsFixed(1))}',
-                if (r.energy != null) '${t.checkInEnergy} ${decimalText(r.energy!.toStringAsFixed(1))}',
+                if (r.sleep != null) '${t.checkInSleep} ${r.sleep!.toStringAsFixed(1)}',
+                if (r.energy != null) '${t.checkInEnergy} ${r.energy!.toStringAsFixed(1)}',
               ].join(' · ')),
             const SizedBox(height: 20),
             AnimatedOpacity(

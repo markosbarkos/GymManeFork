@@ -143,7 +143,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     late String a, b, c;

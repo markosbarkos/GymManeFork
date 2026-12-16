@@ -80,7 +80,6 @@ void main() {
   });
 
   testWidgets('the profile hides medals and level when it is off', (tester) async {
-    setAppLanguage('en');
     logWorkouts(3);
     fit.refreshAwards(silent: true);
     fit.pendingAwards.clear();

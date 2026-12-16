@@ -430,7 +430,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     test('a new routine starts unnamed so the field shows its hint', () {

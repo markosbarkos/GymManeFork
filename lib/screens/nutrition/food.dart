@@ -1,7 +1,15 @@
 part of '../nutrition_screen.dart';
 
-Future<void> showAddFoodSheet(BuildContext context, Meal meal, {ValueChanged<FoodEntry>? onPick, bool focus = false}) =>
-    _sheet<void>(context, (_) => _AddFoodSheet(meal: meal, onPick: onPick, focus: focus));
+Future<void> showAddFoodSheet(BuildContext context, Meal meal,
+        {ValueChanged<FoodEntry>? onPick, bool focus = false, bool dishes = false}) =>
+    _sheet<void>(context, (_) => _AddFoodSheet(meal: meal, onPick: onPick, focus: focus, dishes: dishes));
+
+String _dishKindName(DishKind k) => switch (k) {
+      DishKind.breakfast => t.mealBreakfast,
+      DishKind.main => t.dishMains,
+      DishKind.snack => t.mealSnacks,
+      DishKind.shake => t.dishShakes,
+    };
 
 String catName(FoodCat c) => switch (c) {
       FoodCat.fruit => t.catFruit,
@@ -42,11 +50,12 @@ const _catSlug = {
 String catPhoto(FoodCat c) => 'asset:assets/food/${_catSlug[c]}.webp';
 
 class _AddFoodSheet extends StatefulWidget {
-  const _AddFoodSheet({required this.meal, this.onPick, this.focus = false});
+  const _AddFoodSheet({required this.meal, this.onPick, this.focus = false, this.dishes = false});
 
   final Meal meal;
   final ValueChanged<FoodEntry>? onPick;
   final bool focus;
+  final bool dishes;
 
   @override
   State<_AddFoodSheet> createState() => _AddFoodSheetState();
@@ -57,7 +66,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   final _focus = FocusNode();
   FoodCat? _cat;
   String? _group;
-  bool _dishes = false;
+  late bool _dishes = widget.dishes;
 
   @override
   void initState() {
@@ -111,16 +120,16 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
     }
   }
 
-  (String, FoodCat?, String, bool)? _libraryKey;
+  (String, FoodCat?, bool)? _libraryKey;
   List<FoodItem> _libraryHit = const [];
 
   List<FoodItem> _library(String q) {
-    final key = (q, _cat, appLanguage, FoodLibrary.ready);
+    final key = (q, _cat, FoodLibrary.ready);
     if (key == _libraryKey) return _libraryHit;
     _libraryKey = key;
     return _libraryHit = [
-      for (final f in FoodLibrary.search(q, appLanguage, cat: _cat, limit: _cat != null && q.isEmpty ? 200 : 60))
-        f.item(appLanguage),
+      for (final f in FoodLibrary.search(q, cat: _cat, limit: _cat != null && q.isEmpty ? 200 : 60))
+        f.item,
     ];
   }
 
@@ -332,6 +341,13 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
         onTap: () => _openRecipe(r),
       );
 
+  Widget _dishTile(Recipe r) => _FoodRow(
+        leading: FoodPlate(items: _plateOf(r.items), size: 46, photo: r.photo),
+        title: r.name,
+        detail: '${_energy(r.total.kcal)} · ${t.dishRow(r.total.protein.round(), r.minutes)}',
+        onTap: () => _openRecipe(r),
+      );
+
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
@@ -385,7 +401,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
           },
         ),
       ],
-      if (recipes.isNotEmpty || (!picking && _cat == null && !grouped && q.isEmpty)) ...[
+      if ((recipes.isNotEmpty || (!picking && _cat == null && !grouped && q.isEmpty)) && !(_dishes && q.isEmpty)) ...[
         _section(gc, t.savedMeals),
         if (!picking && _cat == null && !grouped && q.isEmpty)
           _FoodRow(
@@ -404,9 +420,14 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
           ),
         for (final r in recipes) _recipeRow(r),
       ],
-      if (dishes.isNotEmpty) ...[
-        _section(gc, t.readyDishes, trailing: _dishes && q.isEmpty ? '${dishes.length}' : null),
-        for (final r in dishes) _recipeRow(r),
+      if (_dishes && q.isEmpty)
+        for (final (kind, list) in fit.dishesFor(widget.meal)) ...[
+          _section(gc, _dishKindName(kind), trailing: '${list.length}'),
+          for (final r in list) _dishTile(r),
+        ]
+      else if (dishes.isNotEmpty) ...[
+        _section(gc, t.readyDishes),
+        for (final r in dishes) _dishTile(r),
       ],
       if (mine.isNotEmpty) ...[
         _section(gc, grouped ? (fit.foodGroupById(_group!)?.name ?? t.myFoods) : t.myFoods,
@@ -796,7 +817,7 @@ class _AmountDial extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            RollingText(decimalText(shown), style: AppTheme.f(54, weight: FontWeight.w800, color: gc.text, height: 1.05)),
+            RollingText(shown, style: AppTheme.f(54, weight: FontWeight.w800, color: gc.text, height: 1.05)),
             const SizedBox(width: 8),
             Text(_unit, style: AppTheme.f(19, weight: FontWeight.w700, color: gc.textSecondary)),
             const SizedBox(width: 6),

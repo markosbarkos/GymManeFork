@@ -19,7 +19,6 @@ void main() {
   group('voice', () {
     late List<String> heard;
     setUp(() {
-      setAppLanguage('en');
       heard = VoiceCoach.heard = [];
       fit.voiceCoach = true;
     });
@@ -43,22 +42,7 @@ void main() {
       fit.startRoutine(routine());
       expect(heard, isEmpty, reason: 'nothing over the countdown');
       fit.endCountdown();
-      expect(heard.single, startsWith(t.voiceNext(t.catalogName(bench(), 'Barbell Bench Press'), '').split(',').first));
-    });
-
-    test('#584 speaks its own language while the app stays in English', () {
-      fit.setVoiceLang('es');
-      addTearDown(() => fit.setVoiceLang(null));
-      fit.startCountdown = false;
-      fit.startRoutine(routine());
-      expect(heard.single, startsWith('Siguiente: Press de banca'));
-      expect(t.trainAgain, 'Train again', reason: 'the app keeps its language');
-      fit.setVoiceLang('en');
-      expect(fit.voiceLang, isNull, reason: 'the same as the app is not stored apart');
-      final saved = fit.toJson();
-      fit.setVoiceLang('es');
-      expect(fit.toJson()['voiceLang'], 'es');
-      expect(saved.containsKey('voiceLang'), isFalse);
+      expect(heard.single, startsWith(t.voiceNext('Barbell Bench Press', '').split(',').first));
     });
 
     test('says the first set right away without a countdown', () {
@@ -74,7 +58,7 @@ void main() {
       heard.clear();
       fit.toggleSet(0, 0);
       expect(fit.session!.restEndsAt, isNull);
-      expect(heard.single, contains(t.catalogName(bench(), 'Barbell Bench Press')));
+      expect(heard.single, contains('Barbell Bench Press'));
     });
 
     test('with rest it says the rest and the next set once', () {
@@ -340,7 +324,6 @@ void strengthTests() {
   });
 
   test('la voz del entreno dice el ejercicio y la carga de la serie que toca', () {
-    setAppLanguage('es');
     final id = fit.createRoutine('Voz');
     fit.toggleRoutineExercise(id, 'EIeI8Vf');
     fit.startRoutine(fit.routines.firstWhere((r) => r.id == id));
@@ -350,9 +333,8 @@ void strengthTests() {
       ..reps = 8
       ..weight = 60;
     final text = fit.voiceNext()!;
-    expect(text, contains(t.catalogName(ex.id, ex.name)));
-    expect(text, contains('8 repeticiones'));
-    setAppLanguage('en');
+    expect(text, contains(ex.name));
+    expect(text, contains('8 reps'));
   });
 
   test('picking exercises with no focus lists what you usually do, not an empty step', () {

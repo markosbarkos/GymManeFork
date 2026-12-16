@@ -50,7 +50,6 @@ class NutritionWidgets {
       fit.isLb,
       fit.useKj,
       fit.shakeFoodId,
-      fit.language,
       today.day,
     ].join('|');
   }
@@ -107,7 +106,7 @@ class NutritionWidgets {
     final off = fit.nutritionBeta ? null : t.widgetNutritionOffHome;
     await HomeWidget.saveWidgetData<String>('nutri_on', fit.nutritionBeta ? '1' : '0');
     await HomeWidget.saveWidgetData<String>('nutri_day', _stamp(today));
-    await HomeWidget.saveWidgetData<String>('nutri_dec', decimalSeparator);
+    await HomeWidget.saveWidgetData<String>('nutri_dec', '.');
     await HomeWidget.saveWidgetData<String>(
         'nutri_geo', VesselWidgetGeometry.fractions().map((v) => v.toStringAsFixed(5)).join(','));
     await HomeWidget.saveWidgetData<String>('nutri_text', _hex(day.text));

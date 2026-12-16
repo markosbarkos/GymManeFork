@@ -31,7 +31,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await Store.instance.init();
     ProgressReminder.instance.enabled = false;
-    setAppLanguage('es');
     fit.sessions.clear();
     fit.setPhotoInterval(30);
     fit.setBodyTimeline(false);

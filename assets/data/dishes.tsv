@@ -1,28 +1,50 @@
-id	en	es	items
-coffee-milk	Coffee with milk	Café con leche	espresso:30 2-milk:150
-cortado	Cortado	Cortado	espresso:30 2-milk:40
-cocoa-milk	Chocolate milk	Leche con cacao	2-milk:250 cocoa-powder:10 sugar:8
-tomato-toast	Toast with tomato and olive oil	Tostada con tomate y aceite	bread:60 tomato:50 olive-oil:5
-ham-toast	Toast with tomato and ham	Tostada con tomate y jamón	bread:60 tomato:40 olive-oil:5 serrano-ham:30
-avocado-toast	Avocado toast with egg	Tostada de aguacate y huevo	bread:60 avocado:70 egg:50 olive-oil:5
-pb-toast	Peanut butter and banana toast	Tostada con crema de cacahuete y plátano	bread:60 peanut-butter:20 banana:60
-oatmeal	Oatmeal with banana	Avena con plátano	rolled-oats:50 2-milk:200 banana:100 honey:10
-yogurt-granola	Yogurt with granola and berries	Yogur con granola y arándanos	greek-yogurt:150 granola:30 blueberry:50
-scrambled-eggs	Scrambled eggs	Huevos revueltos	egg:150 olive-oil:5
-chicken-rice-broccoli	Chicken, rice and broccoli	Pollo, arroz y brócoli	chicken-breast:150 rice:200c broccoli:100 olive-oil:5
-chicken-rice	Chicken and rice	Arroz con pollo	rice:250c chicken-breast:150 olive-oil:10
-cuban-rice	Rice with tomato and fried egg	Arroz a la cubana	rice:200c tomato-sauce:80 egg:60 olive-oil:10
-macaroni-tomato	Macaroni with tomato	Macarrones con tomate	elbow-macaroni:90 tomato-sauce:70 grated-parmesan-cheese:10 olive-oil:5
-bolognese	Spaghetti bolognese	Espaguetis a la boloñesa	spaghetti:90 ground-beef:100 tomato-sauce:80 onion:30 olive-oil:5
-lentil-stew	Lentil stew	Lentejas guisadas	lentils:70 potato:80 carrot:40 onion:30 chorizo:25 olive-oil:5
-chickpeas-spinach	Chickpeas with spinach	Garbanzos con espinacas	chickpeas:70 spinach:100 garlic:5 olive-oil:10
-spanish-omelette	Spanish omelette	Tortilla de patatas	egg:100 potato:150 onion:30 olive-oil:15
-mixed-salad	Mixed salad	Ensalada mixta	lettuce:80 tomato:80 onion:20 canned-tuna-water:50 egg:50 olive-oil:10
-chicken-salad	Grilled chicken with salad	Pollo a la plancha con ensalada	chicken-breast:180 lettuce:60 tomato:80 olive-oil:10
-salmon-potatoes	Salmon with potatoes	Salmón con patatas	salmon:150 potato:200 olive-oil:5
-steak-fries	Steak and fries	Filete con patatas fritas	beef-steak:150 frozen-fries:150 olive-oil:10
-burger	Cheeseburger	Hamburguesa con queso	hamburger-bun:60 ground-beef:120 thin-sliced-cheese:20 lettuce:15 tomato:30 ketchup:15
-pizza	Margherita pizza	Pizza margarita	pizza-dough:120 tomato-sauce:50 mozzarella-cheese:80 olive-oil:5
-chicken-wrap	Chicken wrap	Wrap de pollo	tortilla:60 chicken-breast:100 lettuce:30 tomato:40 cheddar-cheese:20
-ham-sandwich	Serrano ham baguette	Bocadillo de jamón	baguette:100 serrano-ham:40 tomato:30 olive-oil:5
-ham-cheese-toastie	Ham and cheese toastie	Sándwich mixto	white-bread:60 sandwich-meat:30 thin-sliced-cheese:20 butter:5
+id	name	kind	min	items	steps
+coffee-milk	Coffee with milk	shake	3	espresso:30 2-milk:150	Make the espresso.|Heat the milk until it steams, then pour it over the coffee.
+cortado	Cortado	shake	3	espresso:30 2-milk:40	Make the espresso.|Warm the milk and pour it over the coffee.
+cocoa-milk	Chocolate milk	shake	3	2-milk:250 cocoa-powder:10 sugar:8	Mix the cocoa and sugar with a splash of the milk until smooth.|Add the rest of the milk and stir. Drink it cold, or warm it first.
+tomato-toast	Toast with tomato and olive oil	breakfast	5	bread:60 tomato:50 olive-oil:5	Toast the bread.|Grate or mash the tomato and add a pinch of salt.|Spoon the tomato over the toast and finish with the oil.
+ham-toast	Toast with tomato and ham	breakfast	5	bread:60 tomato:40 olive-oil:5 serrano-ham:30	Toast the bread.|Mash the tomato and spread it on top with the oil.|Lay the ham over it.
+avocado-toast	Avocado toast with egg	breakfast	8	bread:60 avocado:70 egg:50 olive-oil:5	Toast the bread.|Mash the avocado with a pinch of salt and spread it on the toast.|Fry the egg in the oil for 3 minutes, until the white is set.|Put the egg on top.
+pb-toast	Peanut butter and banana toast	breakfast	4	bread:60 peanut-butter:20 banana:60	Toast the bread.|Spread the peanut butter while the toast is warm.|Slice the banana on top.
+oatmeal	Oatmeal with banana	breakfast	7	rolled-oats:50 2-milk:200 banana:100 honey:10	Put the oats and milk in a pot over medium heat.|Stir for 5 minutes, until thick.|Top with sliced banana and honey.
+yogurt-granola	Yogurt with granola and berries	breakfast	2	greek-yogurt:150 granola:30 blueberry:50	Spoon the yogurt into a bowl.|Top with the granola and blueberries.
+scrambled-eggs	Scrambled eggs	breakfast	5	egg:150 olive-oil:5	Beat the eggs with a pinch of salt.|Warm the oil in a pan over medium-low heat.|Add the eggs and stir slowly for 2 to 3 minutes, until just set.
+chicken-rice-broccoli	Chicken, rice and broccoli	main	25	chicken-breast:150 rice:200c broccoli:100 olive-oil:5	Cook the rice as the pack says.|Season the chicken and cook it in the oil over medium-high heat, 6 to 7 minutes a side, until there is no pink left.|Steam the broccoli for 5 minutes.|Slice the chicken and serve it over the rice with the broccoli.
+chicken-rice	Chicken and rice	main	25	rice:250c chicken-breast:150 olive-oil:10	Cook the rice as the pack says.|Cut the chicken into pieces, season it and cook it in the oil for 8 to 10 minutes, until there is no pink left.|Stir in the rice and cook for 1 more minute.
+cuban-rice	Rice with tomato and fried egg	main	20	rice:200c tomato-sauce:80 egg:60 olive-oil:10	Cook the rice as the pack says.|Warm the tomato sauce in a small pot.|Fry the egg in the oil for 3 minutes.|Spoon the sauce over the rice and put the egg on top.
+macaroni-tomato	Macaroni with tomato	main	15	elbow-macaroni:90 tomato-sauce:70 grated-parmesan-cheese:10 olive-oil:5	Boil the macaroni in salted water as the pack says, then drain it.|Warm the tomato sauce with the oil.|Stir in the macaroni and top with the parmesan.
+bolognese	Spaghetti bolognese	main	30	spaghetti:90 ground-beef:100 tomato-sauce:80 onion:30 olive-oil:5	Chop the onion and cook it in the oil for 5 minutes.|Add the beef and cook for 6 to 8 minutes, until browned all the way through.|Add the tomato sauce and simmer for 10 minutes.|Boil the spaghetti as the pack says, drain it and mix it in.
+lentil-stew	Lentil stew	main	45	lentils:70 potato:80 carrot:40 onion:30 chorizo:25 olive-oil:5	Chop the onion, carrot and potato.|Cook the onion and chorizo in the oil for 5 minutes.|Add the lentils, carrot and potato and cover with water.|Simmer for 30 to 35 minutes, until soft.
+chickpeas-spinach	Chickpeas with spinach	main	15	chickpeas:70 spinach:100 garlic:5 olive-oil:10	Cook dried chickpeas first as the pack says. They need soaking overnight.|Slice the garlic and cook it in the oil for 1 minute.|Add the spinach and stir until it wilts.|Add the cooked chickpeas and warm for 5 minutes.
+spanish-omelette	Spanish omelette	main	35	egg:100 potato:150 onion:30 olive-oil:15	Slice the potato and onion thinly.|Cook them in the oil over medium heat for 15 to 20 minutes, until soft.|Beat the eggs and mix in the potato and onion.|Cook in the pan for 4 minutes, flip with a plate, then cook for 3 more.
+mixed-salad	Mixed salad	main	12	lettuce:80 tomato:80 onion:20 canned-tuna-water:50 egg:50 olive-oil:10	Boil the egg for 10 minutes, then cool and peel it.|Chop the lettuce, tomato and onion.|Add the drained tuna and the egg, then dress with the oil.
+chicken-salad	Grilled chicken with salad	main	20	chicken-breast:180 lettuce:60 tomato:80 olive-oil:10	Season the chicken and grill it for 6 to 7 minutes a side, until there is no pink left.|Chop the lettuce and tomato.|Slice the chicken on top and dress with the oil.
+salmon-potatoes	Salmon with potatoes	main	30	salmon:150 potato:200 olive-oil:5	Cut the potatoes into chunks and boil them for 15 to 20 minutes, until soft.|Season the salmon and cook it in the oil for 4 minutes a side, until it flakes.|Serve together.
+steak-fries	Steak and fries	main	25	beef-steak:150 frozen-fries:150 olive-oil:10	Cook the fries in the oven as the pack says.|Season the steak and heat the oil in a pan until hot.|Cook for 3 to 4 minutes a side, then rest it for 5 minutes.
+burger	Cheeseburger	main	15	hamburger-bun:60 ground-beef:120 thin-sliced-cheese:20 lettuce:15 tomato:30 ketchup:15	Shape the beef into a patty and season it.|Cook it for 4 to 5 minutes a side, until there is no pink left.|Put the cheese on for the last minute.|Build the burger with the lettuce, tomato and ketchup.
+pizza	Margherita pizza	main	20	pizza-dough:120 tomato-sauce:50 mozzarella-cheese:80 olive-oil:5	Heat the oven to 250 °C.|Roll out the dough and spread the tomato sauce on it.|Add the mozzarella and oil.|Bake for 10 to 12 minutes, until the edge is golden.
+chicken-wrap	Chicken wrap	main	15	tortilla:60 chicken-breast:100 lettuce:30 tomato:40 cheddar-cheese:20	Cut the chicken into strips and cook it for 6 to 8 minutes, until there is no pink left.|Warm the tortilla for 20 seconds.|Fill it with the chicken, lettuce, tomato and cheese, then roll it up.
+ham-sandwich	Serrano ham baguette	snack	4	baguette:100 serrano-ham:40 tomato:30 olive-oil:5	Cut the baguette open.|Rub or slice the tomato over it and add the oil.|Add the ham and close it.
+ham-cheese-toastie	Ham and cheese toastie	snack	7	white-bread:60 sandwich-meat:30 thin-sliced-cheese:20 butter:5	Butter the outside of the bread.|Put the meat and cheese inside.|Cook in a pan for 2 to 3 minutes a side, until golden.
+overnight-oats	Overnight oats with berries	breakfast	5	rolled-oats:50 greek-yogurt:100 2-milk:120 chia-seed:10 frozen-mixed-berries:80	Mix the oats, yogurt, milk and chia in a jar.|Put the berries on top.|Close it and leave it in the fridge overnight.
+egg-wrap	Egg and cheese wrap	breakfast	8	tortilla:60 egg:100 cheddar-cheese:20 spinach:30 olive-oil:5	Beat the eggs with a pinch of salt.|Cook the spinach in the oil for 1 minute, then add the eggs.|Stir for 2 minutes, until set.|Fill the tortilla with the eggs and cheese and roll it up.
+skyr-bowl	Skyr bowl with banana	breakfast	3	skyr:200 banana:100 granola:30 honey:10	Spoon the skyr into a bowl.|Top with sliced banana, granola and honey.
+egg-bagel	Egg and cheese bagel	breakfast	8	bagel:90 egg:50 thin-sliced-cheese:20 olive-oil:5	Cut the bagel open and toast it.|Fry the egg in the oil for 3 minutes.|Put the egg and cheese inside the bagel.
+banana-pancakes	Banana oat pancakes	breakfast	12	banana:100 egg:100 rolled-oats:40 butter:5	Blend the banana, eggs and oats until smooth.|Melt the butter in a pan over medium heat.|Cook small pancakes for 2 minutes a side.
+turkey-bowl	Turkey rice bowl	main	25	ground-turkey:150 rice:200c canned-black-beans:80 salsa:40 avocado:50 olive-oil:5	Cook the rice as the pack says.|Cook the turkey in the oil for 7 to 8 minutes, until there is no pink left.|Drain the beans, add them and warm for 2 minutes.|Serve over the rice with the salsa and sliced avocado.
+beef-stir-fry	Beef stir fry with rice	main	25	beef-strips:150 rice:200c broccoli:100 red-bell-pepper:60 soy-sauce:15 sesame-oil:5	Cook the rice as the pack says.|Cook the beef in the oil over high heat for 3 minutes, then take it out.|Cook the broccoli and pepper for 4 to 5 minutes.|Put the beef back, add the soy sauce and stir for 1 minute.|Serve over the rice.
+shrimp-spaghetti	Garlic shrimp spaghetti	main	20	spaghetti:80 shrimp:150 cherry-tomato:80 garlic:5 olive-oil:10	Boil the spaghetti as the pack says, then drain it.|Slice the garlic and cook it in the oil for 1 minute.|Add the shrimp and halved tomatoes and cook for 4 minutes, until the shrimp are pink.|Mix in the spaghetti.
+tuna-sandwich	Tuna sandwich	main	5	whole-wheat-bread:80 canned-tuna-water:100 mayonnaise:15 lettuce:20	Drain the tuna and mix it with the mayonnaise.|Put it on the bread with the lettuce and close it.
+beef-chili	Beef and bean chili	main	35	ground-beef:120 canned-kidney-beans:120 crushed-tomatoes:150 onion:50 chili-powder:3 olive-oil:5	Chop the onion and cook it in the oil for 5 minutes.|Add the beef and cook for 6 to 8 minutes, until browned all the way through.|Add the chili powder, tomatoes and drained beans.|Simmer for 20 minutes.
+tray-chicken	Tray baked chicken and potatoes	main	50	chicken-thighs:180 potato:250 carrot:80 olive-oil:10	Heat the oven to 200 °C.|Cut the potato and carrot into chunks and put them on a tray with the chicken.|Add the oil and season everything.|Bake for 40 minutes, until the chicken has no pink left.
+apple-pb	Apple with peanut butter	snack	3	apple:180 peanut-butter:20	Slice the apple.|Dip it in the peanut butter.
+cottage-pineapple	Cottage cheese with pineapple	snack	3	cottage-cheese:200 pineapple:100	Spoon the cottage cheese into a bowl.|Chop the pineapple and put it on top.
+yogurt-walnuts	Greek yogurt with walnuts	snack	2	greek-yogurt:170 walnuts:15 honey:10	Spoon the yogurt into a bowl.|Top with the walnuts and honey.
+hummus-veg	Hummus with vegetables	snack	5	commercial-hummus:60 carrot:80 cucumber:80	Cut the carrot and cucumber into sticks.|Dip them in the hummus.
+tuna-rice-cakes	Rice cakes with tuna and avocado	snack	4	rice-cakes:20 canned-tuna-water:80 avocado:40	Mash the avocado on the rice cakes.|Drain the tuna and put it on top.
+pb-banana-shake	Peanut butter banana shake	shake	4	2-milk:300 banana:120 peanut-butter:20 greek-yogurt:100	Put everything in a blender, milk first.|Blend for 30 to 45 seconds, until smooth.
+berry-shake	Berry skyr shake	shake	4	2-milk:250 skyr:150 frozen-mixed-berries:120 honey:10	Put the milk and skyr in a blender.|Add the berries and honey.|Blend for 45 seconds, until smooth.
+choc-oat-shake	Chocolate oat shake	shake	5	2-milk:300 rolled-oats:40 banana:100 cocoa-powder:10	Blend the oats on their own for 20 seconds, until fine.|Add the milk, banana and cocoa.|Blend for 45 seconds, until smooth.
+gainer-shake	High calorie gainer shake	shake	5	whole-milk:400 rolled-oats:60 banana:120 peanut-butter:30 honey:15	Blend the oats on their own for 20 seconds, until fine.|Add everything else.|Blend for 1 minute, until smooth.
+mango-shake	Mango kefir shake	shake	4	kefir:250 skyr:100 frozen-mango-chunks:120	Put the kefir and skyr in a blender.|Add the mango and blend for 45 seconds, until smooth.
+coffee-shake	Iced coffee shake	shake	4	cold-brew-coffee:150 2-milk:150 skyr:100 banana:100	Put everything in a blender with a few ice cubes.|Blend for 45 seconds, until smooth.

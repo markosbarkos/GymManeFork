@@ -12,7 +12,7 @@ import 'package:gymmane/services/sticker_cutout.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-FoodItem lib(String es) => FoodLibrary.foods.firstWhere((f) => f.names['es'] == es).item('es');
+FoodItem lib(String name) => FoodLibrary.foods.firstWhere((f) => f.name == name).item;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -275,47 +275,35 @@ void main() {
   group('base de alimentos', () {
     test('se carga entera y busca sin tildes en el idioma de la app', () {
       expect(FoodLibrary.foods.length, greaterThan(500));
-      final hits = FoodLibrary.search('platano', 'es');
-      expect(hits.first.nameFor('es'), startsWith('Plátano'));
-      expect(FoodLibrary.search('chicken breast', 'es'), isNotEmpty);
-      expect(FoodLibrary.search('   ', 'es'), isEmpty);
-    });
-
-    test('los 17 idiomas tienen nombre propio y se buscan sin diacríticos', () {
-      for (final l in appLanguages.where((l) => !const {'vi', 'hi', 'bn', 'ur', 'id'}.contains(l))) {
-        final missing = FoodLibrary.foods.where((f) => (f.names[l] ?? '').isEmpty).length;
-        expect(missing, 0, reason: l);
-      }
-      expect(FoodLibrary.search('losos', 'pl').first.names['en'], 'Salmon');
-      expect(FoodLibrary.search('sut', 'tr').first.names['en'], contains('Milk'));
-      expect(FoodLibrary.search('鮭魚', 'zh_Hant').first.names['en'], 'Salmon');
-      expect(FoodLibrary.search('سيب', 'fa').first.names['en'], 'Apple');
-      expect(FoodLibrary.search('banana', 'ja'), isNotEmpty);
+      final hits = FoodLibrary.search('bananá');
+      expect(hits.first.name, startsWith('Banana'));
+      expect(FoodLibrary.search('chicken breast'), isNotEmpty);
+      expect(FoodLibrary.search('   '), isEmpty);
     });
 
     test('apuntar en gramos guarda los gramos y escala por 100 g', () {
-      final rice = FoodLibrary.search('arroz blanco', 'es').first.item('es');
+      final rice = FoodLibrary.search('white rice').first.item;
       expect(rice.grams, 100);
       final e = fit.logFood(rice, servings: 1.5);
       expect(e.totalGrams, 150);
       expect(fit.totalOn(DateTime.now()).kcal, closeTo(rice.macros.kcal * 1.5, 0.01));
       expect(fit.foodById(rice.id)?.macros.kcal, rice.macros.kcal);
-      expect(e.name, 'Arroz blanco');
+      expect(e.name, 'Rice');
     });
 
     test('cocido convierte el peso al crudo con el rendimiento del alimento', () {
-      final rice = lib('Arroz blanco');
+      final rice = lib('Rice');
       expect(rice.canCook, isTrue);
       final e = fit.logFood(rice, servings: 250 / rice.cookedYield / 100, cooked: true);
       expect(e.cooked, rice.cookedYield);
       expect(e.shownGrams, closeTo(250, 0.01));
       expect(fit.totalOn(DateTime.now()).kcal, closeTo(rice.macros.kcal, 0.5));
-      expect(lib('Pechuga de pollo').cookedYield, 0.75);
-      expect(lib('Jamón serrano').canCook, isFalse);
+      expect(lib('Chicken Breast').cookedYield, 0.75);
+      expect(lib('Serrano Ham').canCook, isFalse);
     });
 
     test('las fotos de la base son assets y no se borran ni se exportan', () {
-      final egg = lib('Huevo');
+      final egg = lib('Egg');
       expect(egg.photo, 'asset:assets/food/egg.webp');
       expect(File(assetOfPhoto(egg.photo)).existsSync(), isTrue);
       final mine = fit.saveFood(name: 'Mi huevo', photo: egg.photo, grams: 100, macros: egg.macros);
@@ -325,7 +313,7 @@ void main() {
     });
 
     test('los líquidos van en ml y traen ración de vaso', () {
-      final milk = FoodLibrary.foods.firstWhere((f) => f.names['es'] == 'Leche entera');
+      final milk = FoodLibrary.foods.firstWhere((f) => f.id == 'a:whole-milk');
       expect(milk.liquid, isTrue);
       expect(milk.portion, PortionKind.glass);
       expect(milk.portionGrams, 250);
@@ -333,14 +321,13 @@ void main() {
   });
 
   group('platos hechos', () {
-    setUp(() => setAppLanguage('es'));
-    tearDown(() => setAppLanguage('en'));
-
     test('todos los platos traen todos sus ingredientes de la base', () {
       expect(FoodLibrary.dishes.length, greaterThan(20));
       for (final d in FoodLibrary.dishes) {
         expect(fit.dishRecipe(d).items.length, d.items.length, reason: d.id);
-        expect(d.nameFor('es'), isNotEmpty);
+        expect(d.name, isNotEmpty);
+        expect(d.steps.length, greaterThan(1), reason: d.id);
+        expect(d.minutes, greaterThan(0), reason: d.id);
       }
     });
 
@@ -348,12 +335,12 @@ void main() {
       final r = fit.dishRecipe(FoodLibrary.dishes.firstWhere((d) => d.id == 'chicken-rice'));
       final rice = r.items.firstWhere((e) => e.foodId == 'a:rice');
       expect(rice.shownGrams, closeTo(250, 0.01));
-      expect(rice.totalGrams, closeTo(250 / lib('Arroz blanco').cookedYield, 0.01));
+      expect(rice.totalGrams, closeTo(250 / lib('Rice').cookedYield, 0.01));
       expect(r.total.kcal, greaterThan(400));
     });
 
     test('#355 la foto de una comida guardada se conserva al editarla y al guardar', () {
-      final dish = fit.searchDishes('arroz con pollo').single;
+      final dish = fit.searchDishes('chicken and rice').single;
       final r = fit.saveRecipe('Mi arroz', dish.items, photo: 'recipe_1.jpg')!;
       expect(r.photo, 'recipe_1.jpg');
       fit.updateRecipe(r.id, dish.items.take(1).toList());
@@ -367,8 +354,8 @@ void main() {
     });
 
     test('se buscan sin tildes y no se guardan solos', () {
-      expect(fit.searchDishes('bolonesa').single.name, 'Espaguetis a la boloñesa');
-      final r = fit.searchDishes('cafe con leche').single;
+      expect(fit.searchDishes('bolognése').single.name, 'Spaghetti bolognese');
+      final r = fit.searchDishes('coffee with milk').single;
       expect(fit.isOwnRecipe(r.id), isFalse);
       fit.logRecipe(r, meal: Meal.breakfast);
       expect(fit.recipes, isEmpty);
@@ -376,7 +363,7 @@ void main() {
     });
 
     test('editar una comida propia cambia sus ingredientes y no se queda vacía', () {
-      final dish = fit.searchDishes('arroz con pollo').single;
+      final dish = fit.searchDishes('chicken and rice').single;
       final r = fit.saveRecipe('Mi arroz', dish.items)!;
       expect(fit.isOwnRecipe(r.id), isTrue);
       fit.updateRecipe(r.id, [r.items.first.copyWith(servings: r.items.first.servings * 2)]);
@@ -480,7 +467,7 @@ void main() {
 
     test('los favoritos se guardan, van primero los últimos y se van al borrar el alimento', () {
       final mine = fit.saveFood(name: 'Whey', serving: '30 g', macros: whey);
-      final egg = lib('Huevo');
+      final egg = lib('Egg');
       fit.toggleFavoriteFood(egg.id);
       fit.toggleFavoriteFood(mine.id);
       expect([for (final f in fit.favoriteFoodItems) f.id], [mine.id, egg.id]);
@@ -569,33 +556,33 @@ void main() {
 
   group('ideas de Francis', () {
     test('la proteína animal y los tipos de grasa salen de la base', () {
-      fit.logFood(lib('Pechuga de pollo'), servings: 2);
-      fit.logFood(lib('Lentejas'), servings: 2);
+      fit.logFood(lib('Chicken Breast'), servings: 2);
+      fit.logFood(lib('Lentils'), servings: 2);
       final m = fit.totalOn(DateTime.now());
-      expect(m.animal, closeTo(lib('Pechuga de pollo').macros.protein * 2, 0.5));
-      expect(m.plant, closeTo(lib('Lentejas').macros.protein * 2, 0.5));
+      expect(m.animal, closeTo(lib('Chicken Breast').macros.protein * 2, 0.5));
+      expect(m.plant, closeTo(lib('Lentils').macros.protein * 2, 0.5));
       expect(m.sat + m.mono + m.poly, greaterThan(0));
     });
 
     test('el arroz solo es incompleto y con legumbres mejora', () {
-      final rice = lib('Arroz blanco');
+      final rice = lib('Rice');
       fit.logFood(rice, servings: 3);
       final alone = fit.totalOn(DateTime.now());
       expect(alone.limitingAmino, Amino.lys);
-      fit.logFood(lib('Lentejas'), servings: 2);
+      fit.logFood(lib('Lentils'), servings: 2);
       final mixed = fit.totalOn(DateTime.now());
       expect(mixed.proteinQuality, greaterThan(alone.proteinQuality));
     });
 
     test('el huevo es proteína completa', () {
-      fit.logFood(lib('Huevo'), servings: 1);
+      fit.logFood(lib('Egg'), servings: 1);
       expect(fit.totalOn(DateTime.now()).proteinQuality, 1);
       expect(fit.totalOn(DateTime.now()).limitingAmino, isNull);
     });
 
     test('un lote se apunta una vez y se come a trozos de lo que queda', () {
-      final rice = fit.entryFor(lib('Arroz blanco'), servings: 10);
-      final chicken = fit.entryFor(lib('Pechuga de pollo'), servings: 6);
+      final rice = fit.entryFor(lib('Rice'), servings: 10);
+      final chicken = fit.entryFor(lib('Chicken Breast'), servings: 6);
       final b = fit.saveBatch(name: 'Pollo con arroz', items: [rice, chicken], cookedGrams: 2000)!;
       expect(fit.foodLog, isEmpty);
       expect(b.leftGrams, 2000);
@@ -613,7 +600,7 @@ void main() {
     });
 
     test('#301 una ración del lote se puede dejar para mañana', () {
-      final rice = fit.entryFor(lib('Arroz blanco'), servings: 10);
+      final rice = fit.entryFor(lib('Rice'), servings: 10);
       final b = fit.saveBatch(name: 'Táper', items: [rice], cookedGrams: 1000)!;
       final now = DateTime.now();
       final tomorrow = DateTime(now.year, now.month, now.day + 1);
@@ -730,8 +717,8 @@ void main() {
 
   group('planes de comida', () {
     test('un plan copia el día, se asigna a un día y apunta solo lo que falta', () {
-      fit.logFood(lib('Huevo'), servings: 2, meal: Meal.breakfast);
-      fit.logFood(lib('Arroz blanco'), meal: Meal.lunch);
+      fit.logFood(lib('Egg'), servings: 2, meal: Meal.breakfast);
+      fit.logFood(lib('Rice'), meal: Meal.lunch);
       final plan = fit.createMealPlan(name: 'Pierna', fromDay: true);
       expect(plan.items.length, 2);
       expect(plan.itemsOf(Meal.breakfast).single.servings, 2);
@@ -741,7 +728,7 @@ void main() {
       expect(fit.planOn(other)?.id, plan.id);
 
       fit.setNutritionDay(other);
-      fit.logFood(lib('Plátano'), meal: Meal.breakfast);
+      fit.logFood(lib('Banana'), meal: Meal.breakfast);
       expect(fit.logPlanDay(fit.planOn(other)!), 1);
       expect(fit.entriesOn(other).where((e) => e.meal == Meal.lunch).single.name, contains('Arroz'));
       expect(fit.entriesOn(other).where((e) => e.meal == Meal.breakfast).length, 1);
@@ -750,7 +737,7 @@ void main() {
     test('borrar un plan lo quita de la semana y todo sobrevive a reiniciar', () async {
       final a = fit.createMealPlan(name: 'A');
       final b = fit.createMealPlan(name: 'B');
-      fit.addPlanItem(a.id, fit.entryFor(lib('Huevo'), meal: Meal.dinner));
+      fit.addPlanItem(a.id, fit.entryFor(lib('Egg'), meal: Meal.dinner));
       fit.setPlanDay(1, a.id);
       fit.setPlanDay(2, b.id);
       fit.deleteMealPlan(b.id);
@@ -914,8 +901,8 @@ void main() {
     test('un plan exportado vuelve igual, con su comida propia y sus días', () {
       final pre = fit.addMealSlot('Preentreno')!;
       final plan = fit.createMealPlan(name: 'Volumen');
-      fit.addPlanItem(plan.id, fit.entryFor(lib('Huevo'), servings: 2, meal: Meal.breakfast));
-      fit.addPlanItem(plan.id, fit.entryFor(lib('Plátano'), meal: pre.meal));
+      fit.addPlanItem(plan.id, fit.entryFor(lib('Egg'), servings: 2, meal: Meal.breakfast));
+      fit.addPlanItem(plan.id, fit.entryFor(lib('Banana'), meal: pre.meal));
       fit.setPlanDay(3, plan.id);
       final json = fit.exportMealPlansJson([plan]);
 
@@ -1002,7 +989,7 @@ void main() {
       final draft = fit.draftMealPlan();
       expect(fit.mealPlans, isEmpty);
       final saved = fit.saveMealPlan(
-        draft.copyWith(name: 'Lunes', items: [fit.entryFor(lib('Huevo'), servings: 2).copyWith(meal: Meal.breakfast)]),
+        draft.copyWith(name: 'Lunes', items: [fit.entryFor(lib('Egg'), servings: 2).copyWith(meal: Meal.breakfast)]),
         {1, 3},
       );
       expect(fit.mealPlans.single.name, 'Lunes');
@@ -1016,13 +1003,13 @@ void main() {
     test('el progreso del plan de hoy cuenta las comidas ya apuntadas', () {
       final plan = fit.saveMealPlan(
         fit.draftMealPlan().copyWith(items: [
-          fit.entryFor(lib('Huevo')).copyWith(meal: Meal.breakfast),
-          fit.entryFor(lib('Arroz blanco')).copyWith(meal: Meal.lunch),
+          fit.entryFor(lib('Egg')).copyWith(meal: Meal.breakfast),
+          fit.entryFor(lib('Rice')).copyWith(meal: Meal.lunch),
         ]),
         {fit.nutritionDay.weekday},
       );
       expect(fit.planProgress(plan, fit.nutritionDay), (done: 0, total: 2));
-      fit.logFood(lib('Plátano'), meal: Meal.breakfast);
+      fit.logFood(lib('Banana'), meal: Meal.breakfast);
       expect(fit.planProgress(plan, fit.nutritionDay), (done: 1, total: 2));
       expect(fit.logPlanDay(plan), 1);
       expect(fit.planProgress(plan, fit.nutritionDay), (done: 2, total: 2));
@@ -1080,7 +1067,7 @@ void main() {
   test('quitar una comida pasa también lo planeado a la anterior', () {
     final slot = fit.addMealSlot('Preentreno')!;
     final plan = fit.createMealPlan(name: 'Pierna');
-    fit.addPlanItem(plan.id, fit.entryFor(lib('Plátano'), meal: slot.meal));
+    fit.addPlanItem(plan.id, fit.entryFor(lib('Banana'), meal: slot.meal));
     fit.removeMealSlot(slot.meal);
     final items = fit.mealPlanById(plan.id)!.items;
     expect(items.single.meal, isNot(slot.meal));
@@ -1251,7 +1238,6 @@ void main() {
     });
 
     test('con Ramadán el desayuno y la cena se llaman Suhoor e Iftar, salvo nombre propio', () {
-      setAppLanguage('es');
       fit.nutritionBeta = true;
       fit.setTracker(Tracker.fasting, true);
       fit.setRamadan(true);

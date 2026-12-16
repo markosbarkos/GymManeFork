@@ -3,7 +3,6 @@ package com.gymmane.app
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.health.connect.AggregateRecordsGroupedByDurationResponse
 import android.health.connect.AggregateRecordsGroupedByPeriodResponse
 import android.health.connect.AggregateRecordsRequest
 import android.health.connect.AggregateRecordsResponse
@@ -20,6 +19,7 @@ import android.health.connect.datatypes.ActiveCaloriesBurnedRecord
 import android.health.connect.datatypes.AggregationType
 import android.health.connect.datatypes.BloodPressureRecord
 import android.health.connect.datatypes.BodyTemperatureRecord
+import android.health.connect.datatypes.DataOrigin
 import android.health.connect.datatypes.DistanceRecord
 import android.health.connect.datatypes.ElevationGainedRecord
 import android.health.connect.datatypes.ExerciseSegment
@@ -45,7 +45,6 @@ import android.os.Build
 import android.os.OutcomeReceiver
 import androidx.annotation.RequiresApi
 import io.flutter.plugin.common.MethodChannel
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.Period
@@ -63,6 +62,8 @@ object HealthBridge {
 
     private const val MAX_ROWS = 20000
 
+    private val bandApps = listOf("com.xiaomi.wearable", "com.mi.health")
+
     private val metrics = mapOf(
         "restingHr" to "android.permission.health.READ_RESTING_HEART_RATE",
         "heartRate" to "android.permission.health.READ_HEART_RATE",
@@ -73,7 +74,6 @@ object HealthBridge {
         "temperature" to "android.permission.health.READ_BODY_TEMPERATURE",
         "sleep" to "android.permission.health.READ_SLEEP",
         "sleepStages" to "android.permission.health.READ_SLEEP",
-        "heartSlots" to "android.permission.health.READ_HEART_RATE",
         "distance" to "android.permission.health.READ_DISTANCE",
         "workouts" to "android.permission.health.READ_EXERCISE",
         "floors" to "android.permission.health.READ_FLOORS_CLIMBED",
@@ -204,7 +204,12 @@ object HealthBridge {
                 "status" -> result.success(status(activity))
                 "request" -> request(activity, result)
                 "openSettings" -> result.success(openSettings(activity))
-                "readSteps" -> readSteps(activity, call.argument<List<List<Number>>>("ranges").orEmpty(), result)
+                "readSteps" -> readSteps(
+                    activity,
+                    call.argument<List<List<Number>>>("ranges").orEmpty(),
+                    call.argument<Boolean>("band") ?: false,
+                    result,
+                )
                 "metricsGranted" -> result.success(metricsGranted(activity))
                 "requestMetrics" -> requestMetrics(activity, call.argument<List<String>>("metrics").orEmpty(), result)
                 "readMetric" -> readMetric(
@@ -212,6 +217,7 @@ object HealthBridge {
                     call.argument<String>("metric").orEmpty(),
                     call.argument<Number>("from")?.toLong() ?: 0L,
                     call.argument<Number>("to")?.toLong() ?: 0L,
+                    call.argument<Boolean>("band") ?: false,
                     result,
                 )
                 "writeWorkout" -> writeWorkout(
@@ -459,7 +465,17 @@ object HealthBridge {
     }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    private fun readMetric(activity: Activity, key: String, from: Long, to: Long, result: MethodChannel.Result) {
+    private fun bandOrigins(): List<DataOrigin> = bandApps.map { DataOrigin.Builder().setPackageName(it).build() }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun readMetric(
+        activity: Activity,
+        key: String,
+        from: Long,
+        to: Long,
+        band: Boolean,
+        result: MethodChannel.Result,
+    ) {
         val manager = activity.getSystemService(HealthConnectManager::class.java)
         val permission = metrics[key]
         if (manager == null || permission == null || to <= from ||
@@ -467,11 +483,10 @@ object HealthBridge {
         ) {
             return result.success(null)
         }
-        val reader = Reader(activity, manager, from, to, result)
+        val reader = Reader(activity, manager, from, to, if (band) bandOrigins() else emptyList(), result)
         when (key) {
             "restingHr" -> reader.daily(RestingHeartRateRecord.BPM_AVG) { it.toDouble() }
             "heartRate" -> reader.daily(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MIN, HeartRateRecord.BPM_MAX) { it.toDouble() }
-            "heartSlots" -> reader.slots(HeartRateRecord.BPM_AVG, Duration.ofMinutes(30)) { it.toDouble() }
             "distance" -> reader.daily(DistanceRecord.DISTANCE_TOTAL) { it.inMeters }
             "floors" -> reader.daily(FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL) { it }
             "elevation" -> reader.daily(ElevationGainedRecord.ELEVATION_GAINED_TOTAL) { it.inMeters }
@@ -559,6 +574,7 @@ object HealthBridge {
         val manager: HealthConnectManager,
         val from: Long,
         val to: Long,
+        val origins: List<DataOrigin>,
         val result: MethodChannel.Result,
     ) {
         fun <T> daily(type: AggregationType<T>, vararg more: AggregationType<T>, value: (T) -> Double) {
@@ -569,6 +585,7 @@ object HealthBridge {
                 .build()
             val builder = AggregateRecordsRequest.Builder<T>(filter).addAggregationType(type)
             more.forEach { builder.addAggregationType(it) }
+            origins.forEach { builder.addDataOriginsFilter(it) }
             val request = builder.build()
             try {
                 manager.aggregateGroupByPeriod(
@@ -596,37 +613,6 @@ object HealthBridge {
             }
         }
 
-        fun <T> slots(type: AggregationType<T>, size: Duration, value: (T) -> Double) {
-            val filter = TimeInstantRangeFilter.Builder()
-                .setStartTime(Instant.ofEpochMilli(from))
-                .setEndTime(Instant.ofEpochMilli(to))
-                .build()
-            val request = AggregateRecordsRequest.Builder<T>(filter).addAggregationType(type).build()
-            try {
-                manager.aggregateGroupByDuration(
-                    request,
-                    size,
-                    activity.mainExecutor,
-                    object : OutcomeReceiver<List<AggregateRecordsGroupedByDurationResponse<T>>, HealthConnectException> {
-                        override fun onResult(groups: List<AggregateRecordsGroupedByDurationResponse<T>>) {
-                            result.success(
-                                groups.mapNotNull { g ->
-                                    val v: T = g.get(type) ?: return@mapNotNull null
-                                    listOf(g.startTime.toEpochMilli().toDouble(), value(v))
-                                },
-                            )
-                        }
-
-                        override fun onError(error: HealthConnectException) {
-                            result.success(null)
-                        }
-                    },
-                )
-            } catch (e: Exception) {
-                result.success(null)
-            }
-        }
-
         fun <T : Record> records(type: Class<T>, row: (T) -> List<Double>) = flat(type) { listOf(row(it)) }
 
         fun <T : Record> flat(type: Class<T>, rowsOf: (T) -> List<List<Double>>) {
@@ -639,6 +625,7 @@ object HealthBridge {
                 val builder = ReadRecordsRequestUsingFilters.Builder(type)
                     .setTimeRangeFilter(filter)
                     .setPageSize(1000)
+                origins.forEach { builder.addDataOrigins(it) }
                 if (token != null) builder.setPageToken(token)
                 try {
                     manager.readRecords(
@@ -684,42 +671,66 @@ object HealthBridge {
     }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    private fun readSteps(activity: Activity, ranges: List<List<Number>>, result: MethodChannel.Result) {
+    private fun readSteps(activity: Activity, ranges: List<List<Number>>, band: Boolean, result: MethodChannel.Result) {
         val manager = activity.getSystemService(HealthConnectManager::class.java)
         if (manager == null || ranges.isEmpty() || status(activity) != "granted") return result.success(null)
+        val origins = if (band) bandOrigins() else emptyList()
         val counts = LongArray(ranges.size)
         val left = AtomicInteger(ranges.size)
         val failed = AtomicBoolean(false)
         fun finish() {
             if (left.decrementAndGet() == 0) result.success(if (failed.get()) null else counts.toList())
         }
+        fun fail() {
+            failed.set(true)
+            finish()
+        }
         ranges.forEachIndexed { i, range ->
             val filter = TimeInstantRangeFilter.Builder()
                 .setStartTime(Instant.ofEpochMilli(range[0].toLong()))
                 .setEndTime(Instant.ofEpochMilli(range[1].toLong()))
                 .build()
-            val request = AggregateRecordsRequest.Builder<Long>(filter)
-                .addAggregationType(StepsRecord.STEPS_COUNT_TOTAL)
-                .build()
+            fun addUp(token: Long?) {
+                val builder = ReadRecordsRequestUsingFilters.Builder(StepsRecord::class.java)
+                    .setTimeRangeFilter(filter)
+                    .setPageSize(1000)
+                origins.forEach { builder.addDataOrigins(it) }
+                if (token != null) builder.setPageToken(token)
+                try {
+                    manager.readRecords(
+                        builder.build(),
+                        activity.mainExecutor,
+                        object : OutcomeReceiver<ReadRecordsResponse<StepsRecord>, HealthConnectException> {
+                            override fun onResult(response: ReadRecordsResponse<StepsRecord>) {
+                                counts[i] += response.records.sumOf { it.count }
+                                val next = response.nextPageToken
+                                if (next != -1L) addUp(next) else finish()
+                            }
+
+                            override fun onError(error: HealthConnectException) = fail()
+                        },
+                    )
+                } catch (e: Exception) {
+                    fail()
+                }
+            }
+            val builder = AggregateRecordsRequest.Builder<Long>(filter).addAggregationType(StepsRecord.STEPS_COUNT_TOTAL)
+            origins.forEach { builder.addDataOriginsFilter(it) }
             try {
                 manager.aggregate(
-                    request,
+                    builder.build(),
                     activity.mainExecutor,
                     object : OutcomeReceiver<AggregateRecordsResponse<Long>, HealthConnectException> {
                         override fun onResult(response: AggregateRecordsResponse<Long>) {
                             counts[i] = response.get(StepsRecord.STEPS_COUNT_TOTAL) ?: 0L
-                            finish()
+                            if (band && counts[i] == 0L) addUp(null) else finish()
                         }
 
-                        override fun onError(error: HealthConnectException) {
-                            failed.set(true)
-                            finish()
-                        }
+                        override fun onError(error: HealthConnectException) = fail()
                     },
                 )
             } catch (e: Exception) {
-                failed.set(true)
-                finish()
+                fail()
             }
         }
     }

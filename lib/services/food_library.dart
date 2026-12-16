@@ -5,7 +5,7 @@ import '../models/nutrition.dart';
 class LibraryFood {
   const LibraryFood({
     required this.id,
-    required this.names,
+    required this.name,
     required this.per100,
     this.liquid = false,
     this.portion,
@@ -16,7 +16,7 @@ class LibraryFood {
   });
 
   final String id;
-  final Map<String, String> names;
+  final String name;
   final Macros per100;
   final bool liquid;
   final PortionKind? portion;
@@ -29,11 +29,9 @@ class LibraryFood {
 
   String get asset => 'assets/food/$slug.webp';
 
-  String nameFor(String lang) => names[lang] ?? names[lang.split('_').first] ?? names['en'] ?? '';
-
-  FoodItem item(String lang) => FoodItem(
+  FoodItem get item => FoodItem(
         id: id,
-        name: nameFor(lang),
+        name: name,
         photo: 'asset:$asset',
         grams: 100,
         liquid: liquid,
@@ -46,14 +44,24 @@ class LibraryFood {
       );
 }
 
+enum DishKind { breakfast, main, snack, shake }
+
 class ReadyDish {
-  const ReadyDish({required this.id, required this.names, required this.items});
+  const ReadyDish({
+    required this.id,
+    required this.name,
+    required this.items,
+    this.kind = DishKind.main,
+    this.minutes = 0,
+    this.steps = const [],
+  });
 
   final String id;
-  final Map<String, String> names;
+  final String name;
+  final DishKind kind;
+  final int minutes;
   final List<(String slug, double grams, bool cooked)> items;
-
-  String nameFor(String lang) => names[lang] ?? names[lang.split('_').first] ?? names['en'] ?? '';
+  final List<String> steps;
 }
 
 String foldText(String s) {
@@ -74,7 +82,7 @@ class FoodLibrary {
   static final List<LibraryFood> foods = [];
   static final List<ReadyDish> dishes = [];
   static final Map<String, LibraryFood> _byId = {};
-  static final Map<String, List<(String, String)>> _folded = {};
+  static List<String>? _folded;
   static Future<void>? _loading;
 
   static bool get ready => foods.isNotEmpty;
@@ -88,42 +96,39 @@ class FoodLibrary {
     final lines = tsv.split('\n').where((l) => l.trim().isNotEmpty).toList();
     dishes.clear();
     if (lines.isEmpty) return;
-    final head = lines.first.split('\t');
-    final items = head.indexOf('items');
-    if (items < 0) return;
+    final kinds = DishKind.values.asNameMap();
     for (final line in lines.skip(1)) {
       final c = line.split('\t');
-      if (c.length <= items) continue;
+      if (c.length < 6) continue;
       dishes.add(ReadyDish(
         id: c[0],
-        names: {
-          for (var i = 1; i < items; i++)
-            if (c[i].isNotEmpty) head[i]: c[i],
-        },
+        name: c[1],
+        kind: kinds[c[2]] ?? DishKind.main,
+        minutes: int.tryParse(c[3]) ?? 0,
         items: [
-          for (final part in c[items].split(' '))
+          for (final part in c[4].split(' '))
             if (part.split(':') case [final slug, final amount] when slug.isNotEmpty)
               (slug, double.tryParse(amount.replaceAll('c', '')) ?? 0, amount.endsWith('c')),
         ],
+        steps: [for (final s in c[5].split('|')) if (s.trim().isNotEmpty) s.trim()],
       ));
     }
   }
 
-  static List<ReadyDish> searchDishes(String query, String lang) {
+  static List<ReadyDish> searchDishes(String query) {
     final words = foldText(query.trim()).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     return [
       for (final d in dishes)
-        if (words.every('${foldText(d.nameFor(lang))} ${foldText(d.names['en'] ?? '')}'.contains)) d,
+        if (words.every(foldText(d.name).contains)) d,
     ];
   }
 
   static void parse(String tsv) {
     final lines = tsv.split('\n').where((l) => l.trim().isNotEmpty).toList();
     if (lines.isEmpty) return;
-    _folded.clear();
+    _folded = null;
     final head = lines.first.split('\t');
     int col(String k) => head.indexOf(k);
-    final langs = {for (final h in head.skip(1).takeWhile((h) => h != 'k')) h: col(h)};
     String cell(List<String> c, String k) {
       final i = col(k);
       return i < 0 || i >= c.length ? '' : c[i];
@@ -144,10 +149,7 @@ class FoodLibrary {
       final hasAmino = amino.length == Amino.values.length;
       final f = LibraryFood(
         id: c[0],
-        names: {
-          for (final e in langs.entries)
-            if (c[e.value].isNotEmpty) e.key: c[e.value],
-        },
+        name: cell(c, 'en'),
         per100: Macros(
           kcal: n(c, 'k'),
           protein: n(c, 'p'),
@@ -182,20 +184,18 @@ class FoodLibrary {
           if (f.cat == cat) f,
       ];
 
-  static List<LibraryFood> search(String query, String lang, {FoodCat? cat, int limit = 60}) {
+  static List<LibraryFood> search(String query, {FoodCat? cat, int limit = 60}) {
     final q = foldText(query.trim());
     if (q.isEmpty) return cat == null ? const [] : inCat(cat).take(limit).toList();
     final words = q.split(RegExp(r'\s+'));
     final starts = RegExp('(^|\\s)${RegExp.escape(words.first)}');
-    final folded = _folded[lang] ??= [
-      for (final f in foods) (foldText(f.nameFor(lang)), '${foldText(f.nameFor(lang))} ${foldText(f.names['en'] ?? '')}'),
-    ];
+    final folded = _folded ??= [for (final f in foods) foldText(f.name)];
     final scored = <(int, LibraryFood)>[];
     for (var i = 0; i < foods.length; i++) {
       final f = foods[i];
       if (cat != null && f.cat != cat) continue;
-      final (name, hay) = folded[i];
-      if (!words.every(hay.contains)) continue;
+      final name = folded[i];
+      if (!words.every(name.contains)) continue;
       final score = name == q
           ? 0
           : name.startsWith(q)

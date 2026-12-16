@@ -74,7 +74,7 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
     final records = <ReportRecord>[];
     for (final MapEntry(key: id, value: list) in perLift.entries) {
       final ex = exerciseById(id);
-      final name = ex == null ? list.first.$2.name : t.catalogName(ex.id, ex.name);
+      final name = ex == null ? list.first.$2.name : ex.name;
       final best = list.map((x) => x.$2.bestOneRm).fold(0.0, math.max);
       final first = list.first.$2.bestOneRm, last = list.last.$2.bestOneRm;
       lifts.add((

@@ -84,7 +84,7 @@ Widget _setChips(GymColors gc, String id, List<SessionSet> sets, int lead) => Wr
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(12)),
-          child: Text(ltr('${fit.weightLabelFor(id, st.weight)} × ${st.goal ?? st.reps}'),
+          child: Text('${fit.weightLabelFor(id, st.weight)} × ${st.goal ?? st.reps}',
               style: AppTheme.f(12.5,
                   weight: i == lead ? FontWeight.w800 : FontWeight.w600, color: i == lead ? gc.text : gc.textSecondary)),
         ),

@@ -128,7 +128,6 @@ class FitState extends FitCore
     final data = withMergedExercises(Store.instance.load());
     _detailedMuscles.load(data[detailedMusclesKey]);
     _loading = true;
-    if (data['language'] == null) _adoptDeviceLanguage();
     if (data.isNotEmpty) {
       profile = Profile.fromJson((data['profile'] as Map?)?.cast<String, dynamic>() ?? {});
       if (const {'Athlete', 'Atleta', 'Name'}.contains(profile.name)) {
@@ -139,7 +138,6 @@ class FitState extends FitCore
       units = data['units'] as String? ?? 'kg';
       lengthUnits = FitCore._lengthFrom(data['lengthUnits']);
 
-      _applyLanguage(data['language'] as String? ?? language);
       restSeconds = (data['rest'] as num?)?.toInt() ?? 90;
       miniRestSeconds = (data['miniRest'] as num?)?.toInt() ?? 20;
       changeRestSeconds = (data['changeRest'] as num?)?.toInt() ?? 0;
@@ -371,9 +369,6 @@ class FitState extends FitCore
     widgetOpacity = ((data['wOpacity'] as num?) ?? 35).toInt().clamp(0, 100);
     muscleTune = data['mTune'] as bool? ?? true;
     voiceCoach = data['voice'] as bool? ?? false;
-    final spoken = data['voiceLang'] as String?;
-    voiceLang = spoken != null && appLanguages.contains(spoken) ? spoken : null;
-    voiceLanguage = voiceLang;
     nfcTag = data['nfc'] as bool? ?? false;
     final every = (data['deload'] as num?)?.toInt() ?? 0;
     deloadEvery = SettingsState.deloadChoices.contains(every) ? every : 0;
@@ -638,7 +633,6 @@ class FitState extends FitCore
         'theme': themePref,
         'units': units,
         if (lengthUnits.isNotEmpty) 'lengthUnits': lengthUnits,
-        'language': language,
         'rest': restSeconds,
         'miniRest': miniRestSeconds,
         'changeRest': changeRestSeconds,
@@ -692,7 +686,6 @@ class FitState extends FitCore
         if (widgetOpacity != 35) 'wOpacity': widgetOpacity,
         if (!muscleTune) 'mTune': false,
         if (voiceCoach) 'voice': true,
-        if (voiceLang != null) 'voiceLang': voiceLang,
         if (nfcTag) 'nfc': true,
         if (deloadEvery > 0) 'deload': deloadEvery,
         if (deloadFrom != null) 'deloadFrom': deloadFrom!.toIso8601String(),
@@ -1051,7 +1044,6 @@ class FitState extends FitCore
     themePref = _themeFrom(map, fallback: themePref);
     units = map['units'] as String? ?? units;
     lengthUnits = map.containsKey('lengthUnits') ? FitCore._lengthFrom(map['lengthUnits']) : lengthUnits;
-    _applyLanguage(map['language'] as String? ?? language);
     restSeconds = (map['rest'] as num?)?.toInt() ?? restSeconds;
     miniRestSeconds = (map['miniRest'] as num?)?.toInt() ?? miniRestSeconds;
     changeRestSeconds = (map['changeRest'] as num?)?.toInt() ?? changeRestSeconds;

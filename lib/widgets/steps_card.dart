@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
@@ -11,7 +10,13 @@ import 'entrance.dart';
 import 'glass.dart';
 import 'ui_kit.dart';
 
-String stepCount(int n) => NumberFormat.decimalPattern(intlLocale).format(n);
+String stepCount(int n) => groupedInt(n);
+
+String stepsSource() => fit.stepsWaiting
+    ? t.stepsBandWaiting
+    : fit.stepsFromBand(todayDate())
+        ? t.stepsFromBand
+        : t.stepsFromPhone;
 
 class StepsCard extends StatelessWidget {
   const StepsCard({super.key});
@@ -148,6 +153,14 @@ void showStepsSheet(BuildContext context) {
   final gc = context.gc;
   final points = [
     (PhosphorIconsRegular.footprints, health(t.stepsInfoRead)),
+    (
+      PhosphorIconsRegular.watch,
+      fit.stepsWaiting
+          ? t.stepsInfoWaiting
+          : fit.stepsFromBand(todayDate())
+              ? t.stepsInfoBand
+              : t.stepsInfoPhone,
+    ),
     (PhosphorIconsRegular.deviceMobile, t.stepsInfoLocal),
     (PhosphorIconsRegular.toggleLeft, health(t.stepsInfoOff)),
   ];

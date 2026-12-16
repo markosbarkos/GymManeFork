@@ -62,12 +62,12 @@ class HealthSteps {
     }
   }
 
-  static Future<Map<DateTime, int>?> read(List<DateTime> days) async {
-    if (days.isEmpty || !onMobile) return null;
+  static Future<Map<DateTime, int>?> read(List<DateTime> days, {bool band = false}) async {
+    if (days.isEmpty || !onMobile || (band && !onAndroid)) return null;
     final cutoff = onIOS ? DateTime.now() : null;
     final ranges = [for (final day in days) stepQueryRange(day, cutoff: cutoff)];
     try {
-      final counts = await _channel.invokeListMethod<int>('readSteps', {'ranges': ranges});
+      final counts = await _channel.invokeListMethod<int>('readSteps', {'ranges': ranges, 'band': band});
       if (counts == null || counts.length != days.length) return null;
       return {for (var i = 0; i < days.length; i++) days[i]: counts[i]};
     } on PlatformException {

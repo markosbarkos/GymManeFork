@@ -468,7 +468,7 @@ void showPlatesSheet(BuildContext context, GymPlace place) {
                 ToolRow(
                   label: t.barWeight,
                   control: StepperControl(
-                    value: ltr('${fmt(bar)} ${fit.units}'),
+                    value: '${fmt(bar)} ${fit.units}',
                     minWidth: 66,
                     btnSize: 28,
                     gap: 8,
@@ -516,7 +516,7 @@ Widget _plateRow(GymColors gc, String placeId, GymPlace place, double size,
   final kg = fit.fromDisplayWeight(size);
   final pairs = fit.platePairs(place, kg);
   return ToolRow(
-    label: ltr('${fmt(size)} ${fit.units}'),
+    label: '${fmt(size)} ${fit.units}',
     control: StepperControl(
       value: '$pairs',
       minWidth: 34,

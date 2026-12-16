@@ -137,7 +137,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     test('con una rutina pendiente el día sale a medias, no hecho', () {

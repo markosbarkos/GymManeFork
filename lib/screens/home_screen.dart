@@ -680,7 +680,7 @@ class HomeScreen extends StatelessWidget {
         icon: PhosphorIconsRegular.footprints,
         label: t.homeCardSteps,
         value: granted ? stepCount(fit.stepsToday) : '—',
-        note: granted ? t.homeGlanceOf(stepCount(fit.stepsGoal)) : t.healthAllow,
+        note: granted ? '${t.homeGlanceOf(stepCount(fit.stepsGoal))} · ${stepsSource()}' : t.healthAllow,
         progress: granted ? fit.stepsToday / fit.stepsGoal : null,
         onTap: granted ? () => showStepsSheet(context) : fit.askStepsAccess,
       ));

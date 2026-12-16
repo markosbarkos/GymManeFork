@@ -1,109 +1,22 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/widgets.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
 import 'app_localizations.dart';
-import 'catalog_es.dart';
-import 'catalog_it.dart';
-import 'catalog_pt.dart';
-import 'catalog_ru.dart';
-import 'catalog_uk.dart';
-import 'catalog_vi.dart';
-import 'catalog_zh.dart';
+import 'app_localizations_en.dart';
 
 export 'app_localizations.dart';
 
-final Map<String, String> _decimalSeparators = {};
+const voiceLocale = 'en';
 
-String get decimalSeparator => _decimalSeparators.putIfAbsent(intlLocale, () {
-      final sep = NumberFormat.decimalPattern(intlLocale).symbols.DECIMAL_SEP;
-      return sep == '٫' ? '.' : sep;
-    });
+final AppLocalizations t = AppLocalizationsEn();
 
-String decimalText(String s) => s.replaceFirst('.', decimalSeparator);
+final _grouped = NumberFormat.decimalPattern('en_US');
 
-const Set<String> kRtlLanguages = {'ar', 'fa', 'ur'};
-
-bool get isRtlLanguage => kRtlLanguages.contains(appLanguage);
-
-String ltr(String s) => isRtlLanguage ? '\u2066$s\u2069' : s;
-
-final _grouped = <String, NumberFormat>{};
-
-String groupedInt(int n) {
-  final locale = appLanguage == 'fa' || appLanguage == 'bn' ? 'en' : intlLocale;
-  return (_grouped[locale] ??= NumberFormat.decimalPattern(locale)).format(n);
-}
-
-const Map<String, Map<String, String>> _catalogNames = {'es': kExerciseNameEs, 'it': kExerciseNameIt, 'pt': kExerciseNamePt, 'ru': kExerciseNameRu, 'uk': kExerciseNameUk, 'zh': kExerciseNameZh};
-const Map<String, Map<String, List<String>>> _catalogSteps = {'es': kExerciseStepsEs, 'it': kExerciseStepsIt, 'pt': kExerciseStepsPt, 'ru': kExerciseStepsRu, 'uk': kExerciseStepsUk, 'vi': kExerciseStepsVi, 'zh': kExerciseStepsZh};
-
-String appLanguage = 'en';
-AppLocalizations t = lookupAppLocalizations(const Locale('en'));
+String groupedInt(int n) => _grouped.format(n);
 
 String health(String text) => !kIsWeb && Platform.isIOS ? text.replaceAll('Health Connect', 'Apple Health') : text;
-
-String _codeOf(Locale l) => l.scriptCode == null ? l.languageCode : '${l.languageCode}_${l.scriptCode}';
-
-List<String> get appLanguages => AppLocalizations.supportedLocales.map(_codeOf).toList();
-
-Locale localeOf(String code) {
-  final parts = code.split('_');
-  return parts.length > 1
-      ? Locale.fromSubtags(languageCode: parts.first, scriptCode: parts[1])
-      : Locale(code);
-}
-
-String languageNameOf(String code) => lookupAppLocalizations(localeOf(code)).languageName;
-
-String get intlLocale => appLanguage == 'zh_Hant' ? 'zh_TW' : appLanguage;
-
-String? voiceLanguage;
-AppLocalizations? _voiceText;
-String? _voiceTextCode;
-
-String get voiceCode => voiceLanguage != null && appLanguages.contains(voiceLanguage) ? voiceLanguage! : appLanguage;
-
-AppLocalizations get vt {
-  final code = voiceCode;
-  if (code == appLanguage) return t;
-  if (_voiceTextCode != code) {
-    _voiceText = lookupAppLocalizations(localeOf(code));
-    _voiceTextCode = code;
-  }
-  return _voiceText!;
-}
-
-String get voiceLocale => voiceCode == 'zh_Hant' ? 'zh_TW' : voiceCode;
-
-String voiceCatalogName(String id, String fallback) => _catalogNames[voiceCode]?[id] ?? fallback;
-
-String resolveLanguage(String code) {
-  if (appLanguages.contains(code)) return code;
-  final parts = code.toLowerCase().split(RegExp('[-_]'));
-  final base = parts.first;
-  if (base == 'zh' && parts.skip(1).any(const {'hant', 'tw', 'hk', 'mo'}.contains)) return 'zh_Hant';
-  return appLanguages.contains(base) ? base : 'en';
-}
-
-void setAppLanguage(String code) {
-  appLanguage = resolveLanguage(code);
-  t = lookupAppLocalizations(localeOf(appLanguage));
-  Intl.defaultLocale = intlLocale;
-}
-
-bool _dateSymbolsReady = false;
-
-DateFormat _dates(DateFormat Function(String locale) build) {
-  if (!_dateSymbolsReady) {
-    initializeDateFormatting();
-    _dateSymbolsReady = true;
-  }
-  return build(intlLocale);
-}
 
 extension GymL10n on AppLocalizations {
   String finishHeadline({required int prs, required int streak, required bool goalHit}) {
@@ -325,45 +238,40 @@ extension GymL10n on AppLocalizations {
       };
 
   String weekday(int w) =>
-      _capitalize(_dates(DateFormat.EEEE).format(DateTime(2024, 1, w)));
+      _capitalize(DateFormat.EEEE().format(DateTime(2024, 1, w)));
 
-  String weekdayInline(int w) => _dates(DateFormat.EEEE).format(DateTime(2024, 1, w));
+  String weekdayInline(int w) => DateFormat.EEEE().format(DateTime(2024, 1, w));
 
   String weekdayShort(int w) =>
-      _capitalize(_dates(DateFormat.E).format(DateTime(2024, 1, w)));
+      _capitalize(DateFormat.E().format(DateTime(2024, 1, w)));
 
   String weekdayInitial(int w) =>
-      _dates((l) => DateFormat('', l)).dateSymbols.NARROWWEEKDAYS[w % 7];
+      DateFormat('').dateSymbols.NARROWWEEKDAYS[w % 7];
 
   String monthInitial(int m) =>
-      _dates((l) => DateFormat('', l)).dateSymbols.NARROWMONTHS[m - 1];
+      DateFormat('').dateSymbols.NARROWMONTHS[m - 1];
 
   String monthShort(int m) =>
-      _capitalize(_dates(DateFormat.MMM).format(DateTime(2024, m)).replaceAll('.', ''));
+      _capitalize(DateFormat.MMM().format(DateTime(2024, m)).replaceAll('.', ''));
 
-  String monthInline(int m) => _dates(DateFormat.MMMM).format(DateTime(2024, m));
+  String monthInline(int m) => DateFormat.MMMM().format(DateTime(2024, m));
 
   String monthName(int m) =>
-      _capitalize(_dates(DateFormat.MMMM).format(DateTime(2024, m)));
+      _capitalize(DateFormat.MMMM().format(DateTime(2024, m)));
 
-  String monthYear(DateTime d) => _capitalize(_dates(DateFormat.yMMMM).format(d));
+  String monthYear(DateTime d) => _capitalize(DateFormat.yMMMM().format(d));
 
   String fullDate(DateTime d) => '${weekday(d.weekday)}, ${shortDateYear(d)}';
 
   String longDate(DateTime d) => '${weekday(d.weekday)}, ${shortDate(d)}';
 
-  String shortDate(DateTime d) => _dates(DateFormat.MMMd).format(d);
+  String shortDate(DateTime d) => DateFormat.MMMd().format(d);
 
-  String clockTime(DateTime d) => _dates(DateFormat.Hm).format(d);
+  String clockTime(DateTime d) => DateFormat.Hm().format(d);
 
-  String shortDateYear(DateTime d) => _dates(DateFormat.yMMMd).format(d);
+  String shortDateYear(DateTime d) => DateFormat.yMMMd().format(d);
 
-  String shortMonthYear(DateTime d) => _dates(DateFormat.yMMM).format(d);
-
-  String catalogName(String id, String fallback) => _catalogNames[appLanguage]?[id] ?? fallback;
-
-  List<String> catalogSteps(String id, List<String> fallback) =>
-      _catalogSteps[appLanguage]?[id] ?? fallback;
+  String shortMonthYear(DateTime d) => DateFormat.yMMM().format(d);
 }
 
 String _capitalize(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);

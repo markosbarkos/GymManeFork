@@ -396,7 +396,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     test('#236 el cronómetro solo en ejercicios con reloj', () {
@@ -411,7 +410,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     LoggedSession walk(String id, double km, int sec, {int dur = 0, double? incline}) {

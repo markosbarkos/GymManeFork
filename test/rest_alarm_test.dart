@@ -148,8 +148,6 @@ void main() {
           ),
         );
 
-    setUp(() => setAppLanguage('es'));
-
     test('programa un aviso por cada final de fase que queda, como alarma', () async {
       await ready();
       final before = DateTime.now();

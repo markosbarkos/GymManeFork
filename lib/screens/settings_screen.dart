@@ -167,23 +167,6 @@ class SettingsScreen extends StatelessWidget {
                     fit.setThemePref,
                     hint: t.themeAutoHint,
                   ),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _editLanguage(context),
-                    child: _prefRow(
-                      gc,
-                      PhosphorIconsRegular.translate,
-                      t.languageLabel,
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(
-                          languageNameOf(fit.language),
-                          style: AppTheme.f(13, weight: FontWeight.w600, color: gc.textSecondary),
-                        ),
-                        const SizedBox(width: 6),
-                        Icon(PhosphorIconsRegular.caretRight, size: 15, color: gc.textTertiary),
-                      ]),
-                    ),
-                  ),
                   _prefRow(gc, PhosphorIconsRegular.scales, t.unitsLabel, SegToggle([
                     SegOption('kg', fit.units == 'kg', () => fit.setUnits('kg')),
                     SegOption('lb', fit.units == 'lb', () => fit.setUnits('lb')),
@@ -463,7 +446,7 @@ class SettingsScreen extends StatelessWidget {
                     gc,
                     PhosphorIconsRegular.barbell,
                     t.weightStepSetting,
-                    [for (final s in fit.weightSteps) ('$s', ltr('${fmt(s)} ${fit.units}'), PhosphorIconsRegular.barbell)],
+                    [for (final s in fit.weightSteps) ('$s', '${fmt(s)} ${fit.units}', PhosphorIconsRegular.barbell)],
                     () => '${fit.weightStep}',
                     (v) => fit.setWeightStep(double.parse(v)),
                     rowHint: t.weightStepHint,
@@ -582,24 +565,6 @@ class SettingsScreen extends StatelessWidget {
                         hint: t.voiceSettingHint,
                         badge: BetaTag(t.sectionBeta, small: true)),
                   ),
-                  if (fit.voiceCoach)
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => _editVoiceLanguage(context),
-                      child: _prefRow(
-                        gc,
-                        PhosphorIconsRegular.translate,
-                        t.voiceLangLabel,
-                        Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text(
-                            fit.voiceLang == null ? t.voiceLangSame : languageNameOf(fit.voiceLang!),
-                            style: AppTheme.f(13, weight: FontWeight.w600, color: gc.textSecondary),
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(PhosphorIconsRegular.caretRight, size: 15, color: gc.textTertiary),
-                        ]),
-                      ),
-                    ),
                   if (NfcTags.available)
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
@@ -1090,7 +1055,6 @@ class SettingsScreen extends StatelessWidget {
     return [
       _Category('general', PhosphorIconsRegular.slidersHorizontal, _sectionTitle('general'), [
         (t.theme, PhosphorIconsRegular.moon),
-        (t.languageLabel, PhosphorIconsRegular.translate),
         (t.unitsLabel, PhosphorIconsRegular.scales),
         (t.weekStartSetting, PhosphorIconsRegular.calendarBlank),
         (t.dayStartSetting, PhosphorIconsRegular.moonStars),
@@ -2214,24 +2178,6 @@ class SettingsScreen extends StatelessWidget {
     } catch (_) {}
   }
 
-  void _editLanguage(BuildContext context) {
-    showAppSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const _LanguageSheet(),
-    );
-  }
-
-  void _editVoiceLanguage(BuildContext context) {
-    showAppSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const _LanguageSheet(voice: true),
-    );
-  }
-
   void _editAlarmSound(BuildContext context) {
     showAppSheet(
       context: context,
@@ -2468,51 +2414,6 @@ class _PhoneSoundSheetState extends State<_PhoneSoundSheet> {
                     onTap: () => _choose(s),
                   ),
                 OptionItem(t.notifSoundMore, icon: PhosphorIconsRegular.folderOpen, onTap: _more),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LanguageSheet extends StatelessWidget {
-  const _LanguageSheet({this.voice = false});
-
-  final bool voice;
-
-  @override
-  Widget build(BuildContext context) {
-    void pick(String? code) {
-      voice ? fit.setVoiceLang(code) : fit.setLanguage(code!);
-      Navigator.of(context).pop();
-    }
-
-    return Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.66),
-      padding: sheetPad(context),
-      decoration: sheetDecoration(context.gc),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SheetHandle(),
-          const SizedBox(height: 16),
-          SheetTitle(voice ? t.voiceLangLabel : t.languageLabel, subtitle: voice ? t.voiceLangHint : null),
-          const SizedBox(height: 14),
-          Flexible(
-            child: OptionGroup(
-              scroll: true,
-              [
-                if (voice)
-                  OptionItem(t.voiceLangSame, selected: fit.voiceLang == null, onTap: () => pick(null)),
-                for (final code in appLanguages)
-                  OptionItem(
-                    languageNameOf(code),
-                    selected: voice ? fit.voiceLang == code : fit.language == code,
-                    onTap: () => pick(code),
-                  ),
               ],
             ),
           ),

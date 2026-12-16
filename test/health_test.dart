@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/models/workout.dart';
-import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/heart_rate.dart';
 import 'package:gymmane/services/local_store.dart';
@@ -17,7 +16,6 @@ void main() {
     await Store.instance.init();
     fit.resetAllData();
     fit.onboarded = true;
-    setAppLanguage('en');
   });
 
   double at(int daysAgo, int hour) {

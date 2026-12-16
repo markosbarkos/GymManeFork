@@ -23,7 +23,9 @@ enum HealthMetric {
 
   final HealthGroup group;
 
-  static const offered = [sleep, restingHr, heartRate, spo2, activeKcal, distance];
+  static const offered = [sleep, restingHr, heartRate, hrv, spo2, respiration, activeKcal, distance];
+
+  bool get onlyWithData => this == hrv || this == respiration;
 
   bool get daily => switch (this) {
         restingHr || heartRate || distance || floors || elevation || activeKcal => true,
@@ -156,13 +158,24 @@ class HealthMetrics {
   static Future<List<List<double>>?> read(HealthMetric metric, DateTime from, DateTime to) =>
       readKey(metric.name, from, to);
 
+  static const _fromAnyApp = {'weight', 'workouts'};
+
   static Future<List<List<double>>?> readKey(String key, DateTime from, DateTime to) async {
     if (!onMobile) return null;
+    if (onAndroid && !_fromAnyApp.contains(key)) {
+      final band = await _rows(key, from, to, band: true);
+      if (band != null && band.isNotEmpty) return band;
+    }
+    return _rows(key, from, to);
+  }
+
+  static Future<List<List<double>>?> _rows(String key, DateTime from, DateTime to, {bool band = false}) async {
     try {
       final rows = await _channel.invokeListMethod<Object?>('readMetric', {
         'metric': key,
         'from': from.millisecondsSinceEpoch,
         'to': to.millisecondsSinceEpoch,
+        'band': band,
       });
       if (rows == null) return null;
       return [
@@ -174,22 +187,6 @@ class HealthMetrics {
     } on MissingPluginException {
       return null;
     }
-  }
-
-  static const _restSlots = 3;
-  static const _minSlots = 8;
-
-  static Map<String, double> restingFrom(List<List<double>> slots) {
-    final byDay = <String, List<double>>{};
-    for (final r in slots) {
-      if (r.length < 2 || r[1] < 30 || r[1] > 220) continue;
-      (byDay[dayKey(DateTime.fromMillisecondsSinceEpoch(r[0].round()))] ??= []).add(r[1]);
-    }
-    return {
-      for (final e in byDay.entries)
-        if (e.value.length >= _minSlots)
-          e.key: ((e.value..sort()).take(_restSlots).reduce((a, b) => a + b) / _restSlots * 10).round() / 10,
-    };
   }
 
   static Future<Map<String, SleepNight>?> readNights(DateTime from, DateTime to) async {

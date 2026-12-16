@@ -501,7 +501,7 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
 }
 
 Color shakeColor(FoodItem? shake) {
-  final name = foldText('${shake?.name ?? ''} ${FoodLibrary.byId(shake?.id ?? '')?.names['en'] ?? ''}');
+  final name = foldText('${shake?.name ?? ''} ${FoodLibrary.byId(shake?.id ?? '')?.name ?? ''}');
   bool has(List<String> words) => words.any(name.contains);
   if (has(['choc', 'cacao', 'cocoa', 'kakao', 'coffee', 'cafe', 'mocha'])) return const Color(0xFF8A5A3C);
   if (has(['fresa', 'strawberr', 'berry', 'frutos rojos', 'erdbeer', 'fraise'])) return const Color(0xFFE3A7AE);

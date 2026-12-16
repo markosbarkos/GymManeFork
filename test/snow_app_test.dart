@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
-import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -25,7 +24,6 @@ void main() {
   tearDown(() => seasonNow = () => DateTime(2026, 6, 15));
 
   testWidgets('the snow keeps falling through a long day of use', (tester) async {
-    setAppLanguage('es');
     final n = DateTime.now();
     for (var d = 1; d <= 6; d++) {
       fit.sessions.add(LoggedSession(DateTime(n.year, n.month, n.day - d, 12), 50 * 60, [
@@ -134,7 +132,6 @@ void main() {
   });
 
   testWidgets('with reduced motion the snow is already settled and still', (tester) async {
-    setAppLanguage('es');
     fit.setCalmMotion(true);
     fit.resetRoute('home');
     final c = SnowLayerState.controller;

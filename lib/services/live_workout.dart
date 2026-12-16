@@ -40,7 +40,7 @@ class LiveWorkout {
     final restEnd = paused ? null : s.restEndsAt;
     final resting = restEnd != null && s.restRemaining != null;
 
-    final name = ex == null ? 'GymMane' : t.catalogName(ex.id, ex.name);
+    final name = ex == null ? 'GymMane' : ex.name;
     String detail;
     if (paused) {
       detail = titleCase(t.paused);
@@ -63,7 +63,7 @@ class LiveWorkout {
 
     final nextIdx = fit.pendingAfter(index) ?? (index + 1 < total ? index + 1 : null);
     final nextEx = nextIdx == null ? null : s.exercises[nextIdx];
-    final nextName = nextEx == null ? null : t.catalogName(nextEx.id, nextEx.name);
+    final nextName = nextEx == null ? null : nextEx.name;
     final pendingIdx = ex?.sets.indexWhere((st) => !st.done) ?? -1;
     final chip = ex == null || ex.sets.isEmpty
         ? null

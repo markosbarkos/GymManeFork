@@ -3,7 +3,7 @@ part of 'plan_pdf.dart';
 Future<Uint8List> buildReportPdf(RangeReport r, {ReportKind kind = ReportKind.summary, DateTime? now}) async {
   final at = now ?? DateTime.now();
   final runner = await _loadImage('assets/img/runner.png');
-  final doc = _ReportDoc(runner, rtl: kRtlLanguages.contains(appLanguage));
+  final doc = _ReportDoc(runner);
   doc.layBlocks(reportBlocks(r, kind, now: at));
   final pages = await _rasterize(doc);
   runner.dispose();
@@ -41,7 +41,7 @@ Future<void> shareReport(RangeReport r,
 String _isoDay(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
 
 class _ReportDoc extends _PlanDoc {
-  _ReportDoc(ui.Image runner, {required bool rtl}) : super(runner, const {}, rtl: rtl);
+  _ReportDoc(ui.Image runner) : super(runner, const {});
 
   void layBlocks(List<ReportBlock> blocks) {
     _newPage();
@@ -107,11 +107,11 @@ class _ReportDoc extends _PlanDoc {
       final left = _margin + i * (w + gap);
       _rect(left, _y, w, h, _soft, radius: 12);
       _text(s.value, _st(17, weight: FontWeight.w900), left + 10, _y + 9, w - 20,
-          ltr: true, align: rtl ? TextAlign.right : TextAlign.left);
+          ltr: true);
       _text(s.label, _st(7, weight: FontWeight.w800, color: _faint, spacing: 1), left + 10, _y + 32, w - 20);
       if (s.delta.isNotEmpty) {
         _text(s.delta, _st(8, weight: FontWeight.w800, color: s.delta.startsWith('-') ? _sub : _accent),
-            left + 10, _y + 44, w - 20, ltr: true, align: rtl ? TextAlign.right : TextAlign.left);
+            left + 10, _y + 44, w - 20, ltr: true);
       }
     }
     _y += h + 8;

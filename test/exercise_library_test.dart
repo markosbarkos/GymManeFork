@@ -86,7 +86,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     List<String> search(String q) => kExercises.where(exerciseSearch(q)).map((e) => e.name).toList();
@@ -97,12 +96,6 @@ void main() {
       expect(search('machine calf raise'), contains('Lever Standing Calf Raise'));
       expect(search('seated calf raises'), contains('Dumbbell Seated One Leg Calf Raise'));
       expect(search('calf ra'), contains('Smith Calf Raise'));
-    });
-
-    test('el nombre del músculo en castellano también busca', () {
-      setAppLanguage('es');
-      expect(search('gemelos'), contains('Donkey Calf Raise'));
-      setAppLanguage('en');
     });
 
     test('no se cuelan resultados de más', () {
@@ -119,7 +112,6 @@ void main() {
       fit.resetAllData();
       fit.onboarded = true;
       fit.setUnits('kg');
-      setAppLanguage('en');
     });
 
     group('ejercicios por zona', () {
@@ -296,7 +288,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     tearDown(fit.clearExFilters);
@@ -385,7 +376,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     test('marking a star and filtering leaves only that exercise', () {
@@ -441,12 +431,6 @@ void main() {
       fit.clearExFilters();
     });
 
-    test('search finds exercises by their Spanish name too', () {
-      setAppLanguage('es');
-      fit.setExSearch('sentadilla');
-      expect(fit.exercisesFiltered, isNotEmpty);
-      fit.clearExFilters();
-    });
   });
   test('#550 a muscle on the map opens the exercise list filtered by it', () {
     fit.setExSearch('press');

@@ -18,7 +18,6 @@ void main() {
     await Store.instance.init();
     fit.resetAllData();
     fit.onboarded = false;
-    setAppLanguage('en');
   });
 
   testWidgets('onboarding: pasar de paso mueve la barra y vuelve atrás', (tester) async {

@@ -22,7 +22,6 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await Store.instance.init();
-    setAppLanguage('es');
     fit.notes.clear();
     fit.goNotes();
   });

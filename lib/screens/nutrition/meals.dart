@@ -219,6 +219,21 @@ Future<void> showSavedMealsSheet(BuildContext context) => _sheet<void>(context, 
               showDishEditor(context, meal: fit.defaultMeal);
             },
           ),
+          if (FoodLibrary.dishes.isNotEmpty)
+            _FoodRow(
+              leading: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(color: gc.accent.withValues(alpha: 0.14), shape: BoxShape.circle),
+                child: Icon(PhosphorIconsBold.forkKnife, size: 17, color: gc.accent),
+              ),
+              title: t.readyMeals,
+              detail: t.readyMealsHint(FoodLibrary.dishes.length),
+              onTap: () {
+                Navigator.of(context).pop();
+                showAddFoodSheet(context, fit.defaultMeal, dishes: true);
+              },
+            ),
           for (final r in fit.activeRecipes) recipeRow(r),
           if (fit.archivedRecipes.isNotEmpty)
             _ArchivedFold(

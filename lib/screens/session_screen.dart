@@ -261,7 +261,7 @@ class SessionScreen extends StatelessWidget {
             if (ex != null && s.exercises.length > 1) ...[
               Flexible(
                 child: _textAction(gc, t.dropExerciseAction,
-                    () => _confirmDrop(context, exIdx, t.catalogName(ex.id, ex.name))),
+                    () => _confirmDrop(context, exIdx, ex.name)),
               ),
               Container(width: 1, height: 12, color: gc.border),
             ],
@@ -410,7 +410,7 @@ class SessionScreen extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t.catalogName(ex.id, ex.name),
+                  Text(ex.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.f(16, weight: FontWeight.w800, color: done ? gc.sage : gc.text, height: 1.15)),
@@ -519,7 +519,7 @@ class SessionScreen extends StatelessWidget {
     final ex = s.exercises[i];
     final mode = fit.modeOf(ex.id);
     final repsOnly = fit.isRepsOnly(ex.id);
-    final name = t.catalogName(ex.id, ex.name);
+    final name = ex.name;
     showAppSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -878,7 +878,7 @@ class SessionScreen extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
               FitText(
-                  [label.toUpperCase(), if (ex != null) t.catalogName(ex.id, ex.name)].join(' · '),
+                  [label.toUpperCase(), if (ex != null) ex.name].join(' · '),
                   style: AppTheme.f(9.5, weight: FontWeight.w800, color: gc.ember, letterSpacing: 1)),
               RollingText(over ? '+${clockLabel(fit.holdExtra)}' : clockLabel(left),
                   style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, height: 1.1)),
@@ -928,7 +928,7 @@ class SessionScreen extends StatelessWidget {
               style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.accent, letterSpacing: 1)),
           const SizedBox(height: 4),
         ],
-        Text(ex == null ? '' : t.catalogName(ex.id, ex.name),
+        Text(ex == null ? '' : ex.name,
             style: AppTheme.f(26, weight: FontWeight.w700, color: gc.text)),
         const SizedBox(height: 8),
         Row(children: [
@@ -2923,7 +2923,7 @@ class SessionScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(children: [
               Expanded(
-                child: Text(t.catalogName(e.id, e.name),
+                child: Text(e.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.text)),
@@ -3112,7 +3112,7 @@ void showSwapExerciseSheet(BuildContext context, int exIdx) {
                         Text(titleCase(t.swapExercise),
                             style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text)),
                         const SizedBox(height: 4),
-                        Text(started ? t.swapKeepsDone : t.swapHint(t.catalogName(from.id, from.name)),
+                        Text(started ? t.swapKeepsDone : t.swapHint(from.name),
                             style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
                         const SizedBox(height: 14),
                         SearchField(
@@ -3287,7 +3287,7 @@ class _ExerciseStageState extends State<_ExerciseStage> {
     final kind = fit.inJumpSet ? t.jumpSet : t.superset;
     final where = fit.inSuperset ? '$kind · ${fit.sessionProgressLabel}' : fit.sessionProgressLabel;
     HapticFeedback.mediumImpact();
-    showNotchToast(context, t.catalogName(ex.id, ex.name),
+    showNotchToast(context, ex.name,
         subtitle: where,
         icon: fit.inSuperset ? PhosphorIconsBold.link : PhosphorIconsBold.arrowRight,
         accent: fit.inSuperset ? gc.brass : gc.ember,
@@ -3468,7 +3468,7 @@ Widget _overviewRow(BuildContext sheet, GymColors gc, WorkoutSession s, int i) {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(t.catalogName(e.id, e.name),
+                Text(e.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),

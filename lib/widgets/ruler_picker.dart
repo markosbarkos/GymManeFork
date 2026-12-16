@@ -305,10 +305,10 @@ Future<double?> askRuler(
     if (format != null) return format(v);
     final exact = (v * 100).round() / 100;
     final onGrid = ((exact / step).round() * step - exact).abs() < 0.001;
-    if (onGrid) return decimalText(exact.toStringAsFixed(decimals));
+    if (onGrid) return exact.toStringAsFixed(decimals);
     var text = exact.toStringAsFixed(2);
     if (text.endsWith('0')) text = text.substring(0, text.length - 1);
-    return decimalText(text);
+    return text;
   }
   if (typeFirst && fit.typeNumbers) {
     final typed = await askNumberOr(context,

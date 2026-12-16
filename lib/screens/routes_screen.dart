@@ -163,7 +163,7 @@ class _Month extends StatelessWidget {
             style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary)),
         const SizedBox(height: 10),
         Row(children: [
-          cell(sentenceCase(t.routeDistanceCaps), ltr('${decimalText(shown.toStringAsFixed(1))} ${miles ? 'mi' : 'km'}')),
+          cell(sentenceCase(t.routeDistanceCaps), '${shown.toStringAsFixed(1)} ${miles ? 'mi' : 'km'}'),
           cell(sentenceCase(t.timeCaps), routeClock(sec)),
           cell(t.routesBeta, '${month.length}'),
         ]),
@@ -209,7 +209,7 @@ class _Bests extends StatelessWidget {
               child: Row(children: [
                 SizedBox(
                   width: 64,
-                  child: Text(ltr('$km km'), style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary)),
+                  child: Text('$km km', style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary)),
                 ),
                 Expanded(
                   child: Text(routeClock(sec),
@@ -235,7 +235,7 @@ class _RouteRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final st = RouteStats.of(session);
-    final title = st.exercise == null ? fit.sessionHeading(session) : t.catalogName(st.exercise!.id, st.exercise!.name);
+    final title = st.exercise == null ? fit.sessionHeading(session) : st.exercise!.name;
     return Pressable(
       scale: 0.98,
       onTap: () {
@@ -273,11 +273,11 @@ class _RouteRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(ltr('${st.distance} ${st.unit}'),
+            Text('${st.distance} ${st.unit}',
                 style: AppTheme.f(14.5, weight: FontWeight.w800, color: gc.text)
                     .copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()])),
             const SizedBox(height: 2),
-            Text(ltr(st.pace), style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary)),
+            Text(st.pace, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary)),
           ]),
         ]),
       ),
@@ -344,7 +344,7 @@ class RoutesPeek extends StatelessWidget {
             Column(mainAxisAlignment: MainAxisAlignment.start, children: [
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(ltr(decimalText('5.2')), style: AppTheme.f(15, weight: FontWeight.w900, color: gc.text, height: 1)),
+                child: Text('5.2', style: AppTheme.f(15, weight: FontWeight.w900, color: gc.text, height: 1)),
               ),
               Text(fit.distanceUnit == 'mi' ? 'mi' : 'km', style: AppTheme.f(9, weight: FontWeight.w700, color: gc.textTertiary, height: 1.1)),
             ]),
@@ -369,7 +369,7 @@ class RoutesPeek extends StatelessWidget {
             Column(mainAxisAlignment: MainAxisAlignment.start, children: [
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(ltr(decimalText(st.shown.toStringAsFixed(1))),
+                child: Text(st.shown.toStringAsFixed(1),
                     style: AppTheme.f(15, weight: FontWeight.w900, color: gc.text, height: 1)),
               ),
               Text(st.unit, style: AppTheme.f(9, weight: FontWeight.w700, color: gc.textTertiary, height: 1.1)),
@@ -407,7 +407,7 @@ class RoutesPeek extends StatelessWidget {
           Column(mainAxisAlignment: MainAxisAlignment.start, children: [
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(ltr(value), style: AppTheme.f(15, weight: FontWeight.w900, color: gc.text, height: 1)),
+              child: Text(value, style: AppTheme.f(15, weight: FontWeight.w900, color: gc.text, height: 1)),
             ),
             Text(unit, maxLines: 1, style: AppTheme.f(9, weight: FontWeight.w700, color: gc.textTertiary, height: 1.1)),
           ]),
@@ -417,7 +417,7 @@ class RoutesPeek extends StatelessWidget {
     if (shown.isEmpty) {
       final demo = _demoShapes;
       cards = [
-        figure(decimalText('5.2'), fit.distanceUnit == 'mi' ? 'mi' : 'km'),
+        figure('5.2', fit.distanceUnit == 'mi' ? 'mi' : 'km'),
         mapOf(demo[1]),
         mapOf(demo[0]),
         mapOf(demo[2]),
@@ -428,7 +428,7 @@ class RoutesPeek extends StatelessWidget {
       final st = RouteStats.of(last);
       final shape = RouteShape.of(last.route!);
       cards = [
-        figure(decimalText(st.shown.toStringAsFixed(1)), st.unit),
+        figure(st.shown.toStringAsFixed(1), st.unit),
         shown.length > 1 ? map(shown[1]) : figure(st.time, sentenceCase(t.timeCaps).toLowerCase()),
         map(last),
         shown.length > 2 ? map(shown[2]) : figure(st.pace.split(' ').first, st.pace.split(' ').skip(1).join(' ')),
@@ -488,7 +488,7 @@ String routesHomeDetail() {
   }
   final miles = fit.distanceUnit == 'mi';
   final shown = miles ? km / 1.609344 : km;
-  return t.routesHomeDetail(n, ltr('${decimalText(shown.toStringAsFixed(1))} ${miles ? 'mi' : 'km'}'));
+  return t.routesHomeDetail(n, '${shown.toStringAsFixed(1)} ${miles ? 'mi' : 'km'}');
 }
 
 class _ProfilePainter extends CustomPainter {

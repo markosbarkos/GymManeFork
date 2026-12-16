@@ -70,7 +70,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   bool muscleTune = true;
 
   bool voiceCoach = false;
-  String? voiceLang;
   bool nfcTag = false;
   int deloadEvery = 0;
   DateTime? deloadFrom;
@@ -104,13 +103,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   void setNfcTag(bool on) {
     if (nfcTag == on) return;
     nfcTag = on;
-    _persist();
-    notifyListeners();
-  }
-
-  void setVoiceLang(String? code) {
-    voiceLang = code == null || code == language ? null : code;
-    voiceLanguage = voiceLang;
     _persist();
     notifyListeners();
   }
@@ -190,18 +182,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   bool onboarded = false;
   bool alarmAllowed = true;
   int? alarmAskedAt;
-  String language = 'en';
-
-  Locale get locale => localeOf(language);
-
-  void _adoptDeviceLanguage() =>
-      _applyLanguage(PlatformDispatcher.instance.locale.toLanguageTag());
-
-  void _applyLanguage(String code) {
-    setAppLanguage(code);
-    language = appLanguage;
-  }
-
   void setThemePref(String pref) {
     if (!const ['system', 'dark', 'amoled', 'light'].contains(pref)) return;
     themePref = pref;
@@ -258,13 +238,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     RestAlarm.instance.style = style;
     Beeper.instance.loud = style == 'loud';
     _persist();
-    notifyListeners();
-  }
-
-  void setLanguage(String code) {
-    _applyLanguage(code);
-    _persist();
-    _refreshWidgets();
     notifyListeners();
   }
 

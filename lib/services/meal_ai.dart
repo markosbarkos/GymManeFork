@@ -847,7 +847,7 @@ class _Hit {
   final double score;
 }
 
-_Hit? _match(String name, String lang, List<FoodItem> own) {
+_Hit? _match(String name, List<FoodItem> own) {
   final variants = _variants(name);
   _Hit? best;
   for (final v in variants) {
@@ -861,8 +861,8 @@ _Hit? _match(String name, String lang, List<FoodItem> own) {
   if (best != null && best.score >= 0.95) return best;
   for (final v in variants) {
     final q = _tokens(v);
-    for (final lf in FoodLibrary.search(v, lang, limit: 10)) {
-      final s = math.max(_similarity(q, lf.nameFor(lang)), _similarity(q, lf.names['en'] ?? ''));
+    for (final lf in FoodLibrary.search(v, limit: 10)) {
+      final s = _similarity(q, lf.name);
       if (s >= 0.34 && (best == null || s > best.score)) best = _Hit(lf, null, s);
     }
     if (best != null && best.score >= 0.95) break;
@@ -980,9 +980,9 @@ FoodItem? _byValues(AiFood f, double? grams, List<FoodItem> own) {
   return best;
 }
 
-AiDraft _draft(AiFood f, Meal meal, String lang, List<FoodItem> own, DateTime now) {
+AiDraft _draft(AiFood f, Meal meal, List<FoodItem> own, DateTime now) {
   var grams = f.grams;
-  var hit = _match(f.name, lang, own);
+  var hit = _match(f.name, own);
   var byValues = false;
   if (hit?.own == null) {
     final same = _byValues(f, grams, own);
@@ -994,7 +994,7 @@ AiDraft _draft(AiFood f, Meal meal, String lang, List<FoodItem> own, DateTime no
   if (hit != null) {
     final lib = hit.library;
     final mine = hit.own;
-    final item = lib?.item(lang) ?? mine!;
+    final item = lib?.item ?? mine!;
     if (grams == null && f.count != null && item.portionGrams > 0) grams = f.count! * item.portionGrams;
     if (grams == null && f.count != null && mine != null && mine.grams > 0) grams = f.count! * mine.grams;
     if (grams != null && grams > 0 && item.grams > 0) {
@@ -1057,7 +1057,6 @@ AiDraft _aiDraft(AiFood f, Meal meal, double? grams, DateTime now) {
 
 List<AiDraftOption> resolveMealAi(
   AiReply reply, {
-  required String lang,
   required Meal meal,
   required List<MealSlot> slots,
   bool day = false,
@@ -1070,7 +1069,7 @@ List<AiDraftOption> resolveMealAi(
     final items = <AiDraft>[];
     for (final f in option.items) {
       final target = day ? _mealFor(f.meal.isNotEmpty ? f.meal : option.meal, slots, meal) : meal;
-      items.add(_draft(f, target, lang, own, at));
+      items.add(_draft(f, target, own, at));
     }
     if (items.isEmpty) continue;
     final steps = <Meal, List<String>>{};
@@ -1085,7 +1084,6 @@ List<AiDraftOption> resolveMealAi(
 
 class MealAiBrief {
   const MealAiBrief({
-    required this.language,
     required this.day,
     required this.mealId,
     required this.mealLabel,
@@ -1100,7 +1098,6 @@ class MealAiBrief {
     this.eaten = const [],
   });
 
-  final String language;
   final bool day;
   final String mealId;
   final String mealLabel;
@@ -1133,7 +1130,7 @@ String buildMealAiPrompt(MealAiBrief b) {
     '- I want $what.',
     '- Target for ${b.day ? 'the whole day' : 'this meal'}: about ${b.kcal} kcal, ${b.protein} g protein, ${b.carbs} g carbs and ${b.fat} g fat. Stay within 10% of the calories. Protein matters most.',
     '- Give ${b.options} different option${b.options == 1 ? '' : 's'}${b.options == 1 ? '' : ', each one a complete alternative that could replace the others'}.',
-    '- Write food names and option names in ${b.language}.',
+    '- Write food names and option names in English.',
     if (b.tags.isNotEmpty) '- Style: ${b.tags.join(', ')}.',
     if (b.notes.trim().isNotEmpty) '- My notes (obey them, they may list foods I have at home, dislikes and allergies): ${b.notes.trim().replaceAll(RegExp(r'\s+'), ' ')}',
     if (b.eaten.isNotEmpty) '- Already eaten today (do not repeat them, vary the foods): ${b.eaten.join(', ')}.',
@@ -1149,8 +1146,8 @@ String buildMealAiPrompt(MealAiBrief b) {
     '8. "meal" is one of these ids: ${ids.map((e) => '"$e"').join(', ')}.${b.day ? ' Spread the foods across the meals.' : ' Use "${b.mealId}" for every item.'}',
     '9. Do not use web search, tools or code. Do not ask me questions. If something is unclear, choose a sensible default.',
     b.day
-        ? '10. "steps" says how to make each meal: an object with one key per meal id, and for each one a list of short sentences in ${b.language}, in order, 2 to 6 per meal. Say times and heat when they matter. No numbering and no quote marks inside a step. "minutes" is the total time of the whole day as a plain number.'
-        : '10. "steps" says how to make it: a list of 2 to 8 short sentences in ${b.language}, in order. Say times and heat when they matter. No numbering and no quote marks inside a step. "minutes" is the total time as a plain number.',
+        ? '10. "steps" says how to make each meal: an object with one key per meal id, and for each one a list of short sentences in English, in order, 2 to 6 per meal. Say times and heat when they matter. No numbering and no quote marks inside a step. "minutes" is the total time of the whole day as a plain number.'
+        : '10. "steps" says how to make it: a list of 2 to 8 short sentences in English, in order. Say times and heat when they matter. No numbering and no quote marks inside a step. "minutes" is the total time as a plain number.',
     '11. Before you reply, check that the JSON is valid, that every item has "food", "grams", "kcal", "protein", "carbs", "fat" and "meal", and that every option has "steps" and "minutes".',
     '',
     'EXAMPLE OF A VALID REPLY (the foods and numbers are only an illustration)',
@@ -1246,7 +1243,7 @@ AiFoodPick? parseFoodAi(String raw) {
   return null;
 }
 
-String buildFoodAiPrompt(String language) {
+String buildFoodAiPrompt() {
   final lines = <String>[
     'You are the nutrition assistant of GymMane, an offline fitness app. A program, not a person, will read your reply, so the format below is strict.',
     '',
@@ -1254,7 +1251,7 @@ String buildFoodAiPrompt(String language) {
     '- Together with this message I give you a nutrition label, a photo or screenshot of a product, a link to it, or just the name of a food. Turn it into ONE food for my food list.',
     '- If nothing came with this message, reply only with one short sentence asking me for the label, a photo, a link or the name of the food, and wait.',
     '- When there is a label, copy its values exactly. Only when there is no label, use typical values for that food.',
-    '- Write the food name in $language. Keep the brand if the product has one.',
+    '- Write the food name in English. Keep the brand if the product has one.',
     '',
     'FORMAT RULES (follow every one)',
     '1. Reply with exactly one JSON object inside one ```json code block. Nothing before it, nothing after it.',

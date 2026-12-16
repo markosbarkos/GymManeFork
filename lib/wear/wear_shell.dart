@@ -1157,7 +1157,7 @@ class WearSession extends StatelessWidget {
                 const SizedBox(width: 4),
                 Text(t.superset, style: AppTheme.f(11, weight: FontWeight.w700, color: gc.brass)),
               ]),
-            Text(ex == null ? '' : t.catalogName(ex.id, ex.name),
+            Text(ex == null ? '' : ex.name,
                 maxLines: 2,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
@@ -1506,7 +1506,7 @@ class WearDim extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 34),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(ex == null ? '' : t.catalogName(ex.id, ex.name),
+                Text(ex == null ? '' : ex.name,
                     maxLines: 2,
                     textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,

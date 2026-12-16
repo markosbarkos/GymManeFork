@@ -10,7 +10,7 @@ import 'glass.dart';
 import 'ui_kit.dart';
 
 String _voiceSample() =>
-    '${vt.voiceRest(fit.voiceDuration(90))} ${vt.voiceNext(voiceCatalogName('EIeI8Vf', 'Barbell Bench Press'), vt.voiceLoad(8, fit.weightLabel(60)))}';
+    '${t.voiceRest(fit.voiceDuration(90))} ${t.voiceNext('Barbell Bench Press', t.voiceLoad(8, fit.weightLabel(60)))}';
 
 void showVoiceSheet(BuildContext context) {
   final gc = context.gc;

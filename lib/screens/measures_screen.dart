@@ -339,7 +339,7 @@ class _MeasureSheetState extends State<_MeasureSheet> {
   _Field get _field => _fields[_active.clamp(0, _fields.length - 1)];
 
   String _show(double v) =>
-      _bp ? '${v.round()}' : decimalText(v.toStringAsFixed(_step < 0.25 ? 1 : (_step < 0.5 ? 2 : 1)));
+      _bp ? '${v.round()}' : v.toStringAsFixed(_step < 0.25 ? 1 : (_step < 0.5 ? 2 : 1));
 
   (double, double) _around(double v) {
     final (lo, hi) = _baseRange;

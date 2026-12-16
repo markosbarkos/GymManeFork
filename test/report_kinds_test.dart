@@ -29,7 +29,6 @@ void main() {
     await Store.instance.init();
     fit.resetAllData();
     fit.setUnits('kg');
-    setAppLanguage('en');
     fit.nutritionBeta = true;
   });
 

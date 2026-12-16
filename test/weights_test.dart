@@ -66,7 +66,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     test('sin elegir nada, la barra es la olímpica', () {
@@ -242,7 +241,6 @@ void main() {
   });
 
   testWidgets('#314 un peso escrito a mano como 37,4 se guarda tal cual, sin saltar a 37,5', (tester) async {
-    setAppLanguage('en');
     double? picked;
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.dark,

@@ -1,7 +1,7 @@
+import 'package:flutter/cupertino.dart' show DefaultCupertinoLocalizations;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../l10n/l10n.dart';
 import '../state/fit_state.dart';
@@ -21,7 +21,7 @@ class GymManeApp extends StatefulWidget {
 }
 
 class _GymManeAppState extends State<GymManeApp> {
-  var _look = (fit.themeMode, fit.locale, fit.themePref == 'amoled', fit.textSize, fit.calmMotion);
+  var _look = (fit.themeMode, fit.themePref == 'amoled', fit.textSize, fit.calmMotion);
 
   @override
   void initState() {
@@ -36,7 +36,7 @@ class _GymManeAppState extends State<GymManeApp> {
   }
 
   void _watch() {
-    final look = (fit.themeMode, fit.locale, fit.themePref == 'amoled', fit.textSize, fit.calmMotion);
+    final look = (fit.themeMode, fit.themePref == 'amoled', fit.textSize, fit.calmMotion);
     if (look != _look) setState(() => _look = look);
   }
 
@@ -47,15 +47,14 @@ class _GymManeAppState extends State<GymManeApp> {
         debugShowCheckedModeBanner: false,
         scrollBehavior: kIsWeb ? const _WebScroll() : null,
         theme: AppTheme.light,
-        darkTheme: _look.$3 ? AppTheme.amoled : AppTheme.dark,
+        darkTheme: _look.$2 ? AppTheme.amoled : AppTheme.dark,
         themeMode: _look.$1,
-        locale: _look.$2,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: const [
           AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          DefaultMaterialLocalizations.delegate,
+          DefaultWidgetsLocalizations.delegate,
+          DefaultCupertinoLocalizations.delegate,
         ],
         builder: (context, child) {
           final media = MediaQuery.of(context);

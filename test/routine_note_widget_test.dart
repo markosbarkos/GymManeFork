@@ -19,7 +19,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     testWidgets('create a note in the routine and see it only in that workout', (tester) async {
@@ -122,7 +121,6 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      setAppLanguage('en');
     });
 
     testWidgets('anadir otra vez crea el segundo bloque con su etiqueta y su nota propia', (tester) async {

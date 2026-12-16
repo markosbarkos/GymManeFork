@@ -247,7 +247,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     showNotchToast(
       context,
       t.restOverTitle,
-      subtitle: '${t.catalogName(ex.id, ex.name)} · $next',
+      subtitle: '${ex.name} · $next',
       icon: PhosphorIconsFill.timer,
       accent: context.gc.sage,
       sound: false,
@@ -919,7 +919,7 @@ class _ParkedPill extends StatelessWidget {
                       },
                     ),
                     const SizedBox(height: 2),
-                    Text(ex == null ? '' : t.catalogName(ex.id, ex.name),
+                    Text(ex == null ? '' : ex.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),

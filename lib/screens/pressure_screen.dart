@@ -327,7 +327,7 @@ class _PressureScreenState extends State<PressureScreen> {
               style: AppTheme.f(13, weight: FontWeight.w800, color: bpLevelColor(gc, level)),
             ),
           TextSpan(
-            text: ltr(meta),
+            text: meta,
             style: AppTheme.f(13, weight: FontWeight.w600, color: touched ? gc.text : gc.textTertiary),
           ),
         ]),
@@ -382,7 +382,7 @@ class _PressureScreenState extends State<PressureScreen> {
           ),
           const SizedBox(width: 12),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(ltr(value), maxLines: 1, style: AppTheme.f(14.5, weight: FontWeight.w800, color: gc.text)),
+            Text(value, maxLines: 1, style: AppTheme.f(14.5, weight: FontWeight.w800, color: gc.text)),
             if (tag != null) Text(tag, style: AppTheme.f(11.5, weight: FontWeight.w700, color: tagColor ?? gc.textTertiary)),
           ]),
         ]),
@@ -427,7 +427,7 @@ class _PressureScreenState extends State<PressureScreen> {
             ),
             const SizedBox(width: 12),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(ltr(_pair(r.sys, r.dia)), style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text)),
+              Text(_pair(r.sys, r.dia), style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text)),
               Text(bpLevelName(r.level),
                   style: AppTheme.f(11.5, weight: FontWeight.w700, color: bpLevelColor(gc, r.level))),
             ]),

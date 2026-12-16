@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/screens/progress_screen.dart';
 import 'package:gymmane/services/local_store.dart';
@@ -15,7 +14,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await Store.instance.init();
     fit.resetAllData();
-    setAppLanguage('en');
   });
 
   testWidgets('Activity shows duration and distance for logged timed sets', (

@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/note.dart';
 import 'package:gymmane/models/workout.dart';
@@ -397,7 +396,6 @@ void main() {
       fit.resetAllData();
       fit.onboarded = true;
       fit.setUnits('kg');
-      setAppLanguage('en');
     });
 
     group('#250 series cluster', () {

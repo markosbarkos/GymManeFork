@@ -967,7 +967,7 @@ class _BodyweightSheetState extends State<_BodyweightSheet> {
 
   String _signed(double kg) => '${kg > 0 ? '+' : kg < 0 ? '−' : ''}${fit.weightLabel(kg.abs())}';
 
-  String _pct(double v) => '${v > 0 ? '+' : v < 0 ? '−' : ''}${decimalText(v.abs().toStringAsFixed(2))} %';
+  String _pct(double v) => '${v > 0 ? '+' : v < 0 ? '−' : ''}${v.abs().toStringAsFixed(2)} %';
 
   Future<void> _pickAim() async {
     final gc = context.gc;
@@ -1197,7 +1197,7 @@ class _BodyweightSheetState extends State<_BodyweightSheet> {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      RollingText(kg > 0 ? decimalText(fit.weightValue(kg)) : '—',
+                      RollingText(kg > 0 ? fit.weightValue(kg) : '—',
                           style: AppTheme.f(46, weight: FontWeight.w800, color: gc.text, height: 1.1)),
                       const SizedBox(width: 6),
                       Text(fit.units, style: AppTheme.f(17, weight: FontWeight.w700, color: gc.textSecondary)),
@@ -2044,7 +2044,7 @@ class _StrengthCard extends StatelessWidget {
               _PrThumb(id: id, size: 40),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(t.catalogName(id, name),
+                child: Text(name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text)),
@@ -2125,14 +2125,14 @@ class _StrengthCard extends StatelessWidget {
 
   Widget _relative(GymColors gc, ({double ratio, int level, double toNext}) rel) {
     return Semantics(
-      label: '${t.timesBodyweight(decimalText(rel.ratio.toStringAsFixed(2)))} · ${t.dotsLevelName(rel.level)}',
+      label: '${t.timesBodyweight(rel.ratio.toStringAsFixed(2))} · ${t.dotsLevelName(rel.level)}',
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
             Expanded(
-              child: Text(t.timesBodyweight(decimalText(rel.ratio.toStringAsFixed(2))),
+              child: Text(t.timesBodyweight(rel.ratio.toStringAsFixed(2)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.s(12.5, weight: FontWeight.w600, color: gc.textSecondary)),
@@ -2193,7 +2193,7 @@ class _StrengthCard extends StatelessWidget {
                   [
                     for (final e in tracked)
                       OptionItem(
-                        t.catalogName(e.id, e.name),
+                        e.name,
                         leading: _PrThumb(id: e.id, size: 34),
                         detail: t.sessionCount(e.sessions),
                         selected: e.id == current,
@@ -2265,7 +2265,7 @@ class _PrCardState extends State<_PrCard> {
     final q = foldText(_query.trim());
     final found = !_all || q.isEmpty
         ? prs
-        : [for (final pr in prs) if (foldText(t.catalogName(pr.id, pr.name)).contains(q)) pr];
+        : [for (final pr in prs) if (foldText(pr.name).contains(q)) pr];
     final rows = _all ? found : prs.take(_shown).toList();
     final hidden = prs.length - (_all ? prs.length : rows.length);
     return SoftCard(
@@ -2377,7 +2377,7 @@ class _PrCardState extends State<_PrCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(t.catalogName(pr.id, pr.name),
+                Text(pr.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.s(14, weight: FontWeight.w600, color: gc.text, height: 1.25)),
@@ -2724,7 +2724,7 @@ class _DaySheet extends StatelessWidget {
     final broke = [for (final st in e.workingSets) if (records.contains(st)) st];
     return Semantics(
       button: true,
-      label: '${t.editEntry} ${t.catalogName(e.id, e.name)}',
+      label: '${t.editEntry} ${e.name}',
       child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => showEditLoggedSheet(context, s, e),
@@ -2746,7 +2746,7 @@ class _DaySheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(t.catalogName(e.id, e.name), style: AppTheme.s(13, weight: FontWeight.w600, color: gc.text)),
+                Text(e.name, style: AppTheme.s(13, weight: FontWeight.w600, color: gc.text)),
                 const SizedBox(height: 2),
                 Text(detail, style: AppTheme.s(11, color: gc.textSecondary)),
                 if (broke.isNotEmpty) ...[
@@ -2868,7 +2868,7 @@ class _LogBodyweightSheetState extends State<_LogBodyweightSheet> {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              RollingText(decimalText(_shown.toStringAsFixed(1)),
+              RollingText(_shown.toStringAsFixed(1),
                   style: AppTheme.f(52, weight: FontWeight.w800, color: gc.text, height: 1.1)),
               const SizedBox(width: 6),
               Text(fit.units, style: AppTheme.f(18, weight: FontWeight.w700, color: gc.textSecondary)),
@@ -2954,7 +2954,7 @@ void showEditLoggedSheet(BuildContext context, LoggedSession s, LoggedExercise e
                 children: [
                   const SheetHandle(),
                   const SizedBox(height: 18),
-                  Text(t.catalogName(e.id, e.name), style: AppTheme.d(20, weight: FontWeight.w700, color: gc.text)),
+                  Text(e.name, style: AppTheme.d(20, weight: FontWeight.w700, color: gc.text)),
                   const SizedBox(height: 4),
                   Text(t.editEntryHint, style: AppTheme.s(12, color: gc.textSecondary)),
                   const SizedBox(height: 16),
@@ -2992,7 +2992,7 @@ void showEditLoggedSheet(BuildContext context, LoggedSession s, LoggedExercise e
                         final ok = await askConfirm(
                           sheetCtx,
                           title: t.deleteEntry,
-                          body: t.deleteEntryBody(t.catalogName(e.id, e.name)),
+                          body: t.deleteEntryBody(e.name),
                           confirmLabel: t.delete,
                           danger: true,
                         );
@@ -3413,7 +3413,7 @@ class _BalanceCardState extends State<_BalanceCard> {
 
   String _name(String id) {
     final ex = fit.exerciseById(id);
-    return ex == null ? id : t.catalogName(ex.id, ex.name);
+    return ex == null ? id : ex.name;
   }
 
   @override
