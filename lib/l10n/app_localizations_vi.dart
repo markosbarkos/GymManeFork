@@ -10461,4 +10461,115 @@ class AppLocalizationsVi extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get sleepStageAwake => 'Awake';
+
+  @override
+  String get sleepStageRem => 'REM';
+
+  @override
+  String get sleepStageLight => 'Light';
+
+  @override
+  String get sleepStageDeep => 'Deep';
+
+  @override
+  String get sleepStageAsleep => 'Asleep';
+
+  @override
+  String get sleepHintRem => 'Dreams, memory and mood. Usually 20 to 25%';
+
+  @override
+  String get sleepHintLight => 'Most of the night. Usually 47 to 60%';
+
+  @override
+  String get sleepHintDeep => 'Body repair. Usually 13 to 23%';
+
+  @override
+  String get sleepHintAwake => 'Short wake-ups are normal. Usually under 5%';
+
+  @override
+  String get sleepInBed => 'In bed';
+
+  @override
+  String get sleepEfficiency => 'Time asleep';
+
+  @override
+  String get sleepWoke => 'Wake-ups';
+
+  @override
+  String get sleepNap => 'Naps';
+
+  @override
+  String sleepMore(String time) {
+    return '$time more than your 7-night average';
+  }
+
+  @override
+  String sleepLess(String time) {
+    return '$time less than your 7-night average';
+  }
+
+  @override
+  String get sleepSame => 'Right on your 7-night average';
+
+  @override
+  String sleepBedtimeSpread(String time, int nights) {
+    return 'Your bedtime moved by up to $time over the last $nights nights';
+  }
+
+  @override
+  String get sleepNoStages =>
+      'Your band only sent the total for this night, without stages.';
+
+  @override
+  String get sleepEstimate =>
+      'Stages are an estimate from your band, not a medical test.';
+
+  @override
+  String healthHrRange(int low, int high) {
+    return 'Lowest $low · highest $high bpm';
+  }
+
+  @override
+  String get healthRestEstimated =>
+      'Worked out from your calmest readings that day';
+
+  @override
+  String healthUpdated(String time) {
+    return 'Updated at $time';
+  }
+
+  @override
+  String get healthBandStale => 'No new data from your band';
+
+  @override
+  String get healthBandStaleHint =>
+      'Open Mi Fitness and pull down to sync. Check that Health Connect is turned on there too, then come back.';
+
+  @override
+  String get homeShortcuts => 'Shortcuts';
+
+  @override
+  String get homeGlance => 'Today at a glance';
+
+  @override
+  String homeGlanceOf(String goal) {
+    return 'of $goal';
+  }
+
+  @override
+  String get recipeHowTo => 'How to make it';
+
+  @override
+  String get recipeStepsLabel => 'Steps';
+
+  @override
+  String get recipeStepsHint => 'One step per line';
+
+  @override
+  String recipeMinutes(int n) {
+    return '$n min';
+  }
 }

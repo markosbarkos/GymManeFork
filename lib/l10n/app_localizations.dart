@@ -18757,6 +18757,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 set has no detail yet.} other{{count} sets have no detail yet.}}'**
   String detailUnclassifiedSets(int count);
+
+  /// No description provided for @sleepStageAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Awake'**
+  String get sleepStageAwake;
+
+  /// No description provided for @sleepStageRem.
+  ///
+  /// In en, this message translates to:
+  /// **'REM'**
+  String get sleepStageRem;
+
+  /// No description provided for @sleepStageLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get sleepStageLight;
+
+  /// No description provided for @sleepStageDeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep'**
+  String get sleepStageDeep;
+
+  /// No description provided for @sleepStageAsleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Asleep'**
+  String get sleepStageAsleep;
+
+  /// No description provided for @sleepHintRem.
+  ///
+  /// In en, this message translates to:
+  /// **'Dreams, memory and mood. Usually 20 to 25%'**
+  String get sleepHintRem;
+
+  /// No description provided for @sleepHintLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Most of the night. Usually 47 to 60%'**
+  String get sleepHintLight;
+
+  /// No description provided for @sleepHintDeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Body repair. Usually 13 to 23%'**
+  String get sleepHintDeep;
+
+  /// No description provided for @sleepHintAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Short wake-ups are normal. Usually under 5%'**
+  String get sleepHintAwake;
+
+  /// No description provided for @sleepInBed.
+  ///
+  /// In en, this message translates to:
+  /// **'In bed'**
+  String get sleepInBed;
+
+  /// No description provided for @sleepEfficiency.
+  ///
+  /// In en, this message translates to:
+  /// **'Time asleep'**
+  String get sleepEfficiency;
+
+  /// No description provided for @sleepWoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Wake-ups'**
+  String get sleepWoke;
+
+  /// No description provided for @sleepNap.
+  ///
+  /// In en, this message translates to:
+  /// **'Naps'**
+  String get sleepNap;
+
+  /// No description provided for @sleepMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} more than your 7-night average'**
+  String sleepMore(String time);
+
+  /// No description provided for @sleepLess.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} less than your 7-night average'**
+  String sleepLess(String time);
+
+  /// No description provided for @sleepSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Right on your 7-night average'**
+  String get sleepSame;
+
+  /// No description provided for @sleepBedtimeSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bedtime moved by up to {time} over the last {nights} nights'**
+  String sleepBedtimeSpread(String time, int nights);
+
+  /// No description provided for @sleepNoStages.
+  ///
+  /// In en, this message translates to:
+  /// **'Your band only sent the total for this night, without stages.'**
+  String get sleepNoStages;
+
+  /// No description provided for @sleepEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Stages are an estimate from your band, not a medical test.'**
+  String get sleepEstimate;
+
+  /// No description provided for @healthHrRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest {low} · highest {high} bpm'**
+  String healthHrRange(int low, int high);
+
+  /// No description provided for @healthRestEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked out from your calmest readings that day'**
+  String get healthRestEstimated;
+
+  /// No description provided for @healthUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated at {time}'**
+  String healthUpdated(String time);
+
+  /// No description provided for @healthBandStale.
+  ///
+  /// In en, this message translates to:
+  /// **'No new data from your band'**
+  String get healthBandStale;
+
+  /// No description provided for @healthBandStaleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Mi Fitness and pull down to sync. Check that Health Connect is turned on there too, then come back.'**
+  String get healthBandStaleHint;
+
+  /// No description provided for @homeShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts'**
+  String get homeShortcuts;
+
+  /// No description provided for @homeGlance.
+  ///
+  /// In en, this message translates to:
+  /// **'Today at a glance'**
+  String get homeGlance;
+
+  /// No description provided for @homeGlanceOf.
+  ///
+  /// In en, this message translates to:
+  /// **'of {goal}'**
+  String homeGlanceOf(String goal);
+
+  /// No description provided for @recipeHowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'How to make it'**
+  String get recipeHowTo;
+
+  /// No description provided for @recipeStepsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get recipeStepsLabel;
+
+  /// No description provided for @recipeStepsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One step per line'**
+  String get recipeStepsHint;
+
+  /// No description provided for @recipeMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min'**
+  String recipeMinutes(int n);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -97,14 +97,29 @@ void main() {
 
     group('#175 ajustes de inicio', () {
       test('las dos tarjetas se pueden quitar y se recuerdan', () async {
-        expect(fit.showWeekStats, isTrue);
+        expect(fit.showWeekStats, isFalse);
         expect(fit.showRoutineRow, isTrue);
         fit.toggleWeekStats();
         fit.toggleRoutineRow();
+        fit.toggleHomeActivity();
         fit.persistNow();
         fit.loadFromStore();
-        expect(fit.showWeekStats, isFalse);
+        expect(fit.showWeekStats, isTrue);
         expect(fit.showRoutineRow, isFalse);
+        expect(fit.showHomeActivity, isTrue);
+      });
+
+      test('a save from before the simpler home opens with the simpler home once', () {
+        fit.showWeekStats = true;
+        fit.showRecommended = true;
+        fit.setHomeOrder(['folders', 'weekdays']);
+        final old = fit.toJson()..remove('homeV');
+        fit.applyBackup(old);
+        expect((fit.showWeekStats, fit.showRecommended), (false, false));
+        expect(fit.homeOrderShown, kHomeBlocks);
+        fit.toggleWeekStats();
+        fit.applyBackup(fit.toJson());
+        expect(fit.showWeekStats, isTrue);
       });
 
       test('las series de la tarjeta semanal son las de la semana', () {

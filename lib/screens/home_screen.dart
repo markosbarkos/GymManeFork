@@ -23,6 +23,9 @@ import 'routes_screen.dart';
 import '../widgets/routine_folder.dart';
 import '../widgets/scroll_away.dart';
 import '../widgets/steps_card.dart';
+import '../services/health_metrics.dart';
+import '../services/health_steps.dart';
+import '../widgets/health_cards.dart';
 import '../widgets/svg_icon.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/snow.dart';
@@ -50,17 +53,16 @@ class HomeScreen extends StatelessWidget {
         clipBehavior: Clip.none,
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 116),
         children: riseAll([
-            _topBar(gc),
-            const SizedBox(height: 20),
+            _topBar(gc, size: 26),
+            const SizedBox(height: 18),
             if (fit.showFocus || fit.todayRoutine?.exerciseIds.isNotEmpty == true) ...[
-              ScrollAway(radius: 26, child: _cap(_hero(context, gc), 9, radius: 26, from: 0.5, depth: 0.9)),
-              const SizedBox(height: 14),
+              ScrollAway(radius: 26, child: _cap(_hero(context, gc, plain: true), 9, radius: 26, from: 0.5, depth: 0.9)),
             ],
             if (fit.photoDue) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _away(_photoNudge(gc)),
             ],
-            ..._homeBlocks(context, gc, routines, recommended),
+            ..._phoneBlocks(context, gc, routines, recommended),
           ]),
       ),
       ),
@@ -149,28 +151,6 @@ class HomeScreen extends StatelessWidget {
         ]);
       }),
     ]);
-  }
-
-  List<Widget> _homeBlocks(BuildContext context, GymColors gc, List<Routine> routines, List<Exercise> recommended) {
-    final blocks = _blockMap(context, gc, routines, recommended);
-    final out = <Widget>[];
-    String? last;
-    for (final id in fit.homeOrderShown) {
-      final b = blocks[id];
-      if (b == null || b.isEmpty) continue;
-      final card = id == 'weekdays' || id == 'steps';
-      final gap = last == null
-          ? (fit.photoDue ? (card ? 14.0 : 30.0) : (card ? 0.0 : 16.0))
-          : (card && (last == 'weekdays' || last == 'steps'))
-              ? 14.0
-              : (id == 'nutrition' || id == 'recovery' || id == 'routes') && (last == 'folders' || last == 'nutrition' || last == 'recovery')
-                  ? 12.0
-                  : 30.0;
-      out.add(SizedBox(height: gap));
-      out.addAll(b);
-      last = id;
-    }
-    return out;
   }
 
   Widget _pairedFolders() => Row(
@@ -355,7 +335,7 @@ class HomeScreen extends StatelessWidget {
         dim: 0,
       );
 
-  Widget _topBar(GymColors gc) {
+  Widget _topBar(GymColors gc, {double size = 30}) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -372,7 +352,7 @@ class HomeScreen extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(t.longDate(todayDate()),
                     maxLines: 1,
-                    style: AppTheme.f(30, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.8, height: 1.1)),
+                    style: AppTheme.f(size, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.8, height: 1.1)),
               ),
             ],
           ),
@@ -453,7 +433,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _hero(BuildContext context, GymColors gc) {
+  Widget _hero(BuildContext context, GymColors gc, {bool plain = false}) {
     final resting = fit.restingToday;
     final next = resting && !fit.rotating ? fit.nextPlannedAfter(todayDate()) : null;
     final rest = !resting ? null : next?.routine ?? fit.rotationUpcoming;
@@ -505,6 +485,7 @@ class HomeScreen extends StatelessWidget {
         ),
         child: Stack(
           children: [
+            if (!plain) ...[
             Positioned(
               left: -52,
               top: 34,
@@ -532,6 +513,7 @@ class HomeScreen extends StatelessWidget {
                 child: Image.asset('assets/img/runner.png', fit: BoxFit.fitHeight),
               ),
             ),
+            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
               child: Column(
@@ -557,11 +539,11 @@ class HomeScreen extends StatelessWidget {
                   ]),
                   const SizedBox(height: 9),
                   Padding(
-                    padding: const EdgeInsets.only(right: 96),
+                    padding: EdgeInsets.only(right: plain ? 0 : 96),
                     child: Text(title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.f(30,
+                        style: AppTheme.f(plain ? 27 : 30,
                             weight: FontWeight.w800, color: gc.text, height: 1.1)),
                   ),
                   const SizedBox(height: 7),
@@ -621,6 +603,306 @@ class HomeScreen extends StatelessWidget {
     if (doneSession == null) return card;
     return Pressable(scale: 0.98, onTap: () => fit.openWorkout(doneSession), child: card);
   }
+
+  List<Widget> _phoneBlocks(BuildContext context, GymColors gc, List<Routine> routines, List<Exercise> recommended) {
+    final old = _blockMap(context, gc, routines, recommended);
+    final blocks = <String, List<Widget>>{
+      'weekdays': [_away(_weekGoal(context, gc))],
+      'steps': _glance(context, gc),
+      'week': old['week']!,
+      'routines': [if (fit.showRoutineRow && routines.isNotEmpty) _away(_routineList(context, gc, routines))],
+      'activity': fit.showHomeActivity ? old['activity']! : const [],
+      'recommended': old['recommended']!,
+      'folders': [_away(_shortcuts(gc))],
+    };
+    const titled = {'week', 'activity', 'recommended'};
+    final out = <Widget>[];
+    for (final id in fit.homeOrderShown) {
+      final b = blocks[id];
+      if (b == null || b.isEmpty) continue;
+      out
+        ..add(SizedBox(height: titled.contains(id) ? 22 : 12))
+        ..addAll(b);
+    }
+    return out;
+  }
+
+  Widget _weekGoal(BuildContext context, GymColors gc) => _cap(
+        SoftCard(
+          radius: 22,
+          borderColor: Colors.transparent,
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+          child: Column(children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => showWeeklyGoalSheet(context),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(6, 2, 6, 14),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(titleCase(t.thisWeek), style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
+                  ),
+                  Text(t.goalDaysShort(fit.daysDoneThisWeek, fit.weeklyTarget),
+                      style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.textSecondary)),
+                ]),
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [for (int i = 0; i < 7; i++) _weekDay(context, gc, i)],
+            ),
+          ]),
+        ),
+        3,
+      );
+
+  List<Widget> _glance(BuildContext context, GymColors gc) {
+    final now = todayDate();
+    final tiles = <Widget>[];
+    if (fit.nutritionBeta) {
+      final eaten = fit.totalOn(now).kcal;
+      final goal = fit.kcalBudgetOn(now);
+      tiles.add(_glanceTile(
+        gc,
+        icon: PhosphorIconsRegular.forkKnife,
+        label: t.nutrition,
+        value: '${fit.energyOf(eaten)}',
+        unit: fit.energyUnit,
+        note: t.homeGlanceOf(stepCount(fit.energyOf(goal))),
+        progress: goal <= 0 ? null : eaten / goal,
+        onTap: fit.goNutrition,
+      ));
+    }
+    if (fit.stepsOn && fit.stepsAvailable) {
+      final granted = fit.stepsAccess == HealthAccess.granted;
+      tiles.add(_glanceTile(
+        gc,
+        icon: PhosphorIconsRegular.footprints,
+        label: t.homeCardSteps,
+        value: granted ? stepCount(fit.stepsToday) : '—',
+        note: granted ? t.homeGlanceOf(stepCount(fit.stepsGoal)) : t.healthAllow,
+        progress: granted ? fit.stepsToday / fit.stepsGoal : null,
+        onTap: granted ? () => showStepsSheet(context) : fit.askStepsAccess,
+      ));
+    }
+    for (final m in const [HealthMetric.sleep, HealthMetric.restingHr]) {
+      if (!fit.healthShown.contains(m)) continue;
+      final latest = fit.healthLatest(m);
+      tiles.add(_glanceTile(
+        gc,
+        icon: healthIcon(m),
+        label: healthName(m),
+        value: latest == null ? '—' : healthValue(m, latest.values),
+        unit: latest == null ? '' : healthUnit(m),
+        note: latest == null ? t.healthNoData : healthWhen(latest.day),
+        onTap: () => latest == null ? fit.pushRoute('health') : showHealthDetail(context, m),
+      ));
+    }
+    return [
+      for (var i = 0; i < tiles.length; i += 2) ...[
+        if (i > 0) const SizedBox(height: 12),
+        _away(IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: tiles[i]),
+            if (i + 1 < tiles.length) ...[
+              const SizedBox(width: 12),
+              Expanded(child: tiles[i + 1]),
+            ],
+          ]),
+        )),
+      ],
+    ];
+  }
+
+  Widget _glanceTile(
+    GymColors gc, {
+    required IconData icon,
+    required String label,
+    required String value,
+    String unit = '',
+    required String note,
+    double? progress,
+    required VoidCallback onTap,
+  }) =>
+      Pressable(
+        scale: 0.97,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(icon, size: 15, color: gc.textTertiary),
+              const SizedBox(width: 7),
+              Expanded(child: FitText(label, style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary))),
+            ]),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Ltr(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    RollIn(value, style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, height: 1.15)),
+                    if (unit.isNotEmpty) ...[
+                      const SizedBox(width: 4),
+                      Text(unit, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(note,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
+            if (progress != null) ...[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: SizedBox(
+                  height: 4,
+                  width: double.infinity,
+                  child: ColoredBox(
+                    color: gc.bgRaised2,
+                    child: FractionallySizedBox(
+                      alignment: AlignmentDirectional.centerStart,
+                      widthFactor: progress.clamp(0.0, 1.0),
+                      child: ColoredBox(color: gc.ember),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      );
+
+  Widget _routineList(BuildContext context, GymColors gc, List<Routine> routines) {
+    final shown = routines.take(3).toList();
+    return SoftCard(
+      radius: 22,
+      borderColor: Colors.transparent,
+      padding: const EdgeInsets.fromLTRB(20, 14, 10, 8),
+      child: Column(children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: fit.goRoutines,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(top: 2, bottom: 6, end: 10),
+            child: Row(children: [
+              Expanded(child: Text(_tc(t.routines), style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text))),
+              Text(t.healthSeeAll, style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.textSecondary)),
+              const SizedBox(width: 4),
+              Icon(PhosphorIconsBold.caretRight, size: 11, color: gc.textSecondary),
+            ]),
+          ),
+        ),
+        for (final (i, r) in shown.indexed) ...[
+          if (i > 0)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 10),
+              child: Container(height: 1, color: gc.border.withValues(alpha: 0.5)),
+            ),
+          _routineRow(context, gc, r),
+        ],
+      ]),
+    );
+  }
+
+  Widget _routineRow(BuildContext context, GymColors gc, Routine r) {
+    final ago = fit.daysSinceDone(r.id);
+    final ready = r.exerciseIds.isNotEmpty;
+    return Pressable(
+      scale: 0.985,
+      onTap: () => fit.openRoutine(r.id),
+      onLongPress: () => showRoutineMenu(context, r),
+      child: SizedBox(
+        height: 60,
+        child: Row(children: [
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(fit.routineTitle(r),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text)),
+                const SizedBox(height: 2),
+                Text([t.exerciseCount(r.exerciseIds.length), if (ago != null) t.lastDoneAgo(ago)].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary)),
+              ],
+            ),
+          ),
+          if (ready)
+            RoundAction(
+              label: '${t.startWorkout} · ${fit.routineTitle(r)}',
+              size: 40,
+              onTap: () => fit.startRoutine(r),
+              child: Icon(PhosphorIconsFill.play, size: 15, color: gc.text),
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _shortcuts(GymColors gc) {
+    final items = <(IconData, String, VoidCallback)>[
+      if (!fit.showRoutineRow || fit.activeRoutines.isEmpty) (PhosphorIconsRegular.listChecks, t.routines, fit.goRoutines),
+      (PhosphorIconsRegular.heartbeat, t.healthTitle, _openHealth),
+      (PhosphorIconsRegular.notebook, t.journal, fit.goNotes),
+      (PhosphorIconsRegular.calculator, t.tools, fit.goTools),
+      if (fit.recoveryOn) (PhosphorIconsRegular.snowflake, t.recoveryTitle, fit.goRecovery),
+      if (fit.routesOn) (PhosphorIconsRegular.path, t.routesBeta, fit.goRoutes),
+    ];
+    final perRow = items.length <= 5 ? items.length : 3;
+    return SoftCard(
+      radius: 22,
+      borderColor: Colors.transparent,
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 14),
+      child: Column(children: [
+        for (var i = 0; i < items.length; i += perRow) ...[
+          if (i > 0) const SizedBox(height: 14),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (var k = i; k < i + perRow; k++)
+              Expanded(child: k < items.length ? _shortcut(gc, items[k]) : const SizedBox.shrink()),
+          ]),
+        ],
+      ]),
+    );
+  }
+
+  static void _openHealth() {
+    fit.pushRoute('health');
+    fit.refreshHealth();
+  }
+
+  Widget _shortcut(GymColors gc, (IconData, String, VoidCallback) item) => Pressable(
+        scale: 0.93,
+        onTap: item.$3,
+        child: Column(children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+            child: Icon(item.$1, size: 20, color: gc.text),
+          ),
+          const SizedBox(height: 7),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(_tc(item.$2), style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary)),
+            ),
+          ),
+        ]),
+      );
 
   Widget _weekCard(BuildContext context, GymColors gc) {
     final card = SoftCard(

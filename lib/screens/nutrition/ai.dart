@@ -213,6 +213,7 @@ class _MealAiSheetState extends State<_MealAiSheet> {
       }
       for (final g in groups.entries) {
         n += fit.logEntries(g.value, g.key).length;
+        fit.keepGuide(g.key, o.steps[g.key] ?? const [], name: o.name, minutes: _day ? 0 : o.minutes);
       }
     }
     Navigator.of(context).pop();
@@ -234,11 +235,13 @@ class _MealAiSheetState extends State<_MealAiSheet> {
           name: name,
           color: fit.mealPlans.length,
           items: [for (final d in chosen) d.entry.copyWith(id: fit.newPlanItemId())],
+          guides: {for (final e in o.steps.entries) e.key.id: e.value},
         ),
         const {},
       );
     } else {
-      fit.saveRecipe(name, [for (final d in chosen) d.entry]);
+      fit.saveRecipe(name, [for (final d in chosen) d.entry],
+          steps: o.steps[widget.meal] ?? const [], minutes: o.minutes);
     }
     HapticFeedback.lightImpact();
     Navigator.of(context).pop();
@@ -505,6 +508,10 @@ class _MealAiSheetState extends State<_MealAiSheet> {
       ),
       const SizedBox(height: 10),
       for (final d in o.items) _itemRow(gc, d),
+      for (final e in o.steps.entries) ...[
+        const SizedBox(height: 8),
+        _StepsCard(steps: e.value, minutes: _day ? 0 : o.minutes, title: _day ? mealName(e.key) : null),
+      ],
       if (_truncated) ...[
         const SizedBox(height: 6),
         Text(t.mealAiTruncated, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.warn, height: 1.4)),

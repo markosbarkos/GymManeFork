@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../app/desktop.dart';
 import '../l10n/l10n.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
@@ -22,6 +23,7 @@ class HomeCardsPanel extends StatelessWidget {
       if (fit.stepsAvailable) (t.homeCardSteps, fit.stepsOn, onSteps),
       (t.homeCardWeek, fit.showWeekStats, fit.toggleWeekStats),
       (t.homeCardRoutines, fit.showRoutineRow, fit.toggleRoutineRow),
+      (titleCase(t.activityLabel), fit.showHomeActivity, fit.toggleHomeActivity),
       (t.homeCardRecommended, fit.showRecommended, fit.toggleRecommended),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -104,12 +106,12 @@ class HomeCardsPanel extends StatelessWidget {
 
 String _blockLabel(String id) => switch (id) {
       'weekdays' => t.homeOrderWeekdays,
-      'steps' => t.homeCardSteps,
+      'steps' => t.homeGlance,
       'week' => t.homeCardWeek,
       'routines' => t.homeCardRoutines,
       'activity' => titleCase(t.activityLabel),
       'recommended' => t.homeCardRecommended,
-      'folders' => t.homeOrderFolders,
+      'folders' => t.homeShortcuts,
       'recovery' => titleCase(t.recoveryTitle),
       'routes' => titleCase(t.routesBeta),
       _ => titleCase(t.nutrition),
@@ -117,9 +119,12 @@ String _blockLabel(String id) => switch (id) {
 
 void _showOrderSheet(BuildContext context) {
   final gc = context.gc;
+  final wide = DesktopScope.of(context);
+  const inShortcuts = {'nutrition', 'recovery', 'routes'};
   var order = [
     for (final id in fit.homeOrderShown)
-      if ((id != 'nutrition' || fit.nutritionBeta) && (id != 'recovery' || fit.recoveryOn) && (id != 'routes' || fit.routesOn) && (id != 'steps' || (fit.stepsOn && fit.stepsAvailable))) id,
+      if (wide || !inShortcuts.contains(id))
+        if (wide ? ((id != 'nutrition' || fit.nutritionBeta) && (id != 'recovery' || fit.recoveryOn) && (id != 'routes' || fit.routesOn) && (id != 'steps' || (fit.stepsOn && fit.stepsAvailable))) : true) id,
   ];
   showAppSheet<void>(
     context: context,
@@ -193,6 +198,7 @@ class _HomeSketch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final wide = DesktopScope.of(context);
     final soft = gc.text.withValues(alpha: 0.22);
     final blocks = <(bool, Widget)>[
       (
@@ -221,7 +227,7 @@ class _HomeSketch extends StatelessWidget {
             ])),
       ),
       (
-        fit.stepsOn && fit.stepsAvailable,
+        true,
         _box(32,
             pad: const EdgeInsets.fromLTRB(9, 7, 9, 7),
             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -277,7 +283,7 @@ class _HomeSketch extends StatelessWidget {
         ]),
       ),
       (
-        true,
+        fit.showHomeActivity,
         _box(40,
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               for (var r = 0; r < 3; r++)
@@ -321,7 +327,7 @@ class _HomeSketch extends StatelessWidget {
         ]),
       ),
       'nutrition': (
-        fit.nutritionBeta,
+        wide && fit.nutritionBeta,
         _box(32,
             pad: const EdgeInsets.fromLTRB(9, 7, 9, 7),
             child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -343,7 +349,7 @@ class _HomeSketch extends StatelessWidget {
       ),
     };
     extra['recovery'] = (
-      fit.recoveryOn,
+      wide && fit.recoveryOn,
       _box(30,
           pad: const EdgeInsets.fromLTRB(9, 7, 9, 7),
           child: Row(children: [
@@ -356,7 +362,7 @@ class _HomeSketch extends StatelessWidget {
           ])),
     );
     extra['routes'] = (
-      fit.routesOn,
+      wide && fit.routesOn,
       _box(30,
           pad: const EdgeInsets.fromLTRB(9, 7, 9, 7),
           child: Row(children: [

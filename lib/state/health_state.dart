@@ -8,6 +8,9 @@ mixin HealthState on FitCore, LibraryState {
   Set<HealthMetric> healthGranted = {};
   final Set<HealthMetric> healthFailed = {};
   final Map<HealthMetric, Map<String, List<double>>> healthByDay = {};
+  final Map<String, SleepNight> healthNights = {};
+  DateTime? healthSyncedAt;
+  final Set<LoggedSession> _watchHeart = Set.identity();
   Future<void>? _healthRunning;
   bool hcWeights = false;
   bool hcHeart = false;
@@ -296,7 +299,7 @@ mixin HealthState on FitCore, LibraryState {
       for (final r in samples)
         if (r[0] >= start && r[0] <= end && r[1] > 30 && r[1] < 240) r[1],
     ];
-    if (bpm.length < 3) return false;
+    if (bpm.length < 2) return false;
     s.hrAvg = (bpm.reduce((a, b) => a + b) / bpm.length).round();
     s.hrMax = bpm.reduce((a, b) => a > b ? a : b).round();
     return true;
@@ -316,10 +319,15 @@ mixin HealthState on FitCore, LibraryState {
       if (rows != null && importWatchWorkouts(rows) > 0) dirty = true;
     }
     if (hcHeart && keys.contains('workoutHr')) {
-      final since = now.subtract(const Duration(days: 2));
-      for (final s in sessions.where((s) => s.hrAvg == null && s.date.isAfter(since)).toList()) {
+      final since = now.subtract(const Duration(days: 7));
+      for (final s in sessions
+          .where((s) => s.date.isAfter(since) && (s.hrAvg == null || _watchHeart.contains(s)))
+          .toList()) {
         final rows = await HealthMetrics.readKey('workoutHr', s.day, s.date);
-        if (rows != null && applyWorkoutHeart(s, rows)) dirty = true;
+        final before = (s.hrAvg, s.hrMax);
+        if (rows == null || !applyWorkoutHeart(s, rows)) continue;
+        _watchHeart.add(s);
+        if (before != (s.hrAvg, s.hrMax)) dirty = true;
       }
     }
     if (!dirty) return;
@@ -355,14 +363,14 @@ mixin HealthState on FitCore, LibraryState {
   }
 
   Future<bool> allowAllHealth() async {
-    final missing = [for (final m in HealthMetric.values) if (!healthGranted.contains(m)) m.name];
+    final missing = [for (final m in HealthMetric.offered) if (!healthGranted.contains(m)) m.name];
     if (!(await HealthMetrics.grantedKeys()).contains('steps')) missing.add('steps');
     if (missing.isNotEmpty) {
       await HealthMetrics.requestKeys(missing);
       healthGranted = await HealthMetrics.granted();
     }
     if ((await HealthMetrics.grantedKeys()).contains('steps')) await stepsAllowed();
-    final now = [for (final m in HealthMetric.values) if (healthGranted.contains(m)) m];
+    final now = [for (final m in HealthMetric.offered) if (healthGranted.contains(m)) m];
     if (now.isEmpty) {
       notifyListeners();
       return false;
@@ -372,7 +380,7 @@ mixin HealthState on FitCore, LibraryState {
     notifyListeners();
     await _healthRunning;
     await refreshHealth();
-    return now.length == HealthMetric.values.length;
+    return now.length == HealthMetric.offered.length;
   }
 
   void loadHealth(Map<String, dynamic>? j) {
@@ -389,7 +397,10 @@ mixin HealthState on FitCore, LibraryState {
     final byName = HealthMetric.values.asNameMap();
     healthShown
       ..clear()
-      ..addAll([for (final k in (j?['on'] as List?) ?? const []) ?byName[k]]);
+      ..addAll([
+        for (final k in (j?['on'] as List?) ?? const [])
+          if (byName[k] case final m? when HealthMetric.offered.contains(m)) m,
+      ]);
     healthPinned
       ..clear()
       ..addAll([for (final k in (j?['pin'] as List?) ?? const []) ?byName[k]]);
@@ -397,14 +408,23 @@ mixin HealthState on FitCore, LibraryState {
     ((j?['days'] as Map?) ?? const {}).forEach((k, v) {
       final m = byName[k];
       if (m == null || v is! Map) return;
+      if (!HealthMetric.offered.contains(m) && m != HealthMetric.bloodPressure) return;
       healthByDay[m] = v.map((d, xs) => MapEntry(d as String, [for (final x in xs as List) (x as num).toDouble()]));
     });
+    healthNights.clear();
+    ((j?['nights'] as Map?) ?? const {}).forEach((k, v) {
+      final night = SleepNight.fromJson(v);
+      if (k is String && night != null) healthNights[k] = night;
+    });
+    healthSyncedAt = null;
+    _watchHeart.clear();
   }
 
   Map<String, dynamic> healthJson() => {
         if (healthShown.isNotEmpty) 'on': [for (final m in healthMetrics) m.name],
         if (healthPinned.isNotEmpty) 'pin': [for (final m in healthPinned) m.name],
         if (healthByDay.isNotEmpty) 'days': {for (final e in healthByDay.entries) e.key.name: e.value},
+        if (healthNights.isNotEmpty) 'nights': _nightsJson(healthNights),
         if (hcWeights) 'w': true,
         if (hcHeart) 'hr': true,
         if (hcWrite) 'wo': true,
@@ -442,6 +462,42 @@ mixin HealthState on FitCore, LibraryState {
     return (day: day, values: healthOnDay(m, day)!);
   }
 
+  SleepNight? nightOn(DateTime day) => healthNights[HealthMetrics.dayKey(day)];
+
+  ({DateTime day, SleepNight night})? get lastNight {
+    final latest = healthLatest(HealthMetric.sleep);
+    final night = latest == null ? null : nightOn(latest.day);
+    return night == null ? null : (day: latest!.day, night: night);
+  }
+
+  List<SleepNight> _nightsUpTo(DateTime day, int n) =>
+      [for (var i = n - 1; i >= 0; i--) ?nightOn(shiftDays(day, -i))];
+
+  int? sleepVsUsual(DateTime day) {
+    final night = nightOn(day);
+    final before = _nightsUpTo(shiftDays(day, -1), 7);
+    if (night == null || before.length < 3) return null;
+    return night.totalMinutes - before.fold(0, (n, x) => n + x.totalMinutes) ~/ before.length;
+  }
+
+  ({int minutes, int nights})? bedtimeSpread(DateTime day) {
+    final beds = [for (final n in _nightsUpTo(day, 7)) n.bedMinute];
+    if (beds.length < 3) return null;
+    return (minutes: beds.reduce(math.max) - beds.reduce(math.min), nights: beds.length);
+  }
+
+  bool restingEstimated(DateTime day) => (healthOnDay(HealthMetric.restingHr, day)?.length ?? 0) > 1;
+
+  bool get bandDataStale {
+    final today = todayDate();
+    final newest = [
+      for (final m in const [HealthMetric.heartRate, HealthMetric.restingHr, HealthMetric.sleep])
+        if (healthShown.contains(m) && healthGranted.contains(m)) healthLatest(m)?.day,
+    ];
+    if (newest.isEmpty) return false;
+    return newest.every((d) => d == null || daysBetween(d, today) > 1);
+  }
+
   List<DateTime> healthLastDays(int n) {
     final now = DateTime.now();
     return [for (var i = n - 1; i >= 0; i--) DateTime(now.year, now.month, now.day - i)];
@@ -466,21 +522,57 @@ mixin HealthState on FitCore, LibraryState {
     final to = DateTime(now.year, now.month, now.day + 1);
     for (final m in healthMetrics) {
       if (!granted.contains(m)) continue;
-      final rows = await HealthMetrics.read(m, from, to);
-      if (rows == null) {
+      final days = await _readDays(m, from, to, granted);
+      if (days == null) {
         dirty |= healthFailed.add(m);
         continue;
       }
       dirty |= healthFailed.remove(m);
-      final days = HealthMetrics.byDay(m, rows);
+      if (m == HealthMetric.sleep && _nightsMoved) {
+        dirty = true;
+        _nightsMoved = false;
+      }
       if (_sameDays(healthByDay[m], days)) continue;
       healthByDay[m] = days;
       dirty = true;
     }
-    if (!dirty) return;
-    _persist();
+    healthSyncedAt = now;
+    if (dirty) _persist();
     notifyListeners();
   }
+
+  Future<Map<String, List<double>>?> _readDays(
+      HealthMetric m, DateTime from, DateTime to, Set<HealthMetric> granted) async {
+    if (m == HealthMetric.sleep) {
+      final nights = await HealthMetrics.readNights(from, to);
+      if (nights != null && nights.isNotEmpty) {
+        _nightsMoved = jsonEncode(_nightsJson(healthNights)) != jsonEncode(_nightsJson(nights));
+        healthNights
+          ..clear()
+          ..addAll(nights);
+        return sleepDays(nights);
+      }
+    }
+    final rows = await HealthMetrics.read(m, from, to);
+    final days = rows == null ? null : HealthMetrics.byDay(m, rows);
+    if (m != HealthMetric.restingHr || !granted.contains(HealthMetric.heartRate)) return days;
+    final slots = await HealthMetrics.readKey('heartSlots', from, to);
+    if (slots == null) return days;
+    return fillResting(days ?? const {}, slots);
+  }
+
+  bool _nightsMoved = false;
+
+  static Map<String, dynamic> _nightsJson(Map<String, SleepNight> nights) =>
+      {for (final e in nights.entries) e.key: e.value.toJson()};
+
+  static Map<String, List<double>> sleepDays(Map<String, SleepNight> nights) =>
+      {for (final e in nights.entries) if (e.value.totalMinutes > 0) e.key: [e.value.totalMinutes.toDouble()]};
+
+  static Map<String, List<double>> fillResting(Map<String, List<double>> days, List<List<double>> slots) => {
+        for (final e in HealthMetrics.restingFrom(slots).entries) e.key: [e.value, 1],
+        ...days,
+      };
 
   static bool _sameDays(Map<String, List<double>>? a, Map<String, List<double>> b) {
     if (a == null || a.length != b.length) return false;
@@ -493,7 +585,7 @@ mixin HealthState on FitCore, LibraryState {
 
   Future<bool> setHealthMetric(HealthMetric m, bool on) async {
     if (on && !healthGranted.contains(m)) {
-      final ok = await HealthMetrics.request([m]);
+      final ok = await HealthMetrics.request([m, if (m == HealthMetric.restingHr) HealthMetric.heartRate]);
       healthGranted = await HealthMetrics.granted();
       if (!ok && !healthGranted.contains(m)) {
         notifyListeners();
@@ -505,6 +597,7 @@ mixin HealthState on FitCore, LibraryState {
     } else {
       healthShown.remove(m);
       healthByDay.remove(m);
+      if (m == HealthMetric.sleep) healthNights.clear();
     }
     _persist();
     notifyListeners();

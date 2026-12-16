@@ -36,8 +36,10 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   String bgPattern = 'dots';
   double bgDim = 0.55;
   bool showFocus = true;
-  bool showRecommended = true;
-  bool showWeekStats = true;
+  bool showRecommended = false;
+  bool showWeekStats = false;
+  bool showHomeActivity = false;
+  static const homeLook = 2;
   bool showRoutineRow = true;
   List<String> homeOrder = List.of(kHomeBlocks);
   List<String> customGear = [];
@@ -786,6 +788,12 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
 
   void toggleRecommended() {
     showRecommended = !showRecommended;
+    _persist();
+    notifyListeners();
+  }
+
+  void toggleHomeActivity() {
+    showHomeActivity = !showHomeActivity;
     _persist();
     notifyListeners();
   }

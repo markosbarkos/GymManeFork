@@ -18,6 +18,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
   final List<String> favoriteFoods = [];
   final List<MealPlan> mealPlans = [];
   final Map<int, String> mealWeek = {};
+  final List<MealGuide> mealGuides = [];
   final List<MealSlot> mealSlots = [...kDefaultMeals];
   final Set<Tracker> trackers = {...Tracker.values}..removeAll(kTrackersOffByDefault);
   final Map<String, Set<String>> supplementsTaken = {};
@@ -827,10 +828,10 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
 
   bool isOwnRecipe(String id) => recipes.any((r) => r.id == id);
 
-  void updateRecipe(String id, List<FoodEntry> items) {
+  void updateRecipe(String id, List<FoodEntry> items, {List<String>? steps}) {
     final i = recipes.indexWhere((r) => r.id == id);
     if (i < 0 || items.isEmpty) return;
-    recipes[i] = recipes[i].copyWith(items: items);
+    recipes[i] = recipes[i].copyWith(items: items, steps: steps == null ? null : cleanSteps(steps));
     _persist();
     notifyListeners();
   }
@@ -914,7 +915,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     return out;
   }
 
-  Recipe? saveRecipe(String name, List<FoodEntry> items, {String photo = ''}) {
+  Recipe? saveRecipe(String name, List<FoodEntry> items,
+      {String photo = '', List<String> steps = const [], int minutes = 0}) {
     final clean = name.trim();
     if (clean.isEmpty || items.isEmpty) return null;
     final r = Recipe(
@@ -922,6 +924,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
       name: clean,
       items: [for (final e in items) e.copyWith(id: _newId('e'))],
       photo: photo,
+      steps: cleanSteps(steps),
+      minutes: minutes.clamp(0, 600),
     );
     recipes.add(r);
     _persist();
@@ -1091,7 +1095,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     final name = clean.isEmpty ? t.mealPlanDefault(mealPlans.length + 1) : clean;
     final i = plan.id.isEmpty ? -1 : mealPlans.indexWhere((p) => p.id == plan.id);
     final saved = i < 0
-        ? MealPlan(id: _newId('mp'), name: name, color: mealPlans.length, items: plan.items)
+        ? MealPlan(id: _newId('mp'), name: name, color: mealPlans.length, items: plan.items, guides: plan.guides)
         : plan.copyWith(name: name);
     if (i < 0) {
       mealPlans.add(saved);
@@ -1154,6 +1158,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
       name: '${p.name} 2',
       color: mealPlans.length,
       items: [for (final e in p.items) e.copyWith(id: _newId('pe'))],
+      guides: p.guides,
     );
     mealPlans.add(copy);
     _persist();
@@ -1280,7 +1285,30 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     return count;
   }
 
-  List<FoodEntry> logPlanMeal(MealPlan plan, Meal meal) => _logCopies(plan.itemsOf(meal), meal);
+  static const _guideDays = 14;
+
+  void keepGuide(Meal meal, List<String> steps, {String name = '', int minutes = 0}) {
+    final clean = cleanSteps(steps);
+    if (clean.isEmpty) return;
+    final day = _dk(nutritionDay);
+    final oldest = _dk(shiftDays(todayDate(), -_guideDays));
+    mealGuides
+      ..removeWhere((g) => g.day.compareTo(oldest) < 0 || (g.day == day && g.meal == meal && g.name == name))
+      ..add(MealGuide(day: day, meal: meal, name: name, steps: clean, minutes: minutes));
+    _persist();
+    notifyListeners();
+  }
+
+  List<MealGuide> guidesFor(Meal meal) {
+    final day = _dk(nutritionDay);
+    return [for (final g in mealGuides) if (g.day == day && g.meal == meal) g];
+  }
+
+  List<FoodEntry> logPlanMeal(MealPlan plan, Meal meal) {
+    final added = _logCopies(plan.itemsOf(meal), meal);
+    if (added.isNotEmpty) keepGuide(meal, plan.guides[meal.id] ?? const [], name: plan.name);
+    return added;
+  }
 
   int logPlanDay(MealPlan plan) {
     var n = 0;
@@ -1296,8 +1324,12 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     return added.isEmpty ? null : added.first;
   }
 
-  List<FoodEntry> logRecipe(Recipe r, {Meal? meal, double factor = 1}) =>
-      _logCopies(r.items, meal ?? defaultMeal, factor: factor <= 0 ? 1 : factor);
+  List<FoodEntry> logRecipe(Recipe r, {Meal? meal, double factor = 1}) {
+    final into = meal ?? defaultMeal;
+    final added = _logCopies(r.items, into, factor: factor <= 0 ? 1 : factor);
+    if (added.isNotEmpty) keepGuide(into, r.steps, name: r.name, minutes: r.minutes);
+    return added;
+  }
 
   List<FoodEntry> copyMeal(DateTime from, Meal meal, {Meal? into}) =>
       _logCopies(entriesOn(from).where((e) => e.meal == meal), into ?? meal);
@@ -2288,6 +2320,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
         if (batches.isNotEmpty) 'batches': batches.map((b) => b.toJson()).toList(),
         'meals': mealSlots.map((m) => m.toJson()).toList(),
         if (mealPlans.isNotEmpty) 'plans': mealPlans.map((p) => p.toJson()).toList(),
+        if (mealGuides.isNotEmpty) 'guides': mealGuides.map((g) => g.toJson()).toList(),
         if (mealWeek.isNotEmpty) 'planWeek': mealWeek.map((k, v) => MapEntry('$k', v)),
         'trkKnown': [for (final t in Tracker.values) t.name],
         'trackers': [for (final t in Tracker.values) if (trackers.contains(t)) t.name],
@@ -2395,6 +2428,9 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     mealPlans
       ..clear()
       ..addAll(list('plans').map(MealPlan.fromJson).where((p) => p.id.isNotEmpty));
+    mealGuides
+      ..clear()
+      ..addAll(list('guides').map(MealGuide.fromJson).nonNulls);
     mealWeek.clear();
     final week = j?['planWeek'];
     if (week is Map) {

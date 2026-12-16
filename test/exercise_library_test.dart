@@ -262,7 +262,9 @@ void main() {
     });
 
     test('#95 los recomendados se pueden quitar y se guarda', () {
-      expect(fit.showRecommended, isTrue);
+      expect(fit.showRecommended, isFalse);
+      fit.toggleRecommended();
+      expect(fit.toJson()['showRecs'], isTrue);
       fit.toggleRecommended();
       expect(fit.toJson()['showRecs'], isFalse);
     });

@@ -425,26 +425,92 @@ double _servings(Object? v) {
   return n.isFinite && n > 0 ? n : 1;
 }
 
+const kMaxRecipeSteps = 15;
+const kMaxStepLength = 300;
+
+List<String> cleanSteps(Iterable<Object?> raw) => [
+      for (final s in raw)
+        if (s is String)
+          if (s.replaceFirst(RegExp(r'^\s*(?:\d{1,2}\s*[.):-]\s+|[-•*]\s+)'), '').replaceAll(RegExp(r'\s+'), ' ').trim() case final text
+              when text.isNotEmpty)
+            text.length > kMaxStepLength ? text.substring(0, kMaxStepLength).trimRight() : text,
+    ].take(kMaxRecipeSteps).toList();
+
+class MealGuide {
+  const MealGuide({required this.day, required this.meal, required this.name, required this.steps, this.minutes = 0});
+
+  final String day;
+  final Meal meal;
+  final String name;
+  final List<String> steps;
+  final int minutes;
+
+  Map<String, dynamic> toJson() => {
+        'd': day,
+        'ml': meal.id,
+        if (name.isNotEmpty) 'n': name,
+        'st': steps,
+        if (minutes > 0) 'min': minutes,
+      };
+
+  static MealGuide? fromJson(Map<String, dynamic> j) {
+    final steps = cleanSteps((j['st'] as List?) ?? const []);
+    final day = j['d'], meal = j['ml'];
+    if (day is! String || meal is! String || steps.isEmpty) return null;
+    return MealGuide(
+      day: day,
+      meal: Meal(meal),
+      name: j['n'] as String? ?? '',
+      steps: steps,
+      minutes: ((j['min'] as num?)?.toInt() ?? 0).clamp(0, 600),
+    );
+  }
+}
+
 class Recipe {
-  const Recipe({required this.id, required this.name, required this.items, this.photo = ''});
+  const Recipe({
+    required this.id,
+    required this.name,
+    required this.items,
+    this.photo = '',
+    this.steps = const [],
+    this.minutes = 0,
+  });
 
   final String id;
   final String name;
   final List<FoodEntry> items;
   final String photo;
+  final List<String> steps;
+  final int minutes;
 
   Macros get total => items.fold(Macros.zero, (s, e) => s + e.total);
 
-  Recipe copyWith({String? name, List<FoodEntry>? items, String? photo}) =>
-      Recipe(id: id, name: name ?? this.name, items: items ?? this.items, photo: photo ?? this.photo);
+  Recipe copyWith({String? name, List<FoodEntry>? items, String? photo, List<String>? steps, int? minutes}) => Recipe(
+        id: id,
+        name: name ?? this.name,
+        items: items ?? this.items,
+        photo: photo ?? this.photo,
+        steps: steps ?? this.steps,
+        minutes: minutes ?? this.minutes,
+      );
 
   Map<String, dynamic> toJson() =>
-      {'id': id, 'n': name, 'i': items.map((e) => e.toJson()).toList(), if (photo.isNotEmpty) 'ph': photo};
+      {
+        'id': id,
+        'n': name,
+        'i': items.map((e) => e.toJson()).toList(),
+        if (photo.isNotEmpty) 'ph': photo,
+        if (steps.isNotEmpty) 'st': steps,
+        if (minutes > 0) 'min': minutes,
+      };
 
   factory Recipe.fromJson(Map<String, dynamic> j) => Recipe(
         id: j['id'] as String? ?? '',
         name: j['n'] as String? ?? '',
         photo: j['ph'] as String? ?? '',
+        steps: cleanSteps((j['st'] as List?) ?? const []),
+        minutes: ((j['min'] as num?)?.toInt() ?? 0).clamp(0, 600),
         items: [
           for (final e in (j['i'] as List?) ?? const [])
             if (e is Map) FoodEntry.fromJson(e.cast<String, dynamic>()),
@@ -453,24 +519,26 @@ class Recipe {
 }
 
 class MealPlan {
-  const MealPlan({required this.id, required this.name, required this.items, this.color = -1});
+  const MealPlan({required this.id, required this.name, required this.items, this.color = -1, this.guides = const {}});
 
   final String id;
   final String name;
   final List<FoodEntry> items;
   final int color;
+  final Map<String, List<String>> guides;
 
   Macros get total => items.fold(Macros.zero, (s, e) => s + e.total);
 
   List<FoodEntry> itemsOf(Meal meal) => [for (final e in items) if (e.meal == meal) e];
 
   MealPlan copyWith({String? name, List<FoodEntry>? items, int? color}) =>
-      MealPlan(id: id, name: name ?? this.name, items: items ?? this.items, color: color ?? this.color);
+      MealPlan(id: id, name: name ?? this.name, items: items ?? this.items, color: color ?? this.color, guides: guides);
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'n': name,
         if (color >= 0) 'c': color,
+        if (guides.isNotEmpty) 'st': guides,
         'i': items.map((e) => e.toJson()).toList(),
       };
 
@@ -478,6 +546,11 @@ class MealPlan {
         id: j['id'] as String? ?? '',
         name: j['n'] as String? ?? '',
         color: (j['c'] as num?)?.toInt() ?? -1,
+        guides: {
+          for (final e in ((j['st'] is Map ? j['st'] as Map : null) ?? const {}).entries)
+            if (e.value is List)
+              if (cleanSteps(e.value as List) case final steps when steps.isNotEmpty) '${e.key}': steps,
+        },
         items: [
           for (final e in (j['i'] as List?) ?? const [])
             if (e is Map) FoodEntry.fromJson(e.cast<String, dynamic>()),

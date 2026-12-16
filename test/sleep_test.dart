@@ -1,0 +1,118 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/sleep_night.dart';
+import 'package:gymmane/services/health_metrics.dart';
+import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/state/fit_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await Store.instance.init();
+    fit.resetAllData();
+    fit.onboarded = true;
+  });
+
+  final day = DateTime(2026, 12, 10);
+  double ms(int hour, int minute, [int add = 0]) =>
+      DateTime(2026, 12, 10 + add, hour, minute).millisecondsSinceEpoch.toDouble();
+
+  List<List<double>> night({int add = 0}) {
+    final s = ms(23, 0, add - 1), e = ms(7, 0, add);
+    return [
+      [s, e, s, ms(1, 0, add), 2],
+      [s, e, ms(1, 0, add), ms(2, 30, add), 3],
+      [s, e, ms(2, 30, add), ms(2, 40, add), 1],
+      [s, e, ms(2, 40, add), ms(4, 40, add), 4],
+      [s, e, ms(4, 40, add), e, 2],
+    ];
+  }
+
+  test('a staged night adds up, without the time awake', () {
+    final n = SleepNight.fromRows(night(), HealthMetrics.dayKey)['2026-12-10']!;
+    expect(n.staged, isTrue);
+    expect(n.inBed, 480);
+    expect(n.minutesOf(SleepStage.light), 260);
+    expect(n.minutesOf(SleepStage.deep), 90);
+    expect(n.minutesOf(SleepStage.rem), 120);
+    expect(n.awakeMinutes, 10);
+    expect(n.asleepMinutes, 470);
+    expect(n.awakenings, 1);
+    expect(n.efficiency, 98);
+    expect(n.shareOf(SleepStage.deep), 19);
+  });
+
+  test('the same night from two apps counts once and keeps the one with stages', () {
+    final rows = [
+      [ms(22, 50, -1), ms(7, 5), ms(22, 50, -1), ms(7, 5), 0.0],
+      ...night(),
+    ];
+    final n = SleepNight.fromRows(rows, HealthMetrics.dayKey)['2026-12-10']!;
+    expect(n.staged, isTrue);
+    expect(n.totalMinutes, 470);
+  });
+
+  test('a nap is kept apart and a short gap joins the night', () {
+    final nap = [ms(15, 0), ms(15, 30), ms(15, 0), ms(15, 30), 2.0];
+    final late = [ms(7, 30), ms(8, 0), ms(7, 30), ms(8, 0), 2.0];
+    final n = SleepNight.fromRows([...night(), nap, late], HealthMetrics.dayKey)['2026-12-10']!;
+    expect(n.napMinutes, 30);
+    expect(n.end, DateTime(2026, 12, 10, 8));
+    expect(n.asleepMinutes, 500);
+    expect(n.awakeMinutes, 40);
+    expect(n.totalMinutes, 530);
+  });
+
+  test('a night with no stages still has its length', () {
+    final n = SleepNight.fromRows([
+      [ms(0, 0), ms(6, 0), ms(0, 0), ms(6, 0), 0],
+    ], HealthMetrics.dayKey)['2026-12-10']!;
+    expect(n.staged, isFalse);
+    expect(n.totalMinutes, 360);
+  });
+
+  test('nights are saved, loaded and compared with the usual', () {
+    for (var i = 0; i < 5; i++) {
+      fit.healthNights.addAll(SleepNight.fromRows(night(add: -i), HealthMetrics.dayKey));
+    }
+    fit.healthByDay[HealthMetric.sleep] = HealthState.sleepDays(fit.healthNights);
+    fit.healthShown.add(HealthMetric.sleep);
+    fit.persistNow();
+    fit.healthNights.clear();
+    fit.loadFromStore();
+    expect(fit.healthNights.length, 5);
+    expect(fit.nightOn(day)!.minutesOf(SleepStage.rem), 120);
+    expect(fit.healthOnDay(HealthMetric.sleep, day), [470]);
+    expect(fit.sleepVsUsual(day), 0);
+    expect(fit.bedtimeSpread(day), (minutes: 0, nights: 5));
+  });
+
+  test('resting heart rate is worked out only on days without a real one', () {
+    final slots = [
+      for (var i = 0; i < 10; i++) [ms(i, 0), i < 3 ? 52.0 + i : 80.0],
+      for (var i = 0; i < 3; i++) [ms(i, 0, 1), 50.0],
+      for (var i = 0; i < 10; i++) [ms(i, 0, 2), 60.0],
+    ];
+    final days = HealthState.fillResting({'2026-12-12': [57]}, slots);
+    expect(days['2026-12-10'], [53, 1]);
+    expect(days.containsKey('2026-12-11'), isFalse);
+    expect(days['2026-12-12'], [57]);
+    fit.healthByDay[HealthMetric.restingHr] = days;
+    expect(fit.restingEstimated(day), isTrue);
+    expect(fit.restingEstimated(DateTime(2026, 12, 12)), isFalse);
+  });
+
+  test('metrics the band never sends leave the list', () {
+    fit.loadHealth({
+      'on': ['sleep', 'floors', 'temperature', 'heartRate'],
+      'days': {
+        'floors': {'2026-12-10': [3]},
+        'bloodPressure': {'2026-12-10': [120, 80]},
+      },
+    });
+    expect(fit.healthMetrics, [HealthMetric.heartRate, HealthMetric.sleep]);
+    expect(fit.healthByDay.keys, [HealthMetric.bloodPressure]);
+  });
+}

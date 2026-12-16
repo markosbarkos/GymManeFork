@@ -452,6 +452,7 @@ class _MealCard extends StatelessWidget {
           const SizedBox(height: 14),
           _EntryList(entries: shown),
           const SizedBox(height: 8),
+          for (final g in fit.guidesFor(meal)) _GuideRow(guide: g),
         ],
         const SizedBox(height: 8),
         Row(children: [
@@ -680,7 +681,7 @@ class _RecipeSheetState extends State<_RecipeSheet> {
   Future<void> _saveCopy() async {
     final name = await askText(context, title: t.saveAsMeal, hint: t.savedMealNameHint, initial: _recipe.name);
     if (name == null || !mounted) return;
-    final r = fit.saveRecipe(name, _items);
+    final r = fit.saveRecipe(name, _items, steps: _recipe.steps, minutes: _recipe.minutes);
     if (r == null) return;
     Navigator.of(context).pop();
     showNotchToast(context, t.savedMealToast, subtitle: r.name, icon: PhosphorIconsFill.cookingPot, accent: context.gc.warn);
@@ -767,6 +768,10 @@ class _RecipeSheetState extends State<_RecipeSheet> {
         ),
       GhostButton(label: t.prepAddIngredient, icon: PhosphorIconsBold.plus, onTap: _add),
       const SizedBox(height: 12),
+      if (r.steps.isNotEmpty) ...[
+        _StepsCard(steps: r.steps, minutes: r.minutes),
+        const SizedBox(height: 12),
+      ],
       ToolRow(
         label: t.servingsLabel,
         control: StepperControl(
@@ -785,7 +790,7 @@ class _RecipeSheetState extends State<_RecipeSheet> {
       PrimaryButton(
         label: t.logFood,
         onTap: () {
-          final added = fit.logRecipe(Recipe(id: r.id, name: r.name, items: items), meal: _meal, factor: _factor);
+          final added = fit.logRecipe(r.copyWith(items: items), meal: _meal, factor: _factor);
           Navigator.of(context).pop(true);
           if (added.isEmpty) return;
           HapticFeedback.lightImpact();
@@ -831,6 +836,90 @@ class _RecipeSheetState extends State<_RecipeSheet> {
           LinkButton(t.delete, onTap: _delete, color: gc.danger),
         ]),
     ]);
+  }
+}
+
+class _StepsCard extends StatelessWidget {
+  const _StepsCard({required this.steps, this.minutes = 0, this.title});
+
+  final List<String> steps;
+  final int minutes;
+  final String? title;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: _kicker(gc, (title ?? t.recipeHowTo).toUpperCase())),
+          if (minutes > 0) ...[
+            Icon(PhosphorIconsRegular.clock, size: 13, color: gc.textTertiary),
+            const SizedBox(width: 4),
+            Text(t.recipeMinutes(minutes), style: AppTheme.f(12, weight: FontWeight.w700, color: gc.textSecondary)),
+          ],
+        ]),
+        const SizedBox(height: 12),
+        for (final (i, step) in steps.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                width: 22,
+                child: Text('${i + 1}', style: AppTheme.f(13.5, weight: FontWeight.w800, color: gc.accent, height: 1.4)),
+              ),
+              Expanded(
+                child: Text(step, style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.text, height: 1.4)),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+class _GuideRow extends StatelessWidget {
+  const _GuideRow({required this.guide});
+
+  final MealGuide guide;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return Pressable(
+      scale: 0.98,
+      onTap: () => _sheet<void>(
+        context,
+        (context) => _sheetFrame(context, [
+          SheetTitle(guide.name.isEmpty ? mealName(guide.meal) : guide.name),
+          const SizedBox(height: 16),
+          _StepsCard(steps: guide.steps, minutes: guide.minutes),
+          const SizedBox(height: 16),
+          PrimaryButton(label: t.done, onTap: () => Navigator.of(context).pop()),
+        ]),
+      ),
+      child: Container(
+        margin: const EdgeInsets.only(top: 2, bottom: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+        child: Row(children: [
+          Icon(PhosphorIconsRegular.cookingPot, size: 17, color: gc.accent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text([t.recipeHowTo, if (guide.name.isNotEmpty) guide.name].join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.f(13, weight: FontWeight.w700, color: gc.text)),
+          ),
+          if (guide.minutes > 0)
+            Text(t.recipeMinutes(guide.minutes), style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary)),
+          const SizedBox(width: 6),
+          Icon(PhosphorIconsBold.caretRight, size: 12, color: gc.textTertiary),
+        ]),
+      ),
+    );
   }
 }
 
@@ -1092,6 +1181,7 @@ class _DishEditor extends StatefulWidget {
 
 class _DishEditorState extends State<_DishEditor> {
   late final _name = TextEditingController(text: widget.recipe?.name ?? '');
+  late final _steps = TextEditingController(text: widget.recipe?.steps.join('\n') ?? '');
   late List<FoodEntry> _items = [...?widget.recipe?.items];
   late String _photo = widget.recipe?.photo ?? '';
   late String _kept = _photo;
@@ -1103,6 +1193,7 @@ class _DishEditorState extends State<_DishEditor> {
   @override
   void dispose() {
     _name.dispose();
+    _steps.dispose();
     for (final p in _fresh) {
       if (p != _kept) MediaStore.delete(p);
     }
@@ -1158,11 +1249,11 @@ class _DishEditorState extends State<_DishEditor> {
     }
     final r = widget.recipe;
     if (_own) {
-      fit.updateRecipe(r!.id, _items);
+      fit.updateRecipe(r!.id, _items, steps: _steps.text.split('\n'));
       fit.renameRecipe(r.id, name);
       fit.setRecipePhoto(r.id, _photo);
     } else {
-      fit.saveRecipe(name, _items, photo: _photo);
+      fit.saveRecipe(name, _items, photo: _photo, steps: _steps.text.split('\n'), minutes: r?.minutes ?? 0);
     }
     _kept = _photo;
     _dirty = false;
@@ -1289,6 +1380,29 @@ class _DishEditorState extends State<_DishEditor> {
                       const SizedBox(width: 6),
                       Text(t.prepAddIngredient, style: AppTheme.f(12.5, weight: FontWeight.w800, color: gc.accent)),
                     ]),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _kicker(gc, t.recipeStepsLabel.toUpperCase()),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _steps,
+                  minLines: 3,
+                  maxLines: null,
+                  textCapitalization: TextCapitalization.sentences,
+                  keyboardType: TextInputType.multiline,
+                  onChanged: (_) {
+                    if (!_dirty) setState(() => _dirty = true);
+                  },
+                  style: AppTheme.f(14, weight: FontWeight.w500, color: gc.text, height: 1.45),
+                  cursorColor: gc.accent,
+                  decoration: InputDecoration(
+                    hintText: t.recipeStepsHint,
+                    hintStyle: AppTheme.f(14, weight: FontWeight.w500, color: gc.textTertiary),
+                    filled: true,
+                    fillColor: gc.bgRaised2,
+                    contentPadding: const EdgeInsets.all(16),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 16),

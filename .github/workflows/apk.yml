@@ -1,0 +1,72 @@
+name: Build my APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.41.9'
+
+jobs:
+  apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Every APK signed with the same key installs over the last one. Without
+      # the APK_KEY secret each run makes its own key, and Android then asks to
+      # uninstall the old app first.
+      - name: Use my signing key
+        env:
+          APK_KEY: ${{ secrets.APK_KEY }}
+        run: |
+          if [ -z "$APK_KEY" ]; then
+            echo "::warning::No APK_KEY secret. This APK will not install over an earlier one."
+            exit 0
+          fi
+          mkdir -p "$HOME/.android"
+          echo "$APK_KEY" | base64 -d > "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey > /dev/null
+
+      - name: Build APK
+        run: flutter build apk --release --split-per-abi --build-number=$((1000 + GITHUB_RUN_NUMBER))
+
+      - name: Name APK
+        run: cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk GymMane.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GymMane-apk
+          path: GymMane.apk
+          if-no-files-found: error
+
+      # After the upload on purpose: a failed check still shows up in red, but
+      # the APK is there to download.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        if: always()
+        run: flutter test

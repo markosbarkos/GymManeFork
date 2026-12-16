@@ -3,6 +3,7 @@ package com.gymmane.app
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.health.connect.AggregateRecordsGroupedByDurationResponse
 import android.health.connect.AggregateRecordsGroupedByPeriodResponse
 import android.health.connect.AggregateRecordsRequest
 import android.health.connect.AggregateRecordsResponse
@@ -44,6 +45,7 @@ import android.os.Build
 import android.os.OutcomeReceiver
 import androidx.annotation.RequiresApi
 import io.flutter.plugin.common.MethodChannel
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.Period
@@ -70,6 +72,8 @@ object HealthBridge {
         "bloodPressure" to "android.permission.health.READ_BLOOD_PRESSURE",
         "temperature" to "android.permission.health.READ_BODY_TEMPERATURE",
         "sleep" to "android.permission.health.READ_SLEEP",
+        "sleepStages" to "android.permission.health.READ_SLEEP",
+        "heartSlots" to "android.permission.health.READ_HEART_RATE",
         "distance" to "android.permission.health.READ_DISTANCE",
         "workouts" to "android.permission.health.READ_EXERCISE",
         "floors" to "android.permission.health.READ_FLOORS_CLIMBED",
@@ -466,7 +470,8 @@ object HealthBridge {
         val reader = Reader(activity, manager, from, to, result)
         when (key) {
             "restingHr" -> reader.daily(RestingHeartRateRecord.BPM_AVG) { it.toDouble() }
-            "heartRate" -> reader.daily(HeartRateRecord.BPM_AVG) { it.toDouble() }
+            "heartRate" -> reader.daily(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MIN, HeartRateRecord.BPM_MAX) { it.toDouble() }
+            "heartSlots" -> reader.slots(HeartRateRecord.BPM_AVG, Duration.ofMinutes(30)) { it.toDouble() }
             "distance" -> reader.daily(DistanceRecord.DISTANCE_TOTAL) { it.inMeters }
             "floors" -> reader.daily(FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL) { it }
             "elevation" -> reader.daily(ElevationGainedRecord.ELEVATION_GAINED_TOTAL) { it.inMeters }
@@ -515,8 +520,37 @@ object HealthBridge {
                 val end = it.endTime.toEpochMilli()
                 listOf(end.toDouble(), (end - start) / 60000.0)
             }
+            "sleepStages" -> reader.flat(SleepSessionRecord::class.java) { record ->
+                val start = record.startTime.toEpochMilli().toDouble()
+                val end = record.endTime.toEpochMilli().toDouble()
+                if (record.stages.isEmpty()) {
+                    listOf(listOf(start, end, start, end, 0.0))
+                } else {
+                    record.stages.map {
+                        listOf(
+                            start,
+                            end,
+                            it.startTime.toEpochMilli().toDouble(),
+                            it.endTime.toEpochMilli().toDouble(),
+                            stageCode(it.type),
+                        )
+                    }
+                }
+            }
             else -> result.success(null)
         }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun stageCode(type: Int): Double = when (type) {
+        SleepSessionRecord.StageType.STAGE_TYPE_AWAKE,
+        SleepSessionRecord.StageType.STAGE_TYPE_AWAKE_IN_BED,
+        SleepSessionRecord.StageType.STAGE_TYPE_AWAKE_OUT_OF_BED,
+        -> 1.0
+        SleepSessionRecord.StageType.STAGE_TYPE_SLEEPING_LIGHT -> 2.0
+        SleepSessionRecord.StageType.STAGE_TYPE_SLEEPING_DEEP -> 3.0
+        SleepSessionRecord.StageType.STAGE_TYPE_SLEEPING_REM -> 4.0
+        else -> 0.0
     }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
@@ -527,13 +561,15 @@ object HealthBridge {
         val to: Long,
         val result: MethodChannel.Result,
     ) {
-        fun <T> daily(type: AggregationType<T>, value: (T) -> Double) {
+        fun <T> daily(type: AggregationType<T>, vararg more: AggregationType<T>, value: (T) -> Double) {
             val zone = ZoneId.systemDefault()
             val filter = LocalTimeRangeFilter.Builder()
                 .setStartTime(LocalDateTime.ofInstant(Instant.ofEpochMilli(from), zone))
                 .setEndTime(LocalDateTime.ofInstant(Instant.ofEpochMilli(to), zone))
                 .build()
-            val request = AggregateRecordsRequest.Builder<T>(filter).addAggregationType(type).build()
+            val builder = AggregateRecordsRequest.Builder<T>(filter).addAggregationType(type)
+            more.forEach { builder.addAggregationType(it) }
+            val request = builder.build()
             try {
                 manager.aggregateGroupByPeriod(
                     request,
@@ -544,7 +580,39 @@ object HealthBridge {
                             result.success(
                                 groups.mapNotNull { g ->
                                     val v: T = g.get(type) ?: return@mapNotNull null
-                                    listOf(g.startTime.atZone(zone).toInstant().toEpochMilli().toDouble(), value(v))
+                                    val rest = more.mapNotNull { extra -> g.get(extra)?.let { value(it) } }
+                                    listOf(g.startTime.atZone(zone).toInstant().toEpochMilli().toDouble(), value(v)) + rest
+                                },
+                            )
+                        }
+
+                        override fun onError(error: HealthConnectException) {
+                            result.success(null)
+                        }
+                    },
+                )
+            } catch (e: Exception) {
+                result.success(null)
+            }
+        }
+
+        fun <T> slots(type: AggregationType<T>, size: Duration, value: (T) -> Double) {
+            val filter = TimeInstantRangeFilter.Builder()
+                .setStartTime(Instant.ofEpochMilli(from))
+                .setEndTime(Instant.ofEpochMilli(to))
+                .build()
+            val request = AggregateRecordsRequest.Builder<T>(filter).addAggregationType(type).build()
+            try {
+                manager.aggregateGroupByDuration(
+                    request,
+                    size,
+                    activity.mainExecutor,
+                    object : OutcomeReceiver<List<AggregateRecordsGroupedByDurationResponse<T>>, HealthConnectException> {
+                        override fun onResult(groups: List<AggregateRecordsGroupedByDurationResponse<T>>) {
+                            result.success(
+                                groups.mapNotNull { g ->
+                                    val v: T = g.get(type) ?: return@mapNotNull null
+                                    listOf(g.startTime.toEpochMilli().toDouble(), value(v))
                                 },
                             )
                         }

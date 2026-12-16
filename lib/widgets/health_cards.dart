@@ -7,6 +7,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../l10n/l10n.dart';
 import '../screens/pressure_screen.dart' show openPressureScreen;
 import '../screens/trend_screen.dart';
+import '../models/sleep_night.dart';
 import '../services/health_metrics.dart';
 import '../services/health_steps.dart';
 import '../state/fit_state.dart';
@@ -17,6 +18,7 @@ import 'entrance.dart';
 import 'glass.dart';
 import 'liquid_notch.dart';
 import 'nutrition_art.dart' show ValueLineChart;
+import 'sleep_sheet.dart';
 import 'steps_card.dart' show showStepsSheet;
 import 'ui_kit.dart';
 
@@ -118,7 +120,10 @@ class HealthCard extends StatelessWidget {
     final gc = context.gc;
     final top = fit.healthTop;
     return Pressable(
-      onTap: () => fit.pushRoute('health'),
+      onTap: () {
+        fit.pushRoute('health');
+        fit.refreshHealth();
+      },
       scale: 0.98,
       child: Container(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
@@ -236,7 +241,15 @@ class HealthScreen extends StatelessWidget {
       id: 'health',
       child: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
+        child: RefreshIndicator(
+          color: gc.accent,
+          backgroundColor: gc.bgRaised2,
+          onRefresh: () async {
+            await fit.refreshHealth();
+            await fit.refreshSteps();
+          },
+          child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           clipBehavior: Clip.none,
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
           child: Column(
@@ -259,7 +272,25 @@ class HealthScreen extends StatelessWidget {
               Text(t.healthTitle,
                   style: AppTheme.f(32, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.9, height: 1.05)),
               const SizedBox(height: 4),
-              Text(health(t.healthFrom), style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
+              Text(
+                  [
+                    health(t.healthFrom),
+                    if (fit.healthSyncedAt case final at?) t.healthUpdated(t.clockTime(at)),
+                  ].join('\n'),
+                  style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary, height: 1.45)),
+              if (fit.bandDataStale) _staleCard(gc),
+              if (shown.isEmpty) ...[
+                const SizedBox(height: 22),
+                Text(health(t.healthPickHint),
+                    style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.45)),
+                const SizedBox(height: 16),
+                PrimaryButton(
+                  label: t.healthAllowAll,
+                  onTap: () async {
+                    if (!await fit.allowAllHealth()) await HealthSteps.openSettings();
+                  },
+                ),
+              ],
               for (final g in HealthGroup.values)
                 if (shown.any((m) => m.group == g) || (g == HealthGroup.activity && fit.stepsOn))
                   Column(
@@ -278,10 +309,29 @@ class HealthScreen extends StatelessWidget {
                   ),
             ]),
           ),
+          ),
         ),
       ),
     );
   }
+
+  Widget _staleCard(GymColors gc) => Container(
+        margin: const EdgeInsets.only(top: 18),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(PhosphorIconsRegular.watch, size: 18, color: gc.warn),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t.healthBandStale, style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
+              const SizedBox(height: 3),
+              Text(t.healthBandStaleHint,
+                  style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
+            ]),
+          ),
+        ]),
+      );
 
   List<Widget> _rows(List<Widget> tiles) => [
         for (var i = 0; i < tiles.length; i += 2) ...[
@@ -441,13 +491,45 @@ class HealthTile extends StatelessWidget {
             ),
             const Spacer(),
             const SizedBox(height: 10),
-            series.length < 2
-                ? const SizedBox(height: 26)
-                : Sparkline(values: series, height: 26, color: tone),
+            if (metric == HealthMetric.sleep && latest != null && (fit.nightOn(latest.day)?.staged ?? false))
+              _SleepMini(fit.nightOn(latest.day)!)
+            else
+              series.length < 2
+                  ? const SizedBox(height: 26)
+                  : Sparkline(values: series, height: 26, color: tone),
           ],
         ),
       ),
     );
+  }
+}
+
+class _SleepMini extends StatelessWidget {
+  const _SleepMini(this.night);
+
+  final SleepNight night;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SleepStageBar(night: night),
+      const SizedBox(height: 10),
+      Wrap(spacing: 14, runSpacing: 6, children: [
+        for (final s in kSleepOrder)
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: sleepStageColor(gc, s), shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 5),
+            Text(sleepStageName(s), style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary)),
+            const SizedBox(width: 4),
+            Text(sleepTime(night.minutesOf(s)), style: AppTheme.f(11.5, weight: FontWeight.w800, color: gc.text)),
+          ]),
+      ]),
+    ]);
   }
 }
 
@@ -532,7 +614,7 @@ void showHealthPicker(BuildContext context) {
                   textAlign: TextAlign.center,
                   style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
               const SizedBox(height: 16),
-              if (fit.healthShown.length < HealthMetric.values.length)
+              if (HealthMetric.offered.any((m) => !fit.healthShown.contains(m)))
                 Center(
                   child: Pressable(
                     onTap: () async {
@@ -600,7 +682,7 @@ void showHealthPicker(BuildContext context) {
                               _stepsPickRow(gc),
                               Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
                             ],
-                            for (final (i, m) in HealthMetric.values.where((m) => m.group == g).indexed) ...[
+                            for (final (i, m) in HealthMetric.offered.where((m) => m.group == g).indexed) ...[
                               if (i > 0) Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
                               _pickRow(gc, m),
                             ],
@@ -663,6 +745,8 @@ String _trendNumber(HealthMetric m, double v) => switch (m) {
       _ => '${v.round()}',
     };
 
+void openSleepTrend(BuildContext context) => openHealthTrend(context, HealthMetric.sleep);
+
 void openHealthTrend(BuildContext context, HealthMetric metric) {
   final gc = context.gc;
   final days = fit.healthLastDays(HealthState.healthDays);
@@ -694,6 +778,10 @@ void openHealthTrend(BuildContext context, HealthMetric metric) {
 }
 
 void showHealthDetail(BuildContext context, HealthMetric metric) {
+  if (metric == HealthMetric.sleep && fit.lastNight != null) {
+    showSleepSheet(context);
+    return;
+  }
   final gc = context.gc;
   final tone = healthTone(gc, metric.group);
   final latest = fit.healthLatest(metric);
@@ -744,6 +832,12 @@ void showHealthDetail(BuildContext context, HealthMetric metric) {
           Text(latest == null ? (fit.healthFailed.contains(metric) ? t.healthReadFailed : t.healthNoData) : healthWhen(latest.day),
               textAlign: TextAlign.center,
               style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textTertiary)),
+          if (latest != null && _detailNote(metric, latest.day, latest.values) != null) ...[
+            const SizedBox(height: 4),
+            Text(_detailNote(metric, latest.day, latest.values)!,
+                textAlign: TextAlign.center,
+                style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary)),
+          ],
           const SizedBox(height: 20),
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
@@ -825,6 +919,12 @@ void showHealthDetail(BuildContext context, HealthMetric metric) {
     ),
   );
 }
+
+String? _detailNote(HealthMetric m, DateTime day, List<double> v) => switch (m) {
+      HealthMetric.heartRate when v.length > 2 => t.healthHrRange(v[1].round(), v[2].round()),
+      HealthMetric.restingHr when fit.restingEstimated(day) => t.healthRestEstimated,
+      _ => null,
+    };
 
 class _HealthLinks extends StatefulWidget {
   const _HealthLinks();

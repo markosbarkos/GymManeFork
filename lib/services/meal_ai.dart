@@ -61,11 +61,13 @@ class AiFood {
 }
 
 class AiOption {
-  AiOption(this.name, this.meal, this.items);
+  AiOption(this.name, this.meal, this.items, {this.steps = const {}, this.minutes = 0});
 
   final String name;
   final String meal;
   final List<AiFood> items;
+  final Map<String, List<String>> steps;
+  final int minutes;
 }
 
 class AiReply {
@@ -276,9 +278,11 @@ class _Lenient {
   }
 }
 
-String _clean(String raw) => raw
+String _plain(String raw) => raw
     .replaceAll(RegExp('[​‌‍⁠﻿]'), '')
-    .replaceAll(' ', ' ')
+    .replaceAll(' ', ' ');
+
+String _clean(String raw) => _plain(raw)
     .replaceAll(RegExp('[“”„‟«»]'), '"')
     .replaceAll(RegExp('[‘’‚‛]'), "'");
 
@@ -333,6 +337,9 @@ const _mealKeys = ['meal', 'comida', 'slot', 'mealtype', 'momento'];
 const _optionNameKeys = ['name', 'title', 'label', 'nombre', 'option', 'menu', 'plan', 'dish', 'recipe', 'receta', 'idea'];
 const _itemsKeys = ['items', 'foods', 'ingredients', 'alimentos', 'ingredientes', 'entries', 'food', 'list', 'contents'];
 const _optionsKeys = ['options', 'opciones', 'menus', 'plans', 'planes', 'ideas', 'suggestions', 'recipes', 'recetas', 'dishes', 'platos', 'results', 'variants'];
+const _stepKeys = ['steps', 'instructions', 'method', 'directions', 'preparation', 'howto', 'pasos', 'instrucciones', 'preparacion', 'elaboracion'];
+const _stepTextKeys = ['text', 'step', 'instruction', 'description', 'paso', 'texto'];
+const _minuteKeys = ['minutes', 'mins', 'min', 'totaltime', 'preptime', 'cooktime', 'time', 'minutos', 'tiempo'];
 const _daysKeys = ['meals', 'comidas', 'day', 'dia', 'plan', 'menu', 'schedule'];
 
 double? _numOf(Object? v) {
@@ -588,6 +595,26 @@ List<AiOption> _byMeal(Map<String, Object?> m, String name) {
   return items.isEmpty ? const [] : [AiOption(name, '', items.take(kMealAiMaxItems * 2).toList())];
 }
 
+List<String> _stepList(Object? raw) {
+  if (raw is String) return cleanSteps(raw.split(RegExp(r'\n|(?<=[.!?])\s+(?=\d{1,2}[.)]\s)')));
+  if (raw is! List) return const [];
+  return cleanSteps([for (final s in raw) s is Map ? _first(_norm(s), _stepTextKeys) : s]);
+}
+
+Map<String, List<String>> _steps(Map<String, Object?> nm, String defaultMeal) {
+  final raw = _first(nm, _stepKeys);
+  if (raw is Map) {
+    return {
+      for (final e in raw.entries)
+        if (_stepList(e.value) case final list when list.isNotEmpty) '${e.key}'.trim(): list,
+    };
+  }
+  final list = _stepList(raw);
+  return list.isEmpty ? const {} : {defaultMeal: list};
+}
+
+int _minutes(Map<String, Object?> nm) => (_numOf(_first(nm, _minuteKeys)) ?? 0).round().clamp(0, 600);
+
 List<AiOption> _find(Object? node, int depth) {
   if (depth > 6) return const [];
   if (node is List) {
@@ -605,7 +632,9 @@ List<AiOption> _find(Object? node, int depth) {
   final defaultMeal = meal is String ? meal.trim() : '';
   final inner = _first(nm, _itemsKeys);
   if (inner != null && _looksLikeItems(inner)) {
-    return [AiOption(name, defaultMeal, _foods(inner, defaultMeal))];
+    return [
+      AiOption(name, defaultMeal, _foods(inner, defaultMeal), steps: _steps(nm, defaultMeal), minutes: _minutes(nm)),
+    ];
   }
   for (final k in _optionsKeys) {
     final v = nm[k];
@@ -665,7 +694,12 @@ MealAiTrouble diagnoseMealAi(String raw) {
 }
 
 AiReply parseMealAi(String raw) {
-  final text = _clean(raw);
+  final plain = _read(_plain(raw));
+  final clean = _read(_clean(raw));
+  return clean.itemCount > plain.itemCount ? clean : plain;
+}
+
+AiReply _read(String text) {
   var best = const AiReply([]);
   final all = [..._candidates(text, '{'), ..._candidates(text, '[')];
   final loose = <AiFood>[];
@@ -730,10 +764,12 @@ class AiDraft {
 }
 
 class AiDraftOption {
-  AiDraftOption(this.name, this.items);
+  AiDraftOption(this.name, this.items, {this.steps = const {}, this.minutes = 0});
 
   final String name;
   final List<AiDraft> items;
+  final Map<Meal, List<String>> steps;
+  final int minutes;
 
   List<AiDraft> get chosen => [for (final d in items) if (d.on && d.usable) d];
 
@@ -1036,7 +1072,13 @@ List<AiDraftOption> resolveMealAi(
       final target = day ? _mealFor(f.meal.isNotEmpty ? f.meal : option.meal, slots, meal) : meal;
       items.add(_draft(f, target, lang, own, at));
     }
-    if (items.isNotEmpty) out.add(AiDraftOption(option.name, items));
+    if (items.isEmpty) continue;
+    final steps = <Meal, List<String>>{};
+    for (final e in option.steps.entries) {
+      final target = day ? _mealFor(e.key, slots, items.first.entry.meal) : meal;
+      steps[target] = [...?steps[target], ...e.value];
+    }
+    out.add(AiDraftOption(option.name, items, steps: steps, minutes: option.minutes));
   }
   return out;
 }
@@ -1106,7 +1148,10 @@ String buildMealAiPrompt(MealAiBrief b) {
     '7. Use realistic amounts that a person can weigh at home. Do not put the same food twice in one option.',
     '8. "meal" is one of these ids: ${ids.map((e) => '"$e"').join(', ')}.${b.day ? ' Spread the foods across the meals.' : ' Use "${b.mealId}" for every item.'}',
     '9. Do not use web search, tools or code. Do not ask me questions. If something is unclear, choose a sensible default.',
-    '10. Before you reply, check that the JSON is valid and that every item has "food", "grams", "kcal", "protein", "carbs", "fat" and "meal".',
+    b.day
+        ? '10. "steps" says how to make each meal: an object with one key per meal id, and for each one a list of short sentences in ${b.language}, in order, 2 to 6 per meal. Say times and heat when they matter. No numbering and no quote marks inside a step. "minutes" is the total time of the whole day as a plain number.'
+        : '10. "steps" says how to make it: a list of 2 to 8 short sentences in ${b.language}, in order. Say times and heat when they matter. No numbering and no quote marks inside a step. "minutes" is the total time as a plain number.',
+    '11. Before you reply, check that the JSON is valid, that every item has "food", "grams", "kcal", "protein", "carbs", "fat" and "meal", and that every option has "steps" and "minutes".',
     '',
     'EXAMPLE OF A VALID REPLY (the foods and numbers are only an illustration)',
     '```json',
@@ -1116,6 +1161,11 @@ String buildMealAiPrompt(MealAiBrief b) {
     '  "options": [',
     '    {',
     '      "name": "Yogurt with walnuts",',
+    '      "minutes": 3,',
+    if (b.day)
+      '      "steps": {"$firstMeal": ["Spoon the yogurt into a bowl."], "$secondMeal": ["Chop the walnuts and eat them on the side."]},'
+    else
+      '      "steps": ["Spoon the yogurt into a bowl.", "Chop the walnuts and scatter them on top."],',
     '      "items": [',
     '        {"food": "Greek yogurt", "grams": 170, "kcal": 100, "protein": 17, "carbs": 6.1, "fat": 0.7, "meal": "$firstMeal"},',
     '        {"food": "Walnuts", "grams": 15, "kcal": 98, "protein": 2.3, "carbs": 2.1, "fat": 9.8, "meal": "$secondMeal"}',

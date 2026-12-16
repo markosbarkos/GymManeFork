@@ -27,6 +27,7 @@ import '../models/profile.dart';
 import '../models/progression.dart';
 import '../models/progress_shot.dart';
 import '../models/recovery.dart';
+import '../models/sleep_night.dart';
 import '../models/workout.dart';
 import '../services/alarm_store.dart';
 import '../services/beeper.dart';
@@ -319,10 +320,12 @@ class FitState extends FitCore
     _builtInExercises = null;
     bgDim = (data['bgDim'] as num?)?.toDouble() ?? 0.55;
     showFocus = data['showFocus'] as bool? ?? true;
-    showRecommended = data['showRecs'] as bool? ?? true;
-    showWeekStats = data['showWeek'] as bool? ?? true;
+    final simpler = ((data['homeV'] as num?)?.toInt() ?? 1) < SettingsState.homeLook;
+    showRecommended = !simpler && (data['showRecs'] as bool? ?? false);
+    showWeekStats = !simpler && (data['showWeek'] as bool? ?? false);
+    showHomeActivity = data['showActivity'] as bool? ?? false;
     showRoutineRow = data['showRoutineRow'] as bool? ?? true;
-    homeOrder = [...((data['homeOrder'] as List?) ?? const []).whereType<String>()];
+    homeOrder = simpler ? [] : [...((data['homeOrder'] as List?) ?? const []).whereType<String>()];
     customGear = [...((data['customGear'] as List?) ?? const []).whereType<String>()];
     levelHints = data['levelHints'] as bool? ?? true;
     toastSound = data['toastSound'] as bool? ?? true;
@@ -653,6 +656,8 @@ class FitState extends FitCore
         'showFocus': showFocus,
         'showRecs': showRecommended,
         'showWeek': showWeekStats,
+        if (showHomeActivity) 'showActivity': true,
+        'homeV': SettingsState.homeLook,
         'showRoutineRow': showRoutineRow,
         if (homeOrder.isNotEmpty) 'homeOrder': homeOrder,
         if (customGear.isNotEmpty) 'customGear': customGear,
@@ -816,6 +821,7 @@ class FitState extends FitCore
   void clearWorkouts() {
     sessions.clear();
     _filed = null;
+    _watchHeart.clear();
     awards.clear();
     awardsSeen.clear();
     pendingAwards.clear();
@@ -943,14 +949,15 @@ class FitState extends FitCore
     selectedMuscles.clear();
     profile = Profile();
     showFocus = true;
-    showRecommended = true;
+    showRecommended = false;
+    showHomeActivity = false;
     textSize = 'normal';
     calmMotion = false;
     fineOn = false;
     fineEffects = false;
     if (!highRefresh) DeviceKind.setHighRefresh(true);
     highRefresh = true;
-    showWeekStats = true;
+    showWeekStats = false;
     showRoutineRow = true;
     homeOrder = List.of(kHomeBlocks);
     customGear = [];
