@@ -40,3 +40,12 @@ List<({DateTime date, double value})> pointsSince(List<({DateTime date, double v
   final from = DateTime(today.year, today.month, today.day - (days - 1));
   return [for (final p in all) if (!p.date.isBefore(from)) p];
 }
+
+List<({DateTime date, double value})> weekAverages(
+    List<({DateTime date, double value})> days, DateTime Function(DateTime) weekOf) {
+  final weeks = <DateTime, List<double>>{};
+  for (final p in days) {
+    (weeks[weekOf(p.date)] ??= []).add(p.value);
+  }
+  return [for (final e in weeks.entries) (date: e.key, value: e.value.reduce((a, b) => a + b) / e.value.length)];
+}

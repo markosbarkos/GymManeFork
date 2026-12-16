@@ -25,6 +25,8 @@ class TrendSeries {
     required this.format,
     this.lowerIsBetter = false,
     this.judged = true,
+    this.daily = false,
+    this.running = false,
     this.color,
   });
 
@@ -34,6 +36,8 @@ class TrendSeries {
   final String Function(double) format;
   final bool lowerIsBetter;
   final bool judged;
+  final bool daily;
+  final bool running;
   final Color? color;
 }
 
@@ -214,27 +218,34 @@ class _TrendScreenState extends State<TrendScreen> {
     final gc = context.gc;
     final s = _series;
     final color = s.color ?? gc.accent;
-    final points = pointsSince(s.points, _range, DateTime.now());
+    final all = pointsSince(s.points, _range, DateTime.now());
+    final running = s.running && all.length > 1 && dayOf(all.last.date) == todayDate();
+    final days = running ? all.sublist(0, all.length - 1) : all;
+    final weekly = s.daily && all.length > 120;
+    final points = weekly ? weekAverages(days, fit.weekStartOf) : all;
+    final done = weekly ? points : days;
+    final open = running && !weekly;
     final enough = points.length >= 2;
-    final line = enough ? fitTrend(points) : null;
+    final known = done.length >= 2;
+    final line = known ? fitTrend(done) : null;
     final touch = _touch == null || _touch! >= points.length ? null : _touch;
     final focus = points.isEmpty ? null : points[touch ?? points.length - 1];
-    final values = [for (final p in points) p.value];
+    final values = [for (final p in days) p.value];
     final best = values.isEmpty ? null : (s.lowerIsBetter && s.judged ? values.reduce(math.min) : values.reduce(math.max));
     final avg = values.isEmpty ? null : values.reduce((a, b) => a + b) / values.length;
-    final spanDays = enough ? points.last.date.difference(points.first.date).inDays : 0;
+    final spanDays = known ? daysBetween(done.first.date, done.last.date) : 0;
     final monthly = _range == 0 || _range >= 90 || spanDays > 45;
-    final flat = line == null || trendIsFlat(line, points);
+    final flat = line == null || trendIsFlat(line, done);
     final rate = line == null ? 0.0 : line.slopePerDay * (monthly ? 30 : 7);
     final rateText = _withUnit(s, s.format(rate.abs()));
-    final sentence = !enough
+    final sentence = !known
         ? t.trendNeedMore
         : flat
             ? t.trendFlatLine
             : rate > 0
                 ? (monthly ? t.trendUpMonth(rateText) : t.trendUpWeek(rateText))
                 : (monthly ? t.trendDownMonth(rateText) : t.trendDownWeek(rateText));
-    final delta = enough ? points.last.value - points.first.value : 0.0;
+    final delta = known ? done.last.value - done.first.value : 0.0;
 
     final lowest = values.isEmpty ? null : values.reduce(math.min);
     final highest = values.isEmpty ? null : values.reduce(math.max);
@@ -293,13 +304,13 @@ class _TrendScreenState extends State<TrendScreen> {
           const SizedBox(height: 4),
           Text.rich(
             TextSpan(children: [
-              if (touch == null && enough && delta.abs() > 1e-9)
+              if (touch == null && !open && known && delta.abs() > 1e-9)
                 TextSpan(
                   text: '${signed(delta)}  ',
                   style: AppTheme.f(13, weight: FontWeight.w700, color: tone(delta)),
                 ),
               TextSpan(
-                text: touch == null ? _rangeLabel(_range) : (focus == null ? '' : _day(focus.date)),
+                text: touch == null && !open ? _rangeLabel(_range) : (focus == null ? '' : _day(focus.date, weekly)),
                 style: AppTheme.f(13, weight: FontWeight.w600, color: touch == null ? gc.textTertiary : gc.text),
               ),
             ]),
@@ -357,21 +368,22 @@ class _TrendScreenState extends State<TrendScreen> {
         _row(
           gc,
           t.trendSlope,
-          !enough || flat
+          !known || flat
               ? t.trendFlat
               : '${rate > 0 ? '+' : '−'}${monthly ? t.trendPerMonth(s.format(rate.abs())) : t.trendPerWeek(s.format(rate.abs()))}',
         ),
-        _row(gc, t.trendChange, enough ? signed(delta) : '—', color: enough ? tone(delta) : null),
+        _row(gc, t.trendChange, known ? signed(delta) : '—', color: known ? tone(delta) : null),
         _row(gc, s.judged ? t.recapBest : t.healthHigh, best == null ? '—' : _withUnit(s, s.format(best))),
         if (!s.judged && lowest != null && highest != lowest) _row(gc, t.trendLow, _withUnit(s, s.format(lowest))),
         _row(gc, t.recapAvgLabel, avg == null ? '—' : _withUnit(s, s.format(avg))),
-        _row(gc, t.trendCount, groupedInt(points.length)),
+        _row(gc, t.trendCount, groupedInt(all.length)),
       ]),
       if (enough) ...[
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 4),
-          child: Text(t.trendLineHint, style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary, height: 1.35)),
+          child: Text([if (known) t.trendLineHint, if (weekly) t.trendWeekly, if (running) t.trendOpenDay].join(' '),
+              style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary, height: 1.35)),
         ),
       ],
     ]);
@@ -387,6 +399,7 @@ class _TrendScreenState extends State<TrendScreen> {
       return _historyRow(
         gc,
         p,
+        _day(p.date, weekly),
         prev == null ? null : p.value - prev,
         tone,
         signed,
@@ -458,7 +471,8 @@ class _TrendScreenState extends State<TrendScreen> {
     );
   }
 
-  String _day(DateTime d) {
+  String _day(DateTime d, [bool week = false]) {
+    if (week) return t.trendWeekOf(t.shortDate(d));
     final now = DateTime.now();
     final today = todayDate();
     final day = dayOf(d);
@@ -499,6 +513,7 @@ class _TrendScreenState extends State<TrendScreen> {
   Widget _historyRow(
     GymColors gc,
     TrendPoint p,
+    String when,
     double? change,
     Color Function(double) tone,
     String Function(double) signed, {
@@ -525,7 +540,7 @@ class _TrendScreenState extends State<TrendScreen> {
           ),
           child: Row(children: [
             Expanded(
-              child: Text(_day(p.date),
+              child: Text(when,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),

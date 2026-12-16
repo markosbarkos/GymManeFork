@@ -164,7 +164,7 @@ void openStepsTrend(BuildContext context) {
   openTrendScreen(
     context,
     title: t.homeCardSteps,
-    subtitle: health(t.healthFrom),
+    subtitle: health(t.healthSource),
     ranges: [7, 30, if (kept > 30) 90, if (kept > 90) 365],
     series: [
       TrendSeries(
@@ -173,6 +173,8 @@ void openStepsTrend(BuildContext context) {
         points: points,
         format: (v) => stepCount(v.round()),
         judged: false,
+        daily: true,
+        running: true,
         color: healthTone(context.gc, HealthGroup.activity),
       ),
     ],

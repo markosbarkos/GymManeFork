@@ -10231,4 +10231,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String stepsGoalHit(int hit, int days) {
     return 'Hit $hit of the last $days days';
   }
+
+  @override
+  String get trendOpenDay => 'Today isn’t over, so it’s left out of the trend.';
+
+  @override
+  String get healthSource => 'From Health Connect';
+
+  @override
+  String get trendWeekly => 'Each point is the average of one week.';
+
+  @override
+  String trendWeekOf(Object date) {
+    return 'Week of $date';
+  }
 }

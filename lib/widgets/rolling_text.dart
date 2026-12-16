@@ -135,6 +135,7 @@ class _RollingChar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRect(
+      clipper: width == null ? const _TailRoom() : null,
       child: SizedBox(
         height: line,
         width: width,
@@ -166,7 +167,13 @@ class _RollingChar extends StatelessWidget {
               },
             );
           },
-          child: Text(char, key: ValueKey(char), style: style, textHeightBehavior: _tight),
+          child: Text(
+            char,
+            key: ValueKey(char),
+            style: style,
+            textHeightBehavior: _tight,
+            overflow: width == null ? TextOverflow.visible : null,
+          ),
         ),
       ),
     );
@@ -176,4 +183,14 @@ class _RollingChar extends StatelessWidget {
     applyHeightToFirstAscent: false,
     applyHeightToLastDescent: false,
   );
+}
+
+class _TailRoom extends CustomClipper<Rect> {
+  const _TailRoom();
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(0, 0, size.width, size.height * 1.25);
+
+  @override
+  bool shouldReclip(_TailRoom oldClipper) => false;
 }

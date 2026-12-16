@@ -283,16 +283,19 @@ List<ReportBlock> _bodySummary(RangeReport r, {required bool measures}) {
 
 List<ReportBlock> _healthSummary(RangeReport r) {
   final rows = <(String, String)>[];
+  final today = todayDate();
+  final over = !r.to.isBefore(today) && r.from.isBefore(today) ? shiftDays(today, -1) : r.to;
   final steps = [
-    for (var d = r.from; !d.isAfter(r.to); d = shiftDays(d, 1))
+    for (var d = r.from; !d.isAfter(over); d = shiftDays(d, 1))
       if (fit.stepsOnDay(d) > 0) fit.stepsOnDay(d),
   ];
   if (fit.stepsOn && steps.isNotEmpty) {
     rows.add((t.homeCardSteps, '${(steps.reduce((a, b) => a + b) / steps.length).round()}'));
   }
   for (final m in fit.healthMetrics) {
+    final last = m.summed ? over : r.to;
     final vals = [
-      for (var d = r.from; !d.isAfter(r.to); d = shiftDays(d, 1)) ?fit.healthOnDay(m, d),
+      for (var d = r.from; !d.isAfter(last); d = shiftDays(d, 1)) ?fit.healthOnDay(m, d),
     ];
     if (vals.isEmpty) continue;
     final avg = [

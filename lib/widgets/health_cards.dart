@@ -771,7 +771,7 @@ void openHealthTrend(BuildContext context, HealthMetric metric) {
   openTrendScreen(
     context,
     title: t.healthTitle,
-    subtitle: health(t.healthFrom),
+    subtitle: health(t.healthSource),
     initial: metrics.indexOf(metric).clamp(0, metrics.length - 1),
     ranges: [7, 30, if (kept > 30) 90, if (kept > 90) 365],
     series: [
@@ -785,6 +785,8 @@ void openHealthTrend(BuildContext context, HealthMetric metric) {
           ],
           format: (v) => _trendNumber(m, v),
           judged: false,
+          daily: true,
+          running: m.summed,
           color: healthTone(gc, m.group),
         ),
     ],
@@ -804,7 +806,9 @@ void showHealthDetail(BuildContext context, HealthMetric metric) {
   final tone = healthTone(gc, metric.group);
   final latest = fit.healthLatest(metric);
   final week = fit.healthLastDays(7);
-  final month = [for (final v in fit.healthSeries(metric, HealthState.healthDays)) ?v];
+  final today = fit.healthSeries(metric, 1).single;
+  var month = [for (final v in fit.healthSeries(metric, HealthState.healthDays)) ?v];
+  if (metric.summed && today != null && month.length > 1) month = month.sublist(0, month.length - 1);
   final unit = healthUnit(metric);
   String avg(List<double> xs) => xs.isEmpty ? '—' : healthNumber(metric, xs.reduce((a, b) => a + b) / xs.length);
   String one(List<double> xs, double Function(double, double) pick) =>

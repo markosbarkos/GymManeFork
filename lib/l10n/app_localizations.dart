@@ -18114,6 +18114,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hit {hit} of the last {days} days'**
   String stepsGoalHit(int hit, int days);
+
+  /// No description provided for @trendOpenDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Today isn’t over, so it’s left out of the trend.'**
+  String get trendOpenDay;
+
+  /// No description provided for @healthSource.
+  ///
+  /// In en, this message translates to:
+  /// **'From Health Connect'**
+  String get healthSource;
+
+  /// No description provided for @trendWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Each point is the average of one week.'**
+  String get trendWeekly;
+
+  /// No description provided for @trendWeekOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Week of {date}'**
+  String trendWeekOf(Object date);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

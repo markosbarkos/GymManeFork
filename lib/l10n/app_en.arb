@@ -3600,5 +3600,10 @@
   "vitalTypeStress": "Open Stress on your band or in {app}, then set the number it shows.",
   "@vitalTypeStress": {"placeholders": {"app": {"type": "Object"}}},
   "stepsGoalHit": "Hit {hit} of the last {days} days",
-  "@stepsGoalHit": {"placeholders": {"hit": {"type": "int"}, "days": {"type": "int"}}}
+  "@stepsGoalHit": {"placeholders": {"hit": {"type": "int"}, "days": {"type": "int"}}},
+  "trendOpenDay": "Today isn’t over, so it’s left out of the trend.",
+  "healthSource": "From Health Connect",
+  "trendWeekly": "Each point is the average of one week.",
+  "trendWeekOf": "Week of {date}",
+  "@trendWeekOf": {"placeholders": {"date": {"type": "Object"}}}
 }

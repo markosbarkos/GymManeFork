@@ -248,6 +248,16 @@ void main() {
       expect(fitTrend(line([100])), isNull);
     });
 
+    test('un año de días se lee como una media por semana', () {
+      final monday = DateTime(2026, 11, 2);
+      final days = [for (var i = 0; i < 10; i++) (date: shiftDays(monday, i), value: (i + 1) * 100.0)];
+      expect(weekAverages(days, fit.weekStartOf), [
+        (date: monday, value: 400.0),
+        (date: DateTime(2026, 11, 9), value: 900.0),
+      ]);
+      expect(weekAverages(const [], fit.weekStartOf), isEmpty);
+    });
+
     test('el rango deja solo los días de dentro', () {
       final now = DateTime(2026, 3, 1, 18);
       final pts = [
