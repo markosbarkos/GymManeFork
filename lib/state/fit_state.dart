@@ -806,6 +806,9 @@ class FitState extends FitCore
         s.hrMax,
         s.sleep,
         s.energy,
+        s.stars,
+        s.strain,
+        s.route,
         s.deload,
         for (final e in s.exercises) ...[e, e.incline, e.kcal, e.sets.length, ...e.sets],
       ];

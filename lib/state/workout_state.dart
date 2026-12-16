@@ -270,7 +270,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
       ];
     }
     final first = base.isEmpty ? SessionSet(10, 0, false) : base.first;
-    final warmWeight = fromDisplayWeight(_roundTo(toDisplayWeight(first.weight * 0.5), plateStep));
+    final warmWeight = fromShownFor(id, _roundTo(toShownFor(id, first.weight * 0.5), plateStepFor(id)));
     final out = <SessionSet>[];
     var w = 0;
     final hold = nextHoldSeconds(id, nth);
@@ -461,8 +461,8 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
 
   double _waveRound(String id, double aim) {
     if (stackFor(id) != null) return floorToStack(id, aim);
-    final grid = weightStep;
-    return _round3(fromDisplayWeight(math.max(0.0, (toDisplayWeight(aim) / grid).round() * grid)));
+    final grid = weightStepFor(id);
+    return _round3(fromShownFor(id, math.max(0.0, (toShownFor(id, aim) / grid).round() * grid)));
   }
 
   double? waveSuggestedTm(String id) {
@@ -482,7 +482,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     if (tm <= 0) return null;
     var since = rule.since;
     var done = [for (final h in progressHistory(id).reversed) if (h.date.millisecondsSinceEpoch > since) h];
-    final step = progressStep[id] ?? fromDisplayWeight(weightStep);
+    final step = progressStep[id] ?? fromShownFor(id, weightStepFor(id));
     var rolled = false;
     while (done.length >= 4) {
       var passed = true;
@@ -520,14 +520,14 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     _settleWave(id);
     final rule = progressRule(id);
     final cur = waveState(id)?.tm ?? 0;
-    final grid = weightStep;
+    final grid = weightStepFor(id);
     final double next;
     if (cur <= 0) {
       next = dir > 0 ? 20.0 : 0.0;
     } else {
-      next = math.max(grid, (toDisplayWeight(cur) / grid).round() * grid + dir * grid);
+      next = math.max(grid, (toShownFor(id, cur) / grid).round() * grid + dir * grid);
     }
-    setProgressRule(id, rule.copyWith(tm: _round3(fromDisplayWeight(next)), since: rule.since > 0 ? rule.since : DateTime.now().millisecondsSinceEpoch));
+    setProgressRule(id, rule.copyWith(tm: _round3(fromShownFor(id, next)), since: rule.since > 0 ? rule.since : DateTime.now().millisecondsSinceEpoch));
   }
 
   List<SessionSet>? wavePreview(String id) => _wavePlan(id)?.sets;
@@ -554,8 +554,8 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
   double _lighterBy(String id, double top, int pct) {
     final aim = top * (100 - pct) / 100;
     if (stackFor(id) != null) return floorToStack(id, aim);
-    final grid = weightStep;
-    return _round3(fromDisplayWeight(math.max(0.0, (toDisplayWeight(aim) / grid).round() * grid)));
+    final grid = weightStepFor(id);
+    return _round3(fromShownFor(id, math.max(0.0, (toShownFor(id, aim) / grid).round() * grid)));
   }
 
   List<SessionSet> schemeSets(String id, double top, int reps, int count) {
@@ -623,7 +623,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
       hasProgress(id) && !_waving(id) && modeOf(id).isEmpty && !isRepsOnly(id) && stallStreak(id) >= progressRule(id).fails;
 
   double deloadWeight(String id, double from) {
-    final step = progressStep[id] ?? fromDisplayWeight(weightStep);
+    final step = progressStep[id] ?? fromShownFor(id, weightStepFor(id));
     if (stackFor(id) != null) {
       if (isAssisted(id)) return snapToStack(id, from, dir: 1);
       final aim = from * (100 - progressRule(id).deloadPct) / 100;
@@ -631,11 +631,11 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
       return down < from - 0.001 ? down : snapToStack(id, from, dir: -1);
     }
     if (isAssisted(id)) return from + step;
-    final grid = weightStep;
-    final shown = toDisplayWeight(from);
+    final grid = weightStepFor(id);
+    final shown = toShownFor(id, from);
     var next = (shown * (100 - progressRule(id).deloadPct) / 100 / grid).round() * grid;
     if (next >= shown) next = shown - grid;
-    return _round3(fromDisplayWeight(math.max(0.0, next)));
+    return _round3(fromShownFor(id, math.max(0.0, next)));
   }
 
   ({List<SessionSet> sets, double weightKg, int reps, NextMove move})? _nextPlan(String id, [int nth = 0]) {
@@ -687,7 +687,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
         move: hit ? NextMove.reps : NextMove.hold,
       );
     }
-    final step = progressStep[id] ?? fromDisplayWeight(weightStep);
+    final step = progressStep[id] ?? fromShownFor(id, weightStepFor(id));
     final assisted = isAssisted(id);
     final load = assisted ? last.map((l) => l.weight).reduce(math.min) : last.map((l) => l.weight).reduce(math.max);
     double heavier(double w, [int times = 1]) {
@@ -794,12 +794,12 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     if (target == null) return null;
     if (isRepsOnly(id)) return '${target.reps} ${t.repsCol.toLowerCase()}';
     if (target.move == NextMove.wave) {
-      return ltr('${weightLabel(target.weightKg)} × ${target.reps}${waveState(id)?.week == 3 ? '' : '+'}');
+      return ltr('${weightLabelFor(id, target.weightKg)} × ${target.reps}${waveState(id)?.week == 3 ? '' : '+'}');
     }
     final reps = target.move == NextMove.reps && target.perSet.toSet().length > 1 && !_schemed(id)
         ? target.perSet.join('/')
         : '${target.reps}';
-    final main = '${weightLabel(target.weightKg)} × $reps';
+    final main = '${weightLabelFor(id, target.weightKg)} × $reps';
     return ltr(target.move == NextMove.addSet ? '${target.sets} × $main' : main);
   }
 
@@ -871,7 +871,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
       if (modeOf(e.id).isNotEmpty || isRepsOnly(e.id)) continue;
       for (final st in e.sets) {
         if (st.kind == SetKind.warmup || st.weight <= 0) continue;
-        st.weight = fromDisplayWeight(_roundTo(toDisplayWeight(st.weight * 0.9), plateStep));
+        st.weight = fromShownFor(e.id, _roundTo(toShownFor(e.id, st.weight * 0.9), plateStepFor(e.id)));
       }
     }
   }
@@ -1309,7 +1309,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     }
     final left = chain.where((i) => s.exercises[i].hasUndone).toList();
     final next = pendingAfter(chain.last);
-    startRest(seconds: left.isEmpty && next != null && changeRestSeconds > 0 ? changeRestSeconds : null);
+    startRest(seconds: rest ?? (left.isEmpty && next != null && changeRestSeconds > 0 ? changeRestSeconds : null));
     if (left.isNotEmpty) {
       s.currentIndex = left.first;
     } else if ((autoAdvance || sessionLocked) && next != null) {
@@ -1503,7 +1503,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     } else if (isRepsOnly(ex.id) || st.weight <= 0) {
       load = vt.voiceReps(st.reps);
     } else {
-      load = vt.voiceLoad(st.reps, weightLabel(st.weight));
+      load = vt.voiceLoad(st.reps, weightLabelFor(ex.id, st.weight));
     }
     return vt.voiceNext(name, load);
   }
@@ -2057,7 +2057,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     setSessionWeight(exIdx, setIdx, fromShownFor(id, math.max(0, next)));
   }
 
-  List<SessionSet> _warmupFor(List<SessionSet> sets, [String? id]) {
+  List<SessionSet> _warmupFor(List<SessionSet> sets, String id) {
     if (sets.isEmpty) return const [];
     final target = sets.map((st) => st.weight).reduce(math.max);
     if (target <= 0) {
@@ -2068,9 +2068,9 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
       for (final spec in warmupRamp)
         SessionSet(
           spec.$2,
-          id != null && stackFor(id) != null
+          stackFor(id) != null
               ? snapToStack(id, target * spec.$1 / 100)
-              : fromDisplayWeight(_roundTo(toDisplayWeight(target * spec.$1 / 100), plateStep)),
+              : fromShownFor(id, _roundTo(toShownFor(id, target * spec.$1 / 100), plateStepFor(id))),
           false,
           kind: SetKind.warmup,
         ),
@@ -2367,6 +2367,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
         entry.strain = rated.strain;
       }
       _checkInBefore = null;
+      _keepExtras(entry);
       sessions.add(entry);
       sessions.sort((a, b) => a.date.compareTo(b.date));
       for (final e in logged) {
@@ -2941,11 +2942,35 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
   (String, DateTime?)? _rotationBefore;
   ({int? sleep, int? energy, double? stars, int? strain})? _checkInBefore;
 
+  LoggedSession? _reopened;
+  LoggedSession? _takenFromHistory;
+  bool _heartCarried = false;
+
   LoggedSession? get filedSession => _filed;
+
+  void _keepExtras(LoggedSession entry) {
+    final was = _reopened;
+    _reopened = null;
+    _takenFromHistory = null;
+    _heartCarried = was?.hrAvg != null;
+    if (was == null) return;
+    entry
+      ..route = was.route
+      ..hrAvg = was.hrAvg
+      ..hrMax = was.hrMax;
+    for (final e in entry.exercises) {
+      final old = was.exercises.where((x) => x.id == e.id).firstOrNull;
+      if (old == null) continue;
+      e
+        ..incline = old.incline
+        ..kcal = old.kcal;
+    }
+  }
 
   void fileHeart(({int avg, int max}) heart) {
     final s = _filed;
-    if (s == null || s.hrAvg != null) return;
+    if (s == null || (s.hrAvg != null && !_heartCarried)) return;
+    _heartCarried = false;
     s.hrAvg = heart.avg;
     s.hrMax = heart.max;
     _persist();
@@ -3030,6 +3055,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     final filed = _filed;
     if (filed != null) {
       _checkInBefore = _feltOf(filed);
+      _reopened = filed;
       sessions.remove(filed);
       _photosFrom = filed.date;
       final back = _rotationBefore;
@@ -3063,11 +3089,14 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     if (session != null && !session!.complete) return;
     sessions.remove(ls);
     _checkInBefore = _feltOf(ls);
+    _reopened = ls;
+    _takenFromHistory = ls;
     final s = WorkoutSession()
       ..loggedAt = ls.date
       ..manual = _dayKey(ls.date) != todayDate()
       ..routineId = ls.routineId
       ..name = ls.name
+      ..deload = ls.deload
       ..exercises = ls.exercises
           .map((e) => SessionExercise(
               e.id,
@@ -3135,6 +3164,8 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     session = null;
     _filed = null;
     _checkInBefore = null;
+    _reopened = null;
+    _takenFromHistory = null;
     _votes.clear();
     selectedMuscles.clear();
     sessionPicks.clear();
@@ -3146,7 +3177,14 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     notifyListeners();
   }
 
-  void discardSession() => saveAndExit();
+  void discardSession() {
+    final original = _takenFromHistory;
+    if (original != null) {
+      sessions.add(original);
+      sessions.sort((a, b) => a.date.compareTo(b.date));
+    }
+    saveAndExit();
+  }
 
   bool get isSessionActive => route == 'session' && session != null && !session!.complete;
 

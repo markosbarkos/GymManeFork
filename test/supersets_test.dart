@@ -167,6 +167,17 @@ void main() {
       expect(fit.session!.currentIndex, 0);
     });
 
+    test('a rest set by hand on the last set of a round is respected', () {
+      final pair = chainedPair();
+      fit.startRoutine(pair.routine);
+      fit.endCountdown();
+      fit.setSetRest(1, 0, 45);
+      fit.toggleSet(0, 0);
+      fit.toggleSet(1, 0);
+      expect(fit.restTotal, 45);
+      fit.skipRest();
+    });
+
     test('en un jump set descansa también entre los encadenados', () {
       final pair = chainedPair();
       fit.toggleJump(pair.routine.id, pair.a);

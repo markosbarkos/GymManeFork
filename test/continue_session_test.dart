@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/models/live_session.dart';
+import 'package:gymmane/models/route_track.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -169,5 +170,47 @@ void main() {
     expect(again.date.isAtSameMomentAs(first.date), isFalse);
     expect(fit.momentsOf(again).map((m) => m.file), ['a.jpg']);
     expect(fit.moments.firstWhere((m) => m.file == 'b.jpg').date.isBefore(first.date), isTrue);
+  });
+
+  LoggedSession logged() => LoggedSession(
+        DateTime.now().subtract(const Duration(days: 2)),
+        1800,
+        [
+          LoggedExercise(fit.matchExerciseByName('Barbell Bench Press')!.id, 'Barbell Bench Press', 'chest', [LoggedSet(8, 60)],
+              incline: 3, kcal: 120),
+        ],
+        hrAvg: 130,
+        hrMax: 160,
+        deload: true,
+        route: RouteTrack(const [RoutePoint(42.98, -81.24), RoutePoint(42.99, -81.25)]),
+      );
+
+  test('discarding a workout reopened from the history puts the original back', () {
+    final old = logged();
+    fit.sessions.add(old);
+    fit.resumeLoggedSession(old);
+    expect(fit.sessions, isEmpty);
+    fit.discardSession();
+    expect(fit.sessions, [old]);
+    expect(fit.session, isNull);
+  });
+
+  test('finishing a reopened workout keeps its route, heart rate and deload', () {
+    final old = logged();
+    fit.sessions.add(old);
+    fit.resumeLoggedSession(old);
+    fit.finishSession();
+    final again = fit.sessions.single;
+    expect(identical(again, old), isFalse);
+    expect(again.route, same(old.route));
+    expect((again.hrAvg, again.hrMax), (130, 160));
+    expect(again.deload, isTrue);
+    expect(again.exercises.single.incline, 3);
+    expect(again.exercises.single.kcal, 120);
+
+    fit.fileHeart((avg: 140, max: 170));
+    expect((again.hrAvg, again.hrMax), (140, 170));
+    fit.fileHeart((avg: 90, max: 100));
+    expect((again.hrAvg, again.hrMax), (140, 170));
   });
 }

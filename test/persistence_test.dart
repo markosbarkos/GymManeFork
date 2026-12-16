@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/models/note.dart';
 import 'package:gymmane/models/nutrition.dart';
 import 'package:gymmane/models/profile.dart';
+import 'package:gymmane/models/route_track.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -223,6 +224,25 @@ void main() {
       same();
       fit.foodLog.removeAt(0);
       same();
+    });
+
+    test('stars, strain and a route added after the first save are stored too', () {
+      fit.sessions.add(LoggedSession(DateTime(2026, 3, 1, 18), 1800, [
+        LoggedExercise(kFirstId, 'Bench', 'chest', [LoggedSet(8, 60)]),
+      ]));
+      same();
+      final s = fit.sessions.single;
+      fit.feelSession(s, stars: true, value: 4.5);
+      same();
+      fit.feelSession(s, stars: false, value: 3);
+      same();
+      s.route = RouteTrack(const [RoutePoint(42.98, -81.24), RoutePoint(42.99, -81.25)]);
+      same();
+
+      final back = LoggedSession.fromJson((Store.instance.load()['sessions'] as List).single as Map<String, dynamic>);
+      expect(back.stars, 4.5);
+      expect(back.strain, 3);
+      expect(back.route, isNotNull);
     });
 
     test('un NaN no rompe el guardado', () {

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/state/fit_state.dart';
 
 void main() {
@@ -138,6 +139,30 @@ void main() {
     expect(fit.toShownFor(id, fit.session!.exercises.first.sets.first.weight), closeTo(105, 0.01));
     fit.setExerciseUnits(id, 'kg');
     expect(fit.exerciseUnits.containsKey(id), isFalse, reason: 'igual que la app no se guarda');
+  });
+
+  test('progression and warm-ups follow the unit of the exercise', () {
+    fit.setUnits('kg');
+    final id = fit.matchExerciseByName('Barbell Bench Press')!.id;
+    fit.setExerciseUnits(id, 'lb');
+    fit.sessions.add(LoggedSession(DateTime.now().subtract(const Duration(days: 2)), 1800, [
+      LoggedExercise(id, 'X', 'chest', [for (var i = 0; i < 3; i++) LoggedSet(8, fit.fromShownFor(id, 100))]),
+    ]));
+    fit.toggleProgress(id);
+    expect(fit.toShownFor(id, fit.progressFor(id)!), closeTo(5, 0.01));
+    expect(fit.nextTargetLabel(id), contains('105 lb'));
+    fit.startWithExercise(id);
+    fit.addWarmupSets(0);
+    final warm = fit.session!.exercises.first.sets.where((s) => s.kind == SetKind.warmup);
+    expect(warm, isNotEmpty);
+    for (final s in warm) {
+      final shown = fit.toShownFor(id, s.weight);
+      expect(shown, closeTo((shown / 5).round() * 5, 0.01));
+    }
+    fit.saveAndExit();
+    fit.toggleProgress(id);
+    fit.setExerciseUnits(id, 'kg');
+    fit.sessions.clear();
   });
 
   test('#358 un cardio puede ir en km aunque la app vaya en lb', () {

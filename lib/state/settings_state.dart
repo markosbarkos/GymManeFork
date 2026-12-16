@@ -646,7 +646,7 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   }
 
   double? progressFor(String exerciseId) =>
-      progressStep[exerciseId] ?? (autoProgress == 'off' ? null : fromDisplayWeight(weightStep));
+      progressStep[exerciseId] ?? (autoProgress == 'off' ? null : fromShownFor(exerciseId, weightStepFor(exerciseId)));
 
   void setAutoProgress(String mode) {
     if (!autoProgressModes.contains(mode) || mode == autoProgress) return;
@@ -716,7 +716,7 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     }
     progressRules[exerciseId] = rule;
     if (rule.kind != was && rule.kind != ProgressKind.manual && (progressStep[exerciseId] ?? 0) <= 0) {
-      progressStep[exerciseId] = fromDisplayWeight(weightStep);
+      progressStep[exerciseId] = fromShownFor(exerciseId, weightStepFor(exerciseId));
     }
     _persist();
     notifyListeners();
@@ -730,7 +730,7 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
         progressStep[exerciseId] = 0;
       }
     } else {
-      progressStep[exerciseId] = fromDisplayWeight(weightStep);
+      progressStep[exerciseId] = fromShownFor(exerciseId, weightStepFor(exerciseId));
       if (progressRule(exerciseId).kind == ProgressKind.manual) progressRules.remove(exerciseId);
     }
     _persist();
@@ -738,9 +738,10 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   }
 
   void bumpProgressStep(String exerciseId, int dir) {
-    final current = toDisplayWeight(progressFor(exerciseId) ?? 0);
-    final next = (current + dir * weightStep / 2).clamp(weightStep / 2, weightStep * 8);
-    progressStep[exerciseId] = fromDisplayWeight(next);
+    final step = weightStepFor(exerciseId);
+    final current = toShownFor(exerciseId, progressFor(exerciseId) ?? 0);
+    final next = (current + dir * step / 2).clamp(step / 2, step * 8);
+    progressStep[exerciseId] = fromShownFor(exerciseId, next);
     _persist();
     notifyListeners();
   }

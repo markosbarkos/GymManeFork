@@ -413,7 +413,11 @@ abstract class FitCore extends ChangeNotifier {
 
   String weightValueFor(String id, double kg) => fmt(_roundWeight(toShownFor(id, kg)));
 
+  String weightLabelFor(String id, double kg) => '${weightValueFor(id, kg)} ${unitsFor(id)}';
+
   double weightStepFor(String id) => isLbFor(id) ? stepLb : stepKg;
+
+  double plateStepFor(String id) => isLbFor(id) ? 5 : 2.5;
 
   double rulerStepFor(String id) => rulerStepIn(isLbFor(id));
 
