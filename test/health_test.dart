@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/l10n/l10n.dart';
+import 'package:gymmane/models/sleep_night.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/heart_rate.dart';
@@ -180,6 +181,52 @@ void main() {
       fit.bandApp = '';
     });
 
+    test('el estrés se escribe a mano y nunca se pide a Health Connect', () {
+      expect(HealthMetric.offered, isNot(contains(HealthMetric.stress)));
+      fit.healthShown.addAll([HealthMetric.spo2, HealthMetric.stress]);
+      fit.bandApp = 'Mi Fitness';
+      fit.bandSharing = {'spo2': BandShare.on};
+      expect(fit.healthMissing, [HealthMetric.stress]);
+      expect(vitalEmpty(HealthMetric.stress), t.vitalCant('Mi Fitness'));
+
+      fit.typeVitals({HealthMetric.stress: 34, HealthMetric.spo2: 99, HealthMetric.hrv: 0});
+      expect(fit.vital(HealthMetric.stress)!.values, [34]);
+      expect(fit.healthMissing, isEmpty);
+      expect(fit.vital(HealthMetric.spo2), isNull, reason: 'lo que la banda sí comparte no se escribe');
+      expect(fit.vital(HealthMetric.hrv), isNull, reason: 'un cero no es una medida');
+      expect(vitalUnit(HealthMetric.stress, [34]), t.stressMild);
+      expect(vitalAverageName(HealthMetric.stress), t.healthStress, reason: 'lo escrito no es una media');
+      expect([for (final v in [1, 25, 26, 50, 51, 80, 81, 100]) stressLevel(v.toDouble())], [
+        StressLevel.relaxed,
+        StressLevel.relaxed,
+        StressLevel.mild,
+        StressLevel.mild,
+        StressLevel.moderate,
+        StressLevel.moderate,
+        StressLevel.severe,
+        StressLevel.severe,
+      ]);
+      fit.bandSharing = {};
+      fit.bandApp = '';
+    });
+
+    test('quien ya usaba Salud gana el estrés una vez y puede quitarlo', () {
+      fit.loadHealth({'on': ['sleep']});
+      expect(fit.healthShown, {HealthMetric.sleep, HealthMetric.stress});
+      fit.healthShown.remove(HealthMetric.stress);
+      fit.loadHealth(fit.healthJson());
+      expect(fit.healthShown, {HealthMetric.sleep});
+      fit.loadHealth(null);
+      expect(fit.healthShown, isEmpty);
+    });
+
+    test('lo que falta no ocupa sitio en Inicio', () {
+      fit.healthShown.addAll([HealthMetric.sleep, HealthMetric.restingHr, HealthMetric.activeKcal]);
+      expect(fit.healthTop, [HealthMetric.sleep, HealthMetric.activeKcal]);
+      fit.typeVital(HealthMetric.restingHr, 58);
+      expect(fit.healthTop, [HealthMetric.sleep, HealthMetric.restingHr, HealthMetric.activeKcal]);
+    });
+
     test('la última lectura vuelve al reabrir', () {
       fit.keepReadings(HealthMetric.heartRate, [r(0, 1, 60), r(0, 2, 71)], DateTime.fromMillisecondsSinceEpoch(at(1, 0).round()));
       fit.persistNow();
@@ -226,6 +273,36 @@ void main() {
       expect(thin.first, 4.5);
       expect(thin.last, 94.5);
       expect(thinReadings(all.take(3).toList(), 10), [0, 1, 2]);
+    });
+  });
+
+  group('un año de historia', () {
+    test('los días que ya no se leen se guardan hasta un año', () {
+      final from = DateTime.now().subtract(const Duration(days: HealthState.healthDays - 1));
+      final days = {key(400): [91.0], key(200): [94.0], key(40): [95.0], key(3): [80.0]};
+      expect(HealthState.olderDays(days, from), {key(200): [94.0], key(40): [95.0]});
+      expect(HealthState.olderDays<List<double>>(null, from), isEmpty);
+    });
+
+    test('las noches viejas siguen ahí y la primera del mes no se queda a medias', () {
+      SleepNight night(int daysAgo, int hours) {
+        final end = at(daysAgo, 7), start = end - hours * 3600000;
+        return SleepNight.fromRows([
+          [start, end, start, end, 2],
+        ], HealthMetrics.dayKey)
+            .values
+            .single;
+      }
+
+      final n = DateTime.now(), from = DateTime(n.year, n.month, n.day - 29);
+      final old = {key(60): night(60, 8), key(29): night(29, 8), key(1): night(1, 5)};
+      final found = {key(29): night(29, 3), key(1): night(1, 7), key(0): night(0, 6)};
+      final all = HealthState.mergeNights(old, found, from);
+      expect({for (final e in all.entries) e.key: e.value.totalMinutes},
+          {key(60): 480, key(29): 480, key(1): 420, key(0): 360});
+      final quick = HealthState.mergeNights(old, found, DateTime(n.year, n.month, n.day - 2), quick: true);
+      expect(quick[key(29)]!.totalMinutes, 480);
+      expect(quick[key(1)]!.totalMinutes, 420);
     });
   });
 

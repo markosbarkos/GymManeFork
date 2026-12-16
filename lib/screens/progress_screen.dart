@@ -411,7 +411,7 @@ class ProgressScreen extends StatelessWidget {
     final sets = List<int>.filled(7, 0);
     for (final session in fit.sessions) {
       final day = session.dayKey;
-      final i = day.difference(start).inDays;
+      final i = daysBetween(start, day);
       if (i < 0 || i >= 7) continue;
       for (final e in session.exercises) {
         final ex = fit.exerciseById(e.id);

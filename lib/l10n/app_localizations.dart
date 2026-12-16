@@ -5995,12 +5995,6 @@ abstract class AppLocalizations {
   /// **'of {goal}'**
   String stepsOfGoal(String goal);
 
-  /// No description provided for @stepsTodayCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} steps today'**
-  String stepsTodayCount(String count);
-
   /// No description provided for @stepsGoal.
   ///
   /// In en, this message translates to:
@@ -6018,12 +6012,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to allow it in Health Connect'**
   String get stepsGrant;
-
-  /// No description provided for @stepsInfoRead.
-  ///
-  /// In en, this message translates to:
-  /// **'It only reads your step count. It never reads anything else or writes to Health Connect.'**
-  String get stepsInfoRead;
 
   /// No description provided for @stepsInfoLocal.
   ///
@@ -17959,12 +17947,6 @@ abstract class AppLocalizations {
   /// **'Not sent by {app}'**
   String vitalMissing(Object app);
 
-  /// No description provided for @vitalMissingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'{app} doesn’t pass these on to other apps, so GymMane leaves them empty instead of guessing. Tap one to type in what your band shows.'**
-  String vitalMissingHint(Object app);
-
   /// No description provided for @vitalTypeHrv.
   ///
   /// In en, this message translates to:
@@ -18054,6 +18036,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Checked at {time}'**
   String healthUpdated(String time);
+
+  /// No description provided for @healthStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress'**
+  String get healthStress;
+
+  /// No description provided for @stressRelaxed.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxed'**
+  String get stressRelaxed;
+
+  /// No description provided for @stressMild.
+  ///
+  /// In en, this message translates to:
+  /// **'Mild'**
+  String get stressMild;
+
+  /// No description provided for @stressModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate'**
+  String get stressModerate;
+
+  /// No description provided for @vitalShortResting.
+  ///
+  /// In en, this message translates to:
+  /// **'Resting'**
+  String get vitalShortResting;
+
+  /// No description provided for @vitalShortHrv.
+  ///
+  /// In en, this message translates to:
+  /// **'HRV'**
+  String get vitalShortHrv;
+
+  /// No description provided for @vitalShortBreaths.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathing'**
+  String get vitalShortBreaths;
+
+  /// No description provided for @vitalMissingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} doesn’t pass these on to other apps, so GymMane leaves them empty instead of guessing. Tap one to type in what your band shows. You can fill in all of them at once.'**
+  String vitalMissingHint(Object app);
+
+  /// No description provided for @recoveryNoteStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get recoveryNoteStart;
+
+  /// No description provided for @stressSevere.
+  ///
+  /// In en, this message translates to:
+  /// **'Severe'**
+  String get stressSevere;
+
+  /// No description provided for @vitalRangeStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Xiaomi’s scale: 1 to 25 relaxed, 26 to 50 mild, 51 to 80 moderate, 81 to 100 severe. The band works it out from how your heartbeat varies while you’re still, so treat it as a guide.'**
+  String get vitalRangeStress;
+
+  /// No description provided for @vitalTypeStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Stress on your band or in {app}, then set the number it shows.'**
+  String vitalTypeStress(Object app);
+
+  /// No description provided for @stepsGoalHit.
+  ///
+  /// In en, this message translates to:
+  /// **'Hit {hit} of the last {days} days'**
+  String stepsGoalHit(int hit, int days);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

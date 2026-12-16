@@ -36,13 +36,16 @@ String vitalEmpty(HealthMetric m) {
   };
 }
 
-String vitalAverageName(HealthMetric m) => m.averaged ? t.vitalDailyAverage(healthName(m)) : healthName(m);
+bool _byDay(HealthMetric m) => m.averaged && !fit.canType(m);
+
+String vitalAverageName(HealthMetric m) => _byDay(m) ? t.vitalDailyAverage(healthName(m)) : healthName(m);
 
 String? vitalRange(HealthMetric m) => switch (m) {
       HealthMetric.spo2 => t.vitalRangeSpo2,
       HealthMetric.heartRate || HealthMetric.restingHr => t.vitalRangeHeart,
       HealthMetric.respiration => t.vitalRangeBreaths,
       HealthMetric.hrv => t.vitalRangeHrv,
+      HealthMetric.stress => t.vitalRangeStress,
       _ => null,
     };
 
@@ -54,7 +57,112 @@ List<double> thinReadings(List<VitalReading> all, int most) {
     final to = math.max(from + 1, (i + 1) * all.length ~/ most);
     out.add(all.sublist(from, to).fold(0.0, (s, r) => s + r.value) / (to - from));
   }
-  return out;
+  return out..last = all.last.value;
+}
+
+enum StressLevel { relaxed, mild, moderate, severe }
+
+StressLevel stressLevel(double v) => v <= 25
+    ? StressLevel.relaxed
+    : v <= 50
+        ? StressLevel.mild
+        : v <= 80
+            ? StressLevel.moderate
+            : StressLevel.severe;
+
+String stressName(StressLevel l) => switch (l) {
+      StressLevel.relaxed => t.stressRelaxed,
+      StressLevel.mild => t.stressMild,
+      StressLevel.moderate => t.stressModerate,
+      StressLevel.severe => t.stressSevere,
+    };
+
+Color stressColor(GymColors gc, StressLevel l) => switch (l) {
+      StressLevel.relaxed => gc.sage,
+      StressLevel.mild => gc.info,
+      StressLevel.moderate => gc.warn,
+      StressLevel.severe => gc.danger,
+    };
+
+class StressScale extends StatelessWidget {
+  const StressScale(this.value, {super.key});
+
+  final double value;
+
+  static const _parts = [
+    (StressLevel.relaxed, 25),
+    (StressLevel.mild, 25),
+    (StressLevel.moderate, 30),
+    (StressLevel.severe, 20),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final now = stressLevel(value);
+    return Semantics(
+      label: '${value.round()}, ${stressName(now)}',
+      child: ExcludeSemantics(
+        child: Ltr(
+          child: Column(children: [
+            SizedBox(
+              height: 18,
+              child: LayoutBuilder(
+                builder: (context, box) => Stack(alignment: Alignment.center, children: [
+                  Row(children: [
+                    for (final (i, (level, wide)) in _parts.indexed) ...[
+                      if (i > 0) const SizedBox(width: 3),
+                      Expanded(
+                        flex: wide,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: stressColor(gc, level).withValues(alpha: level == now ? 0.95 : 0.3),
+                            borderRadius: BorderRadius.horizontal(
+                              left: Radius.circular(i == 0 ? 10 : 3),
+                              right: Radius.circular(i == _parts.length - 1 ? 10 : 3),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ]),
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    left: ((box.maxWidth - 18) * value / 100).clamp(0.0, box.maxWidth - 18),
+                    child: Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        color: gc.bgRaised,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: stressColor(gc, now), width: 4),
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 7),
+            Row(children: [
+              for (final (level, wide) in _parts)
+                Expanded(
+                  flex: wide,
+                  child: Center(
+                    child: FitText(stressName(level),
+                        style: AppTheme.f(11,
+                            weight: level == now ? FontWeight.w800 : FontWeight.w600,
+                            color: level == now ? gc.text : gc.textTertiary)),
+                  ),
+                ),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 void showVitalSheet(BuildContext context, HealthMetric metric) => showAppSheet<void>(
@@ -98,7 +206,7 @@ class _VitalSheet extends StatelessWidget {
     final gc = context.gc;
     final tone = healthTone(gc, metric.group);
     final now = fit.vital(metric);
-    final unit = healthUnit(metric);
+    final unit = now == null ? '' : vitalUnit(metric, now.values);
     final app = now?.kind == VitalKind.reading ? (fit.bandSources[metric.name]?.app ?? '') : '';
     final day = now == null ? todayDate() : dayOf(now.at);
     final readings = fit.readingsOn(metric, day);
@@ -131,6 +239,10 @@ class _VitalSheet extends StatelessWidget {
           ],
         ),
       ),
+      if (metric == HealthMetric.stress && now != null) ...[
+        const SizedBox(height: 16),
+        StressScale(now.values.first),
+      ],
       if (readings.length > 1) ...[
         const SizedBox(height: 18),
         Row(children: [
@@ -164,20 +276,8 @@ class _VitalSheet extends StatelessWidget {
       if (days > 1) ...[
         const SizedBox(height: 20),
         Row(children: [
-          Expanded(child: SectionLabel(metric.averaged ? t.vitalWeekAverage : t.healthLast7)),
-          Pressable(
-            scale: 0.95,
-            onTap: () => openHealthTrend(context, metric),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-              decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(100)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(PhosphorIconsBold.arrowsOutSimple, size: 12, color: gc.text),
-                const SizedBox(width: 5),
-                Text(t.trendFullView, style: AppTheme.f(11.5, weight: FontWeight.w700, color: gc.text)),
-              ]),
-            ),
-          ),
+          Expanded(child: SectionLabel(_byDay(metric) ? t.vitalWeekAverage : t.healthLast7)),
+          FullViewChip(onTap: () => openHealthTrend(context, metric)),
         ]),
         const SizedBox(height: 10),
         Container(
@@ -474,73 +574,150 @@ void showTypeVital(BuildContext context, HealthMetric metric) => showAppSheet<vo
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _TypeVital(metric),
+      builder: (_) => _TypeVitals(metric),
     );
 
-class _TypeVital extends StatefulWidget {
-  const _TypeVital(this.metric);
+class _TypeVitals extends StatefulWidget {
+  const _TypeVitals(this.first);
 
-  final HealthMetric metric;
+  final HealthMetric first;
 
   @override
-  State<_TypeVital> createState() => _TypeVitalState();
+  State<_TypeVitals> createState() => _TypeVitalsState();
 }
 
-class _TypeVitalState extends State<_TypeVital> {
-  HealthMetric get _m => widget.metric;
+class _TypeVitalsState extends State<_TypeVitals> {
+  late HealthMetric _m = widget.first;
+  late final _metrics = [for (final m in HealthMetric.typable) if (m == widget.first || fit.canType(m)) m];
+  late final Map<HealthMetric, double> _values = {
+    for (final m in _metrics)
+      if (fit.healthTyped[m]?[HealthMetrics.dayKey(DateTime.now())] case final r?) m: r.value,
+  };
 
-  (double, double, double) get _range => switch (_m) {
+  (double, double, double) _range(HealthMetric m) => switch (m) {
         HealthMetric.hrv => (5, 200, 45),
-        HealthMetric.respiration => (6, 40, 15),
+        HealthMetric.respiration => (5, 40, 15),
+        HealthMetric.stress => (0, 100, 30),
         _ => (30, 130, 60),
       };
 
-  late double _value = (fit.vital(_m)?.values.first ?? _range.$3).roundToDouble().clamp(_range.$1, _range.$2);
+  double _start(HealthMetric m) {
+    final (lo, hi, usual) = _range(m);
+    return (_values[m] ?? fit.vital(m)?.values.first ?? usual).roundToDouble().clamp(lo, hi);
+  }
 
   String get _where => switch (_m) {
         HealthMetric.hrv => t.vitalTypeHrv,
         HealthMetric.respiration => t.vitalTypeBreaths(bandAppName),
+        HealthMetric.stress => t.vitalTypeStress(bandAppName),
         _ => t.vitalTypeResting(bandAppName),
       };
 
+  String _short(HealthMetric m) => switch (m) {
+        HealthMetric.hrv => t.vitalShortHrv,
+        HealthMetric.respiration => t.vitalShortBreaths,
+        HealthMetric.stress => t.healthStress,
+        _ => t.vitalShortResting,
+      };
+
+  void _change(double v) => setState(() => _values[_m] = math.max(1, v));
+
   Future<void> _type() async {
-    final typed = await askNumber(context, title: healthName(_m), initial: '${_value.round()}', decimal: false);
-    if (typed == null || !mounted) return;
-    setState(() => _value = typed.roundToDouble().clamp(_range.$1, _range.$2));
+    final m = _m;
+    final typed = await askNumber(context,
+        title: healthName(m), initial: _values[m] == null ? '' : '${_values[m]!.round()}', decimal: false);
+    if (typed == null || typed <= 0 || !mounted) return;
+    _change(typed.roundToDouble().clamp(_range(m).$1, _range(m).$2));
   }
 
   void _save() {
     HapticFeedback.mediumImpact();
-    fit.typeVital(_m, _value);
+    fit.typeVitals(_values);
     Navigator.of(context).pop();
+  }
+
+  Widget _tile(GymColors gc, HealthMetric m) {
+    final on = m == _m;
+    final value = _values[m];
+    return Semantics(
+      button: true,
+      selected: on,
+      label: healthName(m),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() => _m = m);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 5),
+          decoration: BoxDecoration(
+            color: on ? gc.bgRaised2 : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: on ? gc.accent.withValues(alpha: 0.5) : gc.border.withValues(alpha: 0.6)),
+          ),
+          child: Column(children: [
+            Icon(healthIcon(m), size: 16, color: healthTone(gc, m.group)),
+            const SizedBox(height: 6),
+            FitText(_short(m), style: AppTheme.f(11, weight: FontWeight.w700, color: on ? gc.text : gc.textTertiary)),
+            const SizedBox(height: 2),
+            SizedBox(
+              height: 24,
+              child: Center(
+                child: value != null
+                    ? FitText('${value.round()}',
+                        style: AppTheme.f(18, weight: FontWeight.w800, color: on ? gc.text : gc.textSecondary))
+                    : FitText(t.recoveryAdd, style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.accent)),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final tone = healthTone(gc, _m.group);
+    final (lo, hi, _) = _range(_m);
+    final value = _values[_m];
+    final unit = vitalUnit(_m, [_start(_m)]);
     return AppSheet(children: [
       SheetTitle(healthName(_m), subtitle: _where),
       const SizedBox(height: 16),
+      if (_metrics.length > 1) ...[
+        Row(children: [
+          for (final (i, m) in _metrics.indexed) ...[
+            if (i > 0) const SizedBox(width: 6),
+            Expanded(child: _tile(gc, m)),
+          ],
+        ]),
+        const SizedBox(height: 16),
+      ],
       Semantics(
         button: true,
-        label: '${_value.round()} ${healthUnit(_m)}',
+        label: value == null ? healthName(_m) : '${value.round()} $unit',
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _type,
           child: Ltr(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Icon(healthIcon(_m), size: 22, color: tone),
-                const SizedBox(width: 10),
-                RollingText('${_value.round()}',
-                    style: AppTheme.f(54, weight: FontWeight.w800, color: gc.text, height: 1.1)),
-                const SizedBox(width: 6),
-                Text(healthUnit(_m), style: AppTheme.f(18, weight: FontWeight.w700, color: gc.textSecondary)),
-              ],
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  RollingText(value == null ? '—' : '${value.round()}',
+                      style: AppTheme.f(54,
+                          weight: FontWeight.w800, color: value == null ? gc.textTertiary : gc.text, height: 1.1)),
+                  if (value != null) ...[
+                    const SizedBox(width: 6),
+                    Text(unit, style: AppTheme.f(18, weight: FontWeight.w700, color: gc.textSecondary)),
+                  ],
+                ],
+              ),
             ),
           ),
         ),
@@ -548,16 +725,22 @@ class _TypeVitalState extends State<_TypeVital> {
       const SizedBox(height: 14),
       RulerPicker(
         key: ValueKey(_m),
-        value: _value,
-        min: _range.$1,
-        max: _range.$2,
+        value: _start(_m),
+        min: lo,
+        max: hi,
         step: 1,
         majorEvery: 5,
         label: (v) => '${v.round()}',
-        onChanged: (v) => setState(() => _value = v),
+        onChanged: _change,
       ),
       const SizedBox(height: 18),
-      PrimaryButton(label: t.save, onTap: _save, height: 52),
+      PrimaryButton(
+        label: t.save,
+        onTap: _values.isEmpty ? null : _save,
+        bg: _values.isEmpty ? gc.bgRaised2 : gc.ember,
+        fg: _values.isEmpty ? gc.textTertiary : gc.onEmber,
+        height: 52,
+      ),
     ]);
   }
 }

@@ -101,6 +101,7 @@ Future<void> showMedalSheet(BuildContext context, AwardId id) {
   fit.markAwardsSeen();
   return showAppSheet<void>(
     context: context,
+    isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (_) => _MedalSheet(id: id),
   );

@@ -3302,11 +3302,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String stepsTodayCount(String count) {
-    return '$count steps today';
-  }
-
-  @override
   String get stepsGoal => 'Daily step goal';
 
   @override
@@ -3314,10 +3309,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepsGrant => 'Tap to allow it in Health Connect';
-
-  @override
-  String get stepsInfoRead =>
-      'It only reads your step count. It never reads anything else or writes to Health Connect.';
 
   @override
   String get stepsInfoLocal => 'Your steps stay on your phone. GymMane never connects to the internet.';
@@ -10138,11 +10129,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String vitalMissingHint(Object app) {
-    return '$app doesn’t pass these on to other apps, so GymMane leaves them empty instead of guessing. Tap one to type in what your band shows.';
-  }
-
-  @override
   String get vitalTypeHrv =>
       'On your band: Sleep › swipe up › Avg HRV. If it isn’t there, turn on Sleep HRV in the band’s sleep settings.';
 
@@ -10198,5 +10184,51 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String healthUpdated(String time) {
     return 'Checked at $time';
+  }
+
+  @override
+  String get healthStress => 'Stress';
+
+  @override
+  String get stressRelaxed => 'Relaxed';
+
+  @override
+  String get stressMild => 'Mild';
+
+  @override
+  String get stressModerate => 'Moderate';
+
+  @override
+  String get vitalShortResting => 'Resting';
+
+  @override
+  String get vitalShortHrv => 'HRV';
+
+  @override
+  String get vitalShortBreaths => 'Breathing';
+
+  @override
+  String vitalMissingHint(Object app) {
+    return '$app doesn’t pass these on to other apps, so GymMane leaves them empty instead of guessing. Tap one to type in what your band shows. You can fill in all of them at once.';
+  }
+
+  @override
+  String get recoveryNoteStart => 'Note (optional)';
+
+  @override
+  String get stressSevere => 'Severe';
+
+  @override
+  String get vitalRangeStress =>
+      'Xiaomi’s scale: 1 to 25 relaxed, 26 to 50 mild, 51 to 80 moderate, 81 to 100 severe. The band works it out from how your heartbeat varies while you’re still, so treat it as a guide.';
+
+  @override
+  String vitalTypeStress(Object app) {
+    return 'Open Stress on your band or in $app, then set the number it shows.';
+  }
+
+  @override
+  String stepsGoalHit(int hit, int days) {
+    return 'Hit $hit of the last $days days';
   }
 }

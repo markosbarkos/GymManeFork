@@ -109,7 +109,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   Future<void> _pickBanner() async {
     if (_busy) return;
     final source = await pickPhotoSource(context);
-    if (source == null) return;
+    if (source == null || !mounted) return;
     setState(() => _busy = true);
     try {
       final shot = await ImagePicker()
@@ -125,7 +125,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   Future<void> _snapshot() async {
     if (_busy) return;
     final source = await pickPhotoSource(context);
-    if (source == null) return;
+    if (source == null || !mounted) return;
     setState(() => _busy = true);
     try {
       if (source == ImageSource.gallery) {

@@ -121,9 +121,13 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
         potassium: a.potassium);
   }
 
-  int ironGoal(NutritionGoals g) => g.iron > 0 ? g.iron : (profile.sex == 'female' ? 18 : 8);
+  int _byAge(int teenHer, int teenHim, int her, int him, int olderHer) => profile.sex == 'female'
+      ? (profile.age < 19 ? teenHer : (profile.age < 51 ? her : olderHer))
+      : (profile.age < 19 ? teenHim : him);
 
-  int potassiumGoal(NutritionGoals g) => g.potassium > 0 ? g.potassium : (profile.sex == 'female' ? 2600 : 3400);
+  int ironGoal(NutritionGoals g) => g.iron > 0 ? g.iron : _byAge(15, 11, 18, 8, 8);
+
+  int potassiumGoal(NutritionGoals g) => g.potassium > 0 ? g.potassium : _byAge(2300, 3000, 2600, 3400, 2600);
 
   ({int known, int total}) mineralsCoverage(DateTime day) {
     final items = entriesOn(day).where((e) => e.total.kcal > 0).toList();
@@ -743,7 +747,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       if (ms == null) continue;
       final at = DateTime.fromMillisecondsSinceEpoch(ms);
       final day = _dayKey(at);
-      if (day.isAfter(today) || today.difference(day).inDays > 7) continue;
+      if (day.isAfter(today) || daysBetween(day, today) > 7) continue;
       if (p[0] == 'w') {
         final ml = int.tryParse(p[2]) ?? 0;
         if (ml <= 0) continue;
@@ -1819,7 +1823,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   int get ramadanDay {
     final from = ramadanFrom;
     if (from == null) return 1;
-    return todayDate().difference(from).inDays + 1;
+    return daysBetween(from, todayDate()) + 1;
   }
 
   ({int fasted, int owed}) get ramadanCount {

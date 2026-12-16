@@ -28,48 +28,50 @@ class ShareCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: kShareCardSize.width,
-      height: kShareCardSize.height,
-      padding: const EdgeInsets.fromLTRB(26, 24, 26, 22),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [gc.bgRaised, Color.lerp(gc.bgRaised, gc.bg, 0.7)!],
+    return MediaQuery.withNoTextScaling(
+      child: Container(
+        width: kShareCardSize.width,
+        height: kShareCardSize.height,
+        padding: const EdgeInsets.fromLTRB(26, 24, 26, 22),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [gc.bgRaised, Color.lerp(gc.bgRaised, gc.bg, 0.7)!],
+          ),
+          borderRadius: BorderRadius.circular(32),
         ),
-        borderRadius: BorderRadius.circular(32),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Text('GymMane', style: AppTheme.f(14, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.2)),
-              const Spacer(),
-              Text(t.shortDateYear(todayDate()),
-                  style: AppTheme.f(11, weight: FontWeight.w600, color: gc.textTertiary)),
-            ],
-          ),
-          Expanded(child: _body()),
-          Container(height: 1, color: gc.text.withValues(alpha: 0.08)),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              const ProfileAvatar(size: 26),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(fit.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.text)),
-              ),
-              const SizedBox(width: 6),
-              Text('@${fit.profileHandle}',
-                  maxLines: 1, style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary)),
-            ],
-          ),
-        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Text('GymMane', style: AppTheme.f(14, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.2)),
+                const Spacer(),
+                Text(t.shortDateYear(todayDate()),
+                    style: AppTheme.f(11, weight: FontWeight.w600, color: gc.textTertiary)),
+              ],
+            ),
+            Expanded(child: _body()),
+            Container(height: 1, color: gc.text.withValues(alpha: 0.08)),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const ProfileAvatar(size: 26),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(fit.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.text)),
+                ),
+                const SizedBox(width: 6),
+                Text('@${fit.profileHandle}',
+                    maxLines: 1, style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary)),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

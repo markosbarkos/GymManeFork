@@ -1,7 +1,7 @@
 part of 'fit_state.dart';
 
 mixin StepsState on FitCore {
-  static const _keepDays = 30;
+  static const _readDays = 30;
 
   bool stepsOn = false;
   int stepsGoal = 8000;
@@ -83,7 +83,7 @@ mixin StepsState on FitCore {
         ? only
         : stepsBandDays.isNotEmpty || only != null
             ? stepsWeekDays
-            : [for (var i = _keepDays - 1; i >= 0; i--) shiftDays(today, -i)];
+            : [for (var i = _readDays - 1; i >= 0; i--) shiftDays(today, -i)];
     final band = await HealthSteps.read(days, band: true);
     if (quick && (band?[today] ?? 0) == 0) return;
     final all = await HealthSteps.read(days);
@@ -104,8 +104,7 @@ mixin StepsState on FitCore {
       fromBand ? stepsBandDays.add(key) : stepsBandDays.remove(key);
       dirty = true;
     });
-    final now = DateTime.now();
-    final oldest = _sk(DateTime(now.year, now.month, now.day - _keepDays));
+    final oldest = _sk(shiftDays(today, -HealthState.healthKept));
     final before = stepsByDay.length;
     stepsByDay.removeWhere((k, _) => k.compareTo(oldest) < 0);
     stepsBandDays.removeWhere((k) => k.compareTo(oldest) < 0);

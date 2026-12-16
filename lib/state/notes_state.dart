@@ -76,7 +76,7 @@ mixin NotesState on FitCore, LibraryState {
       if (!day.isBefore(today) || !s.exercises.any((e) => e.id == exerciseId)) continue;
       if (lastDone == null || day.isAfter(lastDone)) lastDone = day;
     }
-    final since = lastDone ?? today.subtract(const Duration(days: 30));
+    final since = lastDone ?? shiftDays(today, -30);
     final next = mine.where((n) =>
         !n.pinned && n.kind == NoteKind.plan && !n.date.isBefore(since));
     return [...mine.where((n) => n.pinned), ...next.take(1)];

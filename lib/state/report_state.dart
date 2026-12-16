@@ -43,7 +43,7 @@ class RangeReport {
   final double? energy;
   final ({int sessions, int sets, double volume})? prev;
 
-  int get days => to.difference(from).inDays + 1;
+  int get days => daysBetween(from, to) + 1;
   double get perWeek => sessions / math.max(1, days) * 7;
   bool get empty => sessions == 0 && food == null && weightFrom == null;
 }
@@ -143,7 +143,7 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
       return l.isEmpty ? null : l.reduce((x, y) => x + y) / l.length;
     }
 
-    final span = b.difference(a).inDays + 1;
+    final span = daysBetween(a, b) + 1;
     final pa = shiftDays(a, -span);
     final previous = [for (final s in sessions) if (!s.dayKey.isBefore(pa) && s.dayKey.isBefore(a)) s];
 

@@ -521,7 +521,7 @@ mixin RoutinesState on FitCore, LibraryState {
   }
 
   void _pruneMoves() {
-    final cutoff = _moveKey(todayDate().subtract(const Duration(days: 14)));
+    final cutoff = _moveKey(shiftDays(todayDate(), -14));
     planMoves.removeWhere((k, _) => k.compareTo(cutoff) < 0);
   }
 

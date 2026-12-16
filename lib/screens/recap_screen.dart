@@ -25,7 +25,7 @@ import '../widgets/medal_shelf.dart';
 import '../widgets/name_ticker.dart';
 import '../widgets/nutrition_art.dart';
 import '../widgets/profile_avatar.dart';
-import '../widgets/ui_kit.dart';
+import '../widgets/ui_kit.dart';
 import '../services/file_share.dart';
 
 const double kRecapAvatar = 150;
@@ -1943,51 +1943,53 @@ class RecapCard extends StatelessWidget {
     final tone = gc.accent;
     final lift = recap.lift == null ? null : fit.exerciseById(recap.lift!.id);
     final wall = variant == 2 ? recapWallIds(recap) : const <String>[];
-    return SizedBox(
-      width: 360,
-      height: 640,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: ColoredBox(
-          color: gc.bg,
-          child: Stack(children: [
-            if (wall.isNotEmpty)
-              Positioned(left: 0, right: 0, top: 0, height: 440, child: _staticWall(wall, gc.bg))
-            else
-              Positioned(
-                left: 0,
-                right: 0,
-                top: variant == 1 ? 130 : 70,
-                height: 240,
-                child: NameTicker(
-                  text: switch (variant) {
-                    1 => recap.year ? '${recap.month.year}' : t.monthName(recap.month.month),
-                    2 when lift != null => exerciseName(lift),
-                    _ => fit.displayName,
-                  },
-                  color: gc.text.withValues(alpha: 0.06),
-                  rows: 3,
-                  size: 74,
-                  running: false,
+    return MediaQuery.withNoTextScaling(
+      child: SizedBox(
+        width: 360,
+        height: 640,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: ColoredBox(
+            color: gc.bg,
+            child: Stack(children: [
+              if (wall.isNotEmpty)
+                Positioned(left: 0, right: 0, top: 0, height: 440, child: _staticWall(wall, gc.bg))
+              else
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: variant == 1 ? 130 : 70,
+                  height: 240,
+                  child: NameTicker(
+                    text: switch (variant) {
+                      1 => recap.year ? '${recap.month.year}' : t.monthName(recap.month.month),
+                      2 when lift != null => exerciseName(lift),
+                      _ => fit.displayName,
+                    },
+                    color: gc.text.withValues(alpha: 0.06),
+                    rows: 3,
+                    size: 74,
+                    running: false,
+                  ),
                 ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _header(gc, tone),
+                  const SizedBox(height: 18),
+                  Expanded(
+                    child: switch (variant) {
+                      1 => _calendar(gc, tone),
+                      2 when lift != null => _lift(gc, tone, lift),
+                      _ => _summary(gc, tone),
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                  Center(child: _mark(gc)),
+                ]),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _header(gc, tone),
-                const SizedBox(height: 18),
-                Expanded(
-                  child: switch (variant) {
-                    1 => _calendar(gc, tone),
-                    2 when lift != null => _lift(gc, tone, lift),
-                    _ => _summary(gc, tone),
-                  },
-                ),
-                const SizedBox(height: 18),
-                Center(child: _mark(gc)),
-              ]),
-            ),
-          ]),
+            ]),
+          ),
         ),
       ),
     );

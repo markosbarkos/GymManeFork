@@ -424,7 +424,7 @@ class _WeekStripState extends State<_WeekStrip> {
 
   DateTime _startOf(DateTime day) => shiftDays(day, -((day.weekday - fit.weekStartDay + 7) % 7));
 
-  int _pageOf(DateTime day) => _back + _startOf(day).difference(_startOf(_today)).inDays ~/ 7;
+  int _pageOf(DateTime day) => _back + daysBetween(_startOf(_today), _startOf(day)) ~/ 7;
 
   DateTime _weekAt(int page) => shiftDays(_startOf(_today), (page - _back) * 7);
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'rolling_text.dart';
@@ -535,6 +536,30 @@ class SheetHandle extends StatelessWidget {
           ),
         ),
       );
+}
+
+class FullViewChip extends StatelessWidget {
+  const FullViewChip({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return Pressable(
+      scale: 0.95,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(100)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(PhosphorIconsBold.arrowsOutSimple, size: 12, color: gc.text),
+          const SizedBox(width: 5),
+          Text(t.trendFullView, style: AppTheme.f(11.5, weight: FontWeight.w700, color: gc.text)),
+        ]),
+      ),
+    );
+  }
 }
 
 class SheetTitle extends StatelessWidget {

@@ -31,6 +31,7 @@ String healthName(HealthMetric m) => switch (m) {
       HealthMetric.hrv => t.healthHrv,
       HealthMetric.spo2 => t.healthSpo2,
       HealthMetric.respiration => t.healthRespiration,
+      HealthMetric.stress => t.healthStress,
       HealthMetric.bloodPressure => t.healthBloodPressure,
       HealthMetric.temperature => t.healthTemperature,
       HealthMetric.sleep => t.healthSleep,
@@ -53,6 +54,7 @@ IconData healthIcon(HealthMetric m) => switch (m) {
       HealthMetric.hrv => PhosphorIconsRegular.waveform,
       HealthMetric.spo2 => PhosphorIconsRegular.drop,
       HealthMetric.respiration => PhosphorIconsRegular.wind,
+      HealthMetric.stress => PhosphorIconsRegular.smileyNervous,
       HealthMetric.bloodPressure => PhosphorIconsRegular.gauge,
       HealthMetric.temperature => PhosphorIconsRegular.thermometer,
       HealthMetric.sleep => PhosphorIconsRegular.moonStars,
@@ -102,12 +104,14 @@ String healthUnit(HealthMetric m) => switch (m) {
       HealthMetric.distance => fit.distanceUnit,
       HealthMetric.elevation => fit.isLb ? 'ft' : 'm',
       HealthMetric.activeKcal => 'kcal',
-      HealthMetric.floors => '',
+      HealthMetric.floors || HealthMetric.stress => '',
     };
 
+String vitalUnit(HealthMetric m, List<double> v) =>
+    m == HealthMetric.stress ? stressName(stressLevel(v.first)) : healthUnit(m);
+
 String healthWhen(DateTime day) {
-  final today = todayDate();
-  final d = today.difference(DateTime(day.year, day.month, day.day)).inDays;
+  final d = daysBetween(day, todayDate());
   return d == 0
       ? t.noteToday
       : d == 1
@@ -197,7 +201,7 @@ class _HealthFigure extends StatelessWidget {
     final gc = context.gc;
     final tone = healthTone(gc, metric.group);
     final latest = fit.vital(metric);
-    final unit = healthUnit(metric);
+    final unit = latest == null ? '' : vitalUnit(metric, latest.values);
     final series = [for (final v in fit.healthSeries(metric, 14)) if (v != null) healthShown(metric, v)];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,12 +439,12 @@ class HealthTile extends StatelessWidget {
     final gc = context.gc;
     final tone = healthTone(gc, metric.group);
     final latest = fit.vital(metric);
+    final unit = latest == null ? '' : vitalUnit(metric, latest.values);
     final granted = fit.healthGranted.contains(metric) || latest?.kind == VitalKind.typed;
     final readings = latest == null ? const <VitalReading>[] : fit.readingsOn(metric, latest.at);
     final series = readings.length > 1
         ? [for (final v in thinReadings(readings, 60)) healthShown(metric, v)]
         : [for (final v in fit.healthSeries(metric, 14)) if (v != null) healthShown(metric, v)];
-    final unit = healthUnit(metric);
     return Pressable(
       onTap: metric == HealthMetric.bloodPressure
           ? () => openPressureScreen(context)
@@ -680,7 +684,7 @@ void showHealthPicker(BuildContext context) {
                               _stepsPickRow(gc),
                               Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
                             ],
-                            for (final (i, m) in HealthMetric.offered.where((m) => m.group == g).indexed) ...[
+                            for (final (i, m) in HealthMetric.listed.where((m) => m.group == g).indexed) ...[
                               if (i > 0) Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
                               _pickRow(gc, m),
                             ],
@@ -757,17 +761,19 @@ void openSleepTrend(BuildContext context) => openHealthTrend(context, HealthMetr
 
 void openHealthTrend(BuildContext context, HealthMetric metric) {
   final gc = context.gc;
-  final days = fit.healthLastDays(HealthState.healthDays);
+  final days = fit.healthLastDays(HealthState.healthKept);
   final metrics = [
     for (final m in fit.healthMetrics)
       if (days.where((d) => fit.healthOnDay(m, d) != null).length >= 2 || m == metric) m,
   ];
+  final first = days.indexWhere((d) => metrics.any((m) => fit.healthOnDay(m, d) != null));
+  final kept = first < 0 ? 0 : days.length - first;
   openTrendScreen(
     context,
     title: t.healthTitle,
     subtitle: health(t.healthFrom),
     initial: metrics.indexOf(metric).clamp(0, metrics.length - 1),
-    ranges: const [7, 30],
+    ranges: [7, 30, if (kept > 30) 90, if (kept > 90) 365],
     series: [
       for (final m in metrics)
         TrendSeries(
@@ -853,19 +859,7 @@ void showHealthDetail(BuildContext context, HealthMetric metric) {
                     style: AppTheme.f(10, weight: FontWeight.w600, color: gc.textTertiary, letterSpacing: 0.9)),
               ),
               if (month.length >= 2)
-                Pressable(
-                  scale: 0.95,
-                  onTap: () => openHealthTrend(context, metric),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                    decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(100)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(PhosphorIconsBold.arrowsOutSimple, size: 12, color: gc.text),
-                      const SizedBox(width: 5),
-                      Text(t.trendFullView, style: AppTheme.f(11.5, weight: FontWeight.w700, color: gc.text)),
-                    ]),
-                  ),
-                ),
+                FullViewChip(onTap: () => openHealthTrend(context, metric)),
             ]),
           ),
           SoftCard(

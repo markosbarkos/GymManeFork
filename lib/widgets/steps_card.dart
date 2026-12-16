@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
+import '../screens/trend_screen.dart';
+import '../services/health_metrics.dart';
 import '../services/health_steps.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'entrance.dart';
 import 'glass.dart';
+import 'health_cards.dart';
+import 'nutrition_art.dart';
 import 'ui_kit.dart';
 
 String stepCount(int n) => groupedInt(n);
@@ -149,91 +154,158 @@ class StepsCard extends StatelessWidget {
   }
 }
 
-void showStepsSheet(BuildContext context) {
-  final gc = context.gc;
+void openStepsTrend(BuildContext context) {
+  final days = fit.healthLastDays(HealthState.healthKept);
   final points = [
-    (PhosphorIconsRegular.footprints, health(t.stepsInfoRead)),
-    (
-      PhosphorIconsRegular.watch,
-      fit.stepsWaiting
-          ? t.stepsInfoForNow
-          : fit.stepsFromBand(todayDate())
-              ? t.stepsInfoBand
-              : t.stepsInfoPhone,
-    ),
-    (PhosphorIconsRegular.deviceMobile, t.stepsInfoLocal),
-    (PhosphorIconsRegular.toggleLeft, health(t.stepsInfoOff)),
+    for (final d in days)
+      if (fit.stepsOnDay(d) case final n when n > 0) (date: d, value: n.toDouble()),
   ];
-  showAppSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (sheet) => StatefulBuilder(
-      builder: (sheet, setSheet) => Container(
-        padding: sheetPad(sheet),
-        decoration: sheetDecoration(gc),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SheetHandle(),
-            const SizedBox(height: 20),
-            Text(t.stepsGoal, textAlign: TextAlign.center, style: AppTheme.f(19, color: gc.text)),
-            const SizedBox(height: 6),
-            Text(t.stepsTodayCount(stepCount(fit.stepsToday)),
-                textAlign: TextAlign.center,
-                style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),
-            const SizedBox(height: 20),
-            Center(
-              child: StepperControl(
-                value: stepCount(fit.stepsGoal),
-                minWidth: 148,
-                onDec: () => setSheet(() => fit.setStepsGoal(fit.stepsGoal - 500)),
-                onInc: () => setSheet(() => fit.setStepsGoal(fit.stepsGoal + 500)),
-              ),
-            ),
-            const SizedBox(height: 22),
-            for (final (icon, text) in points)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(icon, size: 16, color: gc.accent),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(text,
-                          style: AppTheme.f(12.5,
-                              weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 12),
-            if (fit.stepsOn && !fit.stepsFromBand(todayDate())) ...[
-              Center(
-                child: GhostButton(
-                  label: t.openBandApp,
-                  icon: PhosphorIconsRegular.watch,
-                  onTap: HealthSteps.openBand,
-                ),
-              ),
-              const SizedBox(height: 12),
+  final kept = points.isEmpty ? 0 : daysBetween(points.first.date, days.last) + 1;
+  openTrendScreen(
+    context,
+    title: t.homeCardSteps,
+    subtitle: health(t.healthFrom),
+    ranges: [7, 30, if (kept > 30) 90, if (kept > 90) 365],
+    series: [
+      TrendSeries(
+        name: t.homeCardSteps,
+        unit: '',
+        points: points,
+        format: (v) => stepCount(v.round()),
+        judged: false,
+        color: healthTone(context.gc, HealthGroup.activity),
+      ),
+    ],
+  );
+}
+
+void showStepsSheet(BuildContext context) => showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ListenableBuilder(listenable: fit, builder: (context, _) => const _StepsSheet()),
+    );
+
+class _StepsSheet extends StatelessWidget {
+  const _StepsSheet();
+
+  Widget _goal(GymColors gc, Color tone, List<int> counts) {
+    void change(int by) {
+      HapticFeedback.selectionClick();
+      fit.setStepsGoal(fit.stepsGoal + by);
+    }
+
+    final walked = counts.where((n) => n > 0).length;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+      child: Row(children: [
+        Icon(PhosphorIconsFill.flag, size: 18, color: tone),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.stepsGoal, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
+            if (walked > 0) ...[
+              const SizedBox(height: 1),
+              Text(t.stepsGoalHit(counts.where((n) => n >= fit.stepsGoal).length, walked),
+                  style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
             ],
-            if (fit.stepsAvailable) ...[
-              Center(
-                child: GhostButton(
-                  label: t.stepsManage,
-                  icon: PhosphorIconsRegular.shieldCheck,
-                  onTap: HealthSteps.openSettings,
-                ),
-              ),
-              const SizedBox(height: 12),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        StepperControl(
+          value: stepCount(fit.stepsGoal),
+          minWidth: 52,
+          gap: 6,
+          onDec: () => change(-500),
+          onInc: () => change(500),
+        ),
+      ]),
+    );
+  }
+
+  Widget _point(GymColors gc, IconData icon, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 16, color: gc.textTertiary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(text,
+                style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
+          ),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final tone = healthTone(gc, HealthGroup.activity);
+    final today = todayDate();
+    final worn = fit.stepsFromBand(today);
+    final week = fit.stepsWeekDays;
+    final counts = [for (final d in week) fit.stepsOnDay(d)];
+    return AppSheet(children: [
+      SheetTitle(t.homeCardSteps, subtitle: '${healthWhen(today)} · ${stepsSource()}'),
+      const SizedBox(height: 14),
+      Ltr(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(stepCount(fit.stepsToday),
+                  style: AppTheme.f(48, weight: FontWeight.w800, color: gc.text, height: 1.05, letterSpacing: -1)),
+              const SizedBox(width: 6),
+              Text(t.stepsOfGoal(stepCount(fit.stepsGoal)),
+                  style: AppTheme.f(16, weight: FontWeight.w600, color: gc.textSecondary)),
             ],
-            PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
-          ],
+          ),
         ),
       ),
-    ),
-  );
+      if (counts.where((n) => n > 0).length > 1) ...[
+        const SizedBox(height: 20),
+        Row(children: [
+          Expanded(child: SectionLabel(t.healthLast7)),
+          FullViewChip(onTap: () => openStepsTrend(context)),
+        ]),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(20)),
+          child: ValueLineChart(
+            values: [for (final n in counts) n > 0 ? n.toDouble() : null],
+            labels: [for (final d in week) t.weekdayInitial(d.weekday)],
+            format: (v) => stepCount(v.round()),
+            color: tone,
+            goal: fit.stepsGoal.toDouble(),
+            highlight: 6,
+            height: 150,
+          ),
+        ),
+      ],
+      const SizedBox(height: 14),
+      _goal(gc, tone, counts),
+      const SizedBox(height: 18),
+      _point(gc, PhosphorIconsRegular.watch,
+          fit.stepsWaiting ? t.stepsInfoForNow : (worn ? t.stepsInfoBand : t.stepsInfoPhone)),
+      _point(gc, PhosphorIconsRegular.deviceMobile, t.stepsInfoLocal),
+      _point(gc, PhosphorIconsRegular.toggleLeft, health(t.stepsInfoOff)),
+      const SizedBox(height: 10),
+      if (fit.stepsOn && !worn) ...[
+        Center(
+          child: GhostButton(label: t.openBandApp, icon: PhosphorIconsRegular.watch, onTap: HealthSteps.openBand),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (fit.stepsAvailable) ...[
+        Center(
+          child: GhostButton(
+              label: t.stepsManage, icon: PhosphorIconsRegular.shieldCheck, onTap: HealthSteps.openSettings),
+        ),
+        const SizedBox(height: 12),
+      ],
+      PrimaryButton(label: t.done, onTap: () => Navigator.of(context).pop()),
+    ]);
+  }
 }

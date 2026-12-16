@@ -13,6 +13,7 @@ enum HealthMetric {
   hrv(HealthGroup.heart),
   spo2(HealthGroup.vitals),
   respiration(HealthGroup.vitals),
+  stress(HealthGroup.vitals),
   bloodPressure(HealthGroup.vitals),
   temperature(HealthGroup.vitals),
   sleep(HealthGroup.sleep),
@@ -26,7 +27,7 @@ enum HealthMetric {
   final HealthGroup group;
 
   bool get pointwise => switch (this) {
-        restingHr || heartRate || hrv || spo2 || respiration || temperature => true,
+        restingHr || heartRate || hrv || spo2 || respiration || stress || temperature => true,
         _ => false,
       };
 
@@ -34,7 +35,11 @@ enum HealthMetric {
 
   static const offered = [sleep, restingHr, heartRate, hrv, spo2, respiration, activeKcal, distance];
 
-  bool get onlyWithData => this == restingHr || this == hrv || this == respiration;
+  static const typable = [restingHr, hrv, respiration, stress];
+
+  static const listed = [...offered, stress];
+
+  bool get onlyWithData => typable.contains(this);
 
   bool get daily => switch (this) {
         restingHr || heartRate || distance || floors || elevation || activeKcal => true,

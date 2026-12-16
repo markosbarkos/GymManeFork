@@ -128,7 +128,13 @@ class _NightCard extends StatelessWidget {
   const _NightCard();
 
   static List<(HealthMetric, List<double>)> get figures => [
-        for (final m in const [HealthMetric.sleep, HealthMetric.hrv, HealthMetric.restingHr, HealthMetric.heartRate])
+        for (final m in const [
+          HealthMetric.sleep,
+          HealthMetric.hrv,
+          HealthMetric.restingHr,
+          HealthMetric.stress,
+          HealthMetric.heartRate,
+        ])
           if (fit.vital(m) case final v? when daysBetween(dayOf(v.at), todayDate()) <= 1) (m, v.values),
       ].take(3).toList();
 
@@ -169,7 +175,7 @@ class _NightCard extends StatelessWidget {
                               text: healthValue(m, values),
                               style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text)),
                           TextSpan(
-                              text: ' ${healthUnit(m)}',
+                              text: ' ${vitalUnit(m, values)}',
                               style: AppTheme.f(11, weight: FontWeight.w600, color: gc.textSecondary)),
                         ])),
                       ),
@@ -212,7 +218,7 @@ class _WeekCard extends StatelessWidget {
     final week = fit.recoveryWeek;
     final days = fit.recoveryWeekDays;
     final top = days.fold(0, math.max);
-    final today = todayDate().difference(fit.weekStartDate).inDays;
+    final today = daysBetween(fit.weekStartDate, todayDate());
     final bestCold = fit.bestColdSec;
     final bestHold = fit.bestHoldSec;
 
@@ -758,7 +764,7 @@ class _RecoverySheetState extends State<_RecoverySheet> {
           style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text),
           decoration: InputDecoration(
             border: InputBorder.none,
-            hintText: t.recoveryNoteHint,
+            hintText: _form ? t.recoveryNoteHint : t.recoveryNoteStart,
             hintStyle: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.textTertiary),
             counterText: '',
           ),

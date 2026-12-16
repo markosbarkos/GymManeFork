@@ -1699,7 +1699,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     var push = 0, pull = 0;
     for (final s in sessions) {
       final day = _dayKey(s.day);
-      final age = today.difference(day).inDays;
+      final age = daysBetween(day, today);
       if (age < 0 || age > 56) continue;
       final seen = <String>{};
       for (final e in s.exercises) {
@@ -1725,7 +1725,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     for (final s in sessions) {
       final day = _dayKey(s.day);
       if (day.isAfter(today)) continue;
-      final back = start.difference(day).inDays;
+      final back = daysBetween(day, start);
       final i = back <= 0 ? 0 : 1 + (back - 1) ~/ 7;
       if (i < weeks.length) weeks[i] += s.setCount;
     }
@@ -1740,7 +1740,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     String? forgotten;
     var gap = 13;
     for (final e in lastHit.entries) {
-      final days = today.difference(e.value).inDays;
+      final days = daysBetween(e.value, today);
       if ((visits[e.key] ?? 0) >= 2 && days > gap) {
         gap = days;
         forgotten = e.key;
@@ -1763,7 +1763,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     for (final id in recent) {
       var now = 0.0, then = 0.0;
       for (final h in exerciseHistory(id)) {
-        final age = today.difference(_dayKey(h.date)).inDays;
+        final age = daysBetween(h.date, today);
         if (age > 90) break;
         final rm = h.ex.bestOneRm;
         if (age <= 28) {
@@ -2110,7 +2110,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     for (final d in _checkinDays) {
       if (first == null || d.isBefore(first)) first = d;
     }
-    final back = first == null ? 0 : _weekStart.difference(first).inDays;
+    final back = first == null ? 0 : daysBetween(first, _weekStart);
     return math.max(53, (back / 7).ceil() + 1);
   }
 

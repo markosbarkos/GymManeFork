@@ -191,20 +191,22 @@ class ShareLook extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: widthOf(facts.session, look),
-      child: switch (_lookOf(facts.session, look)) {
-        _Look.grid => _liftGrid(),
-        _Look.serif => _serifCard(),
-        _Look.giant => _liftGiant(),
-        _Look.day => _liftDay(),
-        _Look.report => _liftReport(),
-        _Look.best => _liftBest(),
-        _Look.list => _liftList(),
-        _Look.week => _liftWeek(),
-        _Look.sets => _liftSets(),
-        _Look.body => _liftBody(),
-      },
+    return MediaQuery.withNoTextScaling(
+      child: SizedBox(
+        width: widthOf(facts.session, look),
+        child: switch (_lookOf(facts.session, look)) {
+          _Look.grid => _liftGrid(),
+          _Look.serif => _serifCard(),
+          _Look.giant => _liftGiant(),
+          _Look.day => _liftDay(),
+          _Look.report => _liftReport(),
+          _Look.best => _liftBest(),
+          _Look.list => _liftList(),
+          _Look.week => _liftWeek(),
+          _Look.sets => _liftSets(),
+          _Look.body => _liftBody(),
+        },
+      ),
     );
   }
 
@@ -443,10 +445,10 @@ class ShareLook extends StatelessWidget {
     final start = fit.weekStartOf(facts.start);
     final trained = <int>{};
     for (final x in fit.sessions) {
-      final d = x.dayKey.difference(start).inDays;
+      final d = daysBetween(start, x.dayKey);
       if (d >= 0 && d < 7) trained.add(d);
     }
-    final today = dayOf(facts.start).difference(start).inDays;
+    final today = daysBetween(start, facts.start);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       Row(children: [
         Text(t.stickerWeek.toUpperCase(), style: _wide(9.5, weight: 700, alpha: 0.8, spacing: 1.4)),
@@ -467,7 +469,7 @@ class ShareLook extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(t.weekdayInitial(start.add(Duration(days: i)).weekday).toUpperCase(),
+            Text(t.weekdayInitial(shiftDays(start, i).weekday).toUpperCase(),
                 style: _wide(9, weight: i == today ? 800 : 600, alpha: i == today ? 1 : 0.7)),
           ]),
       ]),

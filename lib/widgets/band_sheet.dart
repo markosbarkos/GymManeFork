@@ -132,7 +132,7 @@ void showBandSheet(BuildContext context) {
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
                         child: Column(children: [
-                          for (final (i, key) in HealthMetrics.bandKeys.indexed) ...[
+                          for (final (i, key) in [...HealthMetrics.bandKeys, HealthMetric.stress.name].indexed) ...[
                             if (i > 0) Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
                             _BandRow(key),
                           ],
@@ -206,7 +206,7 @@ class _BandRow extends StatelessWidget {
     final source = fit.bandSources[name];
     final at = source?.at;
     final tone = healthTone(gc, metric?.group ?? HealthGroup.activity);
-    final share = fit.bandSharing[name];
+    final share = metric == null ? fit.bandSharing[name] : fit.sharingOf(metric);
     final off = source != null && at == null && share == BandShare.off;
     final never = at == null && share == BandShare.never;
     return GestureDetector(

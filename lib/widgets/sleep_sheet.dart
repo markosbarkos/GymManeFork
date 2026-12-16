@@ -101,19 +101,7 @@ class _SleepSheetState extends State<_SleepSheet> {
       const SizedBox(height: 18),
       Row(children: [
         Expanded(child: SectionLabel(t.healthLast7)),
-        Pressable(
-          scale: 0.95,
-          onTap: () => openSleepTrend(context),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(100)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(PhosphorIconsBold.arrowsOutSimple, size: 12, color: gc.text),
-              const SizedBox(width: 5),
-              Text(t.trendFullView, style: AppTheme.f(11.5, weight: FontWeight.w700, color: gc.text)),
-            ]),
-          ),
-        ),
+        FullViewChip(onTap: () => openSleepTrend(context)),
       ]),
       const SizedBox(height: 10),
       _week(gc),

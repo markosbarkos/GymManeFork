@@ -32,8 +32,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
   Future<void> _shoot(DateTime day, String pose) async {
     if (_busy) return;
     final source = await pickPhotoSource(context);
-    if (source == null) return;
-
+    if (source == null || !mounted) return;
     setState(() => _busy = true);
     try {
       final shot = await ImagePicker().pickImage(

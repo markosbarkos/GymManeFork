@@ -33,7 +33,7 @@ class _MomentsScreenState extends State<MomentsScreen> {
   Future<void> _add() async {
     if (_busy) return;
     final source = await pickPhotoSource(context);
-    if (source == null) return;
+    if (source == null || !mounted) return;
     setState(() => _busy = true);
     await addMomentsFrom(source);
     if (mounted) setState(() => _busy = false);
@@ -185,8 +185,7 @@ class _MomentsScreenState extends State<MomentsScreen> {
   String _bucket(DateTime d) {
     final now = DateTime.now();
     final day = dayOf(d);
-    final today = todayDate();
-    final days = today.difference(day).inDays;
+    final days = daysBetween(day, todayDate());
     if (days <= 0) return titleCase(t.today);
     if (days < 7) return titleCase(t.thisWeek);
     if (d.year == now.year) return t.monthName(d.month);
