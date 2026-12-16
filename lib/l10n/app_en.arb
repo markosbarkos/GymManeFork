@@ -1,7 +1,6 @@
 {
   "@@locale": "en",
 
-  "@languageName": { "description": "This language, written in itself. Shown in the language picker." },
 
   "vsLastMonthLabel": "{pct}% vs last month",
   "@vsLastMonthLabel": { "placeholders": { "pct": { "type": "String" } } },
