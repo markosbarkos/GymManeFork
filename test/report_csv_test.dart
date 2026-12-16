@@ -208,7 +208,7 @@ void main() {
     fit.bodyweight.add(BodyweightEntry(DateTime.now(), 89.2));
     await showReport(tester);
     expect(find.text(t.reportEmpty), findsNothing);
-    final export = tester.widget<GhostButton>(find.byType(GhostButton));
+    final export = tester.widget<GhostButton>(find.widgetWithText(GhostButton, t.reportShareCsv));
     final paths = await tester.runAsync(
       () => captureSharedFiles(() async {
         export.onTap();

@@ -30,6 +30,8 @@ enum HealthMetric {
         _ => false,
       };
 
+  bool get averaged => pointwise && this != restingHr;
+
   static const offered = [sleep, restingHr, heartRate, hrv, spo2, respiration, activeKcal, distance];
 
   bool get onlyWithData => this == restingHr || this == hrv || this == respiration;

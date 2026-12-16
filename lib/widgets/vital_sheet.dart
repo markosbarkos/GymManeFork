@@ -24,7 +24,7 @@ String get bandAppName => fit.bandApp.isEmpty ? t.bandTitle : fit.bandApp;
 String vitalWhen(HealthMetric m, Vital v) => switch (v.kind) {
       VitalKind.reading => capitalize(bandWhen(v.at)),
       VitalKind.typed => '${t.vitalTyped} · ${healthWhen(v.at)}',
-      VitalKind.daily => m.pointwise ? '${t.vitalAverage} · ${healthWhen(v.at)}' : healthWhen(v.at),
+      VitalKind.daily => m.averaged ? '${t.vitalAverage} · ${healthWhen(v.at)}' : healthWhen(v.at),
     };
 
 String vitalEmpty(HealthMetric m) {
@@ -36,7 +36,7 @@ String vitalEmpty(HealthMetric m) {
   };
 }
 
-String vitalAverageName(HealthMetric m) => m.pointwise ? t.vitalDailyAverage(healthName(m)) : healthName(m);
+String vitalAverageName(HealthMetric m) => m.averaged ? t.vitalDailyAverage(healthName(m)) : healthName(m);
 
 String? vitalRange(HealthMetric m) => switch (m) {
       HealthMetric.spo2 => t.vitalRangeSpo2,
@@ -164,7 +164,7 @@ class _VitalSheet extends StatelessWidget {
       if (days > 1) ...[
         const SizedBox(height: 20),
         Row(children: [
-          Expanded(child: SectionLabel(metric.daily && !metric.pointwise ? t.healthLast7 : t.vitalWeekAverage)),
+          Expanded(child: SectionLabel(metric.averaged ? t.vitalWeekAverage : t.healthLast7)),
           Pressable(
             scale: 0.95,
             onTap: () => openHealthTrend(context, metric),
