@@ -55,7 +55,7 @@ void main() {
     fit.measures.clear();
     fit.setUnits('kg');
     await open(tester, 'measures');
-    expect(find.text(t.measureNoneYet), findsWidgets);
+    expect(find.text(t.measureCount(0)), findsWidgets);
 
     fit.addMeasure('arm', 38);
     await tester.pumpAndSettle();
