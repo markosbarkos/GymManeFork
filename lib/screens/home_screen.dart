@@ -22,6 +22,7 @@ import '../widgets/recovery_art.dart';
 import 'routes_screen.dart';
 import '../widgets/routine_folder.dart';
 import '../widgets/scroll_away.dart';
+import '../widgets/sleep_sheet.dart' show sleepTime;
 import '../widgets/steps_card.dart';
 import '../services/health_metrics.dart';
 import '../services/health_steps.dart';
@@ -695,7 +696,12 @@ class HomeScreen extends StatelessWidget {
         label: healthName(m),
         value: latest == null ? '—' : healthValue(m, latest.values),
         unit: latest == null ? '' : healthUnit(m),
-        note: latest == null ? t.healthNoData : healthWhen(latest.day),
+        note: latest == null
+            ? t.healthNoData
+            : m == HealthMetric.sleep
+                ? '${t.homeGlanceOf(sleepTime(fit.sleepGoal))} · ${healthWhen(latest.day)}'
+                : healthWhen(latest.day),
+        progress: latest == null || m != HealthMetric.sleep ? null : latest.values.first / fit.sleepGoal,
         onTap: () => latest == null ? fit.pushRoute('health') : showHealthDetail(context, m),
       ));
     }

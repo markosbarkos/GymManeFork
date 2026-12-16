@@ -62,6 +62,17 @@ class HealthSteps {
     }
   }
 
+  static Future<bool> openBand() async {
+    if (!onAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openBand') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   static Future<Map<DateTime, int>?> read(List<DateTime> days, {bool band = false}) async {
     if (days.isEmpty || !onMobile || (band && !onAndroid)) return null;
     final cutoff = onIOS ? DateTime.now() : null;

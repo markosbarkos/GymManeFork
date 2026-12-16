@@ -328,6 +328,16 @@ class HealthScreen extends StatelessWidget {
               const SizedBox(height: 3),
               Text(t.healthBandStaleHint,
                   style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
+              const SizedBox(height: 10),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: HealthSteps.openBand,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(t.openBandApp, style: AppTheme.f(13, weight: FontWeight.w800, color: gc.accent)),
+                  const SizedBox(width: 5),
+                  Icon(PhosphorIconsBold.arrowSquareOut, size: 13, color: gc.accent),
+                ]),
+              ),
             ]),
           ),
         ]),

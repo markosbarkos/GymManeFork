@@ -390,6 +390,7 @@ mixin HealthState on FitCore, LibraryState {
   void loadHealth(Map<String, dynamic>? j) {
     hcWeights = j?['w'] == true;
     hcHeart = j?['hr'] == true;
+    sleepGoal = ((j?['sleepGoal'] as num?)?.toInt() ?? 8 * 60).clamp(5 * 60, 11 * 60);
     hcWrite = j?['wo'] == true;
     hcWorkouts = j?['imp'] == true;
     hcSeenWorkouts
@@ -431,6 +432,7 @@ mixin HealthState on FitCore, LibraryState {
         if (healthPinned.isNotEmpty) 'pin': [for (final m in healthPinned) m.name],
         if (healthByDay.isNotEmpty) 'days': {for (final e in healthByDay.entries) e.key.name: e.value},
         if (healthNights.isNotEmpty) 'nights': _nightsJson(healthNights),
+        if (sleepGoal != 8 * 60) 'sleepGoal': sleepGoal,
         if (hcWeights) 'w': true,
         if (hcHeart) 'hr': true,
         if (hcWrite) 'wo': true,
@@ -478,6 +480,19 @@ mixin HealthState on FitCore, LibraryState {
 
   List<SleepNight> _nightsUpTo(DateTime day, int n) =>
       [for (var i = n - 1; i >= 0; i--) ?nightOn(shiftDays(day, -i))];
+
+  int sleepGoal = 8 * 60;
+
+  void setSleepGoal(int minutes) {
+    sleepGoal = minutes.clamp(5 * 60, 11 * 60);
+    _persist();
+    notifyListeners();
+  }
+
+  ({int hit, int nights}) get sleepGoalWeek {
+    final week = [for (final d in healthLastDays(7)) ?nightOn(d)];
+    return (hit: week.where((n) => n.totalMinutes >= sleepGoal).length, nights: week.length);
+  }
 
   int? sleepVsUsual(DateTime day) {
     final night = nightOn(day);

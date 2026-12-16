@@ -281,6 +281,23 @@ void main() {
       expect(FoodLibrary.search('   '), isEmpty);
     });
 
+    test('plurals, everyday names and small typos find the food', () {
+      String first(String q) => FoodLibrary.search(q).first.name;
+      expect(first('eggs'), 'Egg');
+      expect(first('bananas'), 'Banana');
+      expect(first('strawberries'), 'Strawberry');
+      expect(first('potatoes'), 'Potato');
+      expect(first('white rice'), 'Rice');
+      expect(first('canned tuna'), 'Canned Tuna in Oil');
+      expect(FoodLibrary.search('canned tuna').map((f) => f.name), contains('Canned Tuna in Water'));
+      expect(first('lean ground beef'), 'Ground Beef');
+      expect(first('brocoli'), 'Broccoli');
+      expect(first('whey'), 'Whey Protein Powder');
+      expect(first('hummus'), contains('Hummus'));
+      expect(FoodLibrary.search('zzzzzz'), isEmpty);
+      expect(File(FoodLibrary.byId('a:whey-protein')!.asset).existsSync(), isTrue);
+    });
+
     test('apuntar en gramos guarda los gramos y escala por 100 g', () {
       final rice = FoodLibrary.search('rice').first.item;
       expect(rice.grams, 100);

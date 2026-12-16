@@ -18877,12 +18877,6 @@ abstract class AppLocalizations {
   /// **'Phone'**
   String get stepsFromPhone;
 
-  /// No description provided for @stepsBandWaiting.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting for Mi Band'**
-  String get stepsBandWaiting;
-
   /// No description provided for @stepsInfoBand.
   ///
   /// In en, this message translates to:
@@ -18894,12 +18888,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today's steps come from your phone, because Mi Fitness has not shared any from your band yet. Turn on Health Connect in Mi Fitness and allow steps.'**
   String get stepsInfoPhone;
-
-  /// No description provided for @stepsInfoWaiting.
-  ///
-  /// In en, this message translates to:
-  /// **'Your band has not synced today. Open Mi Fitness and pull down to sync.'**
-  String get stepsInfoWaiting;
 
   /// No description provided for @healthWaitingData.
   ///
@@ -18936,6 +18924,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} to pick from, with ingredients and steps'**
   String readyMealsHint(int n);
+
+  /// No description provided for @openBandApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Mi Fitness'**
+  String get openBandApp;
+
+  /// No description provided for @sleepGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep goal'**
+  String get sleepGoal;
+
+  /// No description provided for @sleepGoalHit.
+  ///
+  /// In en, this message translates to:
+  /// **'Hit {hit} of the last {nights} nights'**
+  String sleepGoalHit(int hit, int nights);
+
+  /// No description provided for @stepsPhoneForNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone for now'**
+  String get stepsPhoneForNow;
+
+  /// No description provided for @stepsInfoForNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Your band has not synced today, so this is your phone's count. Open Mi Fitness to bring in the band.'**
+  String get stepsInfoForNow;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

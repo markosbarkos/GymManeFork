@@ -13,7 +13,7 @@ import 'ui_kit.dart';
 String stepCount(int n) => groupedInt(n);
 
 String stepsSource() => fit.stepsWaiting
-    ? t.stepsBandWaiting
+    ? t.stepsPhoneForNow
     : fit.stepsFromBand(todayDate())
         ? t.stepsFromBand
         : t.stepsFromPhone;
@@ -156,7 +156,7 @@ void showStepsSheet(BuildContext context) {
     (
       PhosphorIconsRegular.watch,
       fit.stepsWaiting
-          ? t.stepsInfoWaiting
+          ? t.stepsInfoForNow
           : fit.stepsFromBand(todayDate())
               ? t.stepsInfoBand
               : t.stepsInfoPhone,
@@ -210,6 +210,16 @@ void showStepsSheet(BuildContext context) {
                 ),
               ),
             const SizedBox(height: 12),
+            if (fit.stepsOn && !fit.stepsFromBand(todayDate())) ...[
+              Center(
+                child: GhostButton(
+                  label: t.openBandApp,
+                  icon: PhosphorIconsRegular.watch,
+                  onTap: HealthSteps.openBand,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (fit.stepsAvailable) ...[
               Center(
                 child: GhostButton(

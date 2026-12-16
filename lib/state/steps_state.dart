@@ -30,9 +30,7 @@ mixin StepsState on FitCore {
     return (
       days: {
         for (final day in {...band.keys, ...all.keys})
-          if (day == today && waiting)
-            day: (0, true)
-          else if ((band[day] ?? 0) > 0)
+          if ((band[day] ?? 0) > 0)
             day: (band[day]!, true)
           else
             day: (all[day] ?? 0, false),
@@ -92,11 +90,8 @@ mixin StepsState on FitCore {
     picked.days.forEach((day, v) {
       final key = _sk(day);
       final (n, fromBand) = v;
-      if (n <= 0) {
-        if (fromBand && !stepsBandDays.contains(key) && stepsByDay.remove(key) != null) dirty = true;
-        return;
-      }
-      if (band == null && stepsBandDays.contains(key)) return;
+      if (n <= 0) return;
+      if (!fromBand && (band == null || picked.waiting && day == today) && stepsBandDays.contains(key)) return;
       if (stepsByDay[key] == n && stepsBandDays.contains(key) == fromBand) return;
       stepsByDay[key] = n;
       fromBand ? stepsBandDays.add(key) : stepsBandDays.remove(key);

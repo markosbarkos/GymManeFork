@@ -204,6 +204,7 @@ object HealthBridge {
                 "status" -> result.success(status(activity))
                 "request" -> request(activity, result)
                 "openSettings" -> result.success(openSettings(activity))
+                "openBand" -> result.success(openBand(activity))
                 "readSteps" -> readSteps(
                     activity,
                     call.argument<List<List<Number>>>("ranges").orEmpty(),
@@ -237,6 +238,16 @@ object HealthBridge {
                 "deleteFoods" -> deleteFoods(activity, call.argument<List<String>>("ids").orEmpty(), result)
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    private fun openBand(activity: Activity): Boolean {
+        val intent = bandApps.firstNotNullOfOrNull { activity.packageManager.getLaunchIntentForPackage(it) } ?: return false
+        return try {
+            activity.startActivity(intent)
+            true
+        } catch (e: Exception) {
+            false
         }
     }
 

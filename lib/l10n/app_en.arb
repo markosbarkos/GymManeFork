@@ -3744,10 +3744,8 @@
   "@recipeMinutes": {"placeholders": {"n": {"type": "int"}}},
   "stepsFromBand": "Mi Band",
   "stepsFromPhone": "Phone",
-  "stepsBandWaiting": "Waiting for Mi Band",
   "stepsInfoBand": "Today's steps come from your Mi Band.",
   "stepsInfoPhone": "Today's steps come from your phone, because Mi Fitness has not shared any from your band yet. Turn on Health Connect in Mi Fitness and allow steps.",
-  "stepsInfoWaiting": "Your band has not synced today. Open Mi Fitness and pull down to sync.",
   "healthWaitingData": "Shows up once your band sends it",
   "dishMains": "Lunch and dinner",
   "dishShakes": "Shakes and drinks",
@@ -3755,5 +3753,11 @@
   "@dishRow": {"placeholders": {"protein": {"type": "int"}, "n": {"type": "int"}}},
   "readyMeals": "Ready meals and shakes",
   "readyMealsHint": "{n} to pick from, with ingredients and steps",
-  "@readyMealsHint": {"placeholders": {"n": {"type": "int"}}}
+  "@readyMealsHint": {"placeholders": {"n": {"type": "int"}}},
+  "openBandApp": "Open Mi Fitness",
+  "sleepGoal": "Sleep goal",
+  "sleepGoalHit": "Hit {hit} of the last {nights} nights",
+  "@sleepGoalHit": {"placeholders": {"hit": {"type": "int"}, "nights": {"type": "int"}}},
+  "stepsPhoneForNow": "Phone for now",
+  "stepsInfoForNow": "Your band has not synced today, so this is your phone's count. Open Mi Fitness to bring in the band."
 }

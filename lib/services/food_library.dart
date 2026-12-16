@@ -13,6 +13,7 @@ class LibraryFood {
     this.cat,
     this.approx = false,
     this.cookedYield = 0,
+    this.aka = '',
   });
 
   final String id;
@@ -24,6 +25,7 @@ class LibraryFood {
   final FoodCat? cat;
   final bool approx;
   final double cookedYield;
+  final String aka;
 
   String get slug => id.substring(kLibraryPrefix.length);
 
@@ -76,13 +78,43 @@ String foldText(String s) {
   return b.toString();
 }
 
+String singular(String w) {
+  if (w.length < 4 || !w.endsWith('s') || w.endsWith('ss') || w.endsWith('us')) return w;
+  if (w.endsWith('ies')) return '${w.substring(0, w.length - 3)}y';
+  if (RegExp(r'(o|x|ch|sh|ss)es$').hasMatch(w)) return w.substring(0, w.length - 2);
+  return w.substring(0, w.length - 1);
+}
+
+bool hasWord(String text, String word) => text.contains(word) || text.contains(singular(word));
+
+bool nearWord(String a, String b) {
+  final allowed = a.length < 4 ? 0 : a.length < 8 ? 1 : 2;
+  if ((a.length - b.length).abs() > allowed) return false;
+  var before = <int>[];
+  var row = [for (var j = 0; j <= b.length; j++) j];
+  for (var i = 1; i <= a.length; i++) {
+    final next = [i];
+    for (var j = 1; j <= b.length; j++) {
+      final same = a[i - 1] == b[j - 1];
+      var best = [row[j] + 1, next[j - 1] + 1, row[j - 1] + (same ? 0 : 1)].reduce((x, y) => x < y ? x : y);
+      if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] && before[j - 2] + 1 < best) {
+        best = before[j - 2] + 1;
+      }
+      next.add(best);
+    }
+    before = row;
+    row = next;
+  }
+  return row.last <= allowed;
+}
+
 class FoodLibrary {
   FoodLibrary._();
 
   static final List<LibraryFood> foods = [];
   static final List<ReadyDish> dishes = [];
   static final Map<String, LibraryFood> _byId = {};
-  static List<String>? _folded;
+  static List<(String, String)>? _folded;
   static Future<void>? _loading;
 
   static bool get ready => foods.isNotEmpty;
@@ -119,7 +151,7 @@ class FoodLibrary {
     final words = foldText(query.trim()).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     return [
       for (final d in dishes)
-        if (words.every(foldText(d.name).contains)) d,
+        if (words.every((w) => hasWord(foldText(d.name), w))) d,
     ];
   }
 
@@ -171,6 +203,7 @@ class FoodLibrary {
         cat: cats[cell(c, 'cat')],
         approx: cell(c, 'ax').isNotEmpty,
         cookedYield: n(c, 'cy'),
+        aka: cell(c, 'aka'),
       );
       foods.add(f);
       _byId[f.id] = f;
@@ -188,24 +221,36 @@ class FoodLibrary {
     final q = foldText(query.trim());
     if (q.isEmpty) return cat == null ? const [] : inCat(cat).take(limit).toList();
     final words = q.split(RegExp(r'\s+'));
-    final starts = RegExp('(^|\\s)${RegExp.escape(words.first)}');
-    final folded = _folded ??= [for (final f in foods) foldText(f.name)];
+    final plain = words.map(singular).join(' ');
+    final first = singular(words.first);
+    final starts = RegExp('(^|\\s)${RegExp.escape(first)}');
+    final folded = _folded ??= [for (final f in foods) (foldText(f.name), foldText('${f.name} ${f.aka}'))];
     final scored = <(int, LibraryFood)>[];
-    for (var i = 0; i < foods.length; i++) {
-      final f = foods[i];
-      if (cat != null && f.cat != cat) continue;
-      final name = folded[i];
-      if (!words.every(name.contains)) continue;
-      final score = name == q
-          ? 0
-          : name.startsWith(q)
-              ? 1
-              : starts.hasMatch(name)
-                  ? 2
-                  : name.contains(words.first)
-                      ? 3
-                      : 4;
-      scored.add((score * 1000 + name.length, f));
+    void collect(bool Function(String text) fits) {
+      for (var i = 0; i < foods.length; i++) {
+        final f = foods[i];
+        if (cat != null && f.cat != cat) continue;
+        final (name, all) = folded[i];
+        if (!fits(all)) continue;
+        final score = name == q || name == plain
+            ? 0
+            : name.startsWith(q) || name.startsWith(plain)
+                ? 1
+                : starts.hasMatch(name)
+                    ? 2
+                    : name.contains(first)
+                        ? 3
+                        : 4;
+        scored.add((score * 1000 + name.length, f));
+      }
+    }
+
+    collect((text) => words.every((w) => hasWord(text, w)));
+    if (scored.isEmpty) {
+      collect((text) {
+        final known = text.split(RegExp(r'\s+'));
+        return words.every((w) => hasWord(text, w) || known.any((k) => nearWord(singular(w), singular(k))));
+      });
     }
     scored.sort((a, b) => a.$1.compareTo(b.$1));
     return [for (final s in scored.take(limit)) s.$2];

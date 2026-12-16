@@ -10681,18 +10681,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepsFromPhone => 'Phone';
 
   @override
-  String get stepsBandWaiting => 'Waiting for Mi Band';
-
-  @override
   String get stepsInfoBand => 'Today\'s steps come from your Mi Band.';
 
   @override
   String get stepsInfoPhone =>
       'Today\'s steps come from your phone, because Mi Fitness has not shared any from your band yet. Turn on Health Connect in Mi Fitness and allow steps.';
-
-  @override
-  String get stepsInfoWaiting =>
-      'Your band has not synced today. Open Mi Fitness and pull down to sync.';
 
   @override
   String get healthWaitingData => 'Shows up once your band sends it';
@@ -10715,4 +10708,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String readyMealsHint(int n) {
     return '$n to pick from, with ingredients and steps';
   }
+
+  @override
+  String get openBandApp => 'Open Mi Fitness';
+
+  @override
+  String get sleepGoal => 'Sleep goal';
+
+  @override
+  String sleepGoalHit(int hit, int nights) {
+    return 'Hit $hit of the last $nights nights';
+  }
+
+  @override
+  String get stepsPhoneForNow => 'Phone for now';
+
+  @override
+  String get stepsInfoForNow =>
+      'Your band has not synced today, so this is your phone\'s count. Open Mi Fitness to bring in the band.';
 }

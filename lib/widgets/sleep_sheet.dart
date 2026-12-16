@@ -118,6 +118,8 @@ class _SleepSheetState extends State<_SleepSheet> {
       const SizedBox(height: 10),
       _week(gc),
       const SizedBox(height: 14),
+      _goal(gc),
+      const SizedBox(height: 14),
       Text(t.sleepEstimate,
           textAlign: TextAlign.center,
           style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.35)),
@@ -242,11 +244,44 @@ class _SleepSheetState extends State<_SleepSheet> {
         ),
       );
 
+  Widget _goal(GymColors gc) {
+    final week = fit.sleepGoalWeek;
+    void change(int by) {
+      HapticFeedback.selectionClick();
+      setState(() => fit.setSleepGoal(fit.sleepGoal + by));
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+      child: Row(children: [
+        Icon(PhosphorIconsFill.moonStars, size: 18, color: gc.warn),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.sleepGoal, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
+            const SizedBox(height: 1),
+            Text(t.sleepGoalHit(week.hit, week.nights),
+                style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        StepperControl(
+          value: sleepTime(fit.sleepGoal),
+          minWidth: 48,
+          gap: 6,
+          onDec: () => change(-15),
+          onInc: () => change(15),
+        ),
+      ]),
+    );
+  }
+
   Widget _week(GymColors gc) {
     const tall = 84.0;
     final days = fit.healthLastDays(7);
     final nights = [for (final d in days) fit.nightOn(d)];
-    final top = nights.fold(8 * 60, (n, x) => x != null && x.totalMinutes > n ? x.totalMinutes : n);
+    final top = nights.fold(fit.sleepGoal, (n, x) => x != null && x.totalMinutes > n ? x.totalMinutes : n);
     return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
       for (var i = 0; i < days.length; i++)
         Expanded(
@@ -263,14 +298,43 @@ class _SleepSheetState extends State<_SleepSheet> {
                       setState(() => _day = days[i]);
                     },
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(nights[i] == null ? '' : sleepTime(nights[i]!.totalMinutes),
-                    style: AppTheme.f(10,
-                        weight: FontWeight.w700, color: days[i] == _day ? gc.text : gc.textTertiary)),
-                const SizedBox(height: 5),
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 180),
-                  opacity: days[i] == _day ? 1 : 0.45,
-                  child: _bar(gc, nights[i], tall, top),
+                SizedBox(
+                  width: double.infinity,
+                  height: tall + 20,
+                  child: Stack(alignment: Alignment.bottomCenter, children: [
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: tall * fit.sleepGoal / top,
+                      child: Row(children: [
+                        for (var k = 0; k < 5; k++)
+                          Expanded(
+                            child: Container(
+                              height: 1.5,
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              color: gc.warn.withValues(alpha: 0.55),
+                            ),
+                          ),
+                      ]),
+                    ),
+                    Column(mainAxisSize: MainAxisSize.min, children: [
+                      Container(
+                        color: gc.bgRaised,
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Text(nights[i] == null ? '' : sleepTime(nights[i]!.totalMinutes),
+                            style: AppTheme.f(10,
+                                weight: FontWeight.w700,
+                                height: 1.2,
+                                color: days[i] == _day ? gc.text : gc.textTertiary)),
+                      ),
+                      const SizedBox(height: 5),
+                      AnimatedOpacity(
+                        duration: const Duration(milliseconds: 180),
+                        opacity: days[i] == _day ? 1 : 0.45,
+                        child: _bar(gc, nights[i], tall, top),
+                      ),
+                    ]),
+                  ]),
                 ),
                 const SizedBox(height: 7),
                 Text(t.weekdayInitial(days[i].weekday),

@@ -357,8 +357,8 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
     final browsing = q.isNotEmpty || _cat != null || _dishes || grouped;
     final recipes = _cat != null || grouped ? const <Recipe>[] : fit.searchRecipes(q);
     final dishes = _cat != null || grouped || (q.isEmpty && !_dishes) ? const <Recipe>[] : fit.searchDishes(q);
-    final mine = _dishes ? const <FoodItem>[] : fit.searchFoods(q, cat: _cat, group: _group);
-    final library = _dishes || grouped ? const <FoodItem>[] : _library(q);
+    final mine = _dishes && q.isEmpty ? const <FoodItem>[] : fit.searchFoods(q, cat: _cat, group: _group);
+    final library = (_dishes && q.isEmpty) || grouped ? const <FoodItem>[] : _library(q);
     final recents = browsing ? const <FoodItem>[] : fit.recentLibraryFoods;
     final nothing = browsing && recipes.isEmpty && dishes.isEmpty && mine.isEmpty && library.isEmpty;
     return _sheetSlivers(heightFactor: 0.92, context, [

@@ -41,9 +41,9 @@ void main() {
       expect(r.days[before], (2500, false));
     });
 
-    test('today waits for the band instead of showing phone steps', () {
+    test('until the band syncs today shows the phone and says so', () {
       final r = StepsState.pickSteps(today, {yesterday: 6000, today: 0}, {yesterday: 6000, today: 800});
-      expect(r.days[today], (0, true));
+      expect(r.days[today], (800, false));
       expect(r.waiting, isTrue);
     });
 
