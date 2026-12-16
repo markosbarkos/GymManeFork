@@ -4025,44 +4025,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get glassSize => 'Glass size';
 
   @override
-  String get supplementsLabel => 'SUPPLEMENTS';
-
-  @override
-  String get supplementsEmpty => 'Tap one to add it, or + for your own.';
-
-  @override
-  String get addSupplement => 'New supplement';
-
-  @override
-  String get supplementNameHint => 'Creatine, vitamin D…';
-
-  @override
-  String removeSupplementTitle(String name) {
-    return 'Remove $name?';
-  }
-
-  @override
-  String get removeSupplementBody => 'The days you marked it as taken go with it.';
-
-  @override
-  String get suppCreatine => 'Creatine';
-
-  @override
-  String get suppVitaminD => 'Vitamin D';
-
-  @override
-  String get suppOmega3 => 'Omega-3';
-
-  @override
-  String get suppMagnesium => 'Magnesium';
-
-  @override
-  String get suppMultivitamin => 'Multivitamin';
-
-  @override
-  String get suppCaffeine => 'Caffeine';
-
-  @override
   String get myFoods => 'My foods';
 
   @override
@@ -4070,9 +4032,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editFood => 'Edit food';
-
-  @override
-  String get foodNameHint => 'Whey protein, oats, bread…';
 
   @override
   String get servingLabel => 'SERVING';
@@ -4508,9 +4467,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sugarSodium => 'Sugar and sodium';
 
   @override
-  String get shakeCard => 'Protein shake';
-
-  @override
   String get mealOther => 'Meal';
 
   @override
@@ -4700,12 +4656,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get repeatEntry => 'Log again';
 
   @override
-  String get notifSuppChannel => 'Supplements';
-
-  @override
-  String get notifSuppChannelWhy => 'Daily reminder to take your supplements';
-
-  @override
   String get energySplit => 'Where the calories come from';
 
   @override
@@ -4739,19 +4689,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get useValue => 'Use';
 
   @override
-  String get suppRowHint => 'Tap to mark · hold for details';
-
-  @override
-  String get suppPhoto => 'Photo';
-
-  @override
-  String get suppDose => 'Dose';
-
-  @override
   String get suppDoseHint => '5 g, 2 capsules…';
-
-  @override
-  String get suppRemind => 'Remind me';
 
   @override
   String mealPlanDefault(int n) {
@@ -4816,9 +4754,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nutritionBeta => 'Nutrition';
 
   @override
-  String get nutritionBetaHint => 'Meals, water and supplements';
-
-  @override
   String get nutritionAboutTitle => 'About Nutrition';
 
   @override
@@ -4826,10 +4761,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nutritionAboutWhatTitle => 'Part of your training';
-
-  @override
-  String get nutritionAboutWhat =>
-      'A simple way to log meals, water, protein and supplements right next to your workouts. GymMane is a gym app first: Nutrition is here so you can keep everything in one place, not to replace a dedicated diet app.';
 
   @override
   String get nutritionAboutScanTitle => 'No scanning, ever';
@@ -4928,78 +4859,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cutoutByHand => 'Cut out by hand';
 
   @override
-  String notifSuppTitleFor(String names) {
-    return 'Time to take: $names';
-  }
-
-  @override
-  String get notifSuppTap => 'Tick it off in GymMane once you\'ve taken it.';
-
-  @override
-  String get suppNoneToday => 'Nothing to take today.';
-
-  @override
-  String get suppOtherDays => 'Other days';
-
-  @override
-  String suppEveryN(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'Every $n days', one: 'Every day');
-    return '$_temp0';
-  }
-
-  @override
-  String get suppDaily => 'Every day';
-
-  @override
-  String suppFromDate(String date) {
-    return 'from $date';
-  }
-
-  @override
-  String suppUntilDate(String date) {
-    return 'until $date';
-  }
-
-  @override
-  String get suppSomeDays => 'Some days';
-
-  @override
-  String get suppEveryShort => 'Every X days';
-
-  @override
-  String get suppWhen => 'When';
-
-  @override
-  String get suppEveryLead => 'Every';
-
-  @override
-  String suppEveryTail(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'days', one: 'day');
-    return '$_temp0';
-  }
-
-  @override
-  String get suppStarts => 'Starts';
-
-  @override
-  String get suppEnds => 'Ends';
-
-  @override
-  String get suppTomorrow => 'Tomorrow';
-
-  @override
-  String get suppPickDate => 'Pick a date';
-
-  @override
-  String get suppNever => 'Never';
-
-  @override
-  String get suppOneWeek => 'In 1 week';
-
-  @override
-  String get suppOneMonth => 'In 1 month';
-
-  @override
   String get planPickHint => 'Pick the plan for this day, or make a new one.';
 
   @override
@@ -5072,26 +4931,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dishNeedsItems => 'Add at least one ingredient';
-
-  @override
-  String get suppHistory => 'Last 14 days';
-
-  @override
-  String suppTakenOf(int n, int total) {
-    return '$n of $total taken';
-  }
-
-  @override
-  String get suppNoReminder => 'No reminder';
-
-  @override
-  String get suppMarkTaken => 'Mark as taken';
-
-  @override
-  String get suppUnmark => 'Unmark';
-
-  @override
-  String get suppEdit => 'Edit';
 
   @override
   String get mealMoveTo => 'Move to';
@@ -5741,9 +5580,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get healthRestingHr => 'Resting heart rate';
-
-  @override
-  String get healthHeartRate => 'Average heart rate';
 
   @override
   String get healthHrv => 'Heart rate variability';
@@ -7376,9 +7212,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifSoundTrain => 'Workouts';
 
   @override
-  String get notifSoundFood => 'Food, supplements and fasting';
-
-  @override
   String get notifSoundOther => 'Photos and measurements';
 
   @override
@@ -7429,9 +7262,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get planArchivedToast => 'Plan archived';
-
-  @override
-  String get suppArchivedToast => 'Supplement archived';
 
   @override
   String get voiceSetting => 'Workout voice';
@@ -7556,65 +7386,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repRecordsTitle => 'Best weight by reps';
-
-  @override
-  String suppUnitCapsule(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'capsules', one: 'capsule');
-    return '$_temp0';
-  }
-
-  @override
-  String suppUnitPill(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'pills', one: 'pill');
-    return '$_temp0';
-  }
-
-  @override
-  String suppUnitScoop(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'scoops', one: 'scoop');
-    return '$_temp0';
-  }
-
-  @override
-  String suppUnitDrop(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'drops', one: 'drop');
-    return '$_temp0';
-  }
-
-  @override
-  String suppUnitServing(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'servings', one: 'serving');
-    return '$_temp0';
-  }
-
-  @override
-  String get suppUnitIu => 'IU';
-
-  @override
-  String get suppLeft => 'Left';
-
-  @override
-  String get suppLeftHint => 'Optional';
-
-  @override
-  String suppLeftFor(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'Left for $n days',
-      one: 'Left for 1 day',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String suppForDays(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n days', one: '1 day');
-    return '$_temp0';
-  }
-
-  @override
-  String get suppRanOut => 'Ran out';
 
   @override
   String get lightSession => 'Light session';
@@ -7878,9 +7649,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changeRestHint => 'After the last set, before the next exercise';
-
-  @override
-  String get notifSuppTake => 'Taken';
 
   @override
   String get sideRest => 'Rest between sides';
@@ -9156,51 +8924,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get suppProgressTitle => 'Supplement streak';
-
-  @override
-  String get suppProgressAll => 'All supplements';
-
-  @override
-  String get suppStreakNow => 'Streak';
-
-  @override
-  String get suppStreakBest => 'Best streak';
-
-  @override
-  String get suppThisMonth => 'This month';
-
-  @override
-  String suppDaysN(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n days', one: '1 day');
-    return '$_temp0';
-  }
-
-  @override
-  String get suppLegendAll => 'All taken';
-
-  @override
-  String get suppLegendSome => 'Some';
-
-  @override
-  String get suppLegendNone => 'Missed';
-
-  @override
-  String get suppEachOne => 'Each one, last 30 days';
-
-  @override
-  String get suppSince => 'Taking it since';
-
-  @override
-  String get suppTotalTakes => 'Times taken';
-
-  @override
-  String get suppLast30 => 'Last 30 days';
-
-  @override
-  String get suppNotDueYet => 'Nothing due yet';
-
-  @override
   String get scanRow => 'Scan a barcode';
 
   @override
@@ -9420,9 +9143,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bpAvgPulse => 'Average pulse';
 
   @override
-  String get bpGuide => 'Categories follow the AHA guide: normal is under 120/80.';
-
-  @override
   String get bpEmpty =>
       'Log your blood pressure and you\'ll see it here: the latest reading, how it changes and every entry.';
 
@@ -9440,48 +9160,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openExerciseSettings => 'Exercise settings';
-
-  @override
-  String get suppOrderTitle => 'Order supplements';
-
-  @override
-  String get suppOrderHint => 'Drag them into the order you take them.';
-
-  @override
-  String get suppOrderByTime => 'Sort by time';
-
-  @override
-  String suppHistoryTitle(String date) {
-    return 'Taken every day since $date?';
-  }
-
-  @override
-  String suppHistoryBody(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Ticks the $count days it was due, so your stats start with your history.',
-      one: 'Ticks the 1 day it was due, so your stats start with your history.',
-    );
-    return '$_temp0 You can untick any day later.';
-  }
-
-  @override
-  String get suppHistoryYes => 'Tick them';
-
-  @override
-  String get suppHistoryNo => 'Start empty';
-
-  @override
-  String suppHistoryDone(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count days ticked',
-      one: '1 day ticked',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get hcSection => 'Health Connect';
@@ -10212,9 +9890,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sleepHintLight => 'Most of the night. Usually 47 to 60%';
 
   @override
-  String get sleepHintDeep => 'Body repair. Usually 13 to 23%';
-
-  @override
   String get sleepHintAwake => 'Short wake-ups are normal. Usually under 5%';
 
   @override
@@ -10256,16 +9931,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Stages are an estimate from your band, not a medical test.';
 
   @override
-  String healthHrRange(int low, int high) {
-    return 'Lowest $low · highest $high bpm';
-  }
-
-  @override
-  String healthUpdated(String time) {
-    return 'Updated at $time';
-  }
-
-  @override
   String get homeShortcuts => 'Shortcuts';
 
   @override
@@ -10302,9 +9967,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stepsInfoPhone =>
       'Today\'s steps come from your phone, because Mi Fitness has not shared any from your band yet. Turn on Health Connect in Mi Fitness and allow steps.';
-
-  @override
-  String get healthWaitingData => 'Shows up once your band sends it';
 
   @override
   String get dishMains => 'Lunch and dinner';
@@ -10372,18 +10034,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bandNever => 'Nothing has arrived yet';
 
   @override
-  String bandStale(String when) {
-    return 'No new data since $when';
-  }
-
-  @override
-  String get bandSheetHint =>
-      'Everything your band has shared through Health Connect in the last 30 days, and when it last arrived.';
-
-  @override
-  String get bandNothing => 'Not shared';
-
-  @override
   String get bandJustNow => 'just now';
 
   @override
@@ -10397,10 +10047,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get bandRestingNote =>
-      'Mi Fitness shows a resting heart rate, but it has not shared one with Health Connect, so GymMane has nothing to read.';
-
-  @override
   String get bandAutoTitle => 'Sync by itself';
 
   @override
@@ -10410,10 +10056,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bandAutoInside =>
       'In Mi Fitness, open Device › Notifications and calls › Background permissions and allow everything.';
-
-  @override
-  String get bandAutoHere =>
-      'GymMane then checks for new data every 30 seconds while it is open.';
 
   @override
   String get bandBattery => 'Battery settings';
@@ -10435,4 +10077,126 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aboutBandWhy =>
       'Steps, sleep and heart rate, straight from your Mi Band.';
+
+  @override
+  String get healthHeartRate => 'Heart rate';
+
+  @override
+  String get bandSheetHint =>
+      'What has arrived from your band in the last 30 days, and when.';
+
+  @override
+  String get bandNothing => 'Nothing yet';
+
+  @override
+  String bandStale(String when) {
+    return 'No new data since $when';
+  }
+
+  @override
+  String get bandAutoHere =>
+      'GymMane checks for new data every 10 seconds while it is open.';
+
+  @override
+  String get bpGuide =>
+      'Follows the US guide (AHA, 2025): normal is under 120/80. Canada’s 2025 guide also counts 130/80 and up as high.';
+
+  @override
+  String get sleepHintDeep => 'Body repair. Usually 10 to 20%';
+
+  @override
+  String vitalCant(Object app) {
+    return '$app can’t share it';
+  }
+
+  @override
+  String get vitalCantShort => 'Can’t share';
+
+  @override
+  String get vitalOff => 'Turned off in Health Connect';
+
+  @override
+  String get vitalOffShort => 'Turned off';
+
+  @override
+  String get vitalTyped => 'Typed in';
+
+  @override
+  String get vitalAverage => 'Average';
+
+  @override
+  String vitalDailyAverage(Object name) {
+    return '$name, daily average';
+  }
+
+  @override
+  String get vitalWeekAverage => 'Last 7 days, daily average';
+
+  @override
+  String vitalMissing(Object app) {
+    return 'Not sent by $app';
+  }
+
+  @override
+  String vitalMissingHint(Object app) {
+    return '$app doesn’t pass these on to other apps, so GymMane leaves them empty instead of guessing. Tap one to type in what your band shows.';
+  }
+
+  @override
+  String get vitalTypeHrv =>
+      'On your band: Sleep › swipe up › Avg HRV. If it isn’t there, turn on Sleep HRV in the band’s sleep settings.';
+
+  @override
+  String vitalTypeResting(Object app) {
+    return 'In $app: Health › Heart rate.';
+  }
+
+  @override
+  String vitalTypeBreaths(Object app) {
+    return 'In $app: Health › Sleep. Breathing rate has to be turned on in the sleep settings.';
+  }
+
+  @override
+  String get vitalRangeSpo2 =>
+      'For most healthy people it is between 95% and 100% (FDA). Keep your arm still while the band measures.';
+
+  @override
+  String get vitalRangeHeart =>
+      'At rest, most adults are between 60 and 100 bpm. Fit people can be lower (Mayo Clinic).';
+
+  @override
+  String get vitalRangeBreaths =>
+      'At rest, most adults take 12 to 20 breaths a minute (University of Michigan Health).';
+
+  @override
+  String get vitalRangeHrv =>
+      'There is no normal number for everyone. Compare it with your own usual.';
+
+  @override
+  String get vitalNotMedical =>
+      'Your band is not a medical device. If you feel unwell, see a doctor, whatever the number says.';
+
+  @override
+  String get foodNameHint => 'Chicken, oats, bread…';
+
+  @override
+  String get nutritionBetaHint => 'Meals, water and protein';
+
+  @override
+  String get nutritionAboutWhat =>
+      'A simple way to log meals, water and protein right next to your workouts. GymMane is a gym app first: Nutrition is here so you can keep everything in one place, not to replace a dedicated diet app.';
+
+  @override
+  String get notifSoundFood => 'Fasting';
+
+  @override
+  String get shakeCard => 'Your shake';
+
+  @override
+  String get everyDay => 'Every day';
+
+  @override
+  String healthUpdated(String time) {
+    return 'Checked at $time';
+  }
 }

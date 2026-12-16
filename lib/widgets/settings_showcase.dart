@@ -515,18 +515,17 @@ class AlertsShowcase extends StatelessWidget {
         ),
       ),
     );
-    final supp = _Tile(
+    final train = _Tile(
       w: 150,
       h: 140,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(PhosphorIconsRegular.pill, size: 26, color: gc.brass),
+          Icon(PhosphorIconsRegular.barbell, size: 26, color: gc.accent),
           const Spacer(),
-          Text('10:00', style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary)),
+          Text('18:30', style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary)),
         ]),
         const Spacer(),
-        Text(t.suppCreatine, maxLines: 1, style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text)),
-        Text('5 g', style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textTertiary)),
+        Text(t.notifTrainTitle, maxLines: 2, style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text, height: 1.2)),
       ]),
     );
     final fast = _Tile(
@@ -562,13 +561,13 @@ class AlertsShowcase extends StatelessWidget {
       ],
       right: [
         _stack(0, [
-          _wideStat(gc, PhosphorIconsRegular.pill, '10:00', t.suppCreatine, gc.brass),
-          _chips(gc, const ['5 g', '3 g', '500 mg', '1000 IU'], on: 0),
+          _wideStat(gc, PhosphorIconsRegular.barbell, '18:30', t.notifTrainTitle, gc.accent),
+          _chips(gc, const ['250 ml', '330 ml', '500 ml', '1 L'], on: 0),
           _macros(gc, [('P', 0.8, gc.accent), ('C', 0.55, gc.sage), ('G', 0.4, gc.warn)]),
           _wideStat(gc, PhosphorIconsRegular.drop, '2 L', '', gc.info),
           _bars(gc, const [0.3, 0.6, 0.45, 0.8, 0.55, 1.0, 0.7], hi: 5),
           _wideStat(gc, PhosphorIconsRegular.camera, '14', t.notifPhotoTitle, gc.info),
-          _rings(gc, [(0.7, gc.accent, '7/10'), (0.4, gc.sage, '2 L'), (0.9, gc.brass, '5 g')]),
+          _rings(gc, [(0.7, gc.accent, '7/10'), (0.4, gc.sage, '2 L'), (0.9, gc.brass, '7:10')]),
         ]),
         _stack(0, [
           _iconTile(gc, PhosphorIconsRegular.speakerHigh, '80 %', '', gc.text),
@@ -637,7 +636,7 @@ class AlertsShowcase extends StatelessWidget {
           ),
           _spark(gc, const [62, 75, 58, 90, 70, 84, 96, 78, 88], gc.accent, '1:30', t.liveResting),
         ]),
-        _stack(40, [timer, supp, fast, _iconTile(gc, PhosphorIconsRegular.ruler, '14', t.notifMeasureTitle, gc.warn),
+        _stack(40, [timer, train, fast, _iconTile(gc, PhosphorIconsRegular.ruler, '14', t.notifMeasureTitle, gc.warn),
             _iconTile(gc, PhosphorIconsRegular.drop, '1,5 L', '', gc.info),
             _iconTile(gc, PhosphorIconsRegular.clockCountdown, '5 min', '', gc.accent)]),
       ],

@@ -129,7 +129,7 @@ class _NightCard extends StatelessWidget {
 
   static List<(HealthMetric, List<double>)> get figures => [
         for (final m in const [HealthMetric.sleep, HealthMetric.hrv, HealthMetric.restingHr, HealthMetric.heartRate])
-          if (fit.healthLatest(m) case final latest? when daysBetween(latest.day, todayDate()) <= 1) (m, latest.values),
+          if (fit.vital(m) case final v? when daysBetween(dayOf(v.at), todayDate()) <= 1) (m, v.values),
       ].take(3).toList();
 
   @override

@@ -7,7 +7,6 @@ import 'package:gymmane/models/nutrition.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/food_library.dart';
 import 'package:gymmane/services/local_store.dart';
-import 'package:gymmane/services/supplement_reminder.dart';
 import 'package:gymmane/services/sticker_cutout.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -109,79 +108,6 @@ void main() {
       expect(fit.waterLabel(1250), '1.25 L');
       expect(fit.waterLabel(250), '250 ml');
     });
-
-    test('un suplemento se marca por día y al quitarlo se van sus marcas', () {
-      final s = fit.addSupplement('Creatina', dose: '5 g')!;
-      fit.toggleSupplement(s.id);
-      expect(fit.takenOn(DateTime.now()), {s.id});
-      fit.removeSupplement(s.id);
-      expect(fit.takenOn(DateTime.now()), isEmpty);
-      expect(fit.addSupplement('  '), isNull);
-    });
-
-    test('#354 «Tomado» desde el aviso marca ese día sin desmarcar si ya estaba', () {
-      final a = fit.addSupplement('Creatina')!;
-      final b = fit.addSupplement('Omega 3')!;
-      final at = DateTime.now().subtract(const Duration(days: 1));
-      final day = DateTime(at.year, at.month, at.day);
-      final payload = SupplementReminder.payloadFor(at, [a.id, b.id]);
-      expect(SupplementReminder.idsOf(payload), [a.id, b.id]);
-      expect(SupplementReminder.dayOf(payload), day);
-      expect(SupplementReminder.idsOf('supp:${a.id}'), [a.id]);
-      fit.takeSupplementsOn(day, [a.id, b.id, 'nope']);
-      expect(fit.takenOn(day), {a.id, b.id});
-      fit.takeSupplementsOn(day, [a.id]);
-      expect(fit.takenOn(day), {a.id, b.id});
-      expect(fit.takenOn(DateTime.now()), isEmpty);
-    });
-
-    test('#477 cambiar los días no reescribe los días pasados', () {
-      const tueThuSat = (1 << 2) | (1 << 4) | (1 << 6);
-      final s = fit.addSupplement('EAA')!;
-      fit.updateSupplement(s.id, days: tueThuSat);
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-      final yesterday = DateTime(today.year, today.month, today.day - 1);
-      var due = 0;
-      for (var i = 14; i >= 1; i--) {
-        final d = DateTime(today.year, today.month, today.day - i);
-        if (tueThuSat & (1 << d.weekday) == 0) continue;
-        fit.takeSupplementsOn(d, [s.id]);
-        due++;
-      }
-      final edited = fit.supplements.firstWhere((x) => x.id == s.id);
-      fit.supplements[fit.supplements.indexOf(edited)] = edited.copyWith(past: const []);
-      fit.updateSupplement(s.id, days: tueThuSat | (1 << 1));
-      final after = fit.supplements.firstWhere((x) => x.id == s.id);
-      expect(after.past.single.until, yesterday);
-      expect(fit.suppAdherence(id: s.id, days: 15, today: yesterday), (due: due, taken: due));
-      final back = Supplement.fromJson(after.toJson());
-      expect(back.past.single, (until: yesterday, days: tueThuSat, every: 1));
-    });
-
-    test('#439 racha, mes y constancia de los suplementos', () {
-      final a = fit.addSupplement('Creatina')!;
-      final b = fit.addSupplement('Omega 3')!;
-      final today = DateTime(2026, 11, 21);
-      DateTime ago(int n) => DateTime(2026, 11, 21 - n);
-      for (var i = 9; i >= 0; i--) {
-        fit.takeSupplementsOn(ago(i), [a.id, if (i != 4) b.id]);
-      }
-      expect(fit.suppStart(a), ago(9));
-      expect(fit.suppStreak(id: a.id, today: today), (current: 10, best: 10));
-      expect(fit.suppStreak(today: today), (current: 4, best: 5));
-      expect(fit.suppAdherence(id: b.id, days: 10, today: today), (due: 10, taken: 9));
-      expect(fit.suppAdherence(days: 10, today: today), (due: 20, taken: 19));
-      expect(fit.suppDayCount(ago(4)), (due: 2, taken: 1));
-      expect(fit.suppTakenTotal(a.id), 10);
-      final tomorrow = DateTime(2026, 11, 22);
-      expect(fit.suppStreak(id: a.id, today: tomorrow).current, 10);
-      expect(fit.suppStreak(id: a.id, today: DateTime(2026, 11, 23)).current, 0);
-      final days = fit.suppMonthDays(DateTime(2026, 11), id: a.id);
-      expect(days.length, 30);
-      expect(days[20], (due: 1, taken: 1));
-      expect(days[10], (due: 0, taken: 0));
-    });
   });
 
   group('objetivos', () {
@@ -242,8 +168,6 @@ void main() {
       final food = fit.saveFood(name: 'Whey', photo: 'food-x.png', serving: '30 g', macros: whey);
       fit.logFood(food, meal: Meal.breakfast);
       fit.addWater(750);
-      final s = fit.addSupplement('Omega 3')!;
-      fit.toggleSupplement(s.id);
       fit.setNutritionGoals(const NutritionGoals(kcal: 2500, protein: 170));
       fit.persistNow();
 
@@ -251,7 +175,6 @@ void main() {
       expect(fit.foods.single.photo, 'food-x.png');
       expect(fit.totalOn(DateTime.now()).protein, 24);
       expect(fit.waterOn(DateTime.now()), 750);
-      expect(fit.takenOn(DateTime.now()), {s.id});
       expect(fit.activeGoals.kcal, 2500);
     });
 
@@ -293,10 +216,10 @@ void main() {
       expect(FoodLibrary.search('canned tuna').map((f) => f.name), contains('Canned Tuna in Water'));
       expect(first('lean ground beef'), 'Ground Beef');
       expect(first('brocoli'), 'Broccoli');
-      expect(first('whey'), 'Whey Protein Powder');
       expect(first('hummus'), contains('Hummus'));
       expect(FoodLibrary.search('zzzzzz'), isEmpty);
-      expect(File(FoodLibrary.byId('a:whey-protein')!.asset).existsSync(), isTrue);
+      expect(FoodLibrary.byId('a:whey-protein'), isNull);
+      expect(File(FoodLibrary.byId('a:banana')!.asset).existsSync(), isTrue);
     });
 
     test('apuntar en gramos guarda los gramos y escala por 100 g', () {
@@ -658,18 +581,6 @@ void main() {
       expect(mealForHour(21), Meal.dinner);
     });
 
-    test('el aviso de suplementos se guarda y se apaga', () {
-      fit.addSupplement('Creatina');
-      fit.setSupplementReminder(21 * 60 + 30);
-      fit.persistNow();
-      fit.loadFromStore();
-      expect(fit.supplementReminderMin, 21 * 60 + 30);
-      fit.setSupplementReminder(null);
-      fit.persistNow();
-      fit.loadFromStore();
-      expect(fit.supplementReminderMin, isNull);
-    });
-
     test('repetir una entrada la apunta otra vez en la misma comida', () {
       final e = fit.logQuick('Café', const Macros(kcal: 20), meal: Meal.breakfast)!;
       final copy = fit.repeatEntry(e)!;
@@ -774,93 +685,6 @@ void main() {
     });
   });
 
-  group('suplementos con cantidad y existencias', () {
-    test('las dosis escritas a mano se leen como cantidad y unidad', () {
-      expect(parseSuppDose('5 g'), (amount: 5.0, unit: 'g'));
-      expect(parseSuppDose('2 cápsulas'), (amount: 2.0, unit: 'capsule'));
-      expect(parseSuppDose('1,5 scoops'), (amount: 1.5, unit: 'scoop'));
-      expect(parseSuppDose('1000 UI'), (amount: 1000.0, unit: 'iu'));
-      expect(parseSuppDose('3'), (amount: 3.0, unit: ''));
-      expect(parseSuppDose('una cucharadita'), isNull);
-      expect(parseSuppDose('2 con el desayuno'), isNull);
-      final old = Supplement.fromJson({'id': 'a', 'n': 'Creatina', 'd': '5 g'});
-      expect((old.amount, old.unit), (5.0, 'g'));
-      final odd = Supplement.fromJson({'id': 'b', 'n': 'Zinc', 'd': 'una al día'});
-      expect(odd.amount, isNull);
-      expect(fit.suppDoseLabel(odd), 'una al día');
-    });
-
-    test('marcar descuenta la dosis y desmarcar la devuelve', () {
-      final s = fit.addSupplement('Omega-3', amount: 2, unit: 'capsule', stock: 10)!;
-      fit.toggleSupplement(s.id);
-      expect(fit.supplements.single.stock, 8);
-      fit.toggleSupplement(s.id);
-      expect(fit.supplements.single.stock, 10);
-      final saved = Supplement.fromJson(fit.supplements.single.toJson());
-      expect((saved.amount, saved.unit, saved.stock), (2.0, 'capsule', 10.0));
-    });
-
-    test('sabe para cuántos días queda y avisa cuando falta poco', () {
-      final s = fit.addSupplement('Creatina', amount: 5, unit: 'g', stock: 50)!;
-      expect(fit.suppDaysLeft(s), 10);
-      expect(fit.suppRunningLow(s), isFalse);
-      fit.updateSupplement(s.id, stock: 12);
-      expect(fit.suppDaysLeft(fit.supplements.single), 2);
-      expect(fit.suppRunningLow(fit.supplements.single), isTrue);
-      fit.updateSupplement(s.id, stock: 3);
-      expect(fit.suppDaysLeft(fit.supplements.single), 0);
-      fit.updateSupplement(s.id, every: 2);
-      fit.updateSupplement(s.id, stock: 15);
-      expect(fit.suppDaysLeft(fit.supplements.single), 6);
-      fit.updateSupplement(s.id, clearStock: true);
-      expect(fit.suppDaysLeft(fit.supplements.single), isNull);
-      expect(fit.suppDoseLabel(fit.supplements.single), '5 g');
-    });
-  });
-
-  group('ordenar suplementos e historial', () {
-    test('se arrastran a otro sitio y se ordenan por hora, con los archivados aparte', () {
-      final night = fit.addSupplement('Magnesio', at: 23 * 60)!;
-      final morning = fit.addSupplement('B-50', at: 8 * 60)!;
-      final loose = fit.addSupplement('Creatina')!;
-      final old = fit.addSupplement('Zinc')!;
-      fit.setSuppArchived(old.id, true);
-      List<String> names() => [for (final s in fit.activeSupplements) s.name];
-      expect(fit.canSortSuppsByTime, isTrue);
-      fit.sortSupplementsByTime();
-      expect(names(), ['B-50', 'Magnesio', 'Creatina']);
-      expect(fit.canSortSuppsByTime, isFalse);
-      fit.moveSupplement(2, 0);
-      expect(names(), ['Creatina', 'B-50', 'Magnesio']);
-      fit.moveSupplement(0, 3);
-      expect(names(), ['B-50', 'Magnesio', 'Creatina']);
-      expect(fit.archivedSuppList.single.id, old.id);
-      final saved = fit.nutritionJson();
-      fit.loadNutrition(saved);
-      expect(names(), ['B-50', 'Magnesio', 'Creatina']);
-      expect([night.id, morning.id, loose.id].every((id) => fit.supplements.any((s) => s.id == id)), isTrue);
-    });
-
-    test('con fecha de inicio pasada marca solo los días que tocaban y se puede deshacer', () {
-      final today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
-      final from = shiftDays(today, -10);
-      final s = fit.addSupplement('Creatina', every: 2, from: from)!;
-      fit.takeSupplementsOn(shiftDays(today, -2), [s.id]);
-      expect(fit.suppMissedSince(s.id), 4);
-      final added = fit.markSuppTakenSince(s.id);
-      expect(added, hasLength(4));
-      expect(fit.suppMissedSince(s.id), 0);
-      expect(fit.takenOn(today).contains(s.id), isFalse);
-      expect(fit.takenOn(shiftDays(today, -1)).contains(s.id), isFalse);
-      expect(fit.takenOn(from).contains(s.id), isTrue);
-      fit.unmarkSuppTaken(s.id, added);
-      expect(fit.suppMissedSince(s.id), 4);
-      expect(fit.takenOn(shiftDays(today, -2)).contains(s.id), isTrue);
-      final loose = fit.addSupplement('Omega 3')!;
-      expect(fit.markSuppTakenSince(loose.id), isEmpty);
-    });
-  });
-
   group('comidas en Health Connect', () {
     test('cada comida lleva sus calorías y nutrientes con su id fijo', () {
       final food = fit.saveFood(name: 'Whey', serving: '30 g', macros: whey);
@@ -893,25 +717,6 @@ void main() {
       fit.loadNutrition(null);
       expect(fit.hcFood, isFalse);
       expect(fit.hcFoodChanges(DateTime.now()).gone, isEmpty);
-    });
-  });
-
-  group('suplementos con hora', () {
-    test('cada suplemento guarda su foto, su dosis y su hora', () {
-      final s = fit.addSupplement('Creatina', dose: '5 g', at: 9 * 60)!;
-      fit.updateSupplement(s.id, photo: 'asset:assets/img/peek-protein.webp', at: 21 * 60);
-      final saved = fit.supplements.single;
-      expect(saved.dose, '5 g');
-      expect(saved.photo, contains('peek-protein'));
-      expect(fit.supplementTime(saved), 21 * 60);
-      fit.updateSupplement(s.id, clearAt: true);
-      expect(fit.supplementTime(fit.supplements.single), isNull);
-    });
-
-    test('sin hora propia hereda la hora general de antes', () {
-      final s = fit.addSupplement('Vitamina D')!;
-      fit.setSupplementReminder(8 * 60);
-      expect(fit.supplementTime(fit.supplements.firstWhere((x) => x.id == s.id)), 8 * 60);
     });
   });
 
@@ -963,46 +768,6 @@ void main() {
   });
 
   group('tanda 9-oct', () {
-    test('un suplemento puede tocar algunos días, cada X días y con fecha de fin', () {
-      final monday = DateTime(2026, 10, 5);
-      final someDays = Supplement(id: 'a', name: 'Omega', days: (1 << 1) | (1 << 3) | (1 << 5));
-      expect([for (var i = 0; i < 7; i++) someDays.dueOn(monday.add(Duration(days: i)))],
-          [true, false, true, false, true, false, false]);
-      final every3 = Supplement(id: 'b', name: 'Zinc', every: 3, from: monday);
-      expect([for (var i = 0; i < 7; i++) every3.dueOn(monday.add(Duration(days: i)))],
-          [true, false, false, true, false, false, true]);
-      final short = Supplement(id: 'c', name: 'Melatonina', from: monday, until: DateTime(2026, 10, 6));
-      expect(short.dueOn(DateTime(2026, 10, 4)), isFalse);
-      expect(short.dueOn(DateTime(2026, 10, 6, 23)), isTrue);
-      expect(short.dueOn(DateTime(2026, 10, 7)), isFalse);
-      final back = Supplement.fromJson(every3.toJson());
-      expect(back.every, 3);
-      expect(back.from, monday);
-    });
-
-    test('el calendario del suplemento se guarda y la tarjeta solo cuenta los de hoy', () {
-      final today = fit.nutritionDay;
-      final notToday = (today.weekday % 7) + 1;
-      final s = fit.addSupplement('Creatina', days: 1 << notToday, until: shiftDays(today, 30))!;
-      fit.addSupplement('Vitamina D');
-      expect(fit.supplementsDueOn(today).map((x) => x.name), ['Vitamina D']);
-      fit.persistNow();
-      fit.loadFromStore();
-      final again = fit.supplements.firstWhere((x) => x.id == s.id);
-      expect(again.days, 1 << notToday);
-      expect(again.until, shiftDays(today, 30));
-      fit.updateSupplement(s.id, days: 0, clearUntil: true);
-      expect(fit.supplements.firstWhere((x) => x.id == s.id).until, isNull);
-      expect(fit.supplementsDueOn(today).length, 2);
-    });
-
-    test('cada X días sin fecha empieza a contar hoy', () {
-      final s = fit.addSupplement('Hierro', every: 2)!;
-      expect(s.from, fit.nutritionDay);
-      expect(s.dueOn(fit.nutritionDay), isTrue);
-      expect(s.dueOn(shiftDays(fit.nutritionDay, 1)), isFalse);
-    });
-
     test('un plan nuevo no existe hasta guardarlo y se guarda con sus días', () {
       final draft = fit.draftMealPlan();
       expect(fit.mealPlans, isEmpty);
@@ -1287,17 +1052,6 @@ void main() {
       expect(fit.mealWeek, isEmpty);
       fit.setPlanArchived(p.id, false, restore: days);
       expect(fit.mealWeek, {1: p.id, 3: p.id});
-    });
-
-    test('un suplemento archivado no toca hoy y se guarda en la copia', () {
-      final s = fit.addSupplement('Creatina')!;
-      fit.setSuppArchived(s.id, true);
-      expect(fit.supplementsDueOn(DateTime.now()), isEmpty);
-      final json = fit.toJson();
-      fit.resetAllData();
-      fit.applyBackup(json);
-      expect(fit.archivedSupps, {s.id});
-      expect(fit.activeSupplements, isEmpty);
     });
   });
 

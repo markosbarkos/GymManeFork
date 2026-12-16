@@ -5,6 +5,8 @@ import 'host.dart';
 
 enum HealthGroup { heart, vitals, sleep, activity }
 
+enum BandShare { never, off, on }
+
 enum HealthMetric {
   restingHr(HealthGroup.heart),
   heartRate(HealthGroup.heart),
@@ -23,6 +25,11 @@ enum HealthMetric {
 
   final HealthGroup group;
 
+  bool get pointwise => switch (this) {
+        restingHr || heartRate || hrv || spo2 || respiration || temperature => true,
+        _ => false,
+      };
+
   static const offered = [sleep, restingHr, heartRate, hrv, spo2, respiration, activeKcal, distance];
 
   bool get onlyWithData => this == restingHr || this == hrv || this == respiration;
@@ -39,6 +46,8 @@ enum HealthMetric {
 }
 
 typedef BandSource = ({DateTime? at, String app, bool band});
+
+typedef VitalReading = ({DateTime at, double value});
 
 class HealthMetrics {
   const HealthMetrics._();
@@ -171,6 +180,49 @@ class HealthMetrics {
     }
   }
 
+  static Future<({String token, bool changed})?> changes(String? token) async {
+    if (!onAndroid) return null;
+    try {
+      final got = await _channel.invokeMapMethod<String, Object?>('changes', {'token': token});
+      final next = got?['token'];
+      return next is String ? (token: next, changed: got!['changed'] == true) : null;
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  static Future<({String app, Map<String, BandShare> state})?> sharing() async {
+    if (!onAndroid) return null;
+    try {
+      final got = await _channel.invokeMapMethod<String, Object?>('sharing');
+      return got == null ? null : parseSharing(got);
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  static ({String app, Map<String, BandShare> state}) parseSharing(Map<String, Object?> got) {
+    final byName = BandShare.values.asNameMap();
+    return (
+      app: got['app'] as String? ?? '',
+      state: {
+        if (got['state'] case final Map<Object?, Object?> all)
+          for (final e in all.entries)
+            if (byName[e.value] case final s?) '${e.key}': s,
+      },
+    );
+  }
+
+  static List<VitalReading> readingsOf(List<List<double>> rows) => [
+        for (final r in rows)
+          if (r.length > 1 && r[1].isFinite && r[1] > 0)
+            (at: DateTime.fromMillisecondsSinceEpoch(r[0].round()), value: r[1]),
+      ]..sort((a, b) => a.at.compareTo(b.at));
+
   static Map<String, BandSource> parseSources(Map<String, Object?> found) => {
         for (final e in found.entries)
           if (e.value case final Map<Object?, Object?> v)
@@ -241,6 +293,7 @@ class HealthMetrics {
     if (metric == HealthMetric.sleep) rows = mergeSleep(rows);
     final sums = <String, List<double>>{};
     final counts = <String, int>{};
+    final ends = <String, List<double>>{};
     for (final r in rows) {
       final t = DateTime.fromMillisecondsSinceEpoch(r[0].round());
       final key = dayKey(t);
@@ -254,10 +307,17 @@ class HealthMetrics {
         }
       }
       counts[key] = (counts[key] ?? 0) + 1;
+      final end = ends[key] ??= [values.first, values.first];
+      if (values.first < end[0]) end[0] = values.first;
+      if (values.first > end[1]) end[1] = values.first;
     }
     if (metric.daily || metric.summed) return sums;
     return {
-      for (final e in sums.entries) e.key: [for (final v in e.value) v / counts[e.key]!],
+      for (final e in sums.entries)
+        e.key: [
+          for (final v in e.value) v / counts[e.key]!,
+          if (metric.pointwise) ...ends[e.key]!,
+        ],
     };
   }
 

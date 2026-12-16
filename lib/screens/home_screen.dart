@@ -26,6 +26,7 @@ import '../widgets/steps_card.dart';
 import '../services/health_metrics.dart';
 import '../services/health_steps.dart';
 import '../widgets/health_cards.dart';
+import '../widgets/vital_sheet.dart' show vitalEmpty, vitalWhen;
 import '../widgets/svg_icon.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/snow.dart';
@@ -604,7 +605,7 @@ class HomeScreen extends StatelessWidget {
     final heart = fit.healthWaiting(HealthMetric.restingHr) ? HealthMetric.heartRate : HealthMetric.restingHr;
     for (final m in [HealthMetric.sleep, heart]) {
       if (!fit.healthShown.contains(m)) continue;
-      final latest = fit.healthLatest(m);
+      final latest = fit.vital(m);
       tiles.add(_glanceTile(
         gc,
         icon: healthIcon(m),
@@ -612,10 +613,10 @@ class HomeScreen extends StatelessWidget {
         value: latest == null ? '—' : healthValue(m, latest.values),
         unit: latest == null ? '' : healthUnit(m),
         note: latest == null
-            ? t.healthNoData
+            ? vitalEmpty(m)
             : m == HealthMetric.sleep
-                ? '${t.homeGlanceOf(sleepTime(fit.sleepGoal))} · ${healthWhen(latest.day)}'
-                : healthWhen(latest.day),
+                ? '${t.homeGlanceOf(sleepTime(fit.sleepGoal))} · ${healthWhen(latest.at)}'
+                : vitalWhen(m, latest),
         progress: latest == null || m != HealthMetric.sleep ? null : latest.values.first / fit.sleepGoal,
         onTap: () => latest == null ? fit.pushRoute('health') : showHealthDetail(context, m),
       ));
@@ -775,7 +776,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _folders() {
-    final heart = fit.healthLatest(HealthMetric.restingHr) ?? fit.healthLatest(HealthMetric.heartRate);
+    final heart = fit.vital(HealthMetric.heartRate) ?? fit.vital(HealthMetric.restingHr);
     final night = fit.lastNight?.night;
     final week = fit.recoveryWeek;
     final items = <Widget>[

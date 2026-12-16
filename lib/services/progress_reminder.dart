@@ -189,6 +189,15 @@ class ProgressReminder {
     } catch (_) {}
   }
 
+  Future<void> cancelSupplements() async {
+    if (!enabled) return;
+    for (var id = 1030; id < 1062; id++) {
+      try {
+        await _plugin.cancel(id: id);
+      } catch (_) {}
+    }
+  }
+
   Future<void> cancelMeasure() async {
     if (!enabled) return;
     try {

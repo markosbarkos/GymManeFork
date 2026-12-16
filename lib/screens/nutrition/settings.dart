@@ -54,7 +54,6 @@ Future<void> showTrackersSheet(BuildContext context) => _sheet<void>(context, (c
         ToolGroup([
           toggle(Tracker.water, PhosphorIconsRegular.drop, gc.water, t.waterLabel),
           toggle(Tracker.shake, PhosphorIconsRegular.egg, gc.protein, t.shakeCard),
-          toggle(Tracker.supplements, PhosphorIconsRegular.pill, gc.sage, t.supplementsLabel),
           toggle(Tracker.fasting, PhosphorIconsRegular.hourglassMedium, gc.brass, t.fastTracker),
           toggle(Tracker.weight, PhosphorIconsRegular.scales, gc.water, t.bodyweightLabel),
           toggle(Tracker.week, PhosphorIconsRegular.chartLineUp, gc.sage, t.weekAverage),

@@ -90,7 +90,6 @@ Future<Uint8List> buildBackupZip({Map<String, dynamic>? ledger}) async {
   final foodMedia = <String, String>{};
   for (final (photo, label) in [
     for (final f in fit.foods) (f.photo, f.name),
-    for (final s in fit.supplements) (s.photo, s.name),
     for (final r in fit.recipes) (r.photo, r.name),
   ]) {
     if (photo.isEmpty || isAssetPhoto(photo) || foodMedia.containsKey(photo)) continue;

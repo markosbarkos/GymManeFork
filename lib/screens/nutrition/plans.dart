@@ -688,7 +688,7 @@ class _PlanEditorState extends State<_PlanEditor> {
 
 String _daysLine(Set<int> days) {
   final start = fit.weekStartDay;
-  if (days.length == 7) return t.suppDaily;
+  if (days.length == 7) return t.everyDay;
   return [
     for (var i = 0; i < 7; i++)
       if (days.contains((start - 1 + i) % 7 + 1)) t.weekdayShort((start - 1 + i) % 7 + 1),

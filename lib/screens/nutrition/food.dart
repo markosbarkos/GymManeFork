@@ -1497,13 +1497,12 @@ class _EntryValuesSheetState extends State<_EntryValuesSheet> {
 
 class _NumberField extends StatelessWidget {
   const _NumberField(
-      {required this.label, required this.controller, required this.color, this.suffix = 'g', this.hint = '0'});
+      {required this.label, required this.controller, required this.color, this.suffix = 'g'});
 
   final String label;
   final TextEditingController controller;
   final Color color;
   final String suffix;
-  final String hint;
 
   @override
   Widget build(BuildContext context) {
@@ -1524,8 +1523,8 @@ class _NumberField extends StatelessWidget {
               decoration: InputDecoration(
                 isDense: true,
                 border: InputBorder.none,
-                hintText: hint,
-                hintStyle: AppTheme.f(hint == '0' ? 19 : 15, weight: FontWeight.w800, color: gc.textTertiary),
+                hintText: '0',
+                hintStyle: AppTheme.f(19, weight: FontWeight.w800, color: gc.textTertiary),
                 contentPadding: const EdgeInsets.only(top: 4),
               ),
             ),

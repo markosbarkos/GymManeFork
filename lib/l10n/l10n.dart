@@ -238,12 +238,12 @@ extension GymL10n on AppLocalizations {
       };
 
   String weekday(int w) =>
-      _capitalize(DateFormat.EEEE().format(DateTime(2024, 1, w)));
+      capitalize(DateFormat.EEEE().format(DateTime(2024, 1, w)));
 
   String weekdayInline(int w) => DateFormat.EEEE().format(DateTime(2024, 1, w));
 
   String weekdayShort(int w) =>
-      _capitalize(DateFormat.E().format(DateTime(2024, 1, w)));
+      capitalize(DateFormat.E().format(DateTime(2024, 1, w)));
 
   String weekdayInitial(int w) =>
       DateFormat('').dateSymbols.NARROWWEEKDAYS[w % 7];
@@ -252,14 +252,14 @@ extension GymL10n on AppLocalizations {
       DateFormat('').dateSymbols.NARROWMONTHS[m - 1];
 
   String monthShort(int m) =>
-      _capitalize(DateFormat.MMM().format(DateTime(2024, m)).replaceAll('.', ''));
+      capitalize(DateFormat.MMM().format(DateTime(2024, m)).replaceAll('.', ''));
 
   String monthInline(int m) => DateFormat.MMMM().format(DateTime(2024, m));
 
   String monthName(int m) =>
-      _capitalize(DateFormat.MMMM().format(DateTime(2024, m)));
+      capitalize(DateFormat.MMMM().format(DateTime(2024, m)));
 
-  String monthYear(DateTime d) => _capitalize(DateFormat.yMMMM().format(d));
+  String monthYear(DateTime d) => capitalize(DateFormat.yMMMM().format(d));
 
   String fullDate(DateTime d) => '${weekday(d.weekday)}, ${shortDateYear(d)}';
 
@@ -274,4 +274,4 @@ extension GymL10n on AppLocalizations {
   String shortMonthYear(DateTime d) => DateFormat.yMMM().format(d);
 }
 
-String _capitalize(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+String capitalize(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);

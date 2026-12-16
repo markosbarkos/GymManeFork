@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/heart_rate.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/health_cards.dart';
+import 'package:gymmane/widgets/vital_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -35,8 +37,8 @@ void main() {
         [at(0, 20), 98],
         [at(1, 9), 95],
       ]);
-      expect(days[key(0)], [97]);
-      expect(days[key(1)], [95]);
+      expect(days[key(0)], [97, 96, 98]);
+      expect(days[key(1)], [95, 95, 95]);
     });
 
     test('la tensión promedia la alta y la baja por separado', () {
@@ -121,6 +123,109 @@ void main() {
       expect(fit.healthTop, [HealthMetric.sleep, HealthMetric.activeKcal, HealthMetric.restingHr]);
       fit.toggleHealthPin(HealthMetric.spo2);
       expect(fit.healthTop, [HealthMetric.activeKcal, HealthMetric.restingHr, HealthMetric.spo2]);
+    });
+  });
+
+  group('la última lectura de verdad', () {
+    VitalReading r(int daysAgo, int hour, double v) =>
+        (at: DateTime.fromMillisecondsSinceEpoch(at(daysAgo, hour).round()), value: v);
+
+    test('enseña la última medida y su hora, no la media del día', () {
+      final rows = [
+        for (var h = 0; h < 12; h++) [at(0, h), 96.0],
+        [at(0, 12), 98.0],
+      ];
+      fit.healthByDay[HealthMetric.spo2] = HealthMetrics.byDay(HealthMetric.spo2, rows);
+      fit.keepReadings(HealthMetric.spo2, HealthMetrics.readingsOf(rows), DateTime.now().subtract(const Duration(days: 1)));
+      final now = fit.vital(HealthMetric.spo2)!;
+      expect(now.values, [98]);
+      expect(now.kind, VitalKind.reading);
+      expect(now.at.hour, 12);
+      expect(fit.healthOnDay(HealthMetric.spo2, DateTime.now())!.first, closeTo(96.15, 0.01));
+      expect(fit.readingsOn(HealthMetric.spo2, DateTime.now()).length, 13);
+    });
+
+    test('sin lecturas sueltas avisa de que es la media de ese día', () {
+      fit.healthByDay[HealthMetric.spo2] = {key(1): [96.4, 94, 98]};
+      expect(fit.vital(HealthMetric.spo2)!.kind, VitalKind.daily);
+      expect(vitalWhen(HealthMetric.spo2, fit.vital(HealthMetric.spo2)!), startsWith(t.vitalAverage));
+      expect(fit.vital(HealthMetric.heartRate), isNull);
+    });
+
+    test('lo que la app de la banda no comparte se queda vacío y se puede escribir a mano', () {
+      fit.healthShown.addAll([HealthMetric.hrv, HealthMetric.spo2]);
+      fit.bandApp = 'Mi Fitness';
+      fit.bandSharing = {'hrv': BandShare.never, 'spo2': BandShare.on};
+      expect(fit.healthMissing, [HealthMetric.hrv]);
+      expect(fit.vital(HealthMetric.hrv), isNull);
+      expect(vitalEmpty(HealthMetric.hrv), t.vitalCant('Mi Fitness'));
+
+      expect(fit.canType(HealthMetric.spo2), isFalse);
+      fit.typeVital(HealthMetric.spo2, 99);
+      expect(fit.vital(HealthMetric.spo2), isNull);
+
+      fit.typeVital(HealthMetric.hrv, 48);
+      expect(fit.healthMissing, isEmpty);
+      expect(fit.vital(HealthMetric.hrv)!.kind, VitalKind.typed);
+      expect(fit.healthOnDay(HealthMetric.hrv, DateTime.now()), [48]);
+      expect(vitalWhen(HealthMetric.hrv, fit.vital(HealthMetric.hrv)!), startsWith(t.vitalTyped));
+
+      fit.persistNow();
+      fit.healthTyped.clear();
+      fit.loadFromStore();
+      expect(fit.vital(HealthMetric.hrv)!.values, [48]);
+      fit.untypeVital(HealthMetric.hrv, DateTime.now());
+      expect(fit.vital(HealthMetric.hrv), isNull);
+      fit.bandSharing = {};
+      fit.bandApp = '';
+    });
+
+    test('la última lectura vuelve al reabrir', () {
+      fit.keepReadings(HealthMetric.heartRate, [r(0, 1, 60), r(0, 2, 71)], DateTime.fromMillisecondsSinceEpoch(at(1, 0).round()));
+      fit.persistNow();
+      fit.healthReadings.clear();
+      fit.loadFromStore();
+      expect(fit.healthReadings[HealthMetric.heartRate], [r(0, 2, 71)]);
+    });
+
+    test('guarda las de ayer y hoy, y si no hay, la más nueva', () {
+      final edge = DateTime.fromMillisecondsSinceEpoch(at(1, 0).round());
+      expect(fit.keepReadings(HealthMetric.spo2, [r(5, 8, 95), r(4, 8, 97)], edge), isTrue);
+      expect(fit.healthReadings[HealthMetric.spo2], [r(4, 8, 97)]);
+      expect(fit.keepReadings(HealthMetric.spo2, [r(4, 8, 97), r(1, 8, 96), r(0, 1, 98)], edge), isTrue);
+      expect(fit.healthReadings[HealthMetric.spo2], [r(1, 8, 96), r(0, 1, 98)]);
+      expect(fit.keepReadings(HealthMetric.spo2, [r(1, 8, 96), r(0, 1, 98)], edge), isFalse);
+      expect(fit.keepReadings(HealthMetric.spo2, const [], edge), isFalse);
+      expect(fit.healthReadings[HealthMetric.spo2]!.length, 2);
+    });
+
+    test('lee del teléfono qué comparte la app de la banda', () {
+      final got = HealthMetrics.parseSharing({
+        'app': 'Mi Fitness',
+        'state': {'spo2': 'on', 'hrv': 'never', 'distance': 'off', 'x': 'raro'},
+      });
+      expect(got.app, 'Mi Fitness');
+      expect(got.state, {'spo2': BandShare.on, 'hrv': BandShare.never, 'distance': BandShare.off});
+      expect(HealthMetrics.parseSharing({}).state, isEmpty);
+    });
+
+    test('las calorías quemadas salen de la banda y, si no, se marcan como estimadas', () {
+      final today = DateTime.now();
+      expect(fit.burnedShown(today), (kcal: 0, exact: false));
+      fit.healthByDay[HealthMetric.activeKcal] = {key(0): [312.4]};
+      expect(fit.burnedShown(today), (kcal: 312, exact: true));
+      fit.addBurned = true;
+      expect(fit.burnedShown(today).exact, isFalse);
+      fit.addBurned = false;
+    });
+
+    test('muchas lecturas se resumen sin perder la última zona', () {
+      final all = [for (var i = 0; i < 100; i++) r(0, 0, i.toDouble())];
+      final thin = thinReadings(all, 10);
+      expect(thin.length, 10);
+      expect(thin.first, 4.5);
+      expect(thin.last, 94.5);
+      expect(thinReadings(all.take(3).toList(), 10), [0, 1, 2]);
     });
   });
 

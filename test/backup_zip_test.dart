@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
 import 'package:gymmane/models/exercise.dart';
 import 'package:gymmane/models/note.dart';
+import 'package:gymmane/models/nutrition.dart';
 import 'package:gymmane/services/auto_backup.dart';
 import 'package:gymmane/services/backup_zip.dart';
 import 'package:gymmane/services/local_store.dart';
@@ -215,19 +216,6 @@ void main() {
     expect(looksLikeZip(Uint8List.fromList(utf8.encode('{"profile":{}}'))), false);
   });
 
-  test('la foto propia de un suplemento entra en la copia y vuelve al restaurar', () async {
-    final photo = await MediaStore.saveBytes('food', 'png', png);
-    fit.addSupplement('Creatina', photo: photo!);
-    final zip = await buildBackupZip();
-    final names = ZipDecoder().decodeBytes(zip).files.map((f) => f.name).toList();
-    expect(names, contains('foods/creatina.png'));
-    fit.resetAllData();
-    expect(await restoreBackupZip(zip), isTrue);
-    final back = fit.supplements.single.photo;
-    expect(back, isNotEmpty);
-    expect(await MediaStore.readBytes(back), png);
-  });
-
   group('carpeta compartida entre dos aparatos', () {
     int now() => DateTime.now().millisecondsSinceEpoch;
 
@@ -275,16 +263,16 @@ void main() {
       final tabletState = localSyncState();
 
       load(start);
-      fit.addSupplement('Creatina');
+      fit.saveFood(name: 'Avena', macros: const Macros(kcal: 380));
       expect(await mergeBackupZip(fromTablet, incomingNewer: true, ledger: phone), isTrue);
       expect(fit.routines.map((r) => r.name).toSet(), {'Push', 'Legs'});
-      expect(fit.supplements.map((x) => x.name), ['Creatina']);
+      expect(fit.foods.map((x) => x.name), ['Avena']);
 
       final fromPhone = await write(phone);
       load(tabletState);
       expect(await mergeBackupZip(fromPhone, incomingNewer: true, ledger: tablet), isTrue);
       expect(fit.routines.map((r) => r.name).toSet(), {'Push', 'Legs'});
-      expect(fit.supplements.map((x) => x.name), ['Creatina']);
+      expect(fit.foods.map((x) => x.name), ['Avena']);
     });
 
     test('una foto llega con el mismo nombre y no se copia otra vez al volver', () async {

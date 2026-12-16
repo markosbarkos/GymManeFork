@@ -23,6 +23,7 @@ import 'nutrition_art.dart' show ValueLineChart;
 import 'sleep_sheet.dart';
 import 'steps_card.dart';
 import 'ui_kit.dart';
+import 'vital_sheet.dart';
 
 String healthName(HealthMetric m) => switch (m) {
       HealthMetric.restingHr => t.healthRestingHr,
@@ -195,7 +196,7 @@ class _HealthFigure extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final tone = healthTone(gc, metric.group);
-    final latest = fit.healthLatest(metric);
+    final latest = fit.vital(metric);
     final unit = healthUnit(metric);
     final series = [for (final v in fit.healthSeries(metric, 14)) if (v != null) healthShown(metric, v)];
     return Column(
@@ -312,6 +313,13 @@ class HealthScreen extends StatelessWidget {
                       ]),
                     ],
                   ),
+              if (fit.healthMissing.isNotEmpty) const MissingVitals(),
+              if (shown.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 22, 4, 0),
+                  child: Text(t.vitalNotMedical,
+                      style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
+                ),
             ]),
           ),
           ),
@@ -426,9 +434,12 @@ class HealthTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final tone = healthTone(gc, metric.group);
-    final latest = fit.healthLatest(metric);
-    final granted = fit.healthGranted.contains(metric);
-    final series = [for (final v in fit.healthSeries(metric, 14)) if (v != null) healthShown(metric, v)];
+    final latest = fit.vital(metric);
+    final granted = fit.healthGranted.contains(metric) || latest?.kind == VitalKind.typed;
+    final readings = latest == null ? const <VitalReading>[] : fit.readingsOn(metric, latest.at);
+    final series = readings.length > 1
+        ? [for (final v in thinReadings(readings, 60)) healthShown(metric, v)]
+        : [for (final v in fit.healthSeries(metric, 14)) if (v != null) healthShown(metric, v)];
     final unit = healthUnit(metric);
     return Pressable(
       onTap: metric == HealthMetric.bloodPressure
@@ -470,16 +481,16 @@ class HealthTile extends StatelessWidget {
               !granted
                   ? t.healthAllow
                   : latest == null
-                      ? (fit.healthFailed.contains(metric) ? t.healthReadFailed : t.healthNoData)
-                      : healthWhen(latest.day),
+                      ? vitalEmpty(metric)
+                      : vitalWhen(metric, latest),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.f(11.5, weight: FontWeight.w500, color: granted ? gc.textTertiary : tone),
             ),
             const Spacer(),
             const SizedBox(height: 10),
-            if (metric == HealthMetric.sleep && latest != null && (fit.nightOn(latest.day)?.staged ?? false))
-              _SleepMini(fit.nightOn(latest.day)!)
+            if (metric == HealthMetric.sleep && latest != null && (fit.nightOn(latest.at)?.staged ?? false))
+              _SleepMini(fit.nightOn(latest.at)!)
             else
               series.length < 2
                   ? const SizedBox(height: 26)
@@ -725,7 +736,7 @@ Widget _pickRow(GymColors gc, HealthMetric m) {
             children: [
               Text(healthName(m), style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
               if (fit.healthWaiting(m))
-                FitText(t.healthWaitingData, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
+                FitText(vitalEmpty(m), style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
             ],
           ),
         ),
@@ -760,7 +771,7 @@ void openHealthTrend(BuildContext context, HealthMetric metric) {
     series: [
       for (final m in metrics)
         TrendSeries(
-          name: healthName(m),
+          name: vitalAverageName(m),
           unit: healthUnit(m),
           points: [
             for (final d in days)
@@ -777,6 +788,10 @@ void openHealthTrend(BuildContext context, HealthMetric metric) {
 void showHealthDetail(BuildContext context, HealthMetric metric) {
   if (metric == HealthMetric.sleep && fit.lastNight != null) {
     showSleepSheet(context);
+    return;
+  }
+  if (metric.pointwise) {
+    showVitalSheet(context, metric);
     return;
   }
   final gc = context.gc;
@@ -826,15 +841,9 @@ void showHealthDetail(BuildContext context, HealthMetric metric) {
             ],
           )),
           const SizedBox(height: 4),
-          Text(latest == null ? (fit.healthFailed.contains(metric) ? t.healthReadFailed : t.healthNoData) : healthWhen(latest.day),
+          Text(latest == null ? vitalEmpty(metric) : healthWhen(latest.day),
               textAlign: TextAlign.center,
               style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textTertiary)),
-          if (latest != null && _detailNote(metric, latest.values) != null) ...[
-            const SizedBox(height: 4),
-            Text(_detailNote(metric, latest.values)!,
-                textAlign: TextAlign.center,
-                style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary)),
-          ],
           const SizedBox(height: 20),
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
@@ -870,11 +879,7 @@ void showHealthDetail(BuildContext context, HealthMetric metric) {
               labels: [for (final d in week) t.weekdayInitial(d.weekday)],
               format: (v) => switch (metric) {
                 HealthMetric.sleep => healthNumber(metric, v * 60),
-                HealthMetric.spo2 ||
-                HealthMetric.respiration ||
-                HealthMetric.temperature ||
-                HealthMetric.distance =>
-                  fmt((v * 10).round() / 10),
+                HealthMetric.distance => fmt((v * 10).round() / 10),
                 _ => '${v.round()}',
               },
               color: tone,
@@ -916,11 +921,6 @@ void showHealthDetail(BuildContext context, HealthMetric metric) {
     ),
   );
 }
-
-String? _detailNote(HealthMetric m, List<double> v) => switch (m) {
-      HealthMetric.heartRate when v.length > 2 => t.healthHrRange(v[1].round(), v[2].round()),
-      _ => null,
-    };
 
 class _HealthLinks extends StatefulWidget {
   const _HealthLinks();

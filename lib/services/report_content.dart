@@ -6,6 +6,7 @@ import '../models/workout.dart';
 import '../services/health_metrics.dart';
 import '../state/fit_state.dart';
 import '../widgets/health_cards.dart';
+import '../widgets/vital_sheet.dart' show vitalAverageName;
 import '../widgets/ui_kit.dart';
 
 const kReportDetailDays = 92;
@@ -237,23 +238,6 @@ List<ReportBlock> _nutritionSummary(RangeReport r) {
       widths: const [155, 80, 60, 60, 60, 100],
     ),
   ];
-  final names = {for (final s in fit.supplements) s.id: s.name};
-  final taken = <String, int>{};
-  for (var d = r.from; !d.isAfter(r.to); d = shiftDays(d, 1)) {
-    for (final id in fit.takenOn(d)) {
-      if (names.containsKey(id)) taken[id] = (taken[id] ?? 0) + 1;
-    }
-  }
-  if (taken.isNotEmpty) {
-    out
-      ..add(RepSection(titleCase(t.supplementsLabel)))
-      ..add(RepTable(
-        rows: [
-          for (final e in taken.entries.toList()..sort((a, b) => b.value.compareTo(a.value))) [names[e.key]!, t.reportDays(e.value)],
-        ],
-        widths: const [385, 130],
-      ));
-  }
   return out;
 }
 
@@ -405,7 +389,7 @@ List<String> _healthLines(DateTime d) {
     final v = fit.healthOnDay(m, d);
     if (v == null) continue;
     final unit = healthUnit(m);
-    out.add('${healthName(m)} ${healthValue(m, v)}${unit.isEmpty ? '' : ' $unit'}');
+    out.add('${vitalAverageName(m)} ${healthValue(m, v)}${unit.isEmpty ? '' : ' $unit'}');
   }
   if (!shown.contains(HealthMetric.bloodPressure)) {
     for (final m in _measuresIn('bp', d, d)) {

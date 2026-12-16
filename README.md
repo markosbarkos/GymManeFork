@@ -143,7 +143,7 @@ Tap the muscles you want to train, log your sets and watch your numbers go up.
 ## Nutrition (beta)
 
 Calories and macros against your goal, 500+ foods with photos, your own foods
-and dishes, water, supplements with dose and stock, meal plans and meal prep.
+and dishes, water, meal plans and meal prep.
 **Ask any AI for a meal**, paste its answer and GymMane turns it into real
 food, with nothing sent from the app. No scanner and no online database. Don't
 need it? Turn it off in **Settings › Beta**.

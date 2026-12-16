@@ -73,6 +73,17 @@ class HealthSteps {
     }
   }
 
+  static Future<bool> openSharing() async {
+    if (!onAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openSharing') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   static Future<bool> openBandBattery() async {
     if (!onAndroid) return false;
     try {

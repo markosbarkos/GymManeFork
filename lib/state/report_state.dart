@@ -4,7 +4,7 @@ typedef ReportLift = ({String id, String name, int sessions, int sets, double vo
 typedef ReportRecord = ({String id, String name, double kg, DateTime date});
 typedef ReportFood = ({int days, double kcal, double protein, double carbs, double fat, int waterMl});
 
-enum ReportSection { workouts, nutrition, supplements, weighIns, sessions }
+enum ReportSection { workouts, nutrition, weighIns, sessions }
 
 class RangeReport {
   RangeReport({
@@ -193,36 +193,20 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
     }
   }
 
-  Set<ReportSection> reportCsvSections(RangeReport r) {
-    final names = _supplementNames;
-    return {
-      if (_reportSessions(r).any((s) => s.exercises.any((e) => e.sets.isNotEmpty))) ReportSection.workouts,
-      if (nutritionBeta && (r.food != null || _reportDates(r).any((d) => waterOn(d) != 0)))
-        ReportSection.nutrition,
-      if (_reportDates(r).any((d) => takenOn(d).any(names.containsKey))) ReportSection.supplements,
-      if (r.weightFrom != null) ReportSection.weighIns,
-      if (r.sessions > 0) ReportSection.sessions,
-    };
-  }
+  Set<ReportSection> reportCsvSections(RangeReport r) => {
+        if (_reportSessions(r).any((s) => s.exercises.any((e) => e.sets.isNotEmpty))) ReportSection.workouts,
+        if (nutritionBeta && (r.food != null || _reportDates(r).any((d) => waterOn(d) != 0)))
+          ReportSection.nutrition,
+        if (r.weightFrom != null) ReportSection.weighIns,
+        if (r.sessions > 0) ReportSection.sessions,
+      };
 
   String reportSectionCsv(RangeReport r, ReportSection section) => switch (section) {
     ReportSection.workouts => reportWorkoutsCsv(r),
     ReportSection.nutrition => reportNutritionCsv(r),
-    ReportSection.supplements => _reportSupplementsCsv(r),
     ReportSection.weighIns => _reportWeighInsCsv(r),
     ReportSection.sessions => _reportSessionsCsv(r),
   };
-
-  Map<String, String> get _supplementNames => {for (final s in supplements) s.id: s.name};
-
-  String _reportSupplementsCsv(RangeReport r) {
-    final names = _supplementNames;
-    return _reportCsv('date,supplement', [
-      for (final day in _reportDates(r))
-        for (final id in takenOn(day))
-          if (names[id] case final name?) [NutritionState._dk(day), name],
-    ]);
-  }
 
   String _reportWeighInsCsv(RangeReport r) {
     final weights = bodyweight.where((w) => _inReport(r, w.date)).toList()

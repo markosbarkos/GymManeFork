@@ -11,13 +11,15 @@ import '../theme/app_theme.dart';
 import 'glass.dart';
 import 'health_cards.dart';
 import 'ui_kit.dart';
+import 'vital_sheet.dart';
 
 String bandWhen(DateTime at) {
   final gone = DateTime.now().difference(at);
   if (gone.inMinutes < 1) return t.bandJustNow;
   if (gone.inMinutes < 60) return t.bandMinutesAgo(gone.inMinutes);
-  final day = DateTime(at.year, at.month, at.day);
-  return day == todayDate() ? t.clockTime(at) : healthWhen(at);
+  final ago = daysBetween(dayOf(at), todayDate());
+  if (ago <= 0) return t.clockTime(at);
+  return ago == 1 ? '${healthWhen(at)} ${t.clockTime(at)}' : healthWhen(at);
 }
 
 class BandCard extends StatelessWidget {
@@ -136,11 +138,11 @@ void showBandSheet(BuildContext context) {
                           ],
                         ]),
                       ),
-                      if (fit.bandSources['restingHr'] case final r? when r.at == null) ...[
+                      if (fit.bandSharing.values.contains(BandShare.never)) ...[
                         const SizedBox(height: 10),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Text(t.bandRestingNote,
+                          child: Text(t.vitalMissingHint(bandAppName),
                               style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
                         ),
                       ],
@@ -204,9 +206,18 @@ class _BandRow extends StatelessWidget {
     final source = fit.bandSources[name];
     final at = source?.at;
     final tone = healthTone(gc, metric?.group ?? HealthGroup.activity);
+    final share = fit.bandSharing[name];
+    final off = source != null && at == null && share == BandShare.off;
+    final never = at == null && share == BandShare.never;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: source == null ? _allow : null,
+      onTap: never
+          ? (metric != null && fit.canType(metric) ? () => showTypeVital(context, metric) : null)
+          : source == null
+              ? _allow
+              : off
+                  ? HealthSteps.openSharing
+                  : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),
         child: Row(children: [
@@ -225,18 +236,24 @@ class _BandRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Text(
-            source == null
-                ? t.healthAllow
-                : at == null
-                    ? t.bandNothing
-                    : bandWhen(at),
+            never
+                ? t.vitalCantShort
+                : source == null
+                    ? t.healthAllow
+                    : off
+                        ? t.vitalOffShort
+                        : at == null
+                            ? t.bandNothing
+                            : capitalize(bandWhen(at)),
             style: AppTheme.f(12.5,
                 weight: FontWeight.w700,
-                color: source == null
-                    ? gc.accent
-                    : at == null
-                        ? gc.textTertiary
-                        : gc.text),
+                color: never
+                    ? gc.textTertiary
+                    : source == null || off
+                        ? gc.accent
+                        : at == null
+                            ? gc.textTertiary
+                            : gc.text),
           ),
         ]),
       ),

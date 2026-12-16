@@ -84,12 +84,6 @@ void main() {
   test('only offers sections with exportable data in the date range', () {
     final start = DateTime(2026, 11, 9);
     final end = DateTime(2026, 11, 11);
-    fit.supplements.add(const Supplement(id: 's', name: 'Vitamin D', dose: '10 mcg'));
-    fit.supplementsTaken.addAll({
-      '2026-11-08': {'s'},
-      '2026-11-10': {'unknown'},
-      '2026-11-12': {'s'},
-    });
     fit.bodyweight.add(BodyweightEntry(DateTime(2026, 11, 8), 89.9));
     fit.sessions.add(LoggedSession(start, 1800, []));
     expect(fit.reportCsvSections(fit.rangeReport(start, end)), isEmpty);
@@ -102,16 +96,9 @@ void main() {
     });
   });
 
-  test('exports supplement check-offs and individual weigh-ins within inclusive dates', () {
+  test('exports individual weigh-ins within inclusive dates', () {
     final start = DateTime(2026, 11, 9);
     final end = DateTime(2026, 11, 11);
-    fit.supplements.add(const Supplement(id: 's', name: 'Vitamin, "D"', dose: '10 mcg'));
-    fit.supplementsTaken.addAll({
-      '2026-11-08': {'s'},
-      '2026-11-09': {'s'},
-      '2026-11-11': {'s'},
-      '2026-11-12': {'s'},
-    });
     fit.bodyweight.addAll([
       BodyweightEntry(DateTime(2026, 11, 8, 23), 89.9),
       BodyweightEntry(DateTime(2026, 11, 11, 19), 89.1, note: 'Private note'),
@@ -121,11 +108,7 @@ void main() {
     ]);
 
     final r = fit.rangeReport(start, end);
-    expect(fit.reportCsvSections(r), {ReportSection.supplements, ReportSection.weighIns});
-    expect(
-      fit.reportSectionCsv(r, ReportSection.supplements),
-      'date,supplement\n2026-11-09,"Vitamin, ""D"""\n2026-11-11,"Vitamin, ""D"""\n',
-    );
+    expect(fit.reportCsvSections(r), {ReportSection.weighIns});
     expect(
       fit.reportSectionCsv(r, ReportSection.weighIns),
       'date,recorded_at,weight_kg\n'
@@ -206,7 +189,6 @@ void main() {
     final picker = find.byType(AppSheet);
     final rows = find.descendant(of: picker, matching: find.byType(TinySwitch));
     expect(tester.widgetList<TinySwitch>(rows).map((w) => w.on), [true, true, false, false]);
-    expect(find.text(titleCase(t.supplementsLabel)), findsNothing);
 
     await tester.tap(find.descendant(of: picker, matching: find.text(titleCase(t.reportWorkouts))));
     await tester.tap(find.descendant(of: picker, matching: find.text(t.nutrition)));
@@ -222,10 +204,8 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('a supplement-only report shares directly', (tester) async {
-    final today = DateTime.now();
-    fit.supplements.add(const Supplement(id: 's', name: 'Vitamin D', dose: '10 mcg'));
-    fit.supplementsTaken[today.toIso8601String().split('T').first] = {'s'};
+  testWidgets('a weigh-in-only report shares directly', (tester) async {
+    fit.bodyweight.add(BodyweightEntry(DateTime.now(), 89.2));
     await showReport(tester);
     expect(find.text(t.reportEmpty), findsNothing);
     final export = tester.widget<GhostButton>(find.byType(GhostButton));
@@ -236,7 +216,7 @@ void main() {
       }),
     );
     expect(find.byType(AppSheet), findsNothing);
-    expect(paths!.single, startsWith('gymmane-supplements-'));
+    expect(paths!.single, startsWith('gymmane-weigh-ins-'));
     await tester.pumpAndSettle();
   });
 }

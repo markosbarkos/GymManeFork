@@ -46,7 +46,6 @@ part 'nutrition/food.dart';
 part 'nutrition/plans.dart';
 part 'nutrition/ai.dart';
 part 'nutrition/fasting.dart';
-part 'nutrition/supp_progress.dart';
 
 String mealInSentence(Meal m) {
   final name = mealName(m);
@@ -191,7 +190,6 @@ class _NutritionScreenState extends State<NutritionScreen> {
       if (on(Tracker.fasting) && fit.nutritionOnToday) _FastingCard(),
       if (on(Tracker.water) || on(Tracker.shake))
         _pair(on(Tracker.water) ? _WaterTile() : null, on(Tracker.shake) ? _ShakeTile() : null),
-      if (on(Tracker.supplements)) _SupplementsCard(),
     ];
     final planned = on(Tracker.plans) ? fit.planOn(fit.nutritionDay) : null;
     final todayPlan = planned != null && planned.items.isNotEmpty ? planned : null;
@@ -258,7 +256,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       final rest = [for (final d in detail) if (d is! _WeekTile) d];
       var at = 2;
       Widget rise(Widget w) => Rise(index: at++, child: w);
-      final top = [for (final x in tiles) FlowSlot(column: x.$1, stretch: x.$2 is _WeekTile || x.$2 is _SupplementsCard, child: rise(x.$2))];
+      final top = [for (final x in tiles) FlowSlot(column: x.$1, stretch: x.$2 is _WeekTile, child: rise(x.$2))];
       final meals = rise(const _MealGrid());
       final low = [for (final d in rest) rest.length == 1 ? FlowWide(child: rise(d)) : rise(d)];
       return RiseScope(

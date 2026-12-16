@@ -15,6 +15,10 @@ import android.health.connect.LocalTimeRangeFilter
 import android.health.connect.ReadRecordsRequestUsingFilters
 import android.health.connect.ReadRecordsResponse
 import android.health.connect.TimeInstantRangeFilter
+import android.health.connect.changelog.ChangeLogTokenRequest
+import android.health.connect.changelog.ChangeLogTokenResponse
+import android.health.connect.changelog.ChangeLogsRequest
+import android.health.connect.changelog.ChangeLogsResponse
 import android.health.connect.datatypes.ActiveCaloriesBurnedRecord
 import android.health.connect.datatypes.AggregationType
 import android.health.connect.datatypes.BloodPressureRecord
@@ -69,10 +73,24 @@ object HealthBridge {
         "com.mi.health",
         "nodomain.freeyourgadget.gadgetbridge",
         "nodomain.freeyourgadget.gadgetbridge.nightly",
+        "com.mc.xiaomi1",
+    )
+
+    private val shared = mapOf(
+        "steps" to "android.permission.health.WRITE_STEPS",
+        "heartRate" to "android.permission.health.WRITE_HEART_RATE",
+        "restingHr" to "android.permission.health.WRITE_RESTING_HEART_RATE",
+        "hrv" to "android.permission.health.WRITE_HEART_RATE_VARIABILITY",
+        "sleep" to "android.permission.health.WRITE_SLEEP",
+        "spo2" to "android.permission.health.WRITE_OXYGEN_SATURATION",
+        "respiration" to "android.permission.health.WRITE_RESPIRATORY_RATE",
+        "activeKcal" to "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED",
+        "distance" to "android.permission.health.WRITE_DISTANCE",
     )
 
     private val metrics = mapOf(
         "restingHr" to "android.permission.health.READ_RESTING_HEART_RATE",
+        "restingNow" to "android.permission.health.READ_RESTING_HEART_RATE",
         "heartRate" to "android.permission.health.READ_HEART_RATE",
         "hrv" to "android.permission.health.READ_HEART_RATE_VARIABILITY",
         "spo2" to "android.permission.health.READ_OXYGEN_SATURATION",
@@ -213,6 +231,9 @@ object HealthBridge {
                 "openSettings" -> result.success(openSettings(activity))
                 "openBand" -> result.success(openBand(activity))
                 "openBandBattery" -> result.success(openBandBattery(activity))
+                "changes" -> changes(activity, call.argument<String>("token"), result)
+                "sharing" -> result.success(sharing(activity))
+                "openSharing" -> result.success(openSharing(activity))
                 "sources" -> sources(activity, call.argument<List<String>>("metrics").orEmpty(), result)
                 "readSteps" -> readSteps(
                     activity,
@@ -270,6 +291,105 @@ object HealthBridge {
             true
         } catch (e: Exception) {
             false
+        }
+    }
+
+    private fun bandInstalled(activity: Activity): List<String> =
+        bandApps.filter { activity.packageManager.getLaunchIntentForPackage(it) != null }
+
+    private fun sharing(activity: Activity): Map<String, Any>? {
+        val pm = activity.packageManager
+        val apps = bandInstalled(activity)
+        if (apps.isEmpty()) return null
+        val asked = apps.associateWith { app ->
+            try {
+                pm.getPackageInfo(app, PackageManager.GET_PERMISSIONS).requestedPermissions?.toSet().orEmpty()
+            } catch (e: Exception) {
+                emptySet()
+            }
+        }
+        if (asked.values.all { it.isEmpty() }) return null
+        val state = shared.mapValues { (_, permission) ->
+            val able = apps.filter { permission in asked.getValue(it) }
+            when {
+                able.isEmpty() -> "never"
+                able.any { pm.checkPermission(permission, it) == PackageManager.PERMISSION_GRANTED } -> "on"
+                else -> "off"
+            }
+        }
+        return mapOf("app" to appName(activity, apps.first()), "state" to state)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun openSharing(activity: Activity): Boolean {
+        val app = bandInstalled(activity).firstOrNull()
+        val tries = listOfNotNull(
+            app?.let {
+                Intent(HealthConnectManager.ACTION_MANAGE_HEALTH_PERMISSIONS).putExtra(Intent.EXTRA_PACKAGE_NAME, it)
+            },
+            Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"),
+        )
+        for (intent in tries) {
+            try {
+                activity.startActivity(intent)
+                return true
+            } catch (e: Exception) {
+            }
+        }
+        return openSettings(activity)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun changes(activity: Activity, token: String?, result: MethodChannel.Result) {
+        val manager = activity.getSystemService(HealthConnectManager::class.java) ?: return result.success(null)
+        if (token.isNullOrEmpty()) return newToken(activity, manager, result)
+        fun page(from: String, changed: Boolean) {
+            try {
+                manager.getChangeLogs(
+                    ChangeLogsRequest.Builder(from).setPageSize(1000).build(),
+                    activity.mainExecutor,
+                    object : OutcomeReceiver<ChangeLogsResponse, HealthConnectException> {
+                        override fun onResult(response: ChangeLogsResponse) {
+                            val fresh = changed || response.upsertedRecords.isNotEmpty() ||
+                                response.deletedLogs.isNotEmpty()
+                            if (response.hasMorePages()) {
+                                page(response.nextChangesToken, fresh)
+                            } else {
+                                result.success(mapOf("token" to response.nextChangesToken, "changed" to fresh))
+                            }
+                        }
+
+                        override fun onError(error: HealthConnectException) = newToken(activity, manager, result)
+                    },
+                )
+            } catch (e: Exception) {
+                newToken(activity, manager, result)
+            }
+        }
+        page(token, false)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun newToken(activity: Activity, manager: HealthConnectManager, result: MethodChannel.Result) {
+        val types = shared.keys
+            .filter { activity.checkSelfPermission(metrics.getValue(it)) == PackageManager.PERMISSION_GRANTED }
+            .mapNotNull { recordType(it) }
+        if (types.isEmpty()) return result.success(null)
+        val builder = ChangeLogTokenRequest.Builder()
+        types.forEach { builder.addRecordType(it) }
+        try {
+            manager.getChangeLogToken(
+                builder.build(),
+                activity.mainExecutor,
+                object : OutcomeReceiver<ChangeLogTokenResponse, HealthConnectException> {
+                    override fun onResult(response: ChangeLogTokenResponse) =
+                        result.success(mapOf("token" to response.token, "changed" to true))
+
+                    override fun onError(error: HealthConnectException) = result.success(null)
+                },
+            )
+        } catch (e: Exception) {
+            result.success(null)
         }
     }
 
@@ -665,6 +785,9 @@ object HealthBridge {
                     )
                 }
             }
+            "restingNow" -> reader.records(RestingHeartRateRecord::class.java) {
+                listOf(it.time.toEpochMilli().toDouble(), it.beatsPerMinute.toDouble())
+            }
             "weight" -> reader.records(WeightRecord::class.java) {
                 listOf(it.time.toEpochMilli().toDouble(), it.weight.inGrams / 1000.0)
             }
@@ -824,8 +947,9 @@ object HealthBridge {
                         object : OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException> {
                             override fun onResult(response: ReadRecordsResponse<T>) {
                                 response.records.forEach { rows.addAll(rowsOf(it)) }
+                                if (rows.size > MAX_ROWS) rows.subList(0, rows.size - MAX_ROWS).clear()
                                 val next = response.nextPageToken
-                                if (next != -1L && rows.size < MAX_ROWS) page(next) else result.success(rows)
+                                if (next != -1L) page(next) else result.success(rows)
                             }
 
                             override fun onError(error: HealthConnectException) {

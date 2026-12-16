@@ -1,18 +1,15 @@
 part of 'fit_state.dart';
 
-mixin NutritionState on FitCore, ToolsState, StatsState {
+mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   final List<FoodItem> foods = [];
   final List<FoodEntry> foodLog = [];
   final List<WaterSip> waterLog = [];
-  final List<Supplement> supplements = [];
   final List<Recipe> recipes = [];
   final Set<String> archivedRecipes = {};
   final Set<String> archivedFoods = {};
   final Set<String> archivedPlans = {};
-  final Set<String> archivedSupps = {};
   bool showArchivedFoods = false;
   bool showArchivedPlans = false;
-  bool showArchivedSupps = false;
   bool showArchivedRecipes = false;
   final List<Batch> batches = [];
   final List<String> favoriteFoods = [];
@@ -21,7 +18,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
   final List<MealGuide> mealGuides = [];
   final List<MealSlot> mealSlots = [...kDefaultMeals];
   final Set<Tracker> trackers = {...Tracker.values}..removeAll(kTrackersOffByDefault);
-  final Map<String, Set<String>> supplementsTaken = {};
   NutritionGoals nutritionGoals = const NutritionGoals();
   bool nutritionGoalsSet = false;
   NutritionGoals? restGoals;
@@ -34,7 +30,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
   Timer? _hcFoodTimer;
   bool _hcFoodBusy = false;
   double weightGoalKg = 0;
-  int? supplementReminderMin;
   String shakeFoodId = '';
   final List<String> shakeFoods = [];
   DateTime nutritionDay = todayDate();
@@ -62,7 +57,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     final base = tdee > 0 ? tdee : (kg * 30).round();
     final aim = weightGoalKg <= 0 ? 0.0 : weightGoalKg - kg;
     final cutting = aim < -0.5, bulking = aim > 0.5;
-    final kcal = (base + (cutting ? -500 : bulking ? 300 : 0)).clamp(1200, 9000).toInt();
+    final least = profile.sex == 'female' ? 1200 : 1500;
+    final kcal = (base + (cutting ? -500 : bulking ? 300 : 0)).clamp(least, 9000).toInt();
     final protein = (kg * (cutting ? 2.0 : 1.8)).round();
     final fat = (kg * 0.8).round();
     final carbs = math.max(0, ((kcal - protein * 4 - fat * 9) / 4).round());
@@ -150,6 +146,11 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
       kcal += (_liftMet - 1) * _nutritionWeight * math.max(0, s.durationSec - cardioSec) / 3600;
     }
     return kcal.round();
+  }
+
+  ({int kcal, bool exact}) burnedShown(DateTime day) {
+    final band = addBurned ? null : healthOnDay(HealthMetric.activeKcal, day)?.first;
+    return band != null && band > 0 ? (kcal: band.round(), exact: true) : (kcal: burnedOn(day), exact: false);
   }
 
   int kcalBudgetOn(DateTime day) => goalsFor(day).kcal + (addBurned ? burnedOn(day) : 0);
@@ -355,8 +356,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     }
     return index[_dayKey(day)] ?? 0;
   }
-
-  Set<String> takenOn(DateTime day) => supplementsTaken[_dk(day)] ?? const {};
 
   DateTime _stampFor(DateTime day) {
     final now = DateTime.now();
@@ -985,10 +984,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
 
   List<MealPlan> get archivedPlanList => [for (final p in mealPlans) if (archivedPlans.contains(p.id)) p];
 
-  List<Supplement> get activeSupplements => [for (final s in supplements) if (!archivedSupps.contains(s.id)) s];
-
-  List<Supplement> get archivedSuppList => [for (final s in supplements) if (archivedSupps.contains(s.id)) s];
-
   void setFoodArchived(String id, bool on) {
     if (on ? !archivedFoods.add(id) : !archivedFoods.remove(id)) return;
     if (on) favoriteFoods.remove(id);
@@ -1014,14 +1009,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     return on ? days : const [];
   }
 
-  void setSuppArchived(String id, bool on) {
-    if (on ? !archivedSupps.add(id) : !archivedSupps.remove(id)) return;
-    if (archivedSupps.isEmpty) showArchivedSupps = false;
-    syncSupplementReminder();
-    _persist();
-    notifyListeners();
-  }
-
   void toggleArchivedFoods() {
     showArchivedFoods = !showArchivedFoods;
     notifyListeners();
@@ -1029,11 +1016,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
 
   void toggleArchivedPlans() {
     showArchivedPlans = !showArchivedPlans;
-    notifyListeners();
-  }
-
-  void toggleArchivedSupps() {
-    showArchivedSupps = !showArchivedSupps;
     notifyListeners();
   }
 
@@ -1542,239 +1524,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     notifyListeners();
   }
 
-  Supplement? addSupplement(
-    String name, {
-    String dose = '',
-    double? amount,
-    String unit = '',
-    double? stock,
-    String photo = '',
-    int? at,
-    int days = 0,
-    int every = 1,
-    DateTime? from,
-    DateTime? until,
-  }) {
-    final clean = name.trim();
-    if (clean.isEmpty) return null;
-    final s = Supplement(
-      id: _newId('s'),
-      name: clean,
-      dose: dose.trim(),
-      amount: amount != null && amount > 0 ? amount : null,
-      unit: kSuppUnits.contains(unit) ? unit : '',
-      stock: stock == null ? null : math.max(0.0, stock),
-      photo: photo,
-      at: at,
-      days: days,
-      every: every,
-      from: from ?? (every > 1 ? todayDate() : null),
-      until: until,
-    );
-    supplements.add(s);
-    syncSupplementReminder();
-    _persist();
-    notifyListeners();
-    return s;
-  }
-
-  void updateSupplement(
-    String id, {
-    String? name,
-    String? dose,
-    double? amount,
-    bool clearAmount = false,
-    String? unit,
-    double? stock,
-    bool clearStock = false,
-    String? photo,
-    int? at,
-    bool clearAt = false,
-    int? days,
-    int? every,
-    DateTime? from,
-    DateTime? until,
-    bool clearUntil = false,
-  }) {
-    final i = supplements.indexWhere((s) => s.id == id);
-    if (i < 0) return;
-    final old = supplements[i];
-    var next = old.copyWith(
-      name: name == null || name.trim().isEmpty ? null : name.trim(),
-      dose: dose?.trim(),
-      amount: amount != null && amount > 0 ? amount : null,
-      clearAmount: clearAmount || (amount != null && amount <= 0),
-      unit: unit == null ? null : (kSuppUnits.contains(unit) ? unit : ''),
-      stock: stock == null ? null : math.max(0.0, stock),
-      clearStock: clearStock,
-      photo: photo,
-      at: at,
-      clearAt: clearAt,
-      days: days,
-      every: every,
-      from: from,
-      until: until,
-      clearUntil: clearUntil,
-    );
-    if (next.every > 1 && next.from == null) next = next.copyWith(from: todayDate());
-    if (next.days != old.days || next.every != old.every) {
-      final yesterday = shiftDays(todayDate(), -1);
-      if (old.past.isEmpty || old.past.last.until.isBefore(yesterday)) {
-        next = next.copyWith(past: [...old.past, (until: yesterday, days: old.days, every: old.every)]);
-      }
-    }
-    if (old.photo.isNotEmpty && old.photo != next.photo && !isAssetPhoto(old.photo)) MediaStore.delete(old.photo);
-    supplements[i] = next;
-    syncSupplementReminder();
-    _persist();
-    notifyListeners();
-  }
-
-  int? supplementTime(Supplement s) => s.at ?? supplementReminderMin;
-
-  String suppUnitLabel(String unit, double amount) {
-    final n = amount == 1 ? 1 : 2;
-    return switch (unit) {
-      'capsule' => t.suppUnitCapsule(n),
-      'pill' => t.suppUnitPill(n),
-      'scoop' => t.suppUnitScoop(n),
-      'drop' => t.suppUnitDrop(n),
-      'serving' => t.suppUnitServing(n),
-      'iu' => t.suppUnitIu,
-      'g' || 'mg' || 'ml' => unit,
-      _ => '',
-    };
-  }
-
-  String suppAmountLabel(double amount, String unit) {
-    final word = suppUnitLabel(unit, amount);
-    final n = amount >= 1000 && amount == amount.roundToDouble() ? groupedInt(amount.round()) : fmt((amount * 100).round() / 100);
-    return word.isEmpty ? n : '$n $word';
-  }
-
-  String suppDoseLabel(Supplement s) => s.amount == null ? s.dose : suppAmountLabel(s.amount!, s.unit);
-
-  int? suppDaysLeft(Supplement s, {DateTime? from}) {
-    final stock = s.stock;
-    if (stock == null) return null;
-    var takes = (stock / s.perTake + 1e-9).floor();
-    final today = _dayKey(from ?? todayDate());
-    final takenToday = takenOn(today).contains(s.id);
-    for (var i = 0; i < 1000; i++) {
-      final day = shiftDays(today, i);
-      if (s.until != null && day.isAfter(s.until!)) return null;
-      if (!s.dueOn(day) || (i == 0 && takenToday)) continue;
-      if (takes == 0) return i;
-      takes--;
-    }
-    return null;
-  }
-
-  bool suppRunningLow(Supplement s) {
-    final left = suppDaysLeft(s);
-    return left != null && left <= 7;
-  }
-
-  List<Supplement> supplementsDueOn(DateTime day) => [for (final s in activeSupplements) if (s.dueOn(day)) s];
-
-  DateTime? suppStart(Supplement s) {
-    DateTime? first;
-    for (final e in supplementsTaken.entries) {
-      if (!e.value.contains(s.id)) continue;
-      final d = DateTime.tryParse(e.key);
-      if (d != null && (first == null || d.isBefore(first))) first = d;
-    }
-    final from = s.from;
-    if (from == null) return first == null ? null : _dayKey(first);
-    if (first == null) return _dayKey(from);
-    return _dayKey(first.isBefore(from) ? first : from);
-  }
-
-  List<Supplement> _suppScope(String? id) =>
-      [for (final s in supplements) if (id == null ? !archivedSupps.contains(s.id) : s.id == id) s];
-
-  Map<Supplement, DateTime> _suppStarts(String? id) => {
-        for (final s in _suppScope(id))
-          if (suppStart(s) case final DateTime d) s: d,
-      };
-
-  ({int due, int taken}) _suppDay(DateTime d, Map<Supplement, DateTime> starts) {
-    final taken = takenOn(d);
-    var due = 0, done = 0;
-    for (final e in starts.entries) {
-      if (d.isBefore(e.value) || !e.key.dueOn(d)) continue;
-      due++;
-      if (taken.contains(e.key.id)) done++;
-    }
-    return (due: due, taken: done);
-  }
-
-  ({int due, int taken}) suppDayCount(DateTime day, {String? id}) => _suppDay(_dayKey(day), _suppStarts(id));
-
-  ({int current, int best}) suppStreak({String? id, DateTime? today}) {
-    final now = _dayKey(today ?? todayDate());
-    final starts = _suppStarts(id);
-    if (starts.isEmpty) return (current: 0, best: 0);
-    var run = 0, best = 0;
-    for (var d = starts.values.reduce((a, b) => a.isBefore(b) ? a : b); !d.isAfter(now); d = shiftDays(d, 1)) {
-      final c = _suppDay(d, starts);
-      if (c.due == 0) continue;
-      if (c.taken >= c.due) {
-        run++;
-        if (run > best) best = run;
-      } else if (d != now) {
-        run = 0;
-      }
-    }
-    return (current: run, best: best);
-  }
-
-  ({int due, int taken}) suppAdherence({String? id, int days = 30, DateTime? today}) {
-    final now = _dayKey(today ?? todayDate());
-    final starts = _suppStarts(id);
-    var due = 0, taken = 0;
-    for (var i = 0; i < days; i++) {
-      final c = _suppDay(shiftDays(now, -i), starts);
-      due += c.due;
-      taken += c.taken;
-    }
-    return (due: due, taken: taken);
-  }
-
-  ({int due, int taken}) suppMonth(DateTime month, {String? id, DateTime? today}) {
-    final now = _dayKey(today ?? todayDate());
-    final starts = _suppStarts(id);
-    var due = 0, taken = 0;
-    for (var d = DateTime(month.year, month.month, 1); d.month == month.month && !d.isAfter(now); d = shiftDays(d, 1)) {
-      final c = _suppDay(d, starts);
-      due += c.due;
-      taken += c.taken;
-    }
-    return (due: due, taken: taken);
-  }
-
-  List<({int due, int taken})> suppMonthDays(DateTime month, {String? id}) {
-    final starts = _suppStarts(id);
-    final count = DateTime(month.year, month.month + 1, 0).day;
-    return [for (var i = 1; i <= count; i++) _suppDay(DateTime(month.year, month.month, i), starts)];
-  }
-
-  int suppTakenTotal(String id) => supplementsTaken.values.where((v) => v.contains(id)).length;
-
-  void removeSupplement(String id) {
-    final gone = supplements.where((s) => s.id == id).firstOrNull;
-    if (gone != null && gone.photo.isNotEmpty && !isAssetPhoto(gone.photo)) MediaStore.delete(gone.photo);
-    supplements.removeWhere((s) => s.id == id);
-    archivedSupps.remove(id);
-    for (final taken in supplementsTaken.values) {
-      taken.remove(id);
-    }
-    supplementsTaken.removeWhere((_, v) => v.isEmpty);
-    syncSupplementReminder();
-    _persist();
-    notifyListeners();
-  }
-
   Future<bool> setHcFood(bool on) async {
     if (on && !(await HealthMetrics.grantedKeys()).contains('writeNutrition')) {
       await HealthMetrics.requestKeys(['writeNutrition']);
@@ -1870,178 +1619,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     }
   }
 
-  void reorderSupplements(List<String> ids) {
-    final byId = {for (final s in supplements) s.id: s};
-    final picked = [for (final id in ids) ?byId[id]];
-    if (picked.length != ids.length) return;
-    final next = [...picked, for (final s in supplements) if (!ids.contains(s.id)) s];
-    if (listEquals([for (final s in next) s.id], [for (final s in supplements) s.id])) return;
-    supplements
-      ..clear()
-      ..addAll(next);
-    _persist();
-    notifyListeners();
-  }
-
-  void moveSupplement(int from, int to) {
-    final ids = [for (final s in activeSupplements) s.id];
-    if (from < 0 || from >= ids.length) return;
-    ids.insert((to > from ? to - 1 : to).clamp(0, ids.length - 1), ids.removeAt(from));
-    reorderSupplements(ids);
-  }
-
-  bool get canSortSuppsByTime {
-    final list = activeSupplements;
-    final ids = [for (final s in list) s.id];
-    return list.any((s) => s.at != null) && !listEquals(ids, _suppIdsByTime(list));
-  }
-
-  List<String> _suppIdsByTime(List<Supplement> list) {
-    final sorted = [...list.indexed]..sort((a, b) {
-        final x = a.$2.at, y = b.$2.at;
-        if (x != y) return x == null ? 1 : (y == null ? -1 : x.compareTo(y));
-        return a.$1.compareTo(b.$1);
-      });
-    return [for (final (_, s) in sorted) s.id];
-  }
-
-  void sortSupplementsByTime() => reorderSupplements(_suppIdsByTime(activeSupplements));
-
-  int suppMissedSince(String id) {
-    final s = supplements.where((s) => s.id == id).firstOrNull;
-    final from = s?.from;
-    if (s == null || from == null) return 0;
-    final today = todayDate();
-    var n = 0;
-    for (var d = _dayKey(from); d.isBefore(today); d = shiftDays(d, 1)) {
-      if (s.dueOn(d) && !takenOn(d).contains(id)) n++;
-    }
-    return n;
-  }
-
-  List<String> markSuppTakenSince(String id) {
-    final s = supplements.where((s) => s.id == id).firstOrNull;
-    final from = s?.from;
-    if (s == null || from == null) return const [];
-    final today = todayDate();
-    final added = <String>[];
-    for (var d = _dayKey(from); d.isBefore(today); d = shiftDays(d, 1)) {
-      final key = _dk(d);
-      if (s.dueOn(d) && supplementsTaken.putIfAbsent(key, () => <String>{}).add(id)) added.add(key);
-    }
-    supplementsTaken.removeWhere((_, v) => v.isEmpty);
-    if (added.isEmpty) return const [];
-    _persist();
-    notifyListeners();
-    return added;
-  }
-
-  void unmarkSuppTaken(String id, List<String> days) {
-    for (final key in days) {
-      supplementsTaken[key]?.remove(id);
-    }
-    supplementsTaken.removeWhere((_, v) => v.isEmpty);
-    _persist();
-    notifyListeners();
-  }
-
-  void toggleSupplement(String id) {
-    final key = _dk(nutritionDay);
-    final taken = supplementsTaken.putIfAbsent(key, () => <String>{});
-    final marked = !taken.remove(id);
-    if (marked) taken.add(id);
-    if (taken.isEmpty) supplementsTaken.remove(key);
-    final i = supplements.indexWhere((s) => s.id == id);
-    final stock = i < 0 ? null : supplements[i].stock;
-    if (stock != null) {
-      final s = supplements[i];
-      supplements[i] = s.copyWith(stock: math.max(0.0, stock + (marked ? -s.perTake : s.perTake)));
-    }
-    syncSupplementReminder();
-    _persist();
-    notifyListeners();
-  }
-
-  void takeSupplementsOn(DateTime day, List<String> ids) {
-    final key = _dk(day);
-    final taken = supplementsTaken.putIfAbsent(key, () => <String>{});
-    var changed = false;
-    for (final id in ids) {
-      final i = supplements.indexWhere((s) => s.id == id);
-      if (i < 0 || !taken.add(id)) continue;
-      changed = true;
-      final s = supplements[i];
-      final stock = s.stock;
-      if (stock != null) supplements[i] = s.copyWith(stock: math.max(0.0, stock - s.perTake));
-    }
-    if (taken.isEmpty) supplementsTaken.remove(key);
-    if (!changed) return;
-    syncSupplementReminder();
-    _persist();
-    notifyListeners();
-  }
-
-  void setSupplementReminder(int? minuteOfDay) {
-    supplementReminderMin = minuteOfDay?.clamp(0, 24 * 60 - 1);
-    syncSupplementReminder();
-    _persist();
-    notifyListeners();
-  }
-
-  void syncSupplementReminder() {
-    if (!nutritionBeta) {
-      SupplementReminder.instance.cancel();
-      return;
-    }
-    final now = DateTime.now();
-    final today = _dayKey(now);
-    final taken = takenOn(today);
-    final due = <({DateTime at, List<Supplement> items})>[];
-    for (var i = 0; i < 14; i++) {
-      final day = shiftDays(today, i);
-      final byTime = <int, List<Supplement>>{};
-      for (final s in activeSupplements) {
-        final at = supplementTime(s);
-        if (at == null || !s.dueOn(day) || (i == 0 && taken.contains(s.id))) continue;
-        byTime.putIfAbsent(at, () => []).add(s);
-      }
-      for (final e in byTime.entries) {
-        final when = atClock(day, e.key ~/ 60, e.key % 60);
-        if (when.isAfter(now)) due.add((at: when, items: e.value));
-      }
-    }
-    if (due.isEmpty) {
-      SupplementReminder.instance.cancel();
-      return;
-    }
-    due.sort((a, b) => a.at.compareTo(b.at));
-    SupplementReminder.instance.schedule([
-      for (final d in due)
-        (
-          at: d.at,
-          ids: [for (final s in d.items) s.id],
-          names: [for (final s in d.items) s.name],
-          doses: [
-            for (final s in d.items)
-              if (suppDoseLabel(s).isNotEmpty || _lowOn(s, d.at) != null)
-                [
-                  if (suppDoseLabel(s).isNotEmpty) '${s.name} ${suppDoseLabel(s)}',
-                  ?_lowOn(s, d.at),
-                ].join(' · '),
-          ],
-        ),
-    ]);
-  }
-
-  String? _lowOn(Supplement s, DateTime at) {
-    final left = suppDaysLeft(s);
-    if (left == null) return null;
-    final ahead = _dayKey(at).difference(todayDate()).inDays;
-    final then = left - ahead;
-    if (then > 7) return null;
-    return then <= 0 ? t.suppRanOut : t.suppLeftFor(then);
-  }
-
   List<DateTime> get nutritionWeek {
     final start = shiftDays(nutritionDay, -((nutritionDay.weekday - weekStartDay + 7) % 7));
     return [for (var i = 0; i < 7; i++) shiftDays(start, i)];
@@ -2076,7 +1653,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
 
   void setNutritionBeta(bool on) {
     nutritionBeta = on;
-    syncSupplementReminder();
     _syncFast();
     _persist();
     notifyListeners();
@@ -2088,22 +1664,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     _nutritionSetOn = nutritionDay;
     FoodLibrary.load().then((_) => notifyListeners());
     pushRoute('nutrition');
-  }
-
-  Set<String> suppFocus = {};
-  int _suppFocusTicket = 0;
-
-  void openSupplements(List<String> ids) {
-    if (!nutritionBeta) return;
-    if (route != 'nutrition') goNutrition();
-    suppFocus = ids.toSet();
-    final ticket = ++_suppFocusTicket;
-    notifyListeners();
-    Future.delayed(const Duration(seconds: 6), () {
-      if (ticket != _suppFocusTicket) return;
-      suppFocus = {};
-      notifyListeners();
-    });
   }
 
   void backFromNutrition() => popRoute();
@@ -2312,8 +1872,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
         'foods': foods.map((f) => f.toJson()).toList(),
         'log': _stored('log', foodLog, (e) => e.toJson()),
         'water': waterLog.map((w) => w.toJson()).toList(),
-        'supps': supplements.map((s) => s.toJson()).toList(),
-        'taken': supplementsTaken.map((k, v) => MapEntry(k, v.toList())),
         'goals': nutritionGoals.toJson(),
         'goalsSet': nutritionGoalsSet,
         if (restGoals != null) 'rest': restGoals!.toJson(),
@@ -2324,12 +1882,10 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
         if (hcFood) 'hcFood': true,
         if (weightGoalKg > 0) 'wGoal': weightGoalKg,
         if (weightAim.isNotEmpty) 'wAim': weightAim,
-        'suppAt': ?supplementReminderMin,
         if (recipes.isNotEmpty) 'recipes': recipes.map((r) => r.toJson()).toList(),
         if (archivedRecipes.isNotEmpty) 'recArch': archivedRecipes.toList(),
         if (archivedFoods.isNotEmpty) 'foodArch': archivedFoods.toList(),
         if (archivedPlans.isNotEmpty) 'planArch': archivedPlans.toList(),
-        if (archivedSupps.isNotEmpty) 'suppArch': archivedSupps.toList(),
         if (favoriteFoods.isNotEmpty) 'fav': favoriteFoods,
         if (batches.isNotEmpty) 'batches': batches.map((b) => b.toJson()).toList(),
         'meals': mealSlots.map((m) => m.toJson()).toList(),
@@ -2378,22 +1934,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     waterLog
       ..clear()
       ..addAll(list('water').map(WaterSip.fromJson).where((w) => w.ml > 0));
-    supplements
-      ..clear()
-      ..addAll(list('supps').map(Supplement.fromJson).where((s) => s.id.isNotEmpty && s.name.isNotEmpty).map((s) {
-        if (restored == null || s.photo.isEmpty || isAssetPhoto(s.photo)) return s;
-        return s.copyWith(photo: restored[s.photo] ?? '');
-      }));
-    supplementsTaken.clear();
-    final taken = j?['taken'];
-    if (taken is Map) {
-      final known = {for (final s in supplements) s.id};
-      taken.forEach((k, v) {
-        if (k is! String || v is! List) return;
-        final ids = v.whereType<String>().where(known.contains).toSet();
-        if (ids.isNotEmpty) supplementsTaken[k] = ids;
-      });
-    }
+    if (list('supps').isNotEmpty) ProgressReminder.instance.cancelSupplements();
     nutritionGoals = NutritionGoals.fromJson((j?['goals'] as Map?)?.cast<String, dynamic>());
     nutritionGoalsSet = j?['goalsSet'] as bool? ?? false;
     final rest = j?['rest'];
@@ -2404,8 +1945,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     vesselMotion = !(j?['still'] as bool? ?? false);
     hcFood = j?['hcFood'] == true;
     _hcFoodSent = hcFood ? _hcFoodSent ?? {for (final e in foodLog) if (_hcFoodCounts(e)) e.id: _hcFoodSig(e)} : null;
-    final suppAt = (j?['suppAt'] as num?)?.toInt();
-    supplementReminderMin = suppAt?.clamp(0, 24 * 60 - 1);
     final wGoal = (j?['wGoal'] as num?)?.toDouble() ?? 0;
     weightGoalKg = wGoal.isFinite && wGoal > 0 && wGoal < 500 ? wGoal : 0;
     final aim = j?['wAim'];
@@ -2420,14 +1959,13 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
       ..clear()
       ..addAll([for (final id in (j?['recArch'] as List?) ?? const []) if (id is String && recipes.any((r) => r.id == id)) id]);
     showArchivedRecipes = false;
-    for (final (set, key) in [(archivedFoods, 'foodArch'), (archivedPlans, 'planArch'), (archivedSupps, 'suppArch')]) {
+    for (final (set, key) in [(archivedFoods, 'foodArch'), (archivedPlans, 'planArch')]) {
       set
         ..clear()
         ..addAll([for (final id in (j?[key] as List?) ?? const []) if (id is String) id]);
     }
     showArchivedFoods = false;
     showArchivedPlans = false;
-    showArchivedSupps = false;
     batches
       ..clear()
       ..addAll(list('batches').map(Batch.fromJson).nonNulls);
@@ -2502,7 +2040,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
       ]);
     nutritionDay = todayDate();
     _nutritionSetOn = nutritionDay;
-    syncSupplementReminder();
     _syncFast();
   }
 }

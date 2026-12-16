@@ -7285,78 +7285,6 @@ abstract class AppLocalizations {
   /// **'Glass size'**
   String get glassSize;
 
-  /// No description provided for @supplementsLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'SUPPLEMENTS'**
-  String get supplementsLabel;
-
-  /// No description provided for @supplementsEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap one to add it, or + for your own.'**
-  String get supplementsEmpty;
-
-  /// No description provided for @addSupplement.
-  ///
-  /// In en, this message translates to:
-  /// **'New supplement'**
-  String get addSupplement;
-
-  /// No description provided for @supplementNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Creatine, vitamin D…'**
-  String get supplementNameHint;
-
-  /// No description provided for @removeSupplementTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove {name}?'**
-  String removeSupplementTitle(String name);
-
-  /// No description provided for @removeSupplementBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The days you marked it as taken go with it.'**
-  String get removeSupplementBody;
-
-  /// No description provided for @suppCreatine.
-  ///
-  /// In en, this message translates to:
-  /// **'Creatine'**
-  String get suppCreatine;
-
-  /// No description provided for @suppVitaminD.
-  ///
-  /// In en, this message translates to:
-  /// **'Vitamin D'**
-  String get suppVitaminD;
-
-  /// No description provided for @suppOmega3.
-  ///
-  /// In en, this message translates to:
-  /// **'Omega-3'**
-  String get suppOmega3;
-
-  /// No description provided for @suppMagnesium.
-  ///
-  /// In en, this message translates to:
-  /// **'Magnesium'**
-  String get suppMagnesium;
-
-  /// No description provided for @suppMultivitamin.
-  ///
-  /// In en, this message translates to:
-  /// **'Multivitamin'**
-  String get suppMultivitamin;
-
-  /// No description provided for @suppCaffeine.
-  ///
-  /// In en, this message translates to:
-  /// **'Caffeine'**
-  String get suppCaffeine;
-
   /// No description provided for @myFoods.
   ///
   /// In en, this message translates to:
@@ -7374,12 +7302,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit food'**
   String get editFood;
-
-  /// No description provided for @foodNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Whey protein, oats, bread…'**
-  String get foodNameHint;
 
   /// No description provided for @servingLabel.
   ///
@@ -8089,12 +8011,6 @@ abstract class AppLocalizations {
   /// **'Sugar and sodium'**
   String get sugarSodium;
 
-  /// No description provided for @shakeCard.
-  ///
-  /// In en, this message translates to:
-  /// **'Protein shake'**
-  String get shakeCard;
-
   /// No description provided for @mealOther.
   ///
   /// In en, this message translates to:
@@ -8443,18 +8359,6 @@ abstract class AppLocalizations {
   /// **'Log again'**
   String get repeatEntry;
 
-  /// No description provided for @notifSuppChannel.
-  ///
-  /// In en, this message translates to:
-  /// **'Supplements'**
-  String get notifSuppChannel;
-
-  /// No description provided for @notifSuppChannelWhy.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily reminder to take your supplements'**
-  String get notifSuppChannelWhy;
-
   /// No description provided for @energySplit.
   ///
   /// In en, this message translates to:
@@ -8509,35 +8413,11 @@ abstract class AppLocalizations {
   /// **'Use'**
   String get useValue;
 
-  /// No description provided for @suppRowHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to mark · hold for details'**
-  String get suppRowHint;
-
-  /// No description provided for @suppPhoto.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo'**
-  String get suppPhoto;
-
-  /// No description provided for @suppDose.
-  ///
-  /// In en, this message translates to:
-  /// **'Dose'**
-  String get suppDose;
-
   /// No description provided for @suppDoseHint.
   ///
   /// In en, this message translates to:
   /// **'5 g, 2 capsules…'**
   String get suppDoseHint;
-
-  /// No description provided for @suppRemind.
-  ///
-  /// In en, this message translates to:
-  /// **'Remind me'**
-  String get suppRemind;
 
   /// No description provided for @mealPlanDefault.
   ///
@@ -8635,12 +8515,6 @@ abstract class AppLocalizations {
   /// **'Nutrition'**
   String get nutritionBeta;
 
-  /// No description provided for @nutritionBetaHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Meals, water and supplements'**
-  String get nutritionBetaHint;
-
   /// No description provided for @nutritionAboutTitle.
   ///
   /// In en, this message translates to:
@@ -8658,12 +8532,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Part of your training'**
   String get nutritionAboutWhatTitle;
-
-  /// No description provided for @nutritionAboutWhat.
-  ///
-  /// In en, this message translates to:
-  /// **'A simple way to log meals, water, protein and supplements right next to your workouts. GymMane is a gym app first: Nutrition is here so you can keep everything in one place, not to replace a dedicated diet app.'**
-  String get nutritionAboutWhat;
 
   /// No description provided for @nutritionAboutScanTitle.
   ///
@@ -8827,126 +8695,6 @@ abstract class AppLocalizations {
   /// **'Cut out by hand'**
   String get cutoutByHand;
 
-  /// No description provided for @notifSuppTitleFor.
-  ///
-  /// In en, this message translates to:
-  /// **'Time to take: {names}'**
-  String notifSuppTitleFor(String names);
-
-  /// No description provided for @notifSuppTap.
-  ///
-  /// In en, this message translates to:
-  /// **'Tick it off in GymMane once you\'ve taken it.'**
-  String get notifSuppTap;
-
-  /// No description provided for @suppNoneToday.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to take today.'**
-  String get suppNoneToday;
-
-  /// No description provided for @suppOtherDays.
-  ///
-  /// In en, this message translates to:
-  /// **'Other days'**
-  String get suppOtherDays;
-
-  /// No description provided for @suppEveryN.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, one{Every day} other{Every {n} days}}'**
-  String suppEveryN(int n);
-
-  /// No description provided for @suppDaily.
-  ///
-  /// In en, this message translates to:
-  /// **'Every day'**
-  String get suppDaily;
-
-  /// No description provided for @suppFromDate.
-  ///
-  /// In en, this message translates to:
-  /// **'from {date}'**
-  String suppFromDate(String date);
-
-  /// No description provided for @suppUntilDate.
-  ///
-  /// In en, this message translates to:
-  /// **'until {date}'**
-  String suppUntilDate(String date);
-
-  /// No description provided for @suppSomeDays.
-  ///
-  /// In en, this message translates to:
-  /// **'Some days'**
-  String get suppSomeDays;
-
-  /// No description provided for @suppEveryShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Every X days'**
-  String get suppEveryShort;
-
-  /// No description provided for @suppWhen.
-  ///
-  /// In en, this message translates to:
-  /// **'When'**
-  String get suppWhen;
-
-  /// No description provided for @suppEveryLead.
-  ///
-  /// In en, this message translates to:
-  /// **'Every'**
-  String get suppEveryLead;
-
-  /// No description provided for @suppEveryTail.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, one{day} other{days}}'**
-  String suppEveryTail(int n);
-
-  /// No description provided for @suppStarts.
-  ///
-  /// In en, this message translates to:
-  /// **'Starts'**
-  String get suppStarts;
-
-  /// No description provided for @suppEnds.
-  ///
-  /// In en, this message translates to:
-  /// **'Ends'**
-  String get suppEnds;
-
-  /// No description provided for @suppTomorrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Tomorrow'**
-  String get suppTomorrow;
-
-  /// No description provided for @suppPickDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick a date'**
-  String get suppPickDate;
-
-  /// No description provided for @suppNever.
-  ///
-  /// In en, this message translates to:
-  /// **'Never'**
-  String get suppNever;
-
-  /// No description provided for @suppOneWeek.
-  ///
-  /// In en, this message translates to:
-  /// **'In 1 week'**
-  String get suppOneWeek;
-
-  /// No description provided for @suppOneMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'In 1 month'**
-  String get suppOneMonth;
-
   /// No description provided for @planPickHint.
   ///
   /// In en, this message translates to:
@@ -9090,42 +8838,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add at least one ingredient'**
   String get dishNeedsItems;
-
-  /// No description provided for @suppHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'Last 14 days'**
-  String get suppHistory;
-
-  /// No description provided for @suppTakenOf.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} of {total} taken'**
-  String suppTakenOf(int n, int total);
-
-  /// No description provided for @suppNoReminder.
-  ///
-  /// In en, this message translates to:
-  /// **'No reminder'**
-  String get suppNoReminder;
-
-  /// No description provided for @suppMarkTaken.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark as taken'**
-  String get suppMarkTaken;
-
-  /// No description provided for @suppUnmark.
-  ///
-  /// In en, this message translates to:
-  /// **'Unmark'**
-  String get suppUnmark;
-
-  /// No description provided for @suppEdit.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit'**
-  String get suppEdit;
 
   /// No description provided for @mealMoveTo.
   ///
@@ -10284,12 +9996,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Resting heart rate'**
   String get healthRestingHr;
-
-  /// No description provided for @healthHeartRate.
-  ///
-  /// In en, this message translates to:
-  /// **'Average heart rate'**
-  String get healthHeartRate;
 
   /// No description provided for @healthHrv.
   ///
@@ -13015,12 +12721,6 @@ abstract class AppLocalizations {
   /// **'Workouts'**
   String get notifSoundTrain;
 
-  /// No description provided for @notifSoundFood.
-  ///
-  /// In en, this message translates to:
-  /// **'Food, supplements and fasting'**
-  String get notifSoundFood;
-
   /// No description provided for @notifSoundOther.
   ///
   /// In en, this message translates to:
@@ -13122,12 +12822,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Plan archived'**
   String get planArchivedToast;
-
-  /// No description provided for @suppArchivedToast.
-  ///
-  /// In en, this message translates to:
-  /// **'Supplement archived'**
-  String get suppArchivedToast;
 
   /// No description provided for @voiceSetting.
   ///
@@ -13302,72 +12996,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Best weight by reps'**
   String get repRecordsTitle;
-
-  /// No description provided for @suppUnitCapsule.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, one{capsule} other{capsules}}'**
-  String suppUnitCapsule(int n);
-
-  /// No description provided for @suppUnitPill.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, one{pill} other{pills}}'**
-  String suppUnitPill(int n);
-
-  /// No description provided for @suppUnitScoop.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, one{scoop} other{scoops}}'**
-  String suppUnitScoop(int n);
-
-  /// No description provided for @suppUnitDrop.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, one{drop} other{drops}}'**
-  String suppUnitDrop(int n);
-
-  /// No description provided for @suppUnitServing.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, one{serving} other{servings}}'**
-  String suppUnitServing(int n);
-
-  /// No description provided for @suppUnitIu.
-  ///
-  /// In en, this message translates to:
-  /// **'IU'**
-  String get suppUnitIu;
-
-  /// No description provided for @suppLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'Left'**
-  String get suppLeft;
-
-  /// No description provided for @suppLeftHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional'**
-  String get suppLeftHint;
-
-  /// No description provided for @suppLeftFor.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, one{Left for 1 day} other{Left for {n} days}}'**
-  String suppLeftFor(int n);
-
-  /// No description provided for @suppForDays.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, one{1 day} other{{n} days}}'**
-  String suppForDays(int n);
-
-  /// No description provided for @suppRanOut.
-  ///
-  /// In en, this message translates to:
-  /// **'Ran out'**
-  String get suppRanOut;
 
   /// No description provided for @lightSession.
   ///
@@ -13854,12 +13482,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'After the last set, before the next exercise'**
   String get changeRestHint;
-
-  /// No description provided for @notifSuppTake.
-  ///
-  /// In en, this message translates to:
-  /// **'Taken'**
-  String get notifSuppTake;
 
   /// No description provided for @sideRest.
   ///
@@ -16111,90 +15733,6 @@ abstract class AppLocalizations {
   /// **'End at {time}'**
   String forgotEndAction(String time);
 
-  /// No description provided for @suppProgressTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Supplement streak'**
-  String get suppProgressTitle;
-
-  /// No description provided for @suppProgressAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All supplements'**
-  String get suppProgressAll;
-
-  /// No description provided for @suppStreakNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Streak'**
-  String get suppStreakNow;
-
-  /// No description provided for @suppStreakBest.
-  ///
-  /// In en, this message translates to:
-  /// **'Best streak'**
-  String get suppStreakBest;
-
-  /// No description provided for @suppThisMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'This month'**
-  String get suppThisMonth;
-
-  /// No description provided for @suppDaysN.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, =1{1 day} other{{n} days}}'**
-  String suppDaysN(int n);
-
-  /// No description provided for @suppLegendAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All taken'**
-  String get suppLegendAll;
-
-  /// No description provided for @suppLegendSome.
-  ///
-  /// In en, this message translates to:
-  /// **'Some'**
-  String get suppLegendSome;
-
-  /// No description provided for @suppLegendNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Missed'**
-  String get suppLegendNone;
-
-  /// No description provided for @suppEachOne.
-  ///
-  /// In en, this message translates to:
-  /// **'Each one, last 30 days'**
-  String get suppEachOne;
-
-  /// No description provided for @suppSince.
-  ///
-  /// In en, this message translates to:
-  /// **'Taking it since'**
-  String get suppSince;
-
-  /// No description provided for @suppTotalTakes.
-  ///
-  /// In en, this message translates to:
-  /// **'Times taken'**
-  String get suppTotalTakes;
-
-  /// No description provided for @suppLast30.
-  ///
-  /// In en, this message translates to:
-  /// **'Last 30 days'**
-  String get suppLast30;
-
-  /// No description provided for @suppNotDueYet.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing due yet'**
-  String get suppNotDueYet;
-
   /// No description provided for @scanRow.
   ///
   /// In en, this message translates to:
@@ -16585,12 +16123,6 @@ abstract class AppLocalizations {
   /// **'Average pulse'**
   String get bpAvgPulse;
 
-  /// No description provided for @bpGuide.
-  ///
-  /// In en, this message translates to:
-  /// **'Categories follow the AHA guide: normal is under 120/80.'**
-  String get bpGuide;
-
   /// No description provided for @bpEmpty.
   ///
   /// In en, this message translates to:
@@ -16626,54 +16158,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exercise settings'**
   String get openExerciseSettings;
-
-  /// No description provided for @suppOrderTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Order supplements'**
-  String get suppOrderTitle;
-
-  /// No description provided for @suppOrderHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag them into the order you take them.'**
-  String get suppOrderHint;
-
-  /// No description provided for @suppOrderByTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Sort by time'**
-  String get suppOrderByTime;
-
-  /// No description provided for @suppHistoryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Taken every day since {date}?'**
-  String suppHistoryTitle(String date);
-
-  /// No description provided for @suppHistoryBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Ticks the 1 day it was due, so your stats start with your history.} other{Ticks the {count} days it was due, so your stats start with your history.}} You can untick any day later.'**
-  String suppHistoryBody(int count);
-
-  /// No description provided for @suppHistoryYes.
-  ///
-  /// In en, this message translates to:
-  /// **'Tick them'**
-  String get suppHistoryYes;
-
-  /// No description provided for @suppHistoryNo.
-  ///
-  /// In en, this message translates to:
-  /// **'Start empty'**
-  String get suppHistoryNo;
-
-  /// No description provided for @suppHistoryDone.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 day ticked} other{{count} days ticked}}'**
-  String suppHistoryDone(int count);
 
   /// No description provided for @hcSection.
   ///
@@ -18073,12 +17557,6 @@ abstract class AppLocalizations {
   /// **'Most of the night. Usually 47 to 60%'**
   String get sleepHintLight;
 
-  /// No description provided for @sleepHintDeep.
-  ///
-  /// In en, this message translates to:
-  /// **'Body repair. Usually 13 to 23%'**
-  String get sleepHintDeep;
-
   /// No description provided for @sleepHintAwake.
   ///
   /// In en, this message translates to:
@@ -18145,18 +17623,6 @@ abstract class AppLocalizations {
   /// **'Stages are an estimate from your band, not a medical test.'**
   String get sleepEstimate;
 
-  /// No description provided for @healthHrRange.
-  ///
-  /// In en, this message translates to:
-  /// **'Lowest {low} · highest {high} bpm'**
-  String healthHrRange(int low, int high);
-
-  /// No description provided for @healthUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'Updated at {time}'**
-  String healthUpdated(String time);
-
   /// No description provided for @homeShortcuts.
   ///
   /// In en, this message translates to:
@@ -18222,12 +17688,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today's steps come from your phone, because Mi Fitness has not shared any from your band yet. Turn on Health Connect in Mi Fitness and allow steps.'**
   String get stepsInfoPhone;
-
-  /// No description provided for @healthWaitingData.
-  ///
-  /// In en, this message translates to:
-  /// **'Shows up once your band sends it'**
-  String get healthWaitingData;
 
   /// No description provided for @dishMains.
   ///
@@ -18331,24 +17791,6 @@ abstract class AppLocalizations {
   /// **'Nothing has arrived yet'**
   String get bandNever;
 
-  /// No description provided for @bandStale.
-  ///
-  /// In en, this message translates to:
-  /// **'No new data since {when}'**
-  String bandStale(String when);
-
-  /// No description provided for @bandSheetHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything your band has shared through Health Connect in the last 30 days, and when it last arrived.'**
-  String get bandSheetHint;
-
-  /// No description provided for @bandNothing.
-  ///
-  /// In en, this message translates to:
-  /// **'Not shared'**
-  String get bandNothing;
-
   /// No description provided for @bandJustNow.
   ///
   /// In en, this message translates to:
@@ -18367,12 +17809,6 @@ abstract class AppLocalizations {
   /// **'from {app}'**
   String bandFrom(String app);
 
-  /// No description provided for @bandRestingNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Mi Fitness shows a resting heart rate, but it has not shared one with Health Connect, so GymMane has nothing to read.'**
-  String get bandRestingNote;
-
   /// No description provided for @bandAutoTitle.
   ///
   /// In en, this message translates to:
@@ -18390,12 +17826,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In Mi Fitness, open Device › Notifications and calls › Background permissions and allow everything.'**
   String get bandAutoInside;
-
-  /// No description provided for @bandAutoHere.
-  ///
-  /// In en, this message translates to:
-  /// **'GymMane then checks for new data every 30 seconds while it is open.'**
-  String get bandAutoHere;
 
   /// No description provided for @bandBattery.
   ///
@@ -18432,6 +17862,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Steps, sleep and heart rate, straight from your Mi Band.'**
   String get aboutBandWhy;
+
+  /// No description provided for @healthHeartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate'**
+  String get healthHeartRate;
+
+  /// No description provided for @bandSheetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What has arrived from your band in the last 30 days, and when.'**
+  String get bandSheetHint;
+
+  /// No description provided for @bandNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet'**
+  String get bandNothing;
+
+  /// No description provided for @bandStale.
+  ///
+  /// In en, this message translates to:
+  /// **'No new data since {when}'**
+  String bandStale(String when);
+
+  /// No description provided for @bandAutoHere.
+  ///
+  /// In en, this message translates to:
+  /// **'GymMane checks for new data every 10 seconds while it is open.'**
+  String get bandAutoHere;
+
+  /// No description provided for @bpGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the US guide (AHA, 2025): normal is under 120/80. Canada’s 2025 guide also counts 130/80 and up as high.'**
+  String get bpGuide;
+
+  /// No description provided for @sleepHintDeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Body repair. Usually 10 to 20%'**
+  String get sleepHintDeep;
+
+  /// No description provided for @vitalCant.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} can’t share it'**
+  String vitalCant(Object app);
+
+  /// No description provided for @vitalCantShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t share'**
+  String get vitalCantShort;
+
+  /// No description provided for @vitalOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off in Health Connect'**
+  String get vitalOff;
+
+  /// No description provided for @vitalOffShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off'**
+  String get vitalOffShort;
+
+  /// No description provided for @vitalTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Typed in'**
+  String get vitalTyped;
+
+  /// No description provided for @vitalAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get vitalAverage;
+
+  /// No description provided for @vitalDailyAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, daily average'**
+  String vitalDailyAverage(Object name);
+
+  /// No description provided for @vitalWeekAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days, daily average'**
+  String get vitalWeekAverage;
+
+  /// No description provided for @vitalMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent by {app}'**
+  String vitalMissing(Object app);
+
+  /// No description provided for @vitalMissingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} doesn’t pass these on to other apps, so GymMane leaves them empty instead of guessing. Tap one to type in what your band shows.'**
+  String vitalMissingHint(Object app);
+
+  /// No description provided for @vitalTypeHrv.
+  ///
+  /// In en, this message translates to:
+  /// **'On your band: Sleep › swipe up › Avg HRV. If it isn’t there, turn on Sleep HRV in the band’s sleep settings.'**
+  String get vitalTypeHrv;
+
+  /// No description provided for @vitalTypeResting.
+  ///
+  /// In en, this message translates to:
+  /// **'In {app}: Health › Heart rate.'**
+  String vitalTypeResting(Object app);
+
+  /// No description provided for @vitalTypeBreaths.
+  ///
+  /// In en, this message translates to:
+  /// **'In {app}: Health › Sleep. Breathing rate has to be turned on in the sleep settings.'**
+  String vitalTypeBreaths(Object app);
+
+  /// No description provided for @vitalRangeSpo2.
+  ///
+  /// In en, this message translates to:
+  /// **'For most healthy people it is between 95% and 100% (FDA). Keep your arm still while the band measures.'**
+  String get vitalRangeSpo2;
+
+  /// No description provided for @vitalRangeHeart.
+  ///
+  /// In en, this message translates to:
+  /// **'At rest, most adults are between 60 and 100 bpm. Fit people can be lower (Mayo Clinic).'**
+  String get vitalRangeHeart;
+
+  /// No description provided for @vitalRangeBreaths.
+  ///
+  /// In en, this message translates to:
+  /// **'At rest, most adults take 12 to 20 breaths a minute (University of Michigan Health).'**
+  String get vitalRangeBreaths;
+
+  /// No description provided for @vitalRangeHrv.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no normal number for everyone. Compare it with your own usual.'**
+  String get vitalRangeHrv;
+
+  /// No description provided for @vitalNotMedical.
+  ///
+  /// In en, this message translates to:
+  /// **'Your band is not a medical device. If you feel unwell, see a doctor, whatever the number says.'**
+  String get vitalNotMedical;
+
+  /// No description provided for @foodNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chicken, oats, bread…'**
+  String get foodNameHint;
+
+  /// No description provided for @nutritionBetaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Meals, water and protein'**
+  String get nutritionBetaHint;
+
+  /// No description provided for @nutritionAboutWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'A simple way to log meals, water and protein right next to your workouts. GymMane is a gym app first: Nutrition is here so you can keep everything in one place, not to replace a dedicated diet app.'**
+  String get nutritionAboutWhat;
+
+  /// No description provided for @notifSoundFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Fasting'**
+  String get notifSoundFood;
+
+  /// No description provided for @shakeCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shake'**
+  String get shakeCard;
+
+  /// No description provided for @everyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get everyDay;
+
+  /// No description provided for @healthUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked at {time}'**
+  String healthUpdated(String time);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

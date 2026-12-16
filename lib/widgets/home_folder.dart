@@ -313,7 +313,7 @@ class NutritionPeek extends StatelessWidget {
 
   static const _items = [
     ('peek-yogurt', -138.0, 50.0, -0.16, 1.03, 0.0),
-    ('peek-protein', -92.0, 62.0, -0.05, 0.68, 8.0),
+    ('peek-bar', -92.0, 46.0, -0.5, 1.35, 12.0),
     ('peek-water', -48.0, 76.0, 0.06, 0.42, 12.0),
     ('peek-pan', 4.0, 50.0, -0.1, 1.17, 2.0),
     ('peek-shake', 56.0, 72.0, 0.08, 0.54, 6.0),

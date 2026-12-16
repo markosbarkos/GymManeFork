@@ -256,7 +256,7 @@ a:mussel	Mussel	86	11.9	3.7	2.2			286		unit	16	11.9	0.4	0.5	0.6	0.228,0.518,0.83
 a:clam	Clam	86	14.7	3.6	1			601		unit	10	14.7	0.2	0.1	0.2	0.3,0.693,1.2,1.123,0.598,1.157,0.7,0.205,0.743	fish		0.75	
 a:calamari	Calamari	92	15.6	3.1	1.4			44				15.6	0.4	0.1	0.5	0.299,0.678,1.096,1.164,0.555,1.056,0.67,0.174,0.68	fish		0.75	
 a:octopus	Octopus	82	14.9	2.2	1			230				14.9	0.2	0.2	0.2	0.286,0.649,1.049,1.114,0.532,1.011,0.642,0.167,0.651	fish		0.75	
-a:cuttlefish-mixed-specy-mollusk	Cuttlefish Mixed Specy Mollusk	79	16.2	0.8	0.7			372				16.2	0.1	0.1	0.1	0.312,0.707,1.143,1.213,0.579,1.102,0.699,0.182,0.709	fish		0.75	
+a:cuttlefish-mixed-specy-mollusk	Cuttlefish	79	16.2	0.8	0.7			372				16.2	0.1	0.1	0.1	0.312,0.707,1.143,1.213,0.579,1.102,0.699,0.182,0.709	fish		0.75	
 a:dover-sole	Dover Sole	70	12.4		1.9			296		unit	150	12.4	0.4	0.5	0.4	0.304,0.614,1.087,1.27,0.604,0.987,0.585,0.161,0.651	fish		0.75	
 a:swordfish	Swordfish	144	19.7		6.7			81		unit	150	19.7	1.6	3	1.1	0.583,0.912,1.609,1.818,0.798,1.441,0.868,0.222,1.02	fish		0.75	
 a:trout	Trout	119	20.5		3.5			31		unit	150	20.5	0.7	1.1	1.2	0.603,0.944,1.664,1.881,0.826,1.49,0.898,0.229,1.055	fish		0.75	
@@ -560,4 +560,3 @@ a:chive	Chive	30	3.3	4.3	0.7	2.5	1.9	3		tbsp	3		0.1	0.1	0.3	0.057,0.139,0.195,0.
 a:herbs-de-provence	Herbs de Provence	255	8.5	47	6	25	2	30		tsp	1						spice	1		
 a:italian-seasoning	Italian Seasoning	270	9	50	5.5	28	2.5	20		tsp	1						spice	1		
 a:vanilla-extract	Vanilla Extract	288	0.1	12.7	0.1		12.7	9		tsp	4						spice			
-a:whey-protein	Whey Protein Powder	352	78.1	6.3	1.6					scoop	30	78.1					dairy			shake scoop isolate gold standard

@@ -474,6 +474,7 @@
         <package android:name="com.mi.health"/>
         <package android:name="nodomain.freeyourgadget.gadgetbridge"/>
         <package android:name="nodomain.freeyourgadget.gadgetbridge.nightly"/>
+        <package android:name="com.mc.xiaomi1"/>
         <package android:name="me.kavishdevar.librepods"/>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>

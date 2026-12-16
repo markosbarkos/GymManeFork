@@ -45,7 +45,6 @@ import '../services/meal_ai.dart';
 import '../services/nutrition_widgets.dart';
 import '../services/local_store.dart';
 import '../services/server/server_link.dart';
-import '../services/supplement_reminder.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -124,8 +123,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     _queueCelebration();
     IncomingShare.listen(_receive);
     NutritionWidgets.listenOpen(_openFromWidget);
-    SupplementReminder.instance.onOpen = _openSupplements;
-    SupplementReminder.instance.listenTaken(fit.takeSupplementsOn);
     if (kIsWeb) {
       ServerLink.instance.onRemote = _remoteChanged;
       ServerLink.instance.start();
@@ -141,9 +138,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       await NutritionWidgets.takePending();
       final open = await NutritionWidgets.takeOpen();
       if (open != null) _openFromWidget(open);
-      final launched = await SupplementReminder.instance.launchIds();
-      if (launched != null) _openSupplements(launched);
-      await SupplementReminder.instance.takePending();
       if (await HealthSteps.takeUsage()) _showStepsInfo();
       await fit.readDisplay();
       await _offerLiteMode();
@@ -186,11 +180,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     if (live == null || !mounted || !fit.onboarded || fit.isSessionActive) return;
     fit.goRecovery();
     showRecoverySheet(context, live.kind);
-  }
-
-  void _openSupplements(List<String> ids) {
-    if (!mounted || !fit.onboarded || fit.isSessionActive) return;
-    fit.openSupplements(ids);
   }
 
   void _showStepsInfo() {
@@ -433,7 +422,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       AutoBackup.instance.onBack();
       fit.rollNutritionDay();
       NutritionWidgets.takePending();
-      SupplementReminder.instance.takePending();
       fit.refreshAlarmPermission();
       fit.syncRest();
       fit.refreshWidgets();
@@ -446,9 +434,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   void _watchBand() {
     _bandPoll?.cancel();
     if (!onAndroid) return;
-    _bandPoll = Timer.periodic(const Duration(seconds: 30), (poll) {
-      if (fit.stepsOn) fit.pollSteps();
-      if (poll.tick % 6 == 0) fit.refreshHealth();
+    _bandPoll = Timer.periodic(const Duration(seconds: 10), (poll) async {
+      final fresh = await fit.checkBand();
+      if (!mounted) return;
+      if (fresh == true) {
+        fit.refreshSteps();
+        fit.refreshHealth(quick: true);
+      } else if (fresh == null) {
+        if (poll.tick % 3 == 0 && fit.stepsOn) fit.pollSteps();
+        if (poll.tick % 18 == 0) fit.refreshHealth(quick: true);
+      } else if (poll.tick % 6 == 0) {
+        fit.tickHealth();
+      }
     });
   }
 

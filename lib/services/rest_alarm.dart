@@ -10,7 +10,6 @@ import 'package:timezone/timezone.dart' as tz;
 import '../l10n/l10n.dart';
 import '../models/recovery.dart';
 import 'headphones.dart';
-import 'supplement_reminder.dart';
 import 'host.dart';
 
 class RestAlarm {
@@ -133,8 +132,6 @@ class RestAlarm {
             requestBadgePermission: false,
           ),
         ),
-        onDidReceiveNotificationResponse: (r) => SupplementReminder.instance.tapped(r.payload),
-        onDidReceiveBackgroundNotificationResponse: supplementActionInBackground,
       );
       _ready = true;
     } catch (e) {
