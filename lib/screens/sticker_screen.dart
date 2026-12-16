@@ -23,7 +23,6 @@ import '../theme/app_theme.dart';
 import '../widgets/app_icon_sheet.dart' show FadedStrip;
 import '../widgets/color_pick_sheet.dart';
 import '../widgets/liquid_notch.dart';
-import '../widgets/route_view.dart';
 import '../widgets/body_map.dart';
 import '../widgets/share_looks.dart';
 import '../widgets/ui_kit.dart';
@@ -65,7 +64,6 @@ class _StickerEditorState extends State<StickerEditor> with SingleTickerProvider
     value: 1,
   );
   bool _animated = false;
-  RouteMotion _routeMotion = RouteMotion.draw;
   double? _progress;
 
   final _canvas = GlobalKey();
@@ -288,7 +286,6 @@ class _StickerEditorState extends State<StickerEditor> with SingleTickerProvider
         _photo?.path,
         _streak,
         _date,
-        _routeMotion,
         _swatch,
         _custom?.toARGB32(),
         Theme.of(context).brightness,
@@ -585,7 +582,6 @@ class _StickerEditorState extends State<StickerEditor> with SingleTickerProvider
                                   mark: i == 0,
                                   color: color,
                                   progress: _video && shareLookMoves(widget.session, l.look) ? _motion.value : 1,
-                                  motion: _routeMotion,
                                 ),
                               ),
                             ),
@@ -729,23 +725,6 @@ class _StickerEditorState extends State<StickerEditor> with SingleTickerProvider
               onTap: () => setState(() => _date = !_date),
             ),
           ]),
-          if (_video && shareLookTakesMotion(widget.session, _layer.look)) ...[
-            const SizedBox(height: 10),
-            Row(children: [
-              SegToggle([
-                for (final (m, label) in [
-                  (RouteMotion.draw, t.stickerMotionDraw),
-                  (RouteMotion.comet, t.stickerMotionComet),
-                  (RouteMotion.rise, t.routeLook3d),
-                ])
-                  SegOption(label, _routeMotion == m, () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _routeMotion = m);
-                    _play();
-                  }),
-              ]),
-            ]),
-          ],
           const SizedBox(height: 10),
           _looks(gc),
           const SizedBox(height: 12),
@@ -967,7 +946,6 @@ class _Sticker extends StatelessWidget {
     required this.color,
     this.mark = true,
     this.progress = 1,
-    this.motion = RouteMotion.draw,
   });
 
   final LoggedSession session;
@@ -978,7 +956,6 @@ class _Sticker extends StatelessWidget {
   final Color color;
   final bool mark;
   final double progress;
-  final RouteMotion motion;
 
   bool get _light => color.computeLuminance() > 0.5;
 
@@ -1012,18 +989,13 @@ class _Sticker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!streak && layout >= kShareClassic) {
-      final gc = context.gc;
-      final warm = color.toARGB32() == gc.accent.toARGB32() || color.toARGB32() == gc.brass.toARGB32();
-      final line = fit.routeColor != null ? Color(fit.routeColor!) : (warm ? Colors.white : const Color(0xFFFF4A2B));
       return Column(mainAxisSize: MainAxisSize.min, children: [
         ShareLook(
           facts: ShareFacts.of(session, prs),
           look: layout,
           color: color,
-          line: line,
           showDate: showDate,
           at: progress,
-          motion: motion,
         ),
         if (mark) ...[
           const SizedBox(height: 14),
@@ -1032,11 +1004,7 @@ class _Sticker extends StatelessWidget {
       ]);
     }
     return SizedBox(
-      width: fit.routesOn && session.route != null && !streak
-          ? _routeWidths[layout.clamp(0, 5)]
-          : !streak && layout == 0 && _hasBody
-              ? 330
-              : _widths[layout.clamp(0, 5)],
+      width: !streak && layout == 0 && _hasBody ? 330 : _widths[layout.clamp(0, 5)],
       child: streak ? _streakBody() : _workoutBody(),
     );
   }
@@ -1104,116 +1072,7 @@ class _Sticker extends StatelessWidget {
   Widget _prs({TextAlign align = TextAlign.left}) =>
       Text(t.prCount(prs), textAlign: align, style: _s(12, FontWeight.w800, alpha: 0.9));
 
-  static const _routeWidths = [330.0, 280.0, 260.0, 220.0, 250.0, 330.0];
-
-  Widget _route(double width, {double? maxHeight, double stroke = 2.4}) {
-    final shape = RouteShape.of(session.route!);
-    final style = width < 80 && fit.routeStyle == 1 ? 0 : fit.routeStyle;
-    return SizedBox(
-      width: width,
-      height: routeStickerHeight(shape, style, width, maxHeight ?? width * 1.1),
-      child: CustomPaint(painter: routeStickerPainter(shape, style, color, stroke: stroke, light: _light)),
-    );
-  }
-
-  Widget _cell(String label, String value, {double size = 18, CrossAxisAlignment align = CrossAxisAlignment.start}) =>
-      Column(crossAxisAlignment: align, mainAxisSize: MainAxisSize.min, children: [
-        Text(label, maxLines: 1, style: _s(10.5, FontWeight.w600, alpha: 0.82, height: 1.15)),
-        const SizedBox(height: 2),
-        Ltr(child: Text(value, maxLines: 1, style: _s(size, FontWeight.w700, height: 1.1))),
-      ]);
-
-  Widget _grid(List<(String, String)> items, {double size = 18, double gap = 12}) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var row = 0; row < items.length; row += 2) ...[
-            if (row > 0) SizedBox(height: gap),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (var i = row; i < row + 2; i++)
-                Expanded(child: i < items.length ? _cell(items[i].$1, items[i].$2, size: size) : const SizedBox.shrink()),
-            ]),
-          ],
-        ],
-      );
-
-  Widget _routeBody() {
-    final stats = RouteStats.of(session);
-    final distance = '${stats.distance} ${stats.unit}';
-    final all = [for (final c in stats.grid()) c.$1 == t.routeMoving ? (sentenceCase(t.timeCaps), c.$2) : c];
-    final width = _routeWidths[layout.clamp(0, 5)];
-    final dateLine = showDate ? [const SizedBox(height: 10), _date()] : const <Widget>[];
-    switch (layout) {
-      case 1:
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          _route(width, maxHeight: 180),
-          const SizedBox(height: 16),
-          _grid(all.take(4).toList()),
-          ...dateLine,
-          const SizedBox(height: 12),
-          _mark(size: 11),
-        ]);
-      case 2:
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          _route(width * 0.72, maxHeight: 170),
-          const SizedBox(height: 14),
-          Ltr(child: FittedBox(child: Text(distance, style: _s(54, FontWeight.w800, height: 1, spacing: -1)))),
-          const SizedBox(height: 6),
-          Ltr(child: Text('${stats.time}   ${stats.pace}', style: _s(14, FontWeight.w600, alpha: 0.85))),
-          if (showDate) ...[const SizedBox(height: 8), _date(align: TextAlign.center)],
-          const SizedBox(height: 12),
-          _mark(size: 11),
-        ]);
-      case 3:
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          for (final (i, (label, value)) in [all.first, (stats.paceLabel, stats.pace), (sentenceCase(t.timeCaps), stats.time)].indexed) ...[
-            if (i > 0) const SizedBox(height: 14),
-            _cell(label, value, size: 30, align: CrossAxisAlignment.center),
-          ],
-          if (showDate) ...[const SizedBox(height: 14), _date(align: TextAlign.center)],
-          const SizedBox(height: 14),
-          _mark(size: 11),
-        ]);
-      case 4:
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          _route(width, maxHeight: 290, stroke: 2.8),
-          const SizedBox(height: 12),
-          _mark(size: 11),
-        ]);
-      case 5:
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            _route(58, maxHeight: 58, stroke: 1.8),
-            const SizedBox(width: 14),
-            Expanded(child: _cell(all.first.$1, all.first.$2, size: 17)),
-            Expanded(child: _cell(stats.paceLabel, stats.pace.split(' ').first, size: 17)),
-            Expanded(child: _cell(sentenceCase(t.timeCaps), stats.time, size: 17)),
-          ]),
-          const SizedBox(height: 10),
-          Row(children: [
-            _mark(size: 10),
-            if (showDate) ...[
-              const SizedBox(width: 10),
-              Flexible(child: Text(_dateLine, maxLines: 1, overflow: TextOverflow.ellipsis, style: _s(10.5, FontWeight.w600, alpha: 0.7))),
-            ],
-          ]),
-        ]);
-      default:
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            Expanded(child: _grid(all.take(6).toList(), size: 17, gap: 14)),
-            const SizedBox(width: 14),
-            _route(width * 0.5, maxHeight: 200),
-          ]),
-          ...dateLine,
-          const SizedBox(height: 12),
-          _mark(size: 11),
-        ]);
-    }
-  }
-
   Widget _workoutBody() {
-    if (fit.routesOn && session.route != null) return _routeBody();
     switch (layout) {
       case 1:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

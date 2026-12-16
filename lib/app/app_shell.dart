@@ -18,15 +18,12 @@ import '../screens/gym_pass_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/measures_screen.dart';
-import '../screens/note_edit_screen.dart';
-import '../screens/notes_screen.dart';
 import '../screens/nutrition_screen.dart';
 import '../screens/onboarding_screen.dart';
 import '../screens/places_screen.dart';
 import '../screens/plan_import_sheet.dart';
 import '../screens/progress_screen.dart';
 import '../screens/recovery_screen.dart';
-import '../screens/routes_screen.dart';
 import '../screens/routine_edit_screen.dart';
 import '../screens/routines_screen.dart';
 import '../screens/session_screen.dart';
@@ -36,14 +33,13 @@ import '../screens/moments_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/timeline_screen.dart';
-import '../screens/tool_detail_screen.dart';
-import '../screens/tools_screen.dart';
 import '../screens/train_screen.dart';
 import '../screens/workout_view_screen.dart';
 import '../widgets/timer_panel.dart' show clockLabel;
 import '../services/auto_backup.dart';
 import '../services/device_kind.dart';
 import '../services/health_steps.dart';
+import '../services/host.dart';
 import '../services/incoming_share.dart';
 import '../services/meal_ai.dart';
 import '../services/nutrition_widgets.dart';
@@ -85,7 +81,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     'exercise-detail',
     'measures',
     'routines',
-    'tools',
     'tools-detail',
     'health',
     'nutrition',
@@ -111,6 +106,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   ui.Image? _blurred;
   bool _blurQueued = false;
   bool _changedUnder = false;
+  Timer? _bandPoll;
 
   @override
   void initState() {
@@ -137,6 +133,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     HealthSteps.listen(_showStepsInfo);
     fit.refreshSteps();
     fit.refreshHealth();
+    _watchBand();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       _resumeRecovery();
       final text = await IncomingShare.take();
@@ -384,6 +381,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     fit.removeListener(_queueCelebration);
     _awardWait?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    _bandPoll?.cancel();
     super.dispose();
   }
 
@@ -428,6 +426,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       fit.persistNow();
+      _bandPoll?.cancel();
     }
     if (state == AppLifecycleState.paused) AutoBackup.instance.onLeave();
     if (state == AppLifecycleState.resumed) {
@@ -440,7 +439,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       fit.refreshWidgets();
       fit.refreshSteps();
       fit.refreshHealth();
+      _watchBand();
     }
+  }
+
+  void _watchBand() {
+    _bandPoll?.cancel();
+    if (!onAndroid) return;
+    _bandPoll = Timer.periodic(const Duration(seconds: 30), (poll) {
+      if (fit.stepsOn) fit.pollSteps();
+      if (poll.tick % 6 == 0) fit.refreshHealth();
+    });
   }
 
   @override
@@ -701,14 +710,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         'exercises' => t.exercises,
         'preferences' => t.settings,
         'routines' => t.routines,
-        'tools' => t.tools,
         'measures' => t.measures,
         'awards' => t.awardsTitle,
         'about' => t.about,
         'health' => t.healthTitle,
         'nutrition' => t.nutrition,
         'recovery' => t.recoveryTitle,
-        'routes' => t.routesBeta,
         _ when fit.route.startsWith('preferences/') => SettingsScreen.sectionTitleOf(fit.route.substring(12)),
         _ => null,
       };
@@ -725,10 +732,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         return ExercisesScreen();
       case 'exercise-detail':
         return ExerciseDetailScreen();
-      case 'tools':
-        return ToolsScreen();
-      case 'tools-detail':
-        return ToolDetailScreen();
       case 'settings':
         return ProfileScreen();
       case 'preferences':
@@ -755,8 +758,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         return TimelineScreen();
       case 'compare':
         return CompareScreen();
-      case 'notes':
-        return NotesScreen();
       case 'history':
         return HistoryScreen();
       case 'workout':
@@ -765,12 +766,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         return NutritionScreen();
       case 'recovery':
         return RecoveryScreen();
-      case 'routes':
-        return const RoutesScreen();
       case 'health':
         return const HealthScreen();
-      case 'note-edit':
-        return NoteEditScreen(key: ValueKey(fit.editingNoteId ?? 'new'));
       case 'home':
       default:
         if (fit.route.startsWith('preferences/')) {
@@ -1359,11 +1356,8 @@ class _Sidebar extends StatelessWidget {
         'exercises' => titleCase(t.exercises),
         'settings' => sentenceCase(t.profile),
         'routines' => titleCase(t.routines),
-        'notes' => titleCase(t.journal),
-        'tools' => titleCase(t.tools),
         'nutrition' => sentenceCase(t.nutrition),
         'recovery' => sentenceCase(t.recoveryTitle),
-        'routes' => sentenceCase(t.routesBeta),
         _ => titleCase(t.settings),
       };
 
@@ -1380,21 +1374,12 @@ class _Sidebar extends StatelessWidget {
       case 'routines':
         fit.goHome();
         fit.goRoutines();
-      case 'notes':
-        fit.goHome();
-        fit.goNotes(all: true);
-      case 'tools':
-        fit.goHome();
-        fit.goTools();
       case 'nutrition':
         fit.goHome();
         fit.goNutrition();
       case 'recovery':
         fit.goHome();
         fit.goRecovery();
-      case 'routes':
-        fit.goHome();
-        fit.goRoutes();
       default:
         fit.goSettings();
         fit.goPreferences();
@@ -1405,8 +1390,6 @@ class _Sidebar extends StatelessWidget {
     final r = fit.route;
     if (r.startsWith('preferences')) return 'preferences';
     if (r == 'routine-edit' || r == 'ai-plan') return 'routines';
-    if (r == 'note-edit') return 'notes';
-    if (r == 'tools-detail') return 'tools';
     if (r == 'exercise-detail') return 'exercises';
     if (const ['history', 'workout', 'measures', 'timeline', 'compare', 'health'].contains(r)) return 'progress';
     if (const ['awards', 'moments', 'passes', 'about', 'places'].contains(r)) return 'settings';
@@ -1459,11 +1442,8 @@ class _Sidebar extends StatelessWidget {
         const SizedBox(height: 18),
         for (final (id, icon, fill) in [
           ('routines', PhosphorIconsRegular.listChecks, PhosphorIconsFill.listChecks),
-          ('notes', PhosphorIconsRegular.notebook, PhosphorIconsFill.notebook),
-          ('tools', PhosphorIconsRegular.calculator, PhosphorIconsFill.calculator),
           if (fit.nutritionBeta) ('nutrition', PhosphorIconsRegular.forkKnife, PhosphorIconsFill.forkKnife),
           if (fit.recoveryOn) ('recovery', PhosphorIconsRegular.thermometerSimple, PhosphorIconsFill.thermometerSimple),
-          if (fit.routesOn) ('routes', PhosphorIconsRegular.mapTrifold, PhosphorIconsFill.mapTrifold),
         ]) ...[
           _SideItem(
             label: _label(id),
@@ -1632,7 +1612,7 @@ class _DesktopPage extends StatelessWidget {
 
   static const _sheets = {'history', 'awards'};
 
-  static const _flow = {'home', 'progress', 'settings', 'tools', 'nutrition', 'preferences', 'notes', 'routines', 'exercises', 'history', 'workout', 'awards', 'exercise-detail', 'recovery', 'routes'};
+  static const _flow = {'home', 'progress', 'settings', 'nutrition', 'preferences', 'routines', 'exercises', 'history', 'workout', 'awards', 'exercise-detail', 'recovery'};
 
   @override
   Widget build(BuildContext context) {

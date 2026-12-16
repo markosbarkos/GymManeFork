@@ -10,9 +10,11 @@ import '../screens/trend_screen.dart';
 import '../models/sleep_night.dart';
 import '../services/health_metrics.dart';
 import '../services/health_steps.dart';
+import '../services/host.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'band_sheet.dart';
 import 'charts.dart';
 import 'entrance.dart';
 import 'glass.dart';
@@ -278,7 +280,10 @@ class HealthScreen extends StatelessWidget {
                     if (fit.healthSyncedAt case final at?) t.healthUpdated(t.clockTime(at)),
                   ].join('\n'),
                   style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary, height: 1.45)),
-              if (fit.bandDataStale) _staleCard(gc),
+              if (onAndroid && shown.isNotEmpty || fit.bandSources.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                const BandCard(),
+              ],
               if (shown.isEmpty) ...[
                 const SizedBox(height: 22),
                 Text(health(t.healthPickHint),
@@ -314,34 +319,6 @@ class HealthScreen extends StatelessWidget {
       ),
     );
   }
-
-  Widget _staleCard(GymColors gc) => Container(
-        margin: const EdgeInsets.only(top: 18),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(PhosphorIconsRegular.watch, size: 18, color: gc.warn),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t.healthBandStale, style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
-              const SizedBox(height: 3),
-              Text(t.healthBandStaleHint,
-                  style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
-              const SizedBox(height: 10),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: HealthSteps.openBand,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(t.openBandApp, style: AppTheme.f(13, weight: FontWeight.w800, color: gc.accent)),
-                  const SizedBox(width: 5),
-                  Icon(PhosphorIconsBold.arrowSquareOut, size: 13, color: gc.accent),
-                ]),
-              ),
-            ]),
-          ),
-        ]),
-      );
 
   List<Widget> _rows(List<Widget> tiles) => [
         for (var i = 0; i < tiles.length; i += 2) ...[

@@ -61,12 +61,6 @@ void main() {
     }
   });
 
-  testWidgets('every tool screen opens', (tester) async {
-    for (final id in const ['rm', 'bmi', 'cal', 'bf', 'plate', 'warmup']) {
-      fit.activeToolId = id;
-      await visit(tester, 'tools-detail');
-    }
-  });
 
   testWidgets('the exercise detail opens on a real exercise', (tester) async {
     fit.activeExerciseId = 'EIeI8Vf';

@@ -1319,33 +1319,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     notifyListeners();
   }
 
-  void setRouteLook({int? style, int? color, bool themeColor = false}) {
-    if (style != null) routeStyle = style.clamp(0, 2);
-    if (themeColor) {
-      routeColor = null;
-    } else if (color != null) {
-      routeColor = color;
-    }
-    _persist();
-    notifyListeners();
-  }
-
-  void attachRoute(LoggedSession s, ParsedSession from) {
-    if (!sessions.contains(s) || from.route == null) return;
-    s.route = from.route;
-    s.hrAvg ??= from.hrAvg;
-    s.hrMax ??= from.hrMax;
-    final km = from.exercises.expand((e) => e.sets).map((x) => x.km ?? 0).fold(0.0, math.max);
-    final e = s.exercises.where(loggedDistance).firstOrNull;
-    if (e != null && km > 0 && e.sets.isNotEmpty && e.sets.every((x) => (x.km ?? 0) <= 0)) {
-      final x = e.sets.first;
-      e.sets[0] = LoggedSet(x.reps, x.weight, kind: x.kind, rpe: x.rpe, sec: x.sec, km: km, note: x.note, left: x.left, right: x.right);
-    }
-    healthSave(s);
-    persistNow();
-    notifyListeners();
-  }
-
   double _tau(String muscle, double dose) =>
       (_recoveryHours[muscle] ?? 48) / 3 * (0.8 + 0.04 * dose).clamp(0.8, 1.5) * recoverySpeeds[recoverySpeed];
 

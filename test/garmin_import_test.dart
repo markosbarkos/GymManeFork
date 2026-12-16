@@ -11,8 +11,6 @@ import 'package:gymmane/services/gpx_file.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/workout_import.dart';
 import 'package:gymmane/state/fit_state.dart';
-import 'package:gymmane/widgets/route_view.dart' show routeBestOver;
-import 'package:gymmane/widgets/share_looks.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _epoch = 631065600;
@@ -164,17 +162,6 @@ void main() {
 
     final day = DateTime(2026, 11, 21, 8, 0);
 
-    test('a route added to a run logged by hand fills the map, heart rate and an empty distance', () {
-      final run = LoggedSession(day, 1800, [
-        LoggedExercise('running', 'Running', 'cardio', [LoggedSet(0, 0, sec: 1800)]),
-      ]);
-      fit.sessions.add(run);
-      fit.attachRoute(run, parseGpxFiles([_gpx(day)]).sessions.single);
-      expect(run.route, isNotNull);
-      expect(run.hrAvg, 150);
-      expect(run.exercises.single.sets.single.km!, closeTo(5.1, 0.6));
-      expect(run.exercises.single.sets.single.sec, 1800);
-    });
 
     test('a FIT run with GPS records keeps its route, heart rate and climb', () {
       final s = parseFitFiles([_gpsRun(day)]).sessions.single;
@@ -395,43 +382,4 @@ void main() {
     });
   });
 
-  group('rutas beta', () {
-    test('la mejor marca sale de los parciales seguidos más rápidos', () {
-      const splits = [300, 290, 310, 280, 295, 305];
-      expect(routeBestOver(splits, 1), 280);
-      expect(routeBestOver(splits, 5), 1475);
-      expect(routeBestOver(splits, 7), isNull);
-    });
-
-    test('el interruptor de rutas viene encendido y se guarda apagado', () async {
-      SharedPreferences.setMockInitialValues({});
-      await Store.instance.init();
-      fit.resetAllData();
-      expect(fit.routesOn, isTrue);
-      fit.setRoutesOn(false);
-      expect(fit.toJson()['routes'], false);
-      fit.setRoutesOn(true);
-      expect(fit.toJson().containsKey('routes'), isFalse);
-    });
-
-    test('a route can be rated in half stars and old whole ratings still load', () {
-      fit.setRoutesOn(true);
-      fit.importParsedSessions(parseGpxFiles([_gpx(DateTime(2026, 11, 21, 8, 0))]).sessions);
-      final s = fit.sessions.firstWhere((s) => s.route != null);
-      fit.feelSession(s, stars: true, value: 4.5);
-      expect(s.stars, 4.5);
-      expect(LoggedSession.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>).stars, 4.5);
-      fit.feelSession(s, stars: true, value: 4);
-      expect(s.toJson()['stars'], 4);
-      expect(s.toJson()['stars'], isA<int>());
-    });
-
-    test('only the share looks with a big route offer a motion', () {
-      fit.setRoutesOn(true);
-      fit.importParsedSessions(parseGpxFiles([_gpx(DateTime(2026, 11, 21, 8, 0))]).sessions);
-      final s = fit.sessions.firstWhere((s) => s.route != null);
-      final moving = [for (var i = 0; i < shareLookCount(s); i++) if (shareLookTakesMotion(s, i)) i];
-      expect(moving, [kShareClassic + 5, kShareClassic + 6]);
-    });
-  });
 }

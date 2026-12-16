@@ -42,28 +42,7 @@ void main() {
     expect(fit.route, 'exercises');
   });
 
-  test('writing a note inside an exercise does not lock you in', () {
-    fit.goExercises();
-    fit.openExercise(exId());
-    fit.openNoteEditor(exerciseId: exId());
-    fit.closeNoteEditor();
-    expect(fit.route, 'exercise-detail');
-    fit.handleBack();
-    expect(fit.route, 'exercises');
-  });
 
-  test('the journal of an exercise gives the exercise back', () {
-    fit.goHome();
-    fit.openExercise(exId());
-    fit.goNotes(exerciseId: exId());
-    fit.openNoteEditor(exerciseId: exId());
-    fit.closeNoteEditor();
-    expect(fit.route, 'notes');
-    fit.backFromNotes();
-    expect(fit.route, 'exercise-detail');
-    fit.handleBack();
-    expect(fit.route, 'home');
-  });
 
   test('a routine opened from home goes back home', () {
     fit.goHome();

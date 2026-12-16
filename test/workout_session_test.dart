@@ -367,26 +367,6 @@ void main() {
       fit.saveNote(exerciseId: 'row', date: ago(1), kind: NoteKind.plan, text: 'Nuevo');
       expect(fit.workoutNotesFor('row').map((n) => n.text), ['Nuevo']);
     });
-
-    test('fijar y soltar se guarda, y una nota general no se puede fijar', () {
-      fit.saveNote(exerciseId: 'row', date: ago(0), kind: NoteKind.note, text: 'Polea 19');
-      final id = fit.notes.single.id;
-      fit.setNotePinned(id, true);
-      final data = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
-      fit.applyBackup(data);
-      expect(fit.noteById(id)!.pinned, isTrue);
-      fit.setNotePinned(id, false);
-      expect(fit.workoutNotesFor('row'), isEmpty);
-      fit.saveNote(exerciseId: '', date: ago(0), kind: NoteKind.note, text: 'General', pinned: true);
-      expect(fit.notes.last.pinned, isFalse);
-    });
-
-    test('editar sin decir nada conserva la chincheta', () {
-      fit.saveNote(exerciseId: 'row', date: ago(0), kind: NoteKind.note, text: 'A', pinned: true);
-      final id = fit.notes.single.id;
-      fit.saveNote(id: id, exerciseId: 'row', date: ago(0), kind: NoteKind.note, text: 'B');
-      expect(fit.noteById(id)!.pinned, isTrue);
-    });
   });
 
   group('series cluster y duplicadas', () {

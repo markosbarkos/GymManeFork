@@ -66,7 +66,10 @@ mixin StepsState on FitCore {
 
   Future<void> refreshSteps() => _stepsRunning ??= _syncSteps().whenComplete(() => _stepsRunning = null);
 
-  Future<void> _syncSteps() async {
+  Future<void> pollSteps() =>
+      _stepsRunning ??= _syncSteps(only: [todayDate()]).whenComplete(() => _stepsRunning = null);
+
+  Future<void> _syncSteps({List<DateTime>? only}) async {
     final access = await HealthSteps.access();
     final changed = access != stepsAccess;
     stepsAccess = access;
@@ -75,10 +78,14 @@ mixin StepsState on FitCore {
       return;
     }
     final today = todayDate();
-    final days = stepsBandDays.isNotEmpty
-        ? stepsWeekDays
-        : [for (var i = _keepDays - 1; i >= 0; i--) shiftDays(today, -i)];
+    final quick = only != null && stepsBandDays.contains(_sk(today));
+    final days = quick
+        ? only
+        : stepsBandDays.isNotEmpty || only != null
+            ? stepsWeekDays
+            : [for (var i = _keepDays - 1; i >= 0; i--) shiftDays(today, -i)];
     final band = await HealthSteps.read(days, band: true);
+    if (quick && (band?[today] ?? 0) == 0) return;
     final all = await HealthSteps.read(days);
     if (band == null && all == null) {
       if (changed) notifyListeners();

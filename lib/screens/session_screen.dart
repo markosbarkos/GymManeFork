@@ -30,9 +30,9 @@ import '../widgets/ruler_picker.dart';
 import '../widgets/svg_icon.dart';
 import '../widgets/timer_panel.dart';
 import '../widgets/ui_kit.dart';
+import '../widgets/plate_sheet.dart';
 import '../widgets/workout_notes.dart';
 import 'exercises_screen.dart';
-import 'tool_detail_screen.dart';
 import 'session_photos.dart';
 import 'share_sheet.dart';
 import 'sticker_screen.dart';
@@ -224,13 +224,14 @@ class SessionScreen extends StatelessWidget {
                 onTap: () => showAddToSessionSheet(context),
               ),
             ),
+            if (ex != null) ...[
             const SizedBox(width: 10),
             Semantics(
               button: true,
               label: t.addNote,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => ex == null ? fit.openNoteEditor() : showWorkoutNoteEditor(context, ex.id),
+                onTap: () => showWorkoutNoteEditor(context, ex.id),
                 child: Container(
                   width: 46,
                   height: 46,
@@ -242,6 +243,7 @@ class SessionScreen extends StatelessWidget {
                 ),
               ),
             ),
+            ],
           ],
           ),
         ),

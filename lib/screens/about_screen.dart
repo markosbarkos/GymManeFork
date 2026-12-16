@@ -77,7 +77,7 @@ class AboutScreen extends StatelessWidget {
                 child: _inside(gc, PhosphorIconsRegular.barbell, t.exercisesInside(kExercises.length),
                     t.exercisesInsideWhy)),
             const SizedBox(width: 10),
-            Expanded(child: _inside(gc, PhosphorIconsRegular.calculator, t.aboutToolsTitle, t.aboutToolsWhy)),
+            Expanded(child: _inside(gc, PhosphorIconsRegular.watch, t.aboutBandTitle, t.aboutBandWhy)),
           ]),
         ),
         const SizedBox(height: 10),

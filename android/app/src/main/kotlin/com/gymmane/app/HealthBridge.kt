@@ -29,6 +29,8 @@ import android.health.connect.datatypes.ExerciseSessionType
 import android.health.connect.datatypes.FloorsClimbedRecord
 import android.health.connect.datatypes.HeartRateRecord
 import android.health.connect.datatypes.HeartRateVariabilityRmssdRecord
+import android.health.connect.datatypes.InstantRecord
+import android.health.connect.datatypes.IntervalRecord
 import android.health.connect.datatypes.MealType
 import android.health.connect.datatypes.Metadata
 import android.health.connect.datatypes.NutritionRecord
@@ -62,7 +64,12 @@ object HealthBridge {
 
     private const val MAX_ROWS = 20000
 
-    private val bandApps = listOf("com.xiaomi.wearable", "com.mi.health")
+    private val bandApps = listOf(
+        "com.xiaomi.wearable",
+        "com.mi.health",
+        "nodomain.freeyourgadget.gadgetbridge",
+        "nodomain.freeyourgadget.gadgetbridge.nightly",
+    )
 
     private val metrics = mapOf(
         "restingHr" to "android.permission.health.READ_RESTING_HEART_RATE",
@@ -205,6 +212,8 @@ object HealthBridge {
                 "request" -> request(activity, result)
                 "openSettings" -> result.success(openSettings(activity))
                 "openBand" -> result.success(openBand(activity))
+                "openBandBattery" -> result.success(openBandBattery(activity))
+                "sources" -> sources(activity, call.argument<List<String>>("metrics").orEmpty(), result)
                 "readSteps" -> readSteps(
                     activity,
                     call.argument<List<List<Number>>>("ranges").orEmpty(),
@@ -248,6 +257,107 @@ object HealthBridge {
             true
         } catch (e: Exception) {
             false
+        }
+    }
+
+    private fun openBandBattery(activity: Activity): Boolean {
+        val app = bandApps.firstOrNull { activity.packageManager.getLaunchIntentForPackage(it) != null } ?: return false
+        return try {
+            activity.startActivity(
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData(android.net.Uri.fromParts("package", app, null)),
+            )
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun recordType(key: String): Class<out Record>? = when (key) {
+        "steps" -> StepsRecord::class.java
+        "heartRate" -> HeartRateRecord::class.java
+        "restingHr" -> RestingHeartRateRecord::class.java
+        "hrv" -> HeartRateVariabilityRmssdRecord::class.java
+        "spo2" -> OxygenSaturationRecord::class.java
+        "respiration" -> RespiratoryRateRecord::class.java
+        "sleep" -> SleepSessionRecord::class.java
+        "activeKcal" -> ActiveCaloriesBurnedRecord::class.java
+        "distance" -> DistanceRecord::class.java
+        else -> null
+    }
+
+    private fun appName(activity: Activity, name: String): String = try {
+        val pm = activity.packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(name, 0)).toString()
+    } catch (e: Exception) {
+        name
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun sources(activity: Activity, keys: List<String>, result: MethodChannel.Result) {
+        val manager = activity.getSystemService(HealthConnectManager::class.java) ?: return result.success(null)
+        val wanted = keys.filter {
+            recordType(it) != null &&
+                activity.checkSelfPermission(metrics.getValue(it)) == PackageManager.PERMISSION_GRANTED
+        }
+        if (wanted.isEmpty()) return result.success(emptyMap<String, Any>())
+        val found = mutableMapOf<String, Map<String, Any?>>()
+        val left = AtomicInteger(wanted.size)
+        wanted.forEach { key ->
+            latest(activity, manager, recordType(key)!!, bandOrigins()) { record ->
+                fun done(value: Record?, band: Boolean) {
+                    found[key] = mapOf(
+                        "at" to when (value) {
+                            is IntervalRecord -> value.endTime.toEpochMilli()
+                            is InstantRecord -> value.time.toEpochMilli()
+                            else -> null
+                        },
+                        "app" to value?.let { appName(activity, it.metadata.dataOrigin.packageName) },
+                        "band" to (value != null && band),
+                    )
+                    if (left.decrementAndGet() == 0) result.success(found)
+                }
+                if (record != null) {
+                    done(record, true)
+                } else {
+                    latest(activity, manager, recordType(key)!!, emptyList()) { done(it, false) }
+                }
+            }
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun <T : Record> latest(
+        activity: Activity,
+        manager: HealthConnectManager,
+        type: Class<T>,
+        origins: List<DataOrigin>,
+        done: (Record?) -> Unit,
+    ) {
+        val now = Instant.now()
+        val builder = ReadRecordsRequestUsingFilters.Builder(type)
+            .setTimeRangeFilter(
+                TimeInstantRangeFilter.Builder()
+                    .setStartTime(now.minusSeconds(30L * 24 * 3600))
+                    .setEndTime(now.plusSeconds(24L * 3600))
+                    .build(),
+            )
+            .setAscending(false)
+            .setPageSize(1)
+        origins.forEach { builder.addDataOrigins(it) }
+        try {
+            manager.readRecords(
+                builder.build(),
+                activity.mainExecutor,
+                object : OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException> {
+                    override fun onResult(response: ReadRecordsResponse<T>) = done(response.records.firstOrNull())
+
+                    override fun onError(error: HealthConnectException) = done(null)
+                },
+            )
+        } catch (e: Exception) {
+            done(null)
         }
     }
 
@@ -496,12 +606,29 @@ object HealthBridge {
         }
         val reader = Reader(activity, manager, from, to, if (band) bandOrigins() else emptyList(), result)
         when (key) {
-            "restingHr" -> reader.daily(RestingHeartRateRecord.BPM_AVG) { it.toDouble() }
+            "restingHr" -> reader.daily(
+                RestingHeartRateRecord.BPM_AVG,
+                otherwise = {
+                    reader.perDay(RestingHeartRateRecord::class.java, true) { it.time to it.beatsPerMinute.toDouble() }
+                },
+            ) { it.toDouble() }
             "heartRate" -> reader.daily(HeartRateRecord.BPM_AVG, HeartRateRecord.BPM_MIN, HeartRateRecord.BPM_MAX) { it.toDouble() }
-            "distance" -> reader.daily(DistanceRecord.DISTANCE_TOTAL) { it.inMeters }
+            "distance" -> reader.daily(
+                DistanceRecord.DISTANCE_TOTAL,
+                otherwise = {
+                    reader.perDay(DistanceRecord::class.java, false) { it.startTime to it.distance.inMeters }
+                },
+            ) { it.inMeters }
             "floors" -> reader.daily(FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL) { it }
             "elevation" -> reader.daily(ElevationGainedRecord.ELEVATION_GAINED_TOTAL) { it.inMeters }
-            "activeKcal" -> reader.daily(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL) { it.inCalories / 1000 }
+            "activeKcal" -> reader.daily(
+                ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL,
+                otherwise = {
+                    reader.perDay(ActiveCaloriesBurnedRecord::class.java, false) {
+                        it.startTime to it.energy.inCalories / 1000
+                    }
+                },
+            ) { it.inCalories / 1000 }
             "hrv" -> reader.records(HeartRateVariabilityRmssdRecord::class.java) {
                 listOf(it.time.toEpochMilli().toDouble(), it.heartRateVariabilityMillis)
             }
@@ -588,7 +715,56 @@ object HealthBridge {
         val origins: List<DataOrigin>,
         val result: MethodChannel.Result,
     ) {
-        fun <T> daily(type: AggregationType<T>, vararg more: AggregationType<T>, value: (T) -> Double) {
+        fun <T : Record> perDay(type: Class<T>, average: Boolean, value: (T) -> Pair<Instant, Double>) {
+            val zone = ZoneId.systemDefault()
+            val filter = TimeInstantRangeFilter.Builder()
+                .setStartTime(Instant.ofEpochMilli(from))
+                .setEndTime(Instant.ofEpochMilli(to))
+                .build()
+            val days = sortedMapOf<Long, MutableMap<String, MutableList<Double>>>()
+            fun finish() = result.success(
+                days.map { (day, apps) ->
+                    val best = if (average) apps.values.first() else apps.values.maxBy { it.sum() }
+                    listOf(day.toDouble(), if (average) best.average() else best.sum())
+                },
+            )
+            fun page(token: Long?) {
+                val builder = ReadRecordsRequestUsingFilters.Builder(type).setTimeRangeFilter(filter).setPageSize(1000)
+                origins.forEach { builder.addDataOrigins(it) }
+                if (token != null) builder.setPageToken(token)
+                try {
+                    manager.readRecords(
+                        builder.build(),
+                        activity.mainExecutor,
+                        object : OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException> {
+                            override fun onResult(response: ReadRecordsResponse<T>) {
+                                response.records.forEach {
+                                    val (at, v) = value(it)
+                                    val day = at.atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
+                                    days.getOrPut(day) { mutableMapOf() }
+                                        .getOrPut(it.metadata.dataOrigin.packageName) { mutableListOf() }
+                                        .add(v)
+                                }
+                                val next = response.nextPageToken
+                                if (next != -1L) page(next) else finish()
+                            }
+
+                            override fun onError(error: HealthConnectException) = finish()
+                        },
+                    )
+                } catch (e: Exception) {
+                    finish()
+                }
+            }
+            page(null)
+        }
+
+        fun <T> daily(
+            type: AggregationType<T>,
+            vararg more: AggregationType<T>,
+            otherwise: (() -> Unit)? = null,
+            value: (T) -> Double,
+        ) {
             val zone = ZoneId.systemDefault()
             val filter = LocalTimeRangeFilter.Builder()
                 .setStartTime(LocalDateTime.ofInstant(Instant.ofEpochMilli(from), zone))
@@ -605,13 +781,16 @@ object HealthBridge {
                     activity.mainExecutor,
                     object : OutcomeReceiver<List<AggregateRecordsGroupedByPeriodResponse<T>>, HealthConnectException> {
                         override fun onResult(groups: List<AggregateRecordsGroupedByPeriodResponse<T>>) {
-                            result.success(
-                                groups.mapNotNull { g ->
-                                    val v: T = g.get(type) ?: return@mapNotNull null
-                                    val rest = more.mapNotNull { extra -> g.get(extra)?.let { value(it) } }
-                                    listOf(g.startTime.atZone(zone).toInstant().toEpochMilli().toDouble(), value(v)) + rest
-                                },
-                            )
+                            val rows = groups.mapNotNull { g ->
+                                val v: T = g.get(type) ?: return@mapNotNull null
+                                val rest = more.mapNotNull { extra -> g.get(extra)?.let { value(it) } }
+                                listOf(g.startTime.atZone(zone).toInstant().toEpochMilli().toDouble(), value(v)) + rest
+                            }
+                            if (otherwise != null && origins.isNotEmpty() && rows.none { it[1] > 0 }) {
+                                otherwise()
+                            } else {
+                                result.success(rows)
+                            }
                         }
 
                         override fun onError(error: HealthConnectException) {
@@ -701,6 +880,7 @@ object HealthBridge {
                 .setStartTime(Instant.ofEpochMilli(range[0].toLong()))
                 .setEndTime(Instant.ofEpochMilli(range[1].toLong()))
                 .build()
+            val perApp = mutableMapOf<String, Long>()
             fun addUp(token: Long?) {
                 val builder = ReadRecordsRequestUsingFilters.Builder(StepsRecord::class.java)
                     .setTimeRangeFilter(filter)
@@ -713,9 +893,13 @@ object HealthBridge {
                         activity.mainExecutor,
                         object : OutcomeReceiver<ReadRecordsResponse<StepsRecord>, HealthConnectException> {
                             override fun onResult(response: ReadRecordsResponse<StepsRecord>) {
-                                counts[i] += response.records.sumOf { it.count }
+                                response.records.forEach {
+                                    perApp.merge(it.metadata.dataOrigin.packageName, it.count, Long::plus)
+                                }
                                 val next = response.nextPageToken
-                                if (next != -1L) addUp(next) else finish()
+                                if (next != -1L) return addUp(next)
+                                counts[i] = perApp.values.maxOrNull() ?: 0L
+                                finish()
                             }
 
                             override fun onError(error: HealthConnectException) = fail()

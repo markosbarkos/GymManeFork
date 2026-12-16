@@ -272,14 +272,6 @@ void main() {
       fit.clearExerciseMedia(id);
       expect(fit.videoMark(id, 0), isNull);
     });
-
-    test('#105 las notas de un ejercicio se abren en lista y atrás vuelve', () {
-      fit.openExercise(idOf('Plank'));
-      fit.goNotes(exerciseId: idOf('Plank'), all: true);
-      expect(fit.notesAllView, isTrue);
-      fit.backFromNotes();
-      expect(fit.route, 'exercise-detail');
-    });
   });
 
   group('hoja de filtros', () {
@@ -430,7 +422,6 @@ void main() {
           reason: 'los de espalda van antes que los que solo la tocan de apoyo');
       fit.clearExFilters();
     });
-
   });
   test('#550 a muscle on the map opens the exercise list filtered by it', () {
     fit.setExSearch('press');

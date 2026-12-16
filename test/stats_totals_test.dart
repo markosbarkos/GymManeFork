@@ -98,34 +98,6 @@ void main() {
     });
   });
 
-  group('inches users are not fed centimetres', () {
-    test('the body-fat inputs read in the unit you picked', () {
-      fit.setUnits('kg');
-      fit.bfWaist = 84;
-      expect(fit.cmLabel(fit.bfWaist), '84 cm');
-
-      fit.setUnits('lb');
-      expect(fit.cmLabel(fit.bfWaist), '33.1 in');
-      expect(fit.fromDisplayCm(33.1), closeTo(84.07, 0.01));
-      expect(fit.girthStep, closeTo(0.635, 0.001), reason: 'un cuarto de pulgada');
-      expect(fit.cmStep, closeTo(1.27, 0.001), reason: 'media pulgada');
-      fit.setUnits('kg');
-    });
-
-    test('the formula keeps working in centimetres whatever is shown', () {
-      fit.setUnits('kg');
-      fit.bfSex = 'male';
-      fit.bfHeight = 178;
-      fit.bfNeck = 38;
-      fit.bfWaist = 88;
-      final metric = fit.bfVal;
-
-      fit.setUnits('lb');
-      expect(fit.bfVal, metric, reason: 'cambiar de unidad no cambia tu grasa corporal');
-      fit.setUnits('kg');
-    });
-  });
-
   group('the numbers add up', () {
     test('the all-time totals match what was logged', () {
       fit.sessions

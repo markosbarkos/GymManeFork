@@ -3,11 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/note.dart';
 import 'package:gymmane/screens/exercise_detail_screen.dart';
-import 'package:gymmane/screens/notes_screen.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
-import 'package:gymmane/widgets/note_kit.dart';
-import 'package:gymmane/widgets/ui_kit.dart';
 
 Widget _host(Widget Function() screen) => MaterialApp(
       theme: AppTheme.dark,
@@ -24,19 +21,10 @@ void main() {
 
   late String exId;
 
-  Future<void> tapVisible(WidgetTester tester, Finder f) async {
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(f);
-    await tester.pumpAndSettle();
-    await tester.tap(f);
-    await tester.pumpAndSettle();
-  }
 
   setUp(() {
     exId = fit.allExercises.any((e) => e.id == _exId) ? _exId : fit.allExercises.first.id;
     fit.notes.clear();
-    fit.noteScope = '';
-    fit.noteFilter = null;
     fit.openExercise(exId);
   });
 
@@ -73,46 +61,8 @@ void main() {
     expect(find.text(t.noteNoneForExercise), findsOneWidget);
   });
 
-  testWidgets('the notes button opens the list of that exercise', (tester) async {
-    addNotes(10);
-    await tester.pumpWidget(_host(ExerciseDetailScreen.new));
 
-    expect(find.text('nota 10'), findsNothing);
 
-    await tapVisible(tester, find.text(titleCase(t.notes)));
-    expect(fit.route, 'notes');
-    expect(fit.noteScope, exId);
-    expect(fit.notesAllView, isTrue);
-  });
-
-  testWidgets('the journal scoped to one exercise leaves the rest out', (tester) async {
-    final other = fit.allExercises.firstWhere((e) => e.id != exId).id;
-    addNotes(2);
-    fit.saveNote(
-        exerciseId: other, date: DateTime.now(), kind: NoteKind.note, text: 'de otro sitio');
-    fit.persistNow();
-
-    fit.goNotes(exerciseId: exId, all: true);
-    await tester.pumpWidget(_host(NotesScreen.new));
-
-    expect(find.text('nota 1'), findsOneWidget);
-    expect(find.text('de otro sitio'), findsNothing);
-  });
-
-  testWidgets('the kind filter narrows the journal down', (tester) async {
-    addNotes(2);
-    fit.saveNote(
-        exerciseId: exId, date: DateTime.now(), kind: NoteKind.pain, text: 'me tira el hombro');
-    fit.persistNow();
-
-    fit.goNotes(all: true);
-    await tester.pumpWidget(_host(NotesScreen.new));
-    expect(find.text('nota 1'), findsOneWidget);
-
-    await tapVisible(tester, find.textContaining(noteKindLabel(NoteKind.pain)).first);
-    expect(find.text('me tira el hombro'), findsOneWidget);
-    expect(find.text('nota 1'), findsNothing);
-  });
 
   test('deleting hits the note you pointed at, not another one', () {
     addNotes(5);
@@ -156,31 +106,7 @@ void main() {
     expect(n.body, 'y bajar despacio');
   });
 
-  test('notes with no exercise live in the journal all the same', () {
-    fit.saveNote(exerciseId: '', date: DateTime.now(), kind: NoteKind.done, text: 'peso a 74 kg');
-    expect(fit.notes.single.isGeneral, true);
-    expect(fit.notesFor(exId), isEmpty);
-    fit.noteScope = '';
-    expect(fit.notesInScope, hasLength(1));
-  });
 
-  test('una carpeta agrupa sus notas y al borrarla las notas se quedan', () {
-    fit.noteFolders.clear();
-    final a = fit.addNoteFolder('Técnica', 1);
-    final b = fit.addNoteFolder('Lesiones', 2);
-    expect(a, isNot(b));
-    fit.saveNote(exerciseId: '', date: DateTime.now(), kind: NoteKind.note, text: 'Codos pegados', folder: a);
-    fit.saveNote(exerciseId: '', date: DateTime.now(), kind: NoteKind.pain, text: 'Rodilla');
-    expect(fit.notesInFolder(a).map((n) => n.text), ['Codos pegados']);
-    fit.openNoteFolder(a);
-    expect(fit.notesInScope, hasLength(1));
-    fit.backFromNotes();
-    expect(fit.noteFolderScope, '');
-    fit.deleteNoteFolder(a);
-    expect(fit.noteFolders.map((f) => f.id), [b]);
-    expect(fit.notes, hasLength(2));
-    expect(fit.notes.every((n) => n.folder.isEmpty), isTrue);
-  });
 
   test('note links survive JSON and reject bad addresses', () {
     final note = GymNote(

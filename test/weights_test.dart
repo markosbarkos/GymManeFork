@@ -67,33 +67,6 @@ void main() {
       fit.resetAllData();
       fit.onboarded = true;
     });
-
-    test('sin elegir nada, la barra es la olímpica', () {
-      expect(fit.plateBarDisplay, 20);
-      expect(fit.defaultBar, 20);
-    });
-
-    test('una barra de otro peso calcula los discos sobre ella', () {
-      fit.setPlateBar(12.5);
-      fit.plateTarget = 52.5;
-      expect(fit.plateBreakdown.map((p) => '${fmt(p.weight)}x${p.count}'), ['20x1']);
-    });
-
-    test('la barra elegida se recuerda al reabrir y vale para toda la app', () async {
-      fit.setPlateBar(7);
-      fit.persistNow();
-      await pumpEventQueue();
-      fit.loadFromStore();
-      expect(fit.plateBarDisplay, 7);
-      expect(fit.defaultBar, 7);
-      expect(fit.barFor('x'), 7);
-    });
-
-    test('borrar los datos vuelve a la barra de 20', () {
-      fit.setPlateBar(15);
-      fit.resetAllData();
-      expect(fit.plateBarDisplay, 20);
-    });
   });
 
   group('#272 pesos de cuarto de kilo', () {

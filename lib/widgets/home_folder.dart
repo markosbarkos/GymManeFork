@@ -279,109 +279,31 @@ class _Sheet extends StatelessWidget {
   }
 }
 
-class ToolsPeek extends StatelessWidget {
-  const ToolsPeek({super.key});
+class StickerPeek extends StatelessWidget {
+  const StickerPeek({super.key, required this.items, this.compact = const []});
+
+  final List<(String, double, double, double, double, double)> items;
+  final List<(String, double, double, double, double, double)> compact;
 
   @override
   Widget build(BuildContext context) {
-    final gc = context.gc;
-    final dark = gc.bg.computeLuminance() < 0.5;
-    final base = Color.lerp(gc.bgRaised2, Colors.white, dark ? 0.1 : 0)!;
-    return FolderFan(
-      width: 46,
-      height: 50,
-      spread: 1.4,
-      children: [
-        for (final (icon, tint) in [
-          (PhosphorIconsBold.fire, gc.accent),
-          (PhosphorIconsBold.circlesThree, gc.brass),
-          (PhosphorIconsBold.barbell, gc.text),
-        ])
-          Container(
-            alignment: Alignment.topCenter,
-            padding: const EdgeInsets.only(top: 9),
-            decoration: BoxDecoration(
-              color: Color.lerp(base, tint, dark ? 0.16 : 0.12),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.06 : 0)),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.35 : 0.1), blurRadius: 6, offset: const Offset(0, 2)),
-              ],
+    return LayoutBuilder(
+      builder: (context, box) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (final (name, dx, h, turn, aspect, lift) in compact.isNotEmpty && box.maxWidth < 240 ? compact : items)
+            Positioned(
+              left: box.maxWidth / 2 + dx - h * aspect / 2,
+              width: h * aspect,
+              top: 38 - h * 0.55 - lift,
+              height: h,
+              child: Transform.rotate(
+                angle: turn,
+                child: Image.asset('assets/img/$name.webp', fit: BoxFit.contain, cacheHeight: (h * 3).round()),
+              ),
             ),
-            child: Icon(icon, size: 19, color: tint),
-          ),
-      ],
-    );
-  }
-}
-
-class NotesPeek extends StatelessWidget {
-  const NotesPeek({super.key});
-
-  static const _paper = [Color(0xFFF2D680), Color(0xFFF3C7B1), Color(0xFFA8C99E)];
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final dark = gc.bg.computeLuminance() < 0.5;
-    return FolderFan(
-      width: 48,
-      height: 48,
-      children: [
-        for (final c in _paper)
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(8, 13, 9, 0),
-                  decoration: BoxDecoration(
-                    color: Color.lerp(c, Colors.black, dark ? 0.08 : 0),
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(3),
-                      topRight: Radius.circular(3),
-                      bottomLeft: Radius.circular(3),
-                      bottomRight: Radius.circular(12),
-                    ),
-                    boxShadow: [
-                      BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 5, offset: const Offset(0, 2)),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final f in const [1.0, 0.8, 0.5]) ...[
-                        FractionallySizedBox(
-                          widthFactor: f,
-                          child: Container(
-                            height: 2.5,
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.22),
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                top: -5,
-                left: 14,
-                right: 14,
-                height: 10,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-            ],
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -390,34 +312,35 @@ class NutritionPeek extends StatelessWidget {
   const NutritionPeek({super.key});
 
   static const _items = [
-    ('assets/img/peek-yogurt.webp', -138.0, 50.0, -0.16, 1.03, 0.0),
-    ('assets/img/peek-protein.webp', -92.0, 62.0, -0.05, 0.68, 8.0),
-    ('assets/img/peek-water.webp', -48.0, 76.0, 0.06, 0.42, 12.0),
-    ('assets/img/peek-pan.webp', 4.0, 50.0, -0.1, 1.17, 2.0),
-    ('assets/img/peek-shake.webp', 56.0, 72.0, 0.08, 0.54, 6.0),
-    ('assets/img/peek-can.webp', 104.0, 62.0, -0.18, 0.71, 0.0),
-    ('assets/img/peek-choco.webp', 146.0, 56.0, 0.22, 0.84, -2.0),
+    ('peek-yogurt', -138.0, 50.0, -0.16, 1.03, 0.0),
+    ('peek-protein', -92.0, 62.0, -0.05, 0.68, 8.0),
+    ('peek-water', -48.0, 76.0, 0.06, 0.42, 12.0),
+    ('peek-pan', 4.0, 50.0, -0.1, 1.17, 2.0),
+    ('peek-shake', 56.0, 72.0, 0.08, 0.54, 6.0),
+    ('peek-can', 104.0, 62.0, -0.18, 0.71, 0.0),
+    ('peek-choco', 146.0, 56.0, 0.22, 0.84, -2.0),
   ];
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, box) => Stack(
-        clipBehavior: Clip.none,
-        children: [
-          for (final (asset, dx, h, turn, aspect, lift) in _items)
-            Positioned(
-              left: box.maxWidth / 2 + dx - h * aspect / 2,
-              width: h * aspect,
-              top: 38 - h * 0.55 - lift,
-              height: h,
-              child: Transform.rotate(
-                angle: turn,
-                child: Image.asset(asset, fit: BoxFit.contain, cacheHeight: (h * 3).round()),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const StickerPeek(items: _items);
+}
+
+class HealthPeek extends StatelessWidget {
+  const HealthPeek({super.key});
+
+  static const _items = [
+    ('health-moon', -118.0, 58.0, -0.12, 0.96, 6.0),
+    ('health-heart', -46.0, 66.0, -0.04, 1.06, 8.0),
+    ('health-band', 34.0, 82.0, 0.08, 0.45, 12.0),
+    ('health-steps', 108.0, 60.0, 0.1, 0.87, 4.0),
+  ];
+
+  static const _compact = [
+    ('health-moon', -52.0, 52.0, -0.16, 0.96, 4.0),
+    ('health-band', 52.0, 74.0, 0.12, 0.45, 8.0),
+    ('health-heart', 0.0, 60.0, -0.04, 1.06, 6.0),
+  ];
+
+  @override
+  Widget build(BuildContext context) => const StickerPeek(items: _items, compact: _compact);
 }

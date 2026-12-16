@@ -250,15 +250,6 @@ void main() {
       expect(lines, contains('  2. 60 kg × 8 ${fit.effortTag(8)}'));
       expect(lines, contains('     Codo bien'));
     });
-
-    test('el porcentaje del máximo da un peso que se puede cargar', () {
-      fit.bumpRmWeight(100 - fit.rmWeight);
-      fit.bumpRmReps(1 - fit.rmReps);
-      fit.bumpRmPct(72 - fit.rmPct);
-      final w = fit.rmAtPct;
-      expect((w - 72.6).abs(), lessThan(2.6));
-      expect(w % 1.25, closeTo(0, 1e-9));
-    });
   });
 
   group('finish screen tells the truth', () {

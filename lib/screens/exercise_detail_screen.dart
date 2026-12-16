@@ -30,6 +30,7 @@ import '../widgets/svg_icon.dart';
 import '../widgets/timer_panel.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/weight_stack_sheet.dart';
+import '../widgets/workout_notes.dart';
 import 'exercises_screen.dart' show showCreateExerciseSheet;
 
 class ExerciseDetailScreen extends StatefulWidget {
@@ -831,7 +832,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => fit.goNotes(exerciseId: exId, all: true),
+        onTap: () => showWorkoutNotesSheet(context, exId),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           decoration: BoxDecoration(

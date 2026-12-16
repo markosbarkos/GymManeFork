@@ -38,6 +38,8 @@ enum HealthMetric {
       };
 }
 
+typedef BandSource = ({DateTime? at, String app, bool band});
+
 class HealthMetrics {
   const HealthMetrics._();
 
@@ -154,6 +156,30 @@ class HealthMetrics {
       return false;
     }
   }
+
+  static const bandKeys = ['steps', 'heartRate', 'restingHr', 'hrv', 'sleep', 'spo2', 'respiration', 'activeKcal', 'distance'];
+
+  static Future<Map<String, BandSource>?> sources() async {
+    if (!onAndroid) return null;
+    try {
+      final found = await _channel.invokeMapMethod<String, Object?>('sources', {'metrics': bandKeys});
+      return found == null ? null : parseSources(found);
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  static Map<String, BandSource> parseSources(Map<String, Object?> found) => {
+        for (final e in found.entries)
+          if (e.value case final Map<Object?, Object?> v)
+            e.key: (
+              at: v['at'] is num ? DateTime.fromMillisecondsSinceEpoch((v['at'] as num).toInt()) : null,
+              app: v['app'] as String? ?? '',
+              band: v['band'] == true,
+            ),
+      };
 
   static Future<List<List<double>>?> read(HealthMetric metric, DateTime from, DateTime to) =>
       readKey(metric.name, from, to);

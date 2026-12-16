@@ -804,9 +804,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get journal => 'JOURNAL';
-
-  @override
   String noteCount(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -819,21 +816,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noteKindNote => 'Note';
-
-  @override
-  String get noteKindPlan => 'Plan';
-
-  @override
-  String get noteKindDone => 'Win';
-
-  @override
-  String get noteKindPain => 'Niggle';
-
-  @override
-  String get noteFilterAll => 'All';
-
-  @override
   String get newNote => 'New note';
 
   @override
@@ -843,35 +825,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addNote => 'ADD NOTE';
 
   @override
-  String get noteEmptyTitle => 'Nothing written down yet';
-
-  @override
-  String get noteEmptyBody =>
-      'Cues, plans for next time, how a session felt. With photos or video if you want.';
-
-  @override
   String get noteNoneForExercise => 'No notes on this exercise yet.';
-
-  @override
-  String get noteKindLabel => 'TYPE';
-
-  @override
-  String get noteTextLabel => 'NOTE';
-
-  @override
-  String get noteDateLabel => 'DATE';
-
-  @override
-  String get noteExerciseLabel => 'EXERCISE';
-
-  @override
-  String get noteMediaLabel => 'PHOTOS & VIDEO';
-
-  @override
-  String get noteGeneral => 'No exercise';
-
-  @override
-  String get noteAttach => 'Attach';
 
   @override
   String get noteRemoveMedia => 'Remove attachment';
@@ -889,34 +843,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteYesterday => 'Yesterday';
 
   @override
-  String get noteAllNotes => 'All notes';
-
-  @override
-  String get noteCalendar => 'Calendar';
-
-  @override
-  String get noteNoneOnDay => 'Nothing written on this day';
-
-  @override
-  String get noteAddOnDay => 'Note on this day';
-
-  @override
   String get notePrevMonth => 'Previous month';
 
   @override
   String get noteNextMonth => 'Next month';
-
-  @override
-  String noteMonthCount(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n notes this month',
-      one: '1 note this month',
-      zero: 'No notes this month',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get measures => 'MEASUREMENTS';
@@ -1537,18 +1467,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nothingToExport => 'Nothing to export yet: log a session first';
 
   @override
-  String calculatorsCount(int n) {
-    return '$n calculators for your training';
-  }
-
-  @override
   String get result => 'RESULT';
-
-  @override
-  String get weightLifted => 'WEIGHT LIFTED';
-
-  @override
-  String get repsPerformed => 'REPS PERFORMED';
 
   @override
   String get neck => 'NECK';
@@ -1561,12 +1480,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get targetWeight => 'TARGET WEIGHT';
-
-  @override
-  String get workingWeight => 'WORKING WEIGHT';
-
-  @override
-  String get activityLevel => 'ACTIVITY LEVEL';
 
   @override
   String get barWeight => 'BAR WEIGHT';
@@ -1832,9 +1745,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exercisesInsideWhy => 'Every one with an animation and step-by-step instructions.';
 
   @override
-  String get calculatorsInside => '10 calculators';
-
-  @override
   String get calculatorsInsideWhy =>
       '1RM, plates, BMI, calories, body fat, FFMI, warm-up, RPE load, and DOTS and Wilks strength scores, all with published formulas.';
 
@@ -1844,12 +1754,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mathInsideWhy =>
       'Volume, records and streaks come from your own sets. Nothing here is decoration.';
-
-  @override
-  String get aboutToolsTitle => 'Calculators';
-
-  @override
-  String get aboutToolsWhy => '1RM, plates, calories and more, each with its formula.';
 
   @override
   String get aboutContact => 'Contact and support';
@@ -3239,12 +3143,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stickerVideoSaved => 'Video saved to your gallery';
 
   @override
-  String get stickerMotionDraw => 'Trace';
-
-  @override
-  String get stickerMotionComet => 'Comet';
-
-  @override
   String get stickerWeek => 'This week';
 
   @override
@@ -3654,14 +3552,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get heatmapLabelsSetting => 'Days and months on the activity map';
 
   @override
-  String get rmPercent => 'PERCENTAGE';
-
-  @override
-  String rmAtPercent(String pct) {
-    return '$pct of your max';
-  }
-
-  @override
   String get copyWorkout => 'Copy as text';
 
   @override
@@ -3981,46 +3871,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolDescDots => 'Your strength for your bodyweight';
 
   @override
-  String rpeResultHint(int reps, String rpe) {
-    return 'For $reps reps at RPE $rpe';
-  }
-
-  @override
-  String get rpeYourSet => 'A set you just did';
-
-  @override
-  String get rpeGoal => 'What you want to do';
-
-  @override
-  String rpeOneRmLine(String value) {
-    return 'Estimated 1RM: $value';
-  }
-
-  @override
-  String get rpeExplain => 'RPE 10 means you couldn’t do one more; 8 means you had two left.';
-
-  @override
-  String get dotsBestLifts => 'Your best lifts';
-
-  @override
-  String get dotsSquat => 'SQUAT';
-
-  @override
-  String get dotsBench => 'BENCH PRESS';
-
-  @override
-  String get dotsDeadlift => 'DEADLIFT';
-
-  @override
-  String dotsTotalLine(String value) {
-    return 'Total: $value';
-  }
-
-  @override
-  String get dotsExplain =>
-      'Compares your strength with anyone’s, whatever they weigh. Use your best single rep, or your estimated 1RM.';
-
-  @override
   String get dotsLevel0 => 'Beginner';
 
   @override
@@ -4045,10 +3895,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolDescWilks => 'The classic powerlifting score';
 
   @override
-  String get wilksExplain =>
-      'The classic powerlifting formula. DOTS replaced it in 2020, but many meets and rankings still use it.';
-
-  @override
   String get toolNameFfmi => 'FFMI';
 
   @override
@@ -4056,18 +3902,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toolDescFfmi => 'How much muscle for your height';
-
-  @override
-  String get ffmiBodyFat => 'BODY FAT';
-
-  @override
-  String ffmiLeanLine(String value) {
-    return 'Lean mass: $value';
-  }
-
-  @override
-  String get ffmiExplain =>
-      'Like BMI, but without the fat: it only counts your lean mass. Adjusted to your height so tall and short people compare fairly.';
 
   @override
   String get ffmiLevel0 => 'Below average';
@@ -4083,9 +3917,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ffmiLevel4 => 'Exceptional';
-
-  @override
-  String get rpeEffortLabel => 'Effort (RPE)';
 
   @override
   String get restRowHint => 'Between sets, unless the exercise has its own';
@@ -5031,13 +4862,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get betaAboutTitle => 'About the beta';
 
   @override
-  String get betaAboutWhyTitle => 'Why they are in beta';
-
-  @override
-  String get betaAboutWhy =>
-      'Routes and Recovery already work, but they are young. Some screens and details may still change while they get polished.';
-
-  @override
   String get betaAboutDataTitle => 'Your data is safe';
 
   @override
@@ -5556,9 +5380,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workoutNoteHint => 'Seat in hole 2, pulley at 19…';
-
-  @override
-  String get notePinWorkout => 'Show during workouts';
 
   @override
   String get assistedSetting => 'Assisted machine';
@@ -7604,27 +7425,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteFolders => 'Folders';
 
   @override
-  String get noteFolderNew => 'New folder';
-
-  @override
-  String get noteFolderEdit => 'Edit folder';
-
-  @override
-  String get noteFolderName => 'Folder name';
-
-  @override
-  String get noteFolderLabel => 'Folder';
-
-  @override
-  String get noteFolderNone => 'No folder';
-
-  @override
-  String get noteFolderDelete => 'Delete the folder?';
-
-  @override
-  String get noteFolderDeleteBody => 'Notes are kept: they just leave the folder.';
-
-  @override
   String get foodArchivedToast => 'Food archived';
 
   @override
@@ -8059,9 +7859,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get repsRangeClear => 'Remove range';
 
   @override
-  String get noteLinksLabel => 'LINKS';
-
-  @override
   String get noteLinkAdd => 'Add link';
 
   @override
@@ -8205,9 +8002,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webPhoneOff => 'Phone sync is off on this server';
 
   @override
-  String get toolGroupBody => 'Body';
-
-  @override
   String get toolNameProtein => 'Protein';
 
   @override
@@ -8220,13 +8014,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolHintProtein => 'Grams a day, spread over your meals';
 
   @override
-  String get proteinGoalLabel => 'Goal';
-
-  @override
-  String get proteinExplain =>
-      'Based on the range most studies agree on for people who train: more when you are losing weight, to keep your muscle. Going over it is safe, it just adds little.';
-
-  @override
   String get toolNameWater => 'Water';
 
   @override
@@ -8237,13 +8024,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toolHintWater => 'Litres a day, food included';
-
-  @override
-  String get waterTrainingLabel => 'Training a day';
-
-  @override
-  String get waterExplain =>
-      'About 35 ml per kilo of body weight, plus some extra for each minute you train. Drink more on hot days.';
 
   @override
   String get autoBackupSync => 'Sync now';
@@ -8483,11 +8263,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get helpPlatesQ => 'How many plates go on the bar?';
 
   @override
-  String helpPlatesA(String tool, String places) {
-    return 'Use “$tool” in Tools. Your gym’s plates and bar are set in “$places”.';
-  }
-
-  @override
   String get helpRaceQ => 'How do I compare with my last workout?';
 
   @override
@@ -8524,11 +8299,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpWarmupQ => 'Can the app add warm-up sets for me?';
-
-  @override
-  String helpWarmupA(String settings, String warm, String tool) {
-    return 'Yes: open the exercise › $settings › “$warm”. To work them out by hand, use “$tool” in Tools.';
-  }
 
   @override
   String get helpPassQ => 'Can I keep my gym membership card in the app?';
@@ -8714,18 +8484,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get measureAbdomen => 'Abdomen';
-
-  @override
-  String get bfNeckBelow => 'Neck (below the Adam\'s apple)';
-
-  @override
-  String get bfAbdomen => 'Abdomen (at the navel)';
-
-  @override
-  String get bfWaistNarrow => 'Waist (narrowest point)';
-
-  @override
-  String get bfHipWide => 'Hip (widest point)';
 
   @override
   String get measureBp => 'Blood pressure';
@@ -9464,78 +9222,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scannerGet => 'Get GymMane Scanner';
 
   @override
-  String get routeDistanceCaps => 'DISTANCE';
-
-  @override
-  String get routeSplits => 'Splits';
-
-  @override
-  String get routePaceCaps => 'PACE';
-
-  @override
-  String get routeLabel => 'Route';
-
-  @override
-  String get routeMoving => 'Moving time';
-
-  @override
-  String get routeClimb => 'Elevation gain';
-
-  @override
-  String get routeHeart => 'Avg heart rate';
-
-  @override
-  String get routeSpeed => 'Avg speed';
-
-  @override
-  String get routeEnergy => 'Calories';
-
-  @override
-  String get routeBpm => 'bpm';
-
-  @override
-  String get routeLook => 'Route style';
-
-  @override
-  String get routeLookNormal => 'Normal';
-
-  @override
-  String get routeLook3d => '3D';
-
-  @override
-  String get routeLookLed => 'LED';
-
-  @override
-  String get routeLineColor => 'Line color';
-
-  @override
   String get importRoute => 'Import a route';
-
-  @override
-  String get importRouteHint => 'GPX or FIT · Strava, Garmin, Komoot';
-
-  @override
-  String get routeNoneFound => 'No route in that file';
-
-  @override
-  String get routeAlreadyHere => 'Those routes were already here';
-
-  @override
-  String routesAdded(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n routes added',
-      one: 'Route added',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get routeAdd => 'Add the route';
-
-  @override
-  String get routeAddHint => 'GPX or FIT from your watch, Strava or Komoot';
 
   @override
   String get useRuler => 'Use the ruler';
@@ -9583,36 +9270,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hevyImport => 'Add to history';
-
-  @override
-  String get routesBeta => 'Routes';
-
-  @override
-  String get routesBetaHint => 'Runs, rides and hikes from GPX or FIT files';
-
-  @override
-  String get routesEmpty =>
-      'Import a run, ride or hike from Strava, Garmin, Komoot or your watch (GPX or FIT) and it shows up here with its map, splits and bests.';
-
-  @override
-  String routesHomeDetail(int n, String distance) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n routes', one: '1 route');
-    return '$_temp0 this month · $distance';
-  }
-
-  @override
-  String get routeBestsCaps => 'BESTS';
-
-  @override
-  String get routeRecord => 'Record';
-
-  @override
-  String get routeLongest => 'Longest';
-
-  @override
-  String routeYourBest(String time) {
-    return 'Your best $time';
-  }
 
   @override
   String get widgetGlassSetting => 'See-through background';
@@ -9866,17 +9523,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Anything you log before this time (workouts, meals, water) counts for the day before. Handy if you go to bed late.';
 
   @override
-  String platesFrom(String gym) {
-    return 'Plates at $gym';
-  }
-
-  @override
-  String get platesStandard => 'Standard plates';
-
-  @override
-  String get platesSetYours => 'Set yours';
-
-  @override
   String get progScheme => 'Set scheme';
 
   @override
@@ -9957,29 +9603,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String startRepHold(int reps, int s) {
     return 'Start · $reps × $s s';
   }
-
-  @override
-  String get rampUsed => 'Your automatic warm-ups use it';
-
-  @override
-  String get rampAdd => 'Add step';
-
-  @override
-  String rampStep(int n) {
-    return 'Warm-up step $n';
-  }
-
-  @override
-  String get rampPct => 'Of your working weight';
-
-  @override
-  String get rampReps => 'Reps';
-
-  @override
-  String get rampRemove => 'Remove step';
-
-  @override
-  String get rampReset => 'Back to the usual ramp';
 
   @override
   String get detailTargetPectoralisMajor => 'Pectoralis major';
@@ -10643,13 +10266,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get healthBandStale => 'No new data from your band';
-
-  @override
-  String get healthBandStaleHint =>
-      'Open Mi Fitness and pull down to sync. Check that Health Connect is turned on there too, then come back.';
-
-  @override
   String get homeShortcuts => 'Shortcuts';
 
   @override
@@ -10726,4 +10342,97 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stepsInfoForNow =>
       'Your band has not synced today, so this is your phone\'s count. Open Mi Fitness to bring in the band.';
+
+  @override
+  String helpPlatesA(Object places) {
+    return 'In a workout, tap the plates under a barbell set to see what goes on each side. Your gym\'s plates and bar are set in “$places”.';
+  }
+
+  @override
+  String helpWarmupA(Object settings, Object warm) {
+    return 'Yes: open the exercise › $settings › “$warm”.';
+  }
+
+  @override
+  String get betaAboutWhyTitle => 'Why it is in beta';
+
+  @override
+  String get betaAboutWhy =>
+      'Recovery already works, but it is young. Some screens and details may still change while it gets polished.';
+
+  @override
+  String get bandTitle => 'Mi Band';
+
+  @override
+  String bandLast(String when) {
+    return 'Last data $when';
+  }
+
+  @override
+  String get bandNever => 'Nothing has arrived yet';
+
+  @override
+  String bandStale(String when) {
+    return 'No new data since $when';
+  }
+
+  @override
+  String get bandSheetHint =>
+      'Everything your band has shared through Health Connect in the last 30 days, and when it last arrived.';
+
+  @override
+  String get bandNothing => 'Not shared';
+
+  @override
+  String get bandJustNow => 'just now';
+
+  @override
+  String bandMinutesAgo(int n) {
+    return '$n min ago';
+  }
+
+  @override
+  String bandFrom(String app) {
+    return 'from $app';
+  }
+
+  @override
+  String get bandRestingNote =>
+      'Mi Fitness shows a resting heart rate, but it has not shared one with Health Connect, so GymMane has nothing to read.';
+
+  @override
+  String get bandAutoTitle => 'Sync by itself';
+
+  @override
+  String get bandAutoBattery =>
+      'Set Mi Fitness to Unrestricted battery use, so the phone never puts it to sleep.';
+
+  @override
+  String get bandAutoInside =>
+      'In Mi Fitness, open Device › Notifications and calls › Background permissions and allow everything.';
+
+  @override
+  String get bandAutoHere =>
+      'GymMane then checks for new data every 30 seconds while it is open.';
+
+  @override
+  String get bandBattery => 'Battery settings';
+
+  @override
+  String get healthHomeHint => 'Sleep, heart and steps';
+
+  @override
+  String healthHomeSleep(String time) {
+    return '$time h asleep';
+  }
+
+  @override
+  String get recoveryLastNight => 'Your body today';
+
+  @override
+  String get aboutBandTitle => 'Made for your band';
+
+  @override
+  String get aboutBandWhy =>
+      'Steps, sleep and heart rate, straight from your Mi Band.';
 }

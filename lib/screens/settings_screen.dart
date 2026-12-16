@@ -16,7 +16,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app/desktop.dart';
 import '../l10n/l10n.dart';
 import '../models/profile.dart';
-import '../services/route_import.dart';
 import '../widgets/activity_guide.dart';
 import '../widgets/hevy_paste_sheet.dart';
 import '../services/graphics_mode.dart';
@@ -873,14 +872,6 @@ class SettingsScreen extends StatelessWidget {
           _card(gc, [
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => fit.setRoutesOn(!fit.routesOn),
-                    child: _prefRow(gc, PhosphorIconsRegular.path, t.routesBeta,
-                        TinySwitch(on: fit.routesOn),
-                        hint: t.routesBetaHint,
-                        badge: BetaTag(t.sectionBeta, small: true)),
-                  ),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
                     onTap: () => fit.setRecoveryOn(!fit.recoveryOn),
                     child: _prefRow(gc, PhosphorIconsRegular.thermometerSimple, t.recoveryTitle,
                         TinySwitch(on: fit.recoveryOn),
@@ -972,7 +963,6 @@ class SettingsScreen extends StatelessWidget {
           ImportCard(onTap: () => _openImportApps(context)),
           const SizedBox(height: 12),
           _linkGroup(gc, [
-              if (fit.routesOn) (PhosphorIconsRegular.mapTrifold, t.importRoute, () => importRoutes(context)),
               (PhosphorIconsRegular.fileCsv, t.exportCsv, () => _exportCsv(context)),
               (PhosphorIconsRegular.fileText, t.reportTitle, () => showReportSheet(context)),
               (PhosphorIconsRegular.fileZip, t.exportBackup, () => _exportBackup(context)),
@@ -983,7 +973,7 @@ class SettingsScreen extends StatelessWidget {
               (PhosphorIconsRegular.export, t.stravaRow, () => showStravaSheet(context)),
               (PhosphorIconsRegular.barbell, t.clearWorkouts, () => _clearWorkouts(context)),
               (PhosphorIconsRegular.trash, t.resetData, () => _resetAll(context)),
-          ], danger: (AutoBackup.instance.supported ? 6 : 5) + (fit.routesOn ? 1 : 0) + (WatchLink.instance.available ? 1 : 0)),
+          ], danger: (AutoBackup.instance.supported ? 6 : 5) + (WatchLink.instance.available ? 1 : 0)),
         ];
       default:
         return [
@@ -1126,7 +1116,6 @@ class SettingsScreen extends StatelessWidget {
         ]),
       _Category('beta', PhosphorIconsRegular.flask, _sectionTitle('beta'), [
         (t.recoveryTitle, PhosphorIconsRegular.thermometerSimple),
-        (t.routesBeta, PhosphorIconsRegular.path),
       ]),
       _Category('data', PhosphorIconsRegular.database, _sectionTitle('data'), [
         (t.exportCsv, PhosphorIconsRegular.fileCsv),
@@ -1665,7 +1654,6 @@ class SettingsScreen extends StatelessWidget {
                       ('openGym', '.json · .zip'),
                       ('Garmin', '.fit · .zip'),
                       ('openScale', '.csv'),
-                      if (fit.routesOn) ('GPX', 'OpenTracks · Strava · Komoot'),
                       ('CSV', ''),
                     ].indexed) ...[
                       if (i > 0) Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: gc.border.withValues(alpha: 0.6)),

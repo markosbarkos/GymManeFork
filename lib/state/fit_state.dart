@@ -364,7 +364,6 @@ class FitState extends FitCore
     askCheckIn = data['checkIn'] as bool? ?? true;
     typeNumbers = data['typeNum'] as bool? ?? false;
     aiOn = data['ai'] as bool? ?? true;
-    routesOn = data['routes'] as bool? ?? true;
     widgetGlass = data['wGlass'] as bool? ?? false;
     widgetOpacity = ((data['wOpacity'] as num?) ?? 35).toInt().clamp(0, 100);
     muscleTune = data['mTune'] as bool? ?? true;
@@ -681,7 +680,6 @@ class FitState extends FitCore
         if (!askCheckIn) 'checkIn': false,
         if (typeNumbers) 'typeNum': true,
         if (!aiOn) 'ai': false,
-        if (!routesOn) 'routes': false,
         if (widgetGlass) 'wGlass': true,
         if (widgetOpacity != 35) 'wOpacity': widgetOpacity,
         if (!muscleTune) 'mTune': false,
@@ -835,7 +833,6 @@ class FitState extends FitCore
     final now = todayDate();
     if (now == was) return;
     if (nutritionDay == was) nutritionDay = now;
-    if (noteDay == was) noteDay = now;
   }
 
   void resetAllData() {
@@ -1642,10 +1639,6 @@ class FitState extends FitCore
         closeExerciseDetail();
       case 'about':
         backFromAbout();
-      case 'tools':
-        backFromTools();
-      case 'tools-detail':
-        closeTool();
       case 'routines':
         backFromRoutines();
       case 'routine-edit':
@@ -1660,12 +1653,8 @@ class FitState extends FitCore
         backFromTimeline();
       case 'compare':
         backFromCompare();
-      case 'notes':
-        backFromNotes();
       case 'nutrition':
         backFromNutrition();
-      case 'note-edit':
-        closeNoteEditor();
       case 'train':
         trainStep == 'review' ? trainBack() : closeTrain();
       case 'preferences':

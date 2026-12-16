@@ -19,7 +19,6 @@ import '../widgets/exercise_media.dart';
 import '../widgets/glass.dart';
 import '../widgets/home_folder.dart';
 import '../widgets/recovery_art.dart';
-import 'routes_screen.dart';
 import '../widgets/routine_folder.dart';
 import '../widgets/scroll_away.dart';
 import '../widgets/sleep_sheet.dart' show sleepTime;
@@ -76,7 +75,7 @@ class HomeScreen extends StatelessWidget {
     Widget one(List<Widget> b) =>
         b.length == 1 ? b.single : Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: b);
     final year = fit.heatmapYear;
-    const slots = {'weekdays': 1, 'routines': 1, 'folders': 0, 'week': 2, 'nutrition': 2, 'steps': 2, 'activity': 2, 'recovery': 2, 'routes': 2};
+    const slots = {'weekdays': 1, 'routines': 1, 'folders': 0, 'week': 2, 'nutrition': 2, 'steps': 2, 'activity': 2};
     final hero = fit.showFocus || fit.todayRoutine?.exerciseIds.isNotEmpty == true;
     bool shown(String id) => blocks[id]?.isNotEmpty ?? false;
     final fixed = hero &&
@@ -154,36 +153,8 @@ class HomeScreen extends StatelessWidget {
     ]);
   }
 
-  Widget _pairedFolders() => Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: HomeFolder(
-              title: _tc(t.recoveryTitle),
-              detail: t.recoveryHomeDetail(((fit.recoveryWeek.heat + fit.recoveryWeek.cold + fit.recoveryWeek.breath) / 60).round()),
-              peek: const RecoveryPeek(compact: true),
-              badge: BetaTag(t.sectionBeta, small: true),
-              onTap: fit.goRecovery,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: HomeFolder(
-              title: _tc(t.routesBeta),
-              detail: routesHomeDetail(),
-              peek: const RoutesPeek(compact: true),
-              badge: BetaTag(t.sectionBeta, small: true),
-              onTap: fit.goRoutes,
-            ),
-          ),
-        ],
-      );
-
   Map<String, List<Widget>> _blockMap(
       BuildContext context, GymColors gc, List<Routine> routines, List<Exercise> recommended) {
-    final pair = fit.recoveryOn && fit.routesOn;
-    final order = fit.homeOrderShown;
-    final pairFirst = order.indexOf('recovery') <= order.indexOf('routes') ? 'recovery' : 'routes';
     return <String, List<Widget>>{
       'weekdays': [_away(_weekCard(context, gc))],
       'steps': [
@@ -252,39 +223,7 @@ class HomeScreen extends StatelessWidget {
               )),
             ],
       ],
-      'folders': [
-            _away(Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: HomeFolder(
-                    title: _tc(t.routines),
-                    detail: t.routineCount(fit.activeRoutines.length),
-                    peek: const RoutinesPeek(),
-                    onTap: fit.goRoutines,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: HomeFolder(
-                    title: _tc(t.tools),
-                    detail: t.calculatorsInside,
-                    peek: const ToolsPeek(),
-                    onTap: fit.goTools,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: HomeFolder(
-                    title: _tc(t.journal),
-                    detail: t.noteCount(fit.notes.length),
-                    peek: const NotesPeek(),
-                    onTap: fit.goNotes,
-                  ),
-                ),
-              ],
-            ), dim: 0),
-      ],
+      'folders': [_away(_folders(), dim: 0)],
       'nutrition': [
             if (fit.nutritionBeta) ...[
               HomeFolder(
@@ -294,30 +233,6 @@ class HomeScreen extends StatelessWidget {
                 onTap: fit.goNutrition,
               ),
             ],
-      ],
-      'recovery': [
-            if (pair && pairFirst == 'recovery') _pairedFolders()
-            else if (fit.recoveryOn && !pair)
-              HomeFolder(
-                title: _tc(t.recoveryTitle),
-                detail: fit.recoveryWeek.sessions == 0
-                    ? t.recoverySettingHint
-                    : t.recoveryHomeDetail(((fit.recoveryWeek.heat + fit.recoveryWeek.cold + fit.recoveryWeek.breath) / 60).round()),
-                peek: const RecoveryPeek(),
-                badge: BetaTag(t.sectionBeta, small: true),
-                onTap: fit.goRecovery,
-              ),
-      ],
-      'routes': [
-            if (pair && pairFirst == 'routes') _pairedFolders()
-            else if (fit.routesOn && !pair)
-              HomeFolder(
-                title: _tc(t.routesBeta),
-                detail: routesHomeDetail(),
-                peek: const RoutesPeek(),
-                badge: BetaTag(t.sectionBeta, small: true),
-                onTap: fit.goRoutes,
-              ),
       ],
     };
   }
@@ -614,7 +529,7 @@ class HomeScreen extends StatelessWidget {
       'routines': [if (fit.showRoutineRow && routines.isNotEmpty) _away(_routineList(context, gc, routines))],
       'activity': fit.showHomeActivity ? old['activity']! : const [],
       'recommended': old['recommended']!,
-      'folders': [_away(_shortcuts(gc))],
+      'folders': [_away(_folders(), dim: 0)],
     };
     const titled = {'week', 'activity', 'recommended'};
     final out = <Widget>[];
@@ -859,29 +774,46 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _shortcuts(GymColors gc) {
-    final items = <(IconData, String, VoidCallback)>[
-      if (!fit.showRoutineRow || fit.activeRoutines.isEmpty) (PhosphorIconsRegular.listChecks, t.routines, fit.goRoutines),
-      (PhosphorIconsRegular.heartbeat, t.healthTitle, _openHealth),
-      (PhosphorIconsRegular.notebook, t.journal, fit.goNotes),
-      (PhosphorIconsRegular.calculator, t.tools, fit.goTools),
-      if (fit.recoveryOn) (PhosphorIconsRegular.snowflake, t.recoveryTitle, fit.goRecovery),
-      if (fit.routesOn) (PhosphorIconsRegular.path, t.routesBeta, fit.goRoutes),
+  Widget _folders() {
+    final heart = fit.healthLatest(HealthMetric.restingHr) ?? fit.healthLatest(HealthMetric.heartRate);
+    final night = fit.lastNight?.night;
+    final week = fit.recoveryWeek;
+    final items = <Widget>[
+      if (!fit.showRoutineRow || fit.activeRoutines.isEmpty)
+        HomeFolder(
+          title: _tc(t.routines),
+          detail: t.routineCount(fit.activeRoutines.length),
+          peek: const RoutinesPeek(),
+          onTap: fit.goRoutines,
+        ),
+      HomeFolder(
+        title: _tc(t.healthTitle),
+        detail: night == null && heart == null
+            ? t.healthHomeHint
+            : [
+                if (night != null) t.healthHomeSleep(healthNumber(HealthMetric.sleep, night.totalMinutes.toDouble())),
+                if (heart != null) '${healthValue(HealthMetric.heartRate, heart.values)} ${t.healthBpm}',
+              ].join(' · '),
+        peek: const HealthPeek(),
+        onTap: _openHealth,
+      ),
+      if (fit.recoveryOn)
+        HomeFolder(
+          title: _tc(t.recoveryTitle),
+          detail: t.recoveryHomeDetail(((week.heat + week.cold + week.breath) / 60).round()),
+          peek: const RecoveryPeek(),
+          onTap: fit.goRecovery,
+        ),
     ];
-    final perRow = items.length <= 5 ? items.length : 3;
-    return SoftCard(
-      radius: 22,
-      borderColor: Colors.transparent,
-      padding: const EdgeInsets.fromLTRB(8, 16, 8, 14),
-      child: Column(children: [
-        for (var i = 0; i < items.length; i += perRow) ...[
-          if (i > 0) const SizedBox(height: 14),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (var k = i; k < i + perRow; k++)
-              Expanded(child: k < items.length ? _shortcut(gc, items[k]) : const SizedBox.shrink()),
-          ]),
-        ],
-      ]),
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = 12.0;
+        final odd = items.length.isOdd;
+        final half = (box.maxWidth - gap) / 2;
+        return Wrap(spacing: gap, runSpacing: 2, children: [
+          for (final (i, item) in items.indexed) SizedBox(width: odd && i == 0 ? box.maxWidth : half, child: item),
+        ]);
+      },
     );
   }
 
@@ -889,27 +821,6 @@ class HomeScreen extends StatelessWidget {
     fit.pushRoute('health');
     fit.refreshHealth();
   }
-
-  Widget _shortcut(GymColors gc, (IconData, String, VoidCallback) item) => Pressable(
-        scale: 0.93,
-        onTap: item.$3,
-        child: Column(children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
-            child: Icon(item.$1, size: 20, color: gc.text),
-          ),
-          const SizedBox(height: 7),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(_tc(item.$2), style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary)),
-            ),
-          ),
-        ]),
-      );
 
   Widget _weekCard(BuildContext context, GymColors gc) {
     final card = SoftCard(

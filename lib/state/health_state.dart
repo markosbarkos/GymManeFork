@@ -10,6 +10,7 @@ mixin HealthState on FitCore, LibraryState {
   final Map<HealthMetric, Map<String, List<double>>> healthByDay = {};
   final Map<String, SleepNight> healthNights = {};
   DateTime? healthSyncedAt;
+  Map<String, BandSource> bandSources = {};
   final Set<LoggedSession> _watchHeart = Set.identity();
   Future<void>? _healthRunning;
   bool hcWeights = false;
@@ -517,6 +518,27 @@ mixin HealthState on FitCore, LibraryState {
     return newest.every((d) => d == null || daysBetween(d, today) > 1);
   }
 
+  DateTime? get bandLastAt {
+    DateTime? last;
+    for (final s in bandSources.values) {
+      final at = s.band ? s.at : null;
+      if (at != null && (last == null || at.isAfter(last))) last = at;
+    }
+    return last;
+  }
+
+  bool get bandQuiet {
+    final at = bandLastAt;
+    return at == null ? bandDataStale : DateTime.now().difference(at).inHours >= 3;
+  }
+
+  Future<void> refreshBand() async {
+    final found = await HealthMetrics.sources();
+    if (found == null) return;
+    bandSources = found;
+    notifyListeners();
+  }
+
   List<DateTime> healthLastDays(int n) {
     final now = DateTime.now();
     return [for (var i = n - 1; i >= 0; i--) DateTime(now.year, now.month, now.day - i)];
@@ -527,6 +549,7 @@ mixin HealthState on FitCore, LibraryState {
 
   Future<void> refreshHealth() => _healthRunning ??= () async {
         await _syncHealth();
+        if (healthShown.isNotEmpty) await refreshBand();
         await syncHealthExtras();
       }()
           .whenComplete(() => _healthRunning = null);
