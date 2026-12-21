@@ -75,6 +75,16 @@ void main() {
       expect(picks.where((r) => kinds[r.id] == DishKind.breakfast).length, picks.length);
     });
 
+    test('a snack gets snack-sized picks', () {
+      final snacks = fit.mealsThatFit(Meal.snacks);
+      final dinner = fit.mealsThatFit(Meal.dinner);
+      expect(snacks, isNotEmpty);
+      expect(dinner, isNotEmpty);
+      double average(List<Recipe> picks) => picks.fold(0.0, (sum, r) => sum + r.total.kcal) / picks.length;
+      expect(average(snacks), lessThan(average(dinner)));
+      expect(snacks.every((r) => r.total.kcal < 500), isTrue);
+    });
+
     test('the same day gives the same picks', () {
       final a = fit.mealsThatFit(Meal.dinner).map((r) => r.id).toList();
       final b = fit.mealsThatFit(Meal.dinner).map((r) => r.id).toList();

@@ -330,8 +330,7 @@ class PhotoVessel extends StatefulWidget {
 }
 
 class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStateMixin {
-  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 14))
-    ..addListener(_tick);
+  late final AnimationController _spin;
   final _phase = ValueNotifier<double>(0);
   final _streams = <ImageStream>[];
   final _listeners = <ImageStreamListener>[];
@@ -345,6 +344,26 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
   double _stillLevel = -1;
   double _level = 0;
   Size _size = Size.zero;
+  bool _active = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _spin = AnimationController(vsync: this, duration: const Duration(seconds: 14))..addListener(_tick);
+  }
+
+  @override
+  void deactivate() {
+    _active = false;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _active = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+  }
 
   _VesselPainter _painter(double level) => _VesselPainter(
         image: _image!,
@@ -397,7 +416,7 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
   }
 
   void _sync() {
-    if (!mounted) return;
+    if (!mounted || !_active) return;
     final run = widget.animate && _front && !(_scrolling?.value ?? false) && _onScreen;
     if (run && !_spin.isAnimating) {
       _thaw();

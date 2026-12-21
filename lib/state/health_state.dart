@@ -434,10 +434,7 @@ mixin HealthState on FitCore, LibraryState, XiaomiState {
     final byName = HealthMetric.values.asNameMap();
     healthShown
       ..clear()
-      ..addAll([
-        for (final k in (j?['on'] as List?) ?? const [])
-          if (byName[k] case final m? when HealthMetric.listed.contains(m)) m,
-      ]);
+      ..addAll([for (final k in (j?['on'] as List?) ?? const []) ?byName[k]].where(HealthMetric.listed.contains));
     if (healthShown.isNotEmpty && j?['stress'] != true) healthShown.add(HealthMetric.stress);
     healthPinned
       ..clear()

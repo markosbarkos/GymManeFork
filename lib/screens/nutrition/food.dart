@@ -554,13 +554,16 @@ class _FoodTile extends StatelessWidget {
       onLongPress: onLongPress,
       scale: 0.94,
       child: Column(children: [
-        AspectRatio(
-          aspectRatio: 1,
-          child: Container(
-            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(24)),
-            padding: const EdgeInsets.all(9),
-            child: LayoutBuilder(
-              builder: (context, c) => FoodSticker(photo: f.photo, name: f.name, size: c.maxWidth, tilt: false, shadow: false),
+        Flexible(
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: Container(
+              decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(24)),
+              padding: const EdgeInsets.all(9),
+              child: LayoutBuilder(
+                builder: (context, c) =>
+                    FoodSticker(photo: f.photo, name: f.name, size: c.maxWidth, tilt: false, shadow: false),
+              ),
             ),
           ),
         ),

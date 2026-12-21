@@ -63,7 +63,7 @@ class LiveWorkout {
 
     final nextIdx = fit.pendingAfter(index) ?? (index + 1 < total ? index + 1 : null);
     final nextEx = nextIdx == null ? null : s.exercises[nextIdx];
-    final nextName = nextEx == null ? null : nextEx.name;
+    final nextName = nextEx?.name;
     final pendingIdx = ex?.sets.indexWhere((st) => !st.done) ?? -1;
     final chip = ex == null || ex.sets.isEmpty
         ? null

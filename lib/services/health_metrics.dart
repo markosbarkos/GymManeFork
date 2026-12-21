@@ -219,8 +219,7 @@ class HealthMetrics {
       app: got['app'] as String? ?? '',
       state: {
         if (got['state'] case final Map<Object?, Object?> all)
-          for (final e in all.entries)
-            if (byName[e.value] case final s?) '${e.key}': s,
+          for (final e in all.entries) '${e.key}': ?byName[e.value],
       },
     );
   }

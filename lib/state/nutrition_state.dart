@@ -829,10 +829,23 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
         minutes: d.minutes,
       );
 
+  ({int kcal, int protein}) _fitAim(Meal meal) {
+    double weight(Meal m) => m == Meal.snacks ? 1.5 : (m == Meal.breakfast ? 3 : 4);
+    final today = entriesOn(nutritionDay);
+    final open = {
+      meal,
+      for (final s in mealSlots)
+        if (!today.any((e) => e.meal == s.meal)) s.meal,
+    };
+    final share = weight(meal) / open.fold(0.0, (sum, m) => sum + weight(m));
+    final left = leftAfter(Macros.zero);
+    return (kcal: math.max(80, (left.kcal * share).round()), protein: math.max(5, (left.protein * share).round()));
+  }
+
   List<Recipe> mealsThatFit(Meal meal, {int count = 3}) {
     final left = leftAfter(Macros.zero).kcal;
     if (left < 80) return const [];
-    final aim = mealAiTargets(meal, day: false);
+    final aim = _fitAim(meal);
     final today = _dk(nutritionDay);
     final lately = _dk(shiftDays(nutritionDay, -3));
     final had = {for (final g in mealGuides) if (g.day == today) g.name};
@@ -910,7 +923,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     };
     if (home.isEmpty) return const [];
     final left = leftAfter(Macros.zero).kcal;
-    final aim = mealAiTargets(openMeal, day: false);
+    final aim = _fitAim(openMeal);
     final kinds = _dishKinds(openMeal);
     final found = <(double, Recipe, List<String>)>[];
     for (final m in Kitchen.make(FoodLibrary.dishes, home)) {
