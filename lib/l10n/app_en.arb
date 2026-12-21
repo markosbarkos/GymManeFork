@@ -660,7 +660,7 @@
   "autoAdvance": "Move on automatically",
   "keepScreenOn": "Keep the screen on while training",
   "hrStrapSetting": "Heart rate monitor",
-  "hrStrapHint": "A strap or watch that broadcasts your heart rate over Bluetooth",
+  "hrStrapHint": "A strap, band or watch that shares your heart rate over Bluetooth",
   "hrStrapConnect": "Connect",
   "hrStrapForgetTitle": "Forget this monitor?",
   "hrStrapForgetBody": "GymMane will stop reading its heart rate during workouts.",

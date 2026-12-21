@@ -24,7 +24,7 @@ class ScreenAwake {
       await _channel.invokeMethod<void>('dim', {'on': on});
     } catch (e) {
       _dimmed = null;
-      debugPrint('ScreenAwake no disponible: $e');
+      debugPrint('ScreenAwake unavailable: $e');
     }
   }
 
@@ -33,7 +33,7 @@ class ScreenAwake {
     try {
       await _channel.invokeMethod<void>('bright', {'on': on});
     } catch (e) {
-      debugPrint('ScreenAwake no disponible: $e');
+      debugPrint('ScreenAwake unavailable: $e');
     }
   }
 
@@ -46,7 +46,7 @@ class ScreenAwake {
       await _channel.invokeMethod<void>('ongoing', {'on': title != null, 'title': title});
     } catch (e) {
       _ongoing = null;
-      debugPrint('ScreenAwake no disponible: $e');
+      debugPrint('ScreenAwake unavailable: $e');
     }
   }
 
@@ -57,7 +57,7 @@ class ScreenAwake {
       await _channel.invokeMethod<void>('keepOn', {'on': on});
     } catch (e) {
       _last = null;
-      debugPrint('ScreenAwake no disponible: $e');
+      debugPrint('ScreenAwake unavailable: $e');
     }
   }
 }

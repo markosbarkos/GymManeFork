@@ -135,7 +135,7 @@ class RestAlarm {
       );
       _ready = true;
     } catch (e) {
-      debugPrint('RestAlarm (notificaciones) no disponible: $e');
+      debugPrint('RestAlarm (notifications) unavailable: $e');
     }
     try {
       final player = AudioPlayer();
@@ -148,7 +148,7 @@ class RestAlarm {
       _warm = warm;
       await _applyAudioContext();
     } catch (e) {
-      debugPrint('RestAlarm (audio) no disponible: $e');
+      debugPrint('RestAlarm (audio) unavailable: $e');
     }
   }
 
@@ -227,7 +227,7 @@ class RestAlarm {
       await _androidPlugin?.requestExactAlarmsPermission();
       return granted;
     } catch (e) {
-      debugPrint('No se pudo pedir permiso de notificaciones: $e');
+      debugPrint('Could not ask for notification permission: $e');
       return false;
     }
   }
@@ -256,7 +256,7 @@ class RestAlarm {
           notificationDetails: NotificationDetails(android: _androidAlert, iOS: _darwinAlert),
         );
       } catch (e) {
-        debugPrint('No se pudo mostrar el aviso: $e');
+        debugPrint('Could not show the alert: $e');
       }
     }
     if (style == 'loud') {
@@ -272,7 +272,7 @@ class RestAlarm {
     try {
       await _sound(player);
     } catch (e) {
-      debugPrint('No se pudo reproducir el aviso: $e');
+      debugPrint('Could not play the alert: $e');
     }
   }
 
@@ -282,7 +282,7 @@ class RestAlarm {
     try {
       await _sound(player);
     } catch (e) {
-      debugPrint('No se pudo reproducir la vista previa: $e');
+      debugPrint('Could not play the preview: $e');
     }
   }
 
@@ -314,7 +314,7 @@ class RestAlarm {
       }
       return null;
     } catch (e) {
-      debugPrint('No se pudo leer la duración del audio: $e');
+      debugPrint('Could not read the audio length: $e');
       return null;
     } finally {
       try {
@@ -348,7 +348,7 @@ class RestAlarm {
         androidScheduleMode: AndroidScheduleMode.alarmClock,
       );
     } catch (e) {
-      debugPrint('No se pudo programar el aviso: $e');
+      debugPrint('Could not schedule the alert: $e');
     }
   }
 
@@ -398,7 +398,7 @@ class RestAlarm {
           androidScheduleMode: AndroidScheduleMode.alarmClock,
         );
       } catch (e) {
-        debugPrint('No se pudo programar el aviso de recuperación: $e');
+        debugPrint('Could not schedule the recovery alert: $e');
       }
     }
   }

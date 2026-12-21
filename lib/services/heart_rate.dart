@@ -71,7 +71,7 @@ class HeartRate {
       _running = await _channel.invokeMethod<bool>('start', args) == true;
     } catch (e) {
       _asking = false;
-      debugPrint('HeartRate no disponible: $e');
+      debugPrint('HeartRate unavailable: $e');
     }
   }
 
@@ -82,7 +82,7 @@ class HeartRate {
     try {
       await _channel.invokeMethod<void>('stop');
     } catch (e) {
-      debugPrint('HeartRate no disponible: $e');
+      debugPrint('HeartRate unavailable: $e');
     }
   }
 }
@@ -111,7 +111,7 @@ class HeartStrap {
       if (id == null || id.isEmpty) return null;
       return (id: id, name: (r?['name'] as String?) ?? '');
     } catch (e) {
-      debugPrint('HeartStrap no disponible: $e');
+      debugPrint('HeartStrap unavailable: $e');
       return null;
     }
   }
@@ -120,7 +120,7 @@ class HeartStrap {
     try {
       await _channel.invokeMethod<void>('forget', id);
     } catch (e) {
-      debugPrint('HeartStrap no disponible: $e');
+      debugPrint('HeartStrap unavailable: $e');
     }
   }
 }

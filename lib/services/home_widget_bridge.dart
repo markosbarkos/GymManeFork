@@ -272,7 +272,7 @@ class HomeWidgetBridge {
         }
       }
     } catch (e) {
-      debugPrint('HomeWidgetBridge.update falló: $e');
+      debugPrint('HomeWidgetBridge.update failed: $e');
     }
   }
 

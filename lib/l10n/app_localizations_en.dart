@@ -1908,7 +1908,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hrStrapSetting => 'Heart rate monitor';
 
   @override
-  String get hrStrapHint => 'A strap or watch that broadcasts your heart rate over Bluetooth';
+  String get hrStrapHint => 'A strap, band or watch that shares your heart rate over Bluetooth';
 
   @override
   String get hrStrapConnect => 'Connect';

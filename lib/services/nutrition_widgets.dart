@@ -72,7 +72,7 @@ class NutritionWidgets {
       await HomeWidget.saveWidgetData<String>(_pendingKey, '');
       fit.takeWidgetLog(raw);
     } catch (e) {
-      debugPrint('NutritionWidgets.takePending falló: $e');
+      debugPrint('NutritionWidgets.takePending failed: $e');
     }
   }
 

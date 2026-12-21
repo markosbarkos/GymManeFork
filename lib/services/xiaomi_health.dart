@@ -13,6 +13,7 @@ class XiaomiHealth {
   final Map<String, DateTime> last = {};
   final Map<String, DateTime> done = {};
   DateTime? at;
+  String owner = '';
 
   static const keptDays = 30;
   static const heavyDays = 7;
@@ -39,6 +40,7 @@ class XiaomiHealth {
     last.clear();
     done.clear();
     at = null;
+    owner = '';
   }
 
   DateTime since(String group, DateTime now) {
@@ -308,6 +310,7 @@ class XiaomiHealth {
 
   Map<String, dynamic> toJson() => {
         if (at != null) 'at': at!.millisecondsSinceEpoch,
+        if (owner.isNotEmpty) 'owner': owner,
         if (days.isNotEmpty) 'days': {for (final e in days.entries) e.key.name: e.value},
         if (nights.isNotEmpty) 'nights': {for (final e in nights.entries) e.key: e.value.toJson()},
         if (steps.isNotEmpty) 'steps': steps,
@@ -321,6 +324,7 @@ class XiaomiHealth {
     DateTime? time(Object? v) => v is num ? DateTime.fromMillisecondsSinceEpoch(v.toInt()) : null;
     final byName = HealthMetric.values.asNameMap();
     at = time(raw['at']);
+    if (raw['owner'] case final String who) owner = who;
     if (raw['days'] case final Map<dynamic, dynamic> all) {
       for (final e in all.entries) {
         if (byName[e.key] case final m? when e.value is Map) {
@@ -358,6 +362,7 @@ class XiaomiSync {
   final XiaomiHealth health;
   final Map<String, int> _seen = {};
   DateTime? _blind;
+  bool stopped = false;
 
   static const _together = 3;
   static const _perAsk = 4;
@@ -390,10 +395,11 @@ class XiaomiSync {
     var any = false;
     var fine = changed.isEmpty;
     Future<void> worker() async {
-      while (waiting.isNotEmpty && trouble == null) {
+      while (waiting.isNotEmpty && trouble == null && !stopped) {
         final group = waiting.removeAt(0);
         try {
           final rows = await _rows(group, since[group]!, now);
+          if (stopped) return;
           health
             ..add(group, rows, now, from: since[group])
             ..done[group] = now;
@@ -410,6 +416,7 @@ class XiaomiSync {
     }
 
     await Future.wait([for (var i = 0; i < _together; i++) worker()]);
+    if (stopped) return false;
     if (trouble case final t?) throw t;
     if (!fine) throw const XiaomiException(XiaomiTrouble.failed);
     health.at = now;
@@ -421,9 +428,15 @@ class XiaomiSync {
     final to = now.add(const Duration(minutes: 1));
     if (group == 'resting') return cloud.latest(keys, XiaomiHealth.keptDays);
     final rows = await cloud.between(keys.first, group == 'sleep' ? from.subtract(const Duration(days: 1)) : from, to);
+    final edge = from.millisecondsSinceEpoch ~/ 1000;
     for (final k in keys.skip(1)) {
       try {
-        rows.addAll(group == 'sleep' ? await cloud.latest([k], 10) : await cloud.between(k, from, to));
+        if (group == 'sleep') {
+          rows.addAll(await cloud.latest([k], 10));
+          continue;
+        }
+        rows.addAll(await cloud.between(k, from, to));
+        rows.addAll([for (final r in await cloud.latest([k], 30)) if (XiaomiHealth._when(r) >= edge) r]);
       } on XiaomiException catch (e) {
         if (e.trouble != XiaomiTrouble.failed) rethrow;
       }

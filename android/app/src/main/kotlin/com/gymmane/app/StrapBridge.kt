@@ -218,6 +218,10 @@ object StrapBridge {
             main.post { if (g == gatt) subscribe(g) }
         }
 
+        override fun onServiceChanged(g: BluetoothGatt) {
+            main.post { if (g == gatt) g.discoverServices() }
+        }
+
         override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
             if (ch.uuid == HR_MEASUREMENT) read(value)
         }
@@ -245,7 +249,13 @@ object StrapBridge {
         gatt = null
         val id = wanted ?: return
         val context = app ?: return
-        main.postDelayed({ if (wanted == id && gatt == null) connect(context, id, true) }, 2000)
+        again(context, id)
+    }
+
+    private fun again(context: Context, id: String) {
+        main.postDelayed({
+            if (wanted == id && gatt == null && !connect(context, id, true)) again(context, id)
+        }, 2000)
     }
 
     private fun subscribe(g: BluetoothGatt) {

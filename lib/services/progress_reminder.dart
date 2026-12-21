@@ -52,7 +52,7 @@ class ProgressReminder {
         androidScheduleMode: await reminderMode(_plugin),
       );
     } catch (e) {
-      debugPrint('No se pudo programar el recordatorio de fotos: $e');
+      debugPrint('Could not schedule the photo reminder: $e');
     }
   }
 
@@ -83,7 +83,7 @@ class ProgressReminder {
         androidScheduleMode: await reminderMode(_plugin),
       );
     } catch (e) {
-      debugPrint('No se pudo programar el recordatorio de medidas: $e');
+      debugPrint('Could not schedule the measurement reminder: $e');
     }
   }
 
@@ -145,7 +145,7 @@ class ProgressReminder {
         );
       }
     } catch (e) {
-      debugPrint('No se pudo programar el aviso del ayuno: $e');
+      debugPrint('Could not schedule the fasting alert: $e');
     }
   }
 
@@ -170,7 +170,7 @@ class ProgressReminder {
                 when: clock.countFrom)),
       );
     } catch (e) {
-      debugPrint('No se pudo mostrar el aviso de recuperación: $e');
+      debugPrint('Could not show the recovery alert: $e');
     }
   }
 

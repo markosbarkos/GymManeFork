@@ -24,7 +24,7 @@ class LiveChannel {
       final pending = await _channel.invokeMapMethod<String, dynamic>('takePending');
       if (pending != null) onPending(pending);
     } catch (e) {
-      debugPrint('LiveChannel.takePending falló: $e');
+      debugPrint('LiveChannel.takePending failed: $e');
     }
   }
 
@@ -61,7 +61,7 @@ class LiveChannel {
       await _channel.invokeMethod<void>('update', content);
     } catch (e) {
       forget();
-      debugPrint('LiveChannel no disponible: $e');
+      debugPrint('LiveChannel unavailable: $e');
     }
   }
 
@@ -72,7 +72,7 @@ class LiveChannel {
       await (clear ?? () => _channel.invokeMethod<void>('end'))();
       _cleared = true;
     } catch (e) {
-      debugPrint('LiveChannel.end falló: $e');
+      debugPrint('LiveChannel.end failed: $e');
     }
   }
 

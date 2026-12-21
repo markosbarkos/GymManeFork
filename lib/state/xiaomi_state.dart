@@ -9,6 +9,7 @@ mixin XiaomiState on FitCore {
   bool xiaomiBusy = false;
   XiaomiSync? _xiaomiSync;
   XiaomiDoor? _xiaomiDoor;
+  bool _xiaomiOpening = false;
   Future<void>? _xiaomiRunning;
   DateTime? _xiaomiTried;
 
@@ -34,6 +35,7 @@ mixin XiaomiState on FitCore {
     if (!onAndroid) return;
     final keys = await XiaomiAccount.load();
     if (keys != null) {
+      _ownXiaomi(keys.userId, other: xiaomi.owner.isNotEmpty && xiaomi.owner != XiaomiCloud.ownerOf(keys.userId));
       _xiaomiSync = XiaomiSync(XiaomiCloud(keys, keep: XiaomiAccount.save), xiaomi);
       if (!xiaomiOn) {
         xiaomiOn = true;
@@ -47,22 +49,35 @@ mixin XiaomiState on FitCore {
     }
   }
 
+  void _ownXiaomi(String userId, {required bool other}) {
+    if (other) xiaomi.clear();
+    xiaomi.owner = XiaomiCloud.ownerOf(userId);
+  }
+
   Future<XiaomiSignIn> signInXiaomi(Future<bool> Function(Uri page) open) async {
+    if (_xiaomiOpening) return XiaomiSignIn.cancelled;
     final before = _xiaomiSync?.cloud.keys;
     XiaomiDoor? door;
+    _xiaomiOpening = xiaomiBusy = true;
+    notifyListeners();
     try {
       door = _xiaomiDoor = await XiaomiCloud.door(before?.deviceId ?? XiaomiCloud.newDeviceId());
-      if (!await open(door.page)) return XiaomiSignIn.failed;
-      xiaomiBusy = true;
-      notifyListeners();
+      final opened = await open(door.page);
+      _xiaomiOpening = false;
+      if (!opened) return XiaomiSignIn.failed;
       final cloud = await XiaomiCloud.through(door,
           keep: XiaomiAccount.save, waiting: () => identical(door, _xiaomiDoor));
       if (cloud == null) return XiaomiSignIn.cancelled;
       _xiaomiDoor = null;
       if (!_xiaomiInFront) unawaited(XiaomiAccount.front());
       await cloud.findRegion();
-      if (before != null && before.userId != cloud.keys.userId) xiaomi.clear();
-      await _xiaomiRunning;
+      _xiaomiSync?.stopped = true;
+      await _xiaomiRunning?.catchError((Object _) {});
+      final user = cloud.keys.userId;
+      _ownXiaomi(user,
+          other: xiaomi.owner.isNotEmpty
+              ? xiaomi.owner != XiaomiCloud.ownerOf(user)
+              : before != null && before.userId != user);
       _xiaomiSync = XiaomiSync(cloud, xiaomi);
       xiaomiOn = true;
       xiaomiAgain = false;
@@ -73,13 +88,14 @@ mixin XiaomiState on FitCore {
     } on XiaomiException catch (e) {
       return e.trouble == XiaomiTrouble.offline ? XiaomiSignIn.offline : XiaomiSignIn.failed;
     } finally {
+      _xiaomiOpening = false;
       if (identical(door, _xiaomiDoor)) _xiaomiDoor = null;
       if (_xiaomiRunning == null && _xiaomiDoor == null) xiaomiBusy = false;
       notifyListeners();
     }
   }
 
-  bool get xiaomiSigning => _xiaomiDoor != null;
+  bool get xiaomiSigning => _xiaomiOpening || _xiaomiDoor != null;
 
   bool get _xiaomiInFront => WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
@@ -95,6 +111,7 @@ mixin XiaomiState on FitCore {
   }
 
   Future<void> signOutXiaomi() async {
+    _xiaomiSync?.stopped = true;
     _xiaomiSync = null;
     _xiaomiDoor = null;
     xiaomiOn = false;

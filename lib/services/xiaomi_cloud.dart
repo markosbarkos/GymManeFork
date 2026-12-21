@@ -219,6 +219,8 @@ class XiaomiCloud {
     return 'wb_${[for (var i = 0; i < 32; i++) r.nextInt(16).toRadixString(16)].join()}';
   }
 
+  static String ownerOf(String userId) => sha1.convert(utf8.encode('gymmane:$userId')).toString().substring(0, 16);
+
   static String regionOf(String country) => switch (country.toUpperCase()) {
         '' => '',
         'CN' => 'cn',
@@ -325,7 +327,7 @@ class XiaomiCloud {
       final cloud = XiaomiCloud(XiaomiKeys(userId: user, passToken: pass, deviceId: door.device),
           keep: keep, send: send, now: now);
       try {
-        await cloud._enter(reply, body);
+        await cloud._enter(reply, body, browser: true);
       } on XiaomiException {
         await cloud.refresh();
       }
@@ -405,7 +407,7 @@ class XiaomiCloud {
     await _enter(reply, body);
   }
 
-  Future<void> _enter(XiaomiReply reply, Map<String, dynamic> body) async {
+  Future<void> _enter(XiaomiReply reply, Map<String, dynamic> body, {bool browser = false}) async {
     Map<String, dynamic>? pragma(XiaomiReply r) => _json(r.headers['extension-pragma']?.firstOrNull ?? '');
     var ssecurity = _text(body['ssecurity']);
     if (ssecurity.isEmpty) ssecurity = _text(pragma(reply)?['ssecurity']);
@@ -421,12 +423,16 @@ class XiaomiCloud {
     var nonce = _text(body['nonce']);
     if (nonce.isEmpty) nonce = _text(pragma(reply)?['nonce']);
     final start = location.startsWith('http') ? location : '$_account$location';
-    ({String token, String country})? got;
-    if (nonce.isNotEmpty) {
+    String? signed;
+    if (nonce.isNotEmpty && !RegExp(r'[?&]clientSign=').hasMatch(start)) {
       final sign = Uri.encodeQueryComponent(XiaomiSeal.clientSign(nonce, ssecurity));
-      got = await _exchange('$start${start.contains('?') ? '&' : '?'}clientSign=$sign&_userIdNeedEncrypt=true');
+      signed = '$start${start.contains('?') ? '&' : '?'}clientSign=$sign&_userIdNeedEncrypt=true';
     }
-    got ??= await _exchange(start);
+    ({String token, String country})? got;
+    for (final url in [if (!browser) ?signed, start, if (browser) ?signed]) {
+      got = await _exchange(url);
+      if (got != null) break;
+    }
     if (got == null) throw const XiaomiException(XiaomiTrouble.failed);
 
     final cUser = _credential(reply, 'cUserId') ?? _text(body['cUserId'] ?? body['encryptedUserId']);
@@ -441,11 +447,12 @@ class XiaomiCloud {
   }
 
   Future<({String token, String country})?> _exchange(String start) async {
-    var at = Uri.parse(start);
+    Uri? next = Uri.tryParse(start);
     var country = '';
     final jar = <String, String>{};
     for (var hop = 0; hop < 12; hop++) {
-      if (!_trusted(at)) return null;
+      final at = next;
+      if (at == null || !_trusted(at)) return null;
       country = at.queryParameters['p_ur'] ?? country;
       final home = at.host == 'account.xiaomi.com';
       final reply = await _send('GET', at, {
@@ -459,15 +466,16 @@ class XiaomiCloud {
       if (home) await _rotate(reply);
       final token = _credential(reply, 'serviceToken') ?? _credential(reply, '${sid}_serviceToken');
       if (token != null) return (token: token, country: country);
-      final next = reply.headers['location']?.firstOrNull ?? '';
-      if (reply.status < 300 || reply.status > 399 || next.isEmpty) return null;
+      final moved = reply.headers['location']?.firstOrNull ?? '';
+      if (reply.status < 300 || reply.status > 399 || moved.isEmpty) return null;
       if (!home) {
         for (final line in reply.headers['set-cookie'] ?? const <String>[]) {
           final name = line.split('=').first.trim();
           if (cookieIn([line], name) case final value?) jar[name] = value;
         }
       }
-      at = at.resolve(next);
+      next = Uri.tryParse(moved);
+      if (next != null) next = at.resolveUri(next);
     }
     return null;
   }

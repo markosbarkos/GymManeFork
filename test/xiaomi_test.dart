@@ -31,6 +31,9 @@ class FakeXiaomi {
   bool refused = false;
   bool strange = false;
   bool brokenHandOver = false;
+  bool bareHandOver = false;
+  int handOvers = 0;
+  final Set<String> hidden = {};
   final Map<String, List<Map<String, dynamic>>> rows = {};
   final List<String> asked = [];
 
@@ -80,9 +83,10 @@ class FakeXiaomi {
     clock = clock.add(tick);
     if (waits-- > 0) throw const XiaomiException(XiaomiTrouble.offline);
     if (refused) return _reply('&&&START&&&{"code":70016,"desc":"expired"}');
-    return _reply('&&&START&&&{"code":0,"nonce":7823495872345987072,"userId":42,"cUserId":"c42",'
+    final sign = bareHandOver ? '' : '&clientSign=${Uri.encodeQueryComponent(XiaomiSeal.clientSign(nonce, secret))}';
+    return _reply('&&&START&&&{"code":0,"nonce":$nonce,"userId":42,"cUserId":"c42",'
         '"passToken":"$pass","ssecurity":"$secret",'
-        '"location":"https://sts-hlth.io.mi.com/healthapp/${brokenHandOver ? 'gone' : 'sts'}?d=$device&p_ur=CA"}');
+        '"location":"https://sts-hlth.io.mi.com/healthapp/${brokenHandOver ? 'gone' : 'sts'}?d=$device&p_ur=CA$sign"}');
   }
 
   XiaomiReply _account(Uri url, Map<String, String> sent) {
@@ -108,11 +112,16 @@ class FakeXiaomi {
     );
   }
 
+  static const nonce = '7823495872345987072';
+
   XiaomiReply _sts(Uri url) {
+    final signs = url.queryParametersAll['clientSign'] ?? const <String>[];
+    expect(signs.length, lessThan(2), reason: 'a link is signed once');
     if (url.path == '/healthapp/gone') return _reply('no', status: 404);
     if (url.path == '/healthapp/sts') {
-      expect(url.queryParameters['clientSign'],
-          base64.encode(sha1.convert(utf8.encode('nonce=7823495872345987072&$secret')).bytes));
+      handOvers++;
+      if (signs.isEmpty) return _reply('unsigned', status: 401);
+      expect(signs.single, base64.encode(sha1.convert(utf8.encode('nonce=$nonce&$secret')).bytes));
       return _reply('', status: 302, headers: {
         'location': ['/healthapp/ok?p_ur=CA'],
         'set-cookie': ['hop=1; Path=/'],
@@ -157,7 +166,7 @@ class FakeXiaomi {
     final key = payload['key'] as String;
     asked.add(key);
     final all = [
-      if (here)
+      if (here && !hidden.contains(key))
         for (final r in rows[key] ?? const <Map<String, dynamic>>[])
           if (r['time'] as int case final at when at >= (payload['start_time'] as int) && at <= (payload['end_time'] as int)) r,
     ]..sort((a, b) => (b['time'] as int).compareTo(a['time'] as int));
@@ -278,8 +287,17 @@ void main() {
       expect(c.keys.passToken, server.pass);
       expect(c.keys.region, 'us');
       expect(server.logins, 0, reason: 'the browser already signed in');
+      expect(server.handOvers, 1, reason: 'the link Xiaomi signed is used as it is');
       server.put('stress', at(0, 9), {'stress': 30});
       expect((await c.between('stress', at(0, 0), now)).single.value['stress'], 30);
+    });
+
+    test('signs the hand-over itself when Xiaomi leaves it unsigned', () async {
+      server.bareHandOver = true;
+      final c = (await enter(await door()))!;
+      expect(c.keys.open, isTrue);
+      expect(server.logins, 0);
+      expect(server.handOvers, 2);
     });
 
     test('renews with the pass token when the first hand-over fails', () async {
@@ -566,6 +584,38 @@ void main() {
       server.offline = true;
       await expectLater(sync.pull(now), throwsA(isA<XiaomiException>()));
       expect(jsonEncode(h.toJson()), before);
+    });
+
+    test('spot checks count even when the time list leaves them out, older ones stay out', () async {
+      server
+        ..hidden.add('single_heart_rate')
+        ..put('heart_rate', at(0, 9), {'time': sec(at(0, 9)), 'bpm': 70})
+        ..put('single_heart_rate', at(0, 10), {'time': sec(at(0, 10)), 'bpm': 88})
+        ..put('single_heart_rate', at(9, 10), {'time': sec(at(9, 10)), 'bpm': 120});
+      final h = XiaomiHealth();
+      await XiaomiSync(cloud(), h).pull(now);
+      expect(h.days[HealthMetric.heartRate], {key(0): [79.0, 70.0, 88.0]});
+      expect(h.readings[HealthMetric.heartRate]!.last, (at: at(0, 10), value: 88.0));
+    });
+
+    test('signing out in the middle of a sync leaves nothing behind', () async {
+      fill();
+      final h = XiaomiHealth();
+      final sync = XiaomiSync(cloud(), h);
+      final pulling = sync.pull(now);
+      sync.stopped = true;
+      expect(await pulling, isFalse);
+      expect(h.isEmpty, isTrue);
+      expect(h.at, isNull);
+      expect(h.done, isEmpty);
+    });
+
+    test('the account the numbers belong to is kept with them', () {
+      final h = XiaomiHealth()..owner = XiaomiCloud.ownerOf('42');
+      expect(h.owner, hasLength(16));
+      expect(h.owner, isNot(XiaomiCloud.ownerOf('43')));
+      expect((XiaomiHealth()..load(jsonDecode(jsonEncode(h.toJson())))).owner, h.owner);
+      expect((h..clear()).owner, isEmpty);
     });
 
     test('comes back the same after a restart', () async {

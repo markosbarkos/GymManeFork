@@ -3484,7 +3484,7 @@ abstract class AppLocalizations {
   /// No description provided for @hrStrapHint.
   ///
   /// In en, this message translates to:
-  /// **'A strap or watch that broadcasts your heart rate over Bluetooth'**
+  /// **'A strap, band or watch that shares your heart rate over Bluetooth'**
   String get hrStrapHint;
 
   /// No description provided for @hrStrapConnect.

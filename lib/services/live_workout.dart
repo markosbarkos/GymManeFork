@@ -105,7 +105,7 @@ class LiveWorkout {
         });
       } catch (e) {
         _live.forget();
-        debugPrint('LiveWorkout no disponible: $e');
+        debugPrint('LiveWorkout unavailable: $e');
       }
       return;
     }
@@ -195,7 +195,7 @@ class LiveWorkout {
     try {
       await _channel.invokeMethod<void>('end');
     } catch (e) {
-      debugPrint('LiveWorkout.end falló: $e');
+      debugPrint('LiveWorkout.end failed: $e');
     }
   }
 }

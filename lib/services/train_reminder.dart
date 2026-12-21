@@ -20,7 +20,7 @@ class TrainReminder {
   Future<void> _queue = Future.value();
 
   Future<void> _serial(Future<void> Function() job) =>
-      _queue = _queue.then((_) => job()).catchError((Object e) => debugPrint('Aviso de entreno: $e'));
+      _queue = _queue.then((_) => job()).catchError((Object e) => debugPrint('Workout reminder: $e'));
 
   AndroidNotificationDetails _android(Duration lasts) => AndroidNotificationDetails(
         NotifSound.channelOf('train_reminder', SoundGroup.train),
@@ -105,7 +105,7 @@ class TrainReminder {
         );
         slot++;
       } catch (e) {
-        debugPrint('No se pudo programar el aviso de entreno: $e');
+        debugPrint('Could not schedule the workout reminder: $e');
         return;
       }
     }
