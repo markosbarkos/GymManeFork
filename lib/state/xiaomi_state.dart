@@ -10,6 +10,7 @@ mixin XiaomiState on FitCore {
   XiaomiSync? _xiaomiSync;
   XiaomiDoor? _xiaomiDoor;
   bool _xiaomiOpening = false;
+  Object? _xiaomiAttempt;
   Future<void>? _xiaomiRunning;
   DateTime? _xiaomiTried;
 
@@ -56,6 +57,7 @@ mixin XiaomiState on FitCore {
 
   Future<XiaomiSignIn> signInXiaomi(Future<bool> Function(Uri page) open) async {
     if (_xiaomiOpening) return XiaomiSignIn.cancelled;
+    final attempt = _xiaomiAttempt = Object();
     final before = _xiaomiSync?.cloud.keys;
     XiaomiDoor? door;
     _xiaomiOpening = xiaomiBusy = true;
@@ -88,9 +90,11 @@ mixin XiaomiState on FitCore {
     } on XiaomiException catch (e) {
       return e.trouble == XiaomiTrouble.offline ? XiaomiSignIn.offline : XiaomiSignIn.failed;
     } finally {
-      _xiaomiOpening = false;
-      if (identical(door, _xiaomiDoor)) _xiaomiDoor = null;
-      if (_xiaomiRunning == null && _xiaomiDoor == null) xiaomiBusy = false;
+      if (identical(attempt, _xiaomiAttempt)) {
+        _xiaomiOpening = false;
+        if (identical(door, _xiaomiDoor)) _xiaomiDoor = null;
+        if (_xiaomiRunning == null && _xiaomiDoor == null) xiaomiBusy = false;
+      }
       notifyListeners();
     }
   }

@@ -30,6 +30,7 @@ class XiaomiKeys {
     this.ssecurity = '',
     this.serviceToken = '',
     this.region = '',
+    this.renewed = 0,
   });
 
   final String userId;
@@ -39,6 +40,7 @@ class XiaomiKeys {
   final String ssecurity;
   final String serviceToken;
   final String region;
+  final int renewed;
 
   bool get open => ssecurity.isNotEmpty && serviceToken.isNotEmpty;
 
@@ -49,6 +51,7 @@ class XiaomiKeys {
     String? ssecurity,
     String? serviceToken,
     String? region,
+    int? renewed,
   }) =>
       XiaomiKeys(
         userId: userId ?? this.userId,
@@ -58,6 +61,7 @@ class XiaomiKeys {
         ssecurity: ssecurity ?? this.ssecurity,
         serviceToken: serviceToken ?? this.serviceToken,
         region: region ?? this.region,
+        renewed: renewed ?? this.renewed,
       );
 
   Map<String, dynamic> toJson() => {
@@ -68,6 +72,7 @@ class XiaomiKeys {
         if (ssecurity.isNotEmpty) 'secret': ssecurity,
         if (serviceToken.isNotEmpty) 'service': serviceToken,
         if (region.isNotEmpty) 'region': region,
+        if (renewed > 0) 'renewed': renewed,
       };
 
   static XiaomiKeys? fromJson(Object? raw) {
@@ -83,6 +88,7 @@ class XiaomiKeys {
       ssecurity: of('secret'),
       serviceToken: of('service'),
       region: of('region'),
+      renewed: raw['renewed'] is num ? (raw['renewed'] as num).toInt() : 0,
     );
   }
 
@@ -201,6 +207,7 @@ class XiaomiCloud {
   final DateTime Function() _now;
   final math.Random _random;
   Future<void>? _refreshing;
+  DateTime? _renewTried;
 
   XiaomiKeys get keys => _keys;
 
@@ -324,13 +331,17 @@ class XiaomiCloud {
         continue;
       }
       final pass = _credential(reply, 'passToken') ?? _text(body['passToken']);
-      final cloud = XiaomiCloud(XiaomiKeys(userId: user, passToken: pass, deviceId: door.device),
-          keep: keep, send: send, now: now);
+      var done = false;
+      final cloud = XiaomiCloud(XiaomiKeys(userId: user, passToken: pass, deviceId: door.device), keep: (k) async {
+        if (done) await keep(k);
+      }, send: send, now: now);
       try {
         await cloud._enter(reply, body, browser: true);
       } on XiaomiException {
         await cloud.refresh();
       }
+      done = true;
+      await keep(cloud.keys);
       return cloud;
     }
     if (waiting()) throw const XiaomiException(XiaomiTrouble.failed);
@@ -391,6 +402,20 @@ class XiaomiCloud {
 
   Future<void> refresh() => _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
 
+  Future<void> renew() async {
+    final now = _now();
+    final age = now.millisecondsSinceEpoch - _keys.renewed;
+    if (_keys.renewed > 0 && age >= 0 && age < const Duration(days: 1).inMilliseconds) return;
+    final tried = _renewTried;
+    if (tried != null && !tried.isAfter(now) && now.difference(tried) < const Duration(hours: 1)) return;
+    _renewTried = now;
+    try {
+      await refresh();
+    } on XiaomiException {
+      return;
+    }
+  }
+
   Future<void> _refresh() async {
     if (_keys.passToken.isEmpty) throw const XiaomiException(XiaomiTrouble.signIn);
     final reply = await _login(withCallback: true);
@@ -443,6 +468,7 @@ class XiaomiCloud {
       ssecurity: ssecurity,
       serviceToken: got.token,
       region: _keys.region.isEmpty ? regionOf(got.country) : null,
+      renewed: _now().millisecondsSinceEpoch,
     ));
   }
 
@@ -481,7 +507,19 @@ class XiaomiCloud {
   }
 
   static const _expiredCodes = {3, 401, 403, 1002, 10017, 70016};
-  static const _expiredWords = ['login', 'log in', 'token', 'unauth', 'not auth', 'expired', 'session', 'invalid user'];
+  static const _expiredWords = [
+    'login',
+    'log in',
+    'token',
+    'unauth',
+    'not auth',
+    'auth err',
+    'auth fail',
+    'authenticat',
+    'expired',
+    'session',
+    'invalid user',
+  ];
 
   static bool _saysExpired(Map<String, dynamic> body) {
     final code = _int(body['code']);

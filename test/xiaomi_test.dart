@@ -32,6 +32,7 @@ class FakeXiaomi {
   bool strange = false;
   bool brokenHandOver = false;
   bool bareHandOver = false;
+  bool plainAuthErr = false;
   int handOvers = 0;
   final Set<String> hidden = {};
   final Map<String, List<Map<String, dynamic>>> rows = {};
@@ -145,7 +146,10 @@ class FakeXiaomi {
     expect(sent['PassportDeviceId'], device);
     XiaomiReply seal(Object body) =>
         _reply(base64.encode(XiaomiSeal.rc4(signed, utf8.encode(jsonEncode(body)))));
-    if (sent['serviceToken'] != service) return seal({'code': 3, 'message': 'please login'});
+    if (sent['serviceToken'] != service) {
+      if (plainAuthErr) return _reply(jsonEncode({'code': 2, 'message': 'auth err'}));
+      return seal({'code': 3, 'message': 'please login'});
+    }
     expect(sent['cUserId'], 'c42');
     final payload = jsonDecode(plain) as Map<String, dynamic>;
     final here = url.host == XiaomiCloud.hostOf(home);
@@ -288,6 +292,7 @@ void main() {
       expect(c.keys.region, 'us');
       expect(server.logins, 0, reason: 'the browser already signed in');
       expect(server.handOvers, 1, reason: 'the link Xiaomi signed is used as it is');
+      expect(kept.single.toJson(), c.keys.toJson(), reason: 'saved once, when everything worked');
       server.put('stress', at(0, 9), {'stress': 30});
       expect((await c.between('stress', at(0, 0), now)).single.value['stress'], 30);
     });
@@ -305,6 +310,15 @@ void main() {
       final c = (await enter(await door()))!;
       expect(c.keys.open, isTrue);
       expect(server.logins, 1);
+    });
+
+    test('a sign-in that fails saves nothing', () async {
+      server
+        ..brokenHandOver = true
+        ..rotates = true
+        ..security = 8;
+      await expectLater(enter(await door()), throwsA(isA<XiaomiException>()));
+      expect(kept, isEmpty);
     });
 
     test('stops when the person closes the browser', () async {
@@ -391,6 +405,47 @@ void main() {
       server.service = 'changed-on-the-server';
       final rows = await c.between('stress', at(0, 0), now);
       expect(rows.single.value['stress'], 30);
+      expect(server.logins, 2);
+    });
+
+    test('an old session answered in plain text is renewed too', () async {
+      server.put('stress', at(0, 9), {'stress': 30});
+      final c = cloud();
+      await c.refresh();
+      server
+        ..service = 'changed-on-the-server'
+        ..plainAuthErr = true;
+      expect((await c.between('stress', at(0, 0), now)).single.value['stress'], 30);
+      expect(server.logins, 2);
+    });
+
+    test('the session is renewed once a day so the pass token never dies', () async {
+      final c = cloud();
+      await c.refresh();
+      expect(c.keys.renewed, now.millisecondsSinceEpoch);
+      expect(XiaomiKeys.fromJson(jsonDecode(jsonEncode(c.keys.toJson())))!.renewed, c.keys.renewed);
+      await c.renew();
+      expect(server.logins, 1, reason: 'a fresh session is left alone');
+      final day = cloud(c.keys.copyWith(renewed: now.subtract(const Duration(hours: 25)).millisecondsSinceEpoch));
+      await day.renew();
+      expect(server.logins, 2);
+      expect(day.keys.renewed, now.millisecondsSinceEpoch);
+    });
+
+    test('a renewal that fails waits an hour and never stops the data', () async {
+      var clock = now;
+      final keys = server.keys
+          .copyWith(ssecurity: server.secret, serviceToken: server.service, cUserId: 'c42', region: 'us');
+      final c = XiaomiCloud(keys, keep: (k) async => kept.add(k), send: server.send, now: () => clock);
+      server
+        ..code = 70022
+        ..put('stress', at(0, 9), {'stress': 30});
+      await c.renew();
+      await c.renew();
+      expect(server.logins, 1);
+      expect((await c.between('stress', at(0, 0), now)).single.value['stress'], 30);
+      clock = now.add(const Duration(minutes: 61));
+      await c.renew();
       expect(server.logins, 2);
     });
 

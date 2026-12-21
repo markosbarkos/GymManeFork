@@ -368,6 +368,7 @@ class XiaomiSync {
   static const _perAsk = 4;
 
   Future<bool> pull(DateTime now, {void Function()? landed}) async {
+    await cloud.renew();
     final keys = [for (final all in XiaomiHealth.groups.values) ...all];
     final tips = <String, int>{};
     final changed = <String>{};
