@@ -127,6 +127,127 @@ void main() {
     });
   });
 
+  group('la cuenta de Xiaomi', () {
+    final today = todayDate();
+    DateTime when(int back, int hour, [int minute = 0]) =>
+        DateTime(today.year, today.month, today.day - back, hour, minute);
+
+    SleepNight night(int back, {int hours = 7, SleepStage stage = SleepStage.light}) {
+      final end = when(back, 7), start = end.subtract(Duration(hours: hours));
+      return SleepNight(start: start, end: end, parts: [(start: start, end: end, stage: stage)]);
+    }
+
+    setUp(() {
+      fit.xiaomiOn = true;
+      fit.xiaomiJoined();
+    });
+
+    test('al entrar se enciende todo y solo se ve lo que llega', () {
+      expect(fit.stepsOn, isTrue);
+      expect(fit.stepsReady, isTrue);
+      expect(fit.healthShown, containsAll(HealthMetric.listed));
+      expect(fit.healthMetrics, isNot(contains(HealthMetric.hrv)));
+      fit.xiaomi.days[HealthMetric.hrv] = {key(0): [48, 30, 70]};
+      fit.xiaomi.readings[HealthMetric.hrv] = [(at: when(0, 0, 5), value: 48)];
+      fit.xiaomiLanded();
+      expect(fit.healthMetrics, contains(HealthMetric.hrv));
+      expect(fit.vital(HealthMetric.hrv)!.values, [48]);
+      expect(fit.healthAllowed(HealthMetric.hrv), isTrue);
+      expect(vitalAverageName(HealthMetric.hrv), t.healthHrv, reason: 'ya es la media de la noche');
+    });
+
+    test('gana el número más completo de cada día', () {
+      fit.healthByDay[HealthMetric.activeKcal] = {key(0): [300], key(1): [500]};
+      fit.healthByDay[HealthMetric.restingHr] = {key(1): [60], key(2): [61]};
+      fit.xiaomi.days[HealthMetric.activeKcal] = {key(0): [350], key(1): [400]};
+      fit.xiaomi.days[HealthMetric.restingHr] = {key(0): [56], key(1): [57]};
+      fit.xiaomiLanded();
+      expect(fit.healthByDay[HealthMetric.activeKcal], {key(0): [350], key(1): [500]});
+      expect(fit.healthByDay[HealthMetric.restingHr], {key(0): [56], key(1): [57], key(2): [61]});
+      fit.xiaomiLanded();
+      expect(fit.healthByDay[HealthMetric.activeKcal], {key(0): [350], key(1): [500]}, reason: 'repetir no suma');
+    });
+
+    test('las lecturas de los dos sitios se juntan sin repetirse', () {
+      fit.keepReadings(HealthMetric.heartRate, [(at: when(0, 0, 1), value: 60), (at: when(0, 0, 2), value: 70)], when(1, 0));
+      fit.xiaomi.days[HealthMetric.heartRate] = {key(0): [75, 70, 80]};
+      fit.xiaomi.readings[HealthMetric.heartRate] = [
+        (at: when(0, 0, 2), value: 70),
+        (at: when(0, 0, 3), value: 80),
+      ];
+      fit.xiaomiLanded();
+      expect(fit.readingsOn(HealthMetric.heartRate, today).map((r) => r.value), [60, 70, 80]);
+      expect(fit.healthOnDay(HealthMetric.heartRate, today), [70, 60, 80]);
+      expect(fit.vital(HealthMetric.heartRate)!.values, [80]);
+    });
+
+    test('la noche con fases gana y una más corta que acaba antes no la pisa', () {
+      fit.healthNights[key(0)] = night(0, stage: SleepStage.asleep);
+      fit.healthNights[key(1)] = night(1, hours: 8);
+      fit.xiaomi.nights[key(0)] = night(0, hours: 6);
+      final early = night(1, hours: 5);
+      fit.xiaomi.nights[key(1)] = SleepNight(
+          start: early.start, end: early.end.subtract(const Duration(hours: 1)), parts: early.parts);
+      fit.xiaomi.nights[key(2)] = night(2);
+      fit.xiaomiLanded();
+      expect(fit.nightOn(when(0, 0))!.staged, isTrue);
+      expect(fit.healthOnDay(HealthMetric.sleep, when(0, 0)), [360]);
+      expect(fit.healthOnDay(HealthMetric.sleep, when(1, 0)), [480]);
+      expect(fit.healthOnDay(HealthMetric.sleep, when(2, 0)), [420]);
+      expect(fit.sleptOn(when(2, 9)), 420);
+    });
+
+    test('los pasos de la banda ganan a los del teléfono y nunca bajan', () {
+      fit.stepsByDay.addAll({key(0): 9000, key(1): 7000, key(2): 4000});
+      fit.stepsBandDays.addAll([key(1), key(2)]);
+      fit.stepsWaiting = true;
+      fit.xiaomi.steps.addAll({key(0): 6200, key(1): 6500, key(2): 4800});
+      fit.xiaomiLanded();
+      expect(fit.stepsOnDay(when(0, 0)), 6200, reason: 'el teléfono contaba de más');
+      expect(fit.stepsOnDay(when(1, 0)), 7000);
+      expect(fit.stepsOnDay(when(2, 0)), 4800);
+      expect(fit.stepsFromBand(when(0, 0)), isTrue);
+      expect(fit.stepsWaiting, isFalse);
+      expect(StepsState.withXiaomiSteps((5000, true), null), (5000, true));
+    });
+
+    test('dice cuándo llegó lo último, venga de donde venga', () {
+      fit.bandSources = {
+        'sleep': (at: when(0, 0), app: 'Mi Fitness', band: true),
+        'spo2': (at: null, app: '', band: false),
+      };
+      fit.xiaomi.last.addAll({'sleep': when(1, 0), 'stress': when(0, 0, 4)});
+      fit.xiaomiLanded();
+      expect(fit.bandSources['sleep']!.app, 'Mi Fitness');
+      expect(fit.bandLastAt, when(0, 0, 4));
+      fit.bandSources = {};
+    });
+
+    test('todo vuelve al reabrir y salir deja lo ya guardado', () async {
+      fit.xiaomi.days[HealthMetric.stress] = {key(0): [34, 20, 50]};
+      fit.xiaomi.at = when(0, 0);
+      fit.xiaomiLanded();
+      final saved = fit.healthJson();
+      fit.loadHealth(null);
+      expect(fit.xiaomiOn, isFalse);
+      fit.loadHealth(saved);
+      expect(fit.xiaomiOn, isTrue);
+      expect(fit.vital(HealthMetric.stress)!.values.first, 34);
+      expect(fit.xiaomi.at, when(0, 0));
+      await fit.signOutXiaomi();
+      expect(fit.xiaomiOn, isFalse);
+      expect(fit.xiaomi.isEmpty, isTrue);
+      expect(fit.vital(HealthMetric.stress)!.values.first, 34);
+    });
+
+    test('borrar todo también cierra la cuenta', () {
+      fit.xiaomi.steps[key(0)] = 10;
+      fit.resetAllData();
+      expect(fit.xiaomiOn, isFalse);
+      expect(fit.xiaomi.isEmpty, isTrue);
+    });
+  });
+
   group('la última lectura de verdad', () {
     VitalReading r(int daysAgo, int hour, double v) =>
         (at: DateTime.fromMillisecondsSinceEpoch(at(daysAgo, hour).round()), value: v);
@@ -153,49 +274,27 @@ void main() {
       expect(fit.vital(HealthMetric.heartRate), isNull);
     });
 
-    test('lo que la app de la banda no comparte se queda vacío y se puede escribir a mano', () {
-      fit.healthShown.addAll([HealthMetric.hrv, HealthMetric.spo2]);
-      fit.bandApp = 'Mi Fitness';
-      fit.bandSharing = {'hrv': BandShare.never, 'spo2': BandShare.on};
-      expect(fit.healthMissing, [HealthMetric.hrv]);
-      expect(fit.vital(HealthMetric.hrv), isNull);
-      expect(vitalEmpty(HealthMetric.hrv), t.vitalCant('Mi Fitness'));
-
-      expect(fit.canType(HealthMetric.spo2), isFalse);
-      fit.typeVital(HealthMetric.spo2, 99);
-      expect(fit.vital(HealthMetric.spo2), isNull);
-
-      fit.typeVital(HealthMetric.hrv, 48);
-      expect(fit.healthMissing, isEmpty);
-      expect(fit.vital(HealthMetric.hrv)!.kind, VitalKind.typed);
-      expect(fit.healthOnDay(HealthMetric.hrv, DateTime.now()), [48]);
-      expect(vitalWhen(HealthMetric.hrv, fit.vital(HealthMetric.hrv)!), startsWith(t.vitalTyped));
-
-      fit.persistNow();
-      fit.healthTyped.clear();
-      fit.loadFromStore();
-      expect(fit.vital(HealthMetric.hrv)!.values, [48]);
-      fit.untypeVital(HealthMetric.hrv, DateTime.now());
-      expect(fit.vital(HealthMetric.hrv), isNull);
-      fit.bandSharing = {};
-      fit.bandApp = '';
+    test('lo que no llega solo no se menciona ni se escribe a mano', () {
+      fit.healthShown.addAll([HealthMetric.hrv, HealthMetric.stress, HealthMetric.spo2]);
+      expect(fit.healthMetrics, [HealthMetric.spo2]);
+      expect(fit.healthKnown(HealthMetric.hrv), isFalse);
+      expect(fit.healthKnown(HealthMetric.spo2), isTrue);
+      fit.healthByDay[HealthMetric.hrv] = {key(0): [48]};
+      expect(fit.healthMetrics, [HealthMetric.hrv, HealthMetric.spo2]);
+      fit.loadHealth({
+        'on': ['hrv'],
+        'stress': true,
+        'own': {
+          'hrv': {key(0): [at(0, 8), 60]},
+        },
+      });
+      expect(fit.vital(HealthMetric.hrv), isNull, reason: 'lo escrito a mano ya no cuenta');
+      expect(fit.healthJson().containsKey('own'), isFalse);
     });
 
-    test('el estrés se escribe a mano y nunca se pide a Health Connect', () {
+    test('el estrés sigue la escala de Xiaomi y nunca se pide a Health Connect', () {
       expect(HealthMetric.offered, isNot(contains(HealthMetric.stress)));
-      fit.healthShown.addAll([HealthMetric.spo2, HealthMetric.stress]);
-      fit.bandApp = 'Mi Fitness';
-      fit.bandSharing = {'spo2': BandShare.on};
-      expect(fit.healthMissing, [HealthMetric.stress]);
-      expect(vitalEmpty(HealthMetric.stress), t.vitalCant('Mi Fitness'));
-
-      fit.typeVitals({HealthMetric.stress: 34, HealthMetric.spo2: 99, HealthMetric.hrv: 0});
-      expect(fit.vital(HealthMetric.stress)!.values, [34]);
-      expect(fit.healthMissing, isEmpty);
-      expect(fit.vital(HealthMetric.spo2), isNull, reason: 'lo que la banda sí comparte no se escribe');
-      expect(fit.vital(HealthMetric.hrv), isNull, reason: 'un cero no es una medida');
       expect(vitalUnit(HealthMetric.stress, [34]), t.stressMild);
-      expect(vitalAverageName(HealthMetric.stress), t.healthStress, reason: 'lo escrito no es una media');
       expect([for (final v in [1, 25, 26, 50, 51, 80, 81, 100]) stressLevel(v.toDouble())], [
         StressLevel.relaxed,
         StressLevel.relaxed,
@@ -206,8 +305,6 @@ void main() {
         StressLevel.severe,
         StressLevel.severe,
       ]);
-      fit.bandSharing = {};
-      fit.bandApp = '';
     });
 
     test('quien ya usaba Salud gana el estrés una vez y puede quitarlo', () {
@@ -223,7 +320,7 @@ void main() {
     test('lo que falta no ocupa sitio en Inicio', () {
       fit.healthShown.addAll([HealthMetric.sleep, HealthMetric.restingHr, HealthMetric.activeKcal]);
       expect(fit.healthTop, [HealthMetric.sleep, HealthMetric.activeKcal]);
-      fit.typeVital(HealthMetric.restingHr, 58);
+      fit.healthByDay[HealthMetric.restingHr] = {key(0): [58]};
       expect(fit.healthTop, [HealthMetric.sleep, HealthMetric.restingHr, HealthMetric.activeKcal]);
     });
 

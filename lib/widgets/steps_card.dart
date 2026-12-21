@@ -5,7 +5,6 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../l10n/l10n.dart';
 import '../screens/trend_screen.dart';
 import '../services/health_metrics.dart';
-import '../services/health_steps.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -29,7 +28,7 @@ class StepsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final granted = fit.stepsAccess == HealthAccess.granted;
+    final granted = fit.stepsReady;
     return Pressable(
       onTap: granted ? () => showStepsSheet(context) : fit.askStepsAccess,
       child: SoftCard(
@@ -164,7 +163,6 @@ void openStepsTrend(BuildContext context) {
   openTrendScreen(
     context,
     title: t.homeCardSteps,
-    subtitle: health(t.healthSource),
     ranges: [7, 30, if (kept > 30) 90, if (kept > 90) 365],
     series: [
       TrendSeries(
@@ -226,24 +224,11 @@ class _StepsSheet extends StatelessWidget {
     );
   }
 
-  Widget _point(GymColors gc, IconData icon, String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 16, color: gc.textTertiary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(text,
-                style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
-          ),
-        ]),
-      );
-
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
     final tone = healthTone(gc, HealthGroup.activity);
     final today = todayDate();
-    final worn = fit.stepsFromBand(today);
     final week = fit.stepsWeekDays;
     final counts = [for (final d in week) fit.stepsOnDay(d)];
     return AppSheet(children: [
@@ -289,24 +274,6 @@ class _StepsSheet extends StatelessWidget {
       const SizedBox(height: 14),
       _goal(gc, tone, counts),
       const SizedBox(height: 18),
-      _point(gc, PhosphorIconsRegular.watch,
-          fit.stepsWaiting ? t.stepsInfoForNow : (worn ? t.stepsInfoBand : t.stepsInfoPhone)),
-      _point(gc, PhosphorIconsRegular.deviceMobile, t.stepsInfoLocal),
-      _point(gc, PhosphorIconsRegular.toggleLeft, health(t.stepsInfoOff)),
-      const SizedBox(height: 10),
-      if (fit.stepsOn && !worn) ...[
-        Center(
-          child: GhostButton(label: t.openBandApp, icon: PhosphorIconsRegular.watch, onTap: HealthSteps.openBand),
-        ),
-        const SizedBox(height: 12),
-      ],
-      if (fit.stepsAvailable) ...[
-        Center(
-          child: GhostButton(
-              label: t.stepsManage, icon: PhosphorIconsRegular.shieldCheck, onTap: HealthSteps.openSettings),
-        ),
-        const SizedBox(height: 12),
-      ],
       PrimaryButton(label: t.done, onTap: () => Navigator.of(context).pop()),
     ]);
   }

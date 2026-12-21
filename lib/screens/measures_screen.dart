@@ -43,7 +43,7 @@ class MeasuresScreen extends StatelessWidget {
             const SizedBox(height: 18),
             const _MeasureReminder(),
             const SizedBox(height: 20),
-            _MeasureGrid(keys: fit.allMeasureKeys),
+            _MeasureGrid(keys: fit.shownMeasureKeys),
             const SizedBox(height: 4),
             GhostButton(
               label: t.newMeasure,

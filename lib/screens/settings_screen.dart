@@ -543,12 +543,6 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: fit.toggleAskCheckIn,
-                    child: _prefRow(gc, PhosphorIconsRegular.moon, t.checkInSetting,
-                        TinySwitch(on: fit.askCheckIn), hint: t.checkInSettingHint),
-                  ),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
                     onTap: fit.toggleMuscleTune,
                     child: _prefRow(gc, PhosphorIconsRegular.equalizer, t.tuneSetting,
                         TinySwitch(on: fit.muscleTune), hint: t.tuneSettingHint),
@@ -797,7 +791,7 @@ class SettingsScreen extends StatelessWidget {
                           t.healthSetting,
                           Row(mainAxisSize: MainAxisSize.min, children: [
                             if (fit.healthShown.isNotEmpty || fit.stepsOn)
-                              Text('${fit.healthShown.length + (fit.stepsOn ? 1 : 0)}',
+                              Text('${fit.healthMetrics.length + (fit.stepsOn ? 1 : 0)}',
                                   style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.textSecondary)),
                             const SizedBox(width: 6),
                             Icon(PhosphorIconsBold.caretRight, size: 14, color: gc.textTertiary),
@@ -1076,7 +1070,6 @@ class SettingsScreen extends StatelessWidget {
         (t.keepScreenOn, PhosphorIconsRegular.sun),
         if (HeartStrap.available) (t.hrStrapSetting, PhosphorIconsRegular.heartbeat),
         if (onAndroid) (t.librePodsHrmSetting, PhosphorIconsRegular.headphones),
-        (t.checkInSetting, PhosphorIconsRegular.moon),
         (t.tuneSetting, PhosphorIconsRegular.equalizer),
         (t.miniBodySetting, PhosphorIconsRegular.person),
         (t.multiPlanSetting, PhosphorIconsRegular.stack),

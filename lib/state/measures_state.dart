@@ -26,6 +26,8 @@ mixin MeasuresState on FitCore {
 
   List<String> get allMeasureKeys => [...kMeasureKeys, for (final c in customMeasures) c.id];
 
+  List<String> get shownMeasureKeys => [for (final k in allMeasureKeys) if (!isPressure(k) || latestMeasure(k) != null) k];
+
   CustomMeasure? customMeasure(String key) {
     for (final c in customMeasures) {
       if (c.id == key) return c;

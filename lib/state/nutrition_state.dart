@@ -829,6 +829,167 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
         minutes: d.minutes,
       );
 
+  List<Recipe> mealsThatFit(Meal meal, {int count = 3}) {
+    final left = leftAfter(Macros.zero).kcal;
+    if (left < 80) return const [];
+    final aim = mealAiTargets(meal, day: false);
+    final today = _dk(nutritionDay);
+    final lately = _dk(shiftDays(nutritionDay, -3));
+    final had = {for (final g in mealGuides) if (g.day == today) g.name};
+    final soon = {for (final g in mealGuides) if (g.day.compareTo(lately) >= 0) g.name};
+    final eaten = {for (final e in entriesOn(nutritionDay)) e.foodId};
+    final scored = <(double, Recipe)>[];
+    void weigh(Recipe r, double extra) {
+      final total = r.total;
+      if (had.contains(r.name) || total.protein < 5 || r.items.isEmpty) return;
+      if (r.items.every((e) => eaten.contains(e.foodId))) return;
+      final score = Kitchen.fit(total, left: left, kcal: aim.kcal, protein: aim.protein);
+      if (score == null) return;
+      scored.add((score + extra + (soon.contains(r.name) ? 0.3 : 0) + Kitchen.turn(r.id, today) * 0.15, r));
+    }
+
+    for (final r in activeRecipes) {
+      weigh(r, r.items.isNotEmpty && r.items.first.meal == meal ? -0.15 : 4);
+    }
+    for (final d in FoodLibrary.dishes) {
+      weigh(dishRecipe(d), _dishKinds(meal).contains(d.kind) ? 0 : 4);
+    }
+    scored.sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final (_, r) in scored.take(count)) r];
+  }
+
+  static Set<DishKind> _dishKinds(Meal meal) => switch (meal) {
+        Meal.breakfast => const {DishKind.breakfast},
+        Meal.snacks => const {DishKind.snack, DishKind.shake},
+        _ => const {DishKind.main},
+      };
+
+  final Map<String, DateTime> _homeIn = {};
+  final Map<String, DateTime> _homeOut = {};
+
+  List<String> get kitchen {
+    final now = DateTime.now();
+    final used = FoodLibrary.usedInDishes;
+    final at = {
+      for (final e in _homeIn.entries)
+        if (now.difference(e.value) < _keeps(e.key)) e.key: e.value,
+    };
+    final oldest = now.subtract(const Duration(days: 60));
+    for (final e in foodLog) {
+      final id = e.foodId;
+      if (!id.startsWith(kLibraryPrefix) || e.at.isAfter(now) || e.at.isBefore(oldest)) continue;
+      if (at[id]?.isBefore(e.at) == false || now.difference(e.at) >= _keeps(id)) continue;
+      if (_homeOut[id]?.isBefore(e.at) == false || !Kitchen.cooks(id.substring(kLibraryPrefix.length), used)) continue;
+      at[id] = e.at;
+    }
+    return at.keys.where((id) => foodById(id) != null).toList()
+      ..sort((a, b) => at[b]!.compareTo(at[a]!));
+  }
+
+  static Duration _keeps(String id) => id.startsWith(kLibraryPrefix)
+      ? Kitchen.keeps(id.substring(kLibraryPrefix.length))
+      : const Duration(days: 60);
+
+  void setAtHome(String id, bool on) {
+    final now = DateTime.now();
+    if (on) {
+      _homeOut.remove(id);
+      _homeIn[id] = now;
+    } else {
+      _homeIn.remove(id);
+      _homeOut[id] = now;
+    }
+    _persist();
+    notifyListeners();
+  }
+
+  List<({Recipe recipe, List<String> missing})> canMake(Iterable<String> foods, {int count = 3}) {
+    final home = {
+      for (final id in foods)
+        if (id.startsWith(kLibraryPrefix)) id.substring(kLibraryPrefix.length),
+    };
+    if (home.isEmpty) return const [];
+    final left = leftAfter(Macros.zero).kcal;
+    final aim = mealAiTargets(openMeal, day: false);
+    final kinds = _dishKinds(openMeal);
+    final found = <(double, Recipe, List<String>)>[];
+    for (final m in Kitchen.make(FoodLibrary.dishes, home)) {
+      final r = dishRecipe(m.dish);
+      final score = Kitchen.fit(r.total, left: left, kcal: aim.kcal, protein: aim.protein) ?? 3.0;
+      found.add((score + (kinds.contains(m.dish.kind) ? 0 : 4) + m.missing.length * 10, r, m.missing));
+    }
+    found.sort((a, b) => a.$1.compareTo(b.$1));
+    return [
+      for (final (_, r, missing) in found.take(count))
+        (recipe: r, missing: [for (final slug in missing) FoodLibrary.byId('$kLibraryPrefix$slug')?.name ?? slug]),
+    ];
+  }
+
+  void undoLogged(List<FoodEntry> added, {String guide = ''}) {
+    for (final e in added) {
+      final i = foodLog.indexWhere((x) => x.id == e.id);
+      if (i < 0) continue;
+      final gone = foodLog.removeAt(i);
+      _batchTake(gone.foodId, -gone.totalGrams);
+    }
+    if (guide.isNotEmpty && added.isNotEmpty) {
+      final day = _dk(added.first.at);
+      mealGuides.removeWhere((g) => g.day == day && g.meal == added.first.meal && g.name == guide);
+    }
+    _foodByDay = null;
+    _persist();
+    notifyListeners();
+  }
+
+  final List<FoodEntry> shakeMix = [];
+
+  bool pourShake(FoodEntry add) {
+    if (ShakeMix.grams(shakeMix) + add.totalGrams > kShakeRoom) return false;
+    final i = shakeMix.indexWhere((e) => e.foodId == add.foodId);
+    if (i < 0) {
+      shakeMix.add(add);
+    } else {
+      final grams = shakeMix[i].totalGrams + add.totalGrams;
+      shakeMix[i] = add.grams > 0
+          ? add.copyWith(servings: grams / add.grams)
+          : add.copyWith(servings: shakeMix[i].servings + add.servings);
+    }
+    _persist();
+    notifyListeners();
+    return true;
+  }
+
+  void takeFromShake(String foodId) {
+    final i = shakeMix.indexWhere((e) => e.foodId == foodId);
+    if (i < 0) return;
+    final e = shakeMix[i];
+    final left = e.totalGrams - ShakeMix.step(e);
+    if (e.grams <= 0 || left < 1) {
+      shakeMix.removeAt(i);
+    } else {
+      shakeMix[i] = e.copyWith(servings: left / e.grams);
+    }
+    _persist();
+    notifyListeners();
+  }
+
+  FoodItem? blendShake(String name) {
+    if (shakeMix.isEmpty || name.trim().isEmpty) return null;
+    final same = foods.where((f) => f.photo == kShakePhoto && f.name == name.trim()).firstOrNull;
+    final food = saveFood(
+      id: same?.id,
+      name: name,
+      photo: kShakePhoto,
+      grams: ShakeMix.grams(shakeMix),
+      liquid: ShakeMix.drink(shakeMix),
+      macros: ShakeMix.total(shakeMix),
+      cat: FoodCat.drink,
+      group: same?.group ?? '',
+    );
+    setShakeFood(food.id);
+    return food;
+  }
+
   List<Recipe> searchDishes(String query) => [for (final d in FoodLibrary.searchDishes(query)) dishRecipe(d)];
 
   List<(DishKind, List<Recipe>)> dishesFor(Meal meal) {
@@ -930,6 +1091,19 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       if (out.length >= 12) break;
     }
     return out;
+  }
+
+  static Map<String, int> _homeJson(Map<String, DateTime> home) {
+    final oldest = DateTime.now().subtract(const Duration(days: 60));
+    return {for (final e in home.entries) if (e.value.isAfter(oldest)) e.key: e.value.millisecondsSinceEpoch};
+  }
+
+  static void _loadHome(Map<String, DateTime> home, Object? j) {
+    home.clear();
+    if (j is! Map) return;
+    for (final e in j.entries) {
+      if (e.value case final num at) home['${e.key}'] = DateTime.fromMillisecondsSinceEpoch(at.toInt());
+    }
   }
 
   Recipe? saveRecipe(String name, List<FoodEntry> items,
@@ -1900,6 +2074,9 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
         'trackers': [for (final t in Tracker.values) if (trackers.contains(t)) t.name],
         if (shakeFoodId.isNotEmpty) 'shake': shakeFoodId,
         'shakes': shakeFoods,
+        if (shakeMix.isNotEmpty) 'mix': shakeMix.map((e) => e.toJson()).toList(),
+        if (_homeIn.isNotEmpty) 'home': _homeJson(_homeIn),
+        if (_homeOut.isNotEmpty) 'gone': _homeJson(_homeOut),
         if (foodGroups.isNotEmpty) 'groups': foodGroups.map((g) => g.toJson()).toList(),
         if (fastGoalHours != 16 || fastStart != null || fasts.isNotEmpty)
           'fast': {
@@ -2003,7 +2180,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       final knownList = j?['trkKnown'];
       final known = knownList is List
           ? knownList.whereType<String>().toSet()
-          : {for (final t in Tracker.values) if (t != Tracker.plans) t.name};
+          : {for (final t in Tracker.values) if (!const {Tracker.plans, Tracker.fits, Tracker.kitchen}.contains(t)) t.name};
       trackers.addAll(Tracker.values.where((t) => !known.contains(t.name) && !kTrackersOffByDefault.contains(t)));
     } else {
       trackers.addAll(Tracker.values.where((t) => !kTrackersOffByDefault.contains(t)));
@@ -2017,6 +2194,14 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
           ? {...tagged.whereType<String>().where((id) => foods.any((f) => f.id == id))}
           : [if (shakeFoodId.isNotEmpty) shakeFoodId]);
     if (!shakeFoods.contains(shakeFoodId)) shakeFoodId = shakeFoods.isEmpty ? '' : shakeFoods.first;
+    shakeMix
+      ..clear()
+      ..addAll([
+        for (final e in (j?['mix'] as List?) ?? const [])
+          if (e is Map) FoodEntry.fromJson(e.cast<String, dynamic>()),
+      ]);
+    _loadHome(_homeIn, j?['home']);
+    _loadHome(_homeOut, j?['gone']);
     final fast = j?['fast'];
     final fastMap = fast is Map ? fast.cast<String, dynamic>() : const <String, dynamic>{};
     fastGoalHours = ((fastMap['h'] as num?)?.toInt() ?? 16).clamp(1, 72);

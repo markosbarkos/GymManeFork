@@ -1,6 +1,6 @@
 part of 'fit_state.dart';
 
-mixin StepsState on FitCore {
+mixin StepsState on FitCore, XiaomiState {
   static const _readDays = 30;
 
   bool stepsOn = false;
@@ -14,7 +14,11 @@ mixin StepsState on FitCore {
   static String _sk(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  bool get stepsAvailable => stepsAccess != HealthAccess.unsupported;
+  bool get healthConnectHere => stepsAccess != HealthAccess.unsupported;
+
+  bool get stepsAvailable => stepsAccess != HealthAccess.unsupported || xiaomiOn;
+
+  bool get stepsReady => stepsAccess == HealthAccess.granted || xiaomiOn;
 
   int get stepsToday => stepsOnDay(todayDate());
 
@@ -37,6 +41,30 @@ mixin StepsState on FitCore {
       },
       waiting: waiting,
     );
+  }
+
+  static (int, bool) withXiaomiSteps((int, bool) own, int? cloud) =>
+      cloud != null && cloud > 0 && (!own.$2 || cloud > own.$1) ? (cloud, true) : own;
+
+  @override
+  void xiaomiJoined() {
+    stepsOn = true;
+    super.xiaomiJoined();
+  }
+
+  @override
+  void xiaomiLanded() {
+    if (xiaomiOn) {
+      for (final e in xiaomi.steps.entries) {
+        final own = (stepsByDay[e.key] ?? 0, stepsBandDays.contains(e.key));
+        final (n, worn) = withXiaomiSteps(own, e.value);
+        if (n <= 0 || !worn) continue;
+        stepsByDay[e.key] = n;
+        stepsBandDays.add(e.key);
+      }
+      if ((xiaomi.steps[_sk(todayDate())] ?? 0) > 0) stepsWaiting = false;
+    }
+    super.xiaomiLanded();
   }
 
   List<DateTime> get stepsWeekDays {
@@ -92,13 +120,14 @@ mixin StepsState on FitCore {
       return;
     }
     final picked = pickSteps(today, band ?? const {}, all ?? const {});
-    var dirty = stepsWaiting != picked.waiting;
-    stepsWaiting = picked.waiting;
+    final waiting = picked.waiting && (!xiaomiOn || (xiaomi.steps[_sk(today)] ?? 0) == 0);
+    var dirty = stepsWaiting != waiting;
+    stepsWaiting = waiting;
     picked.days.forEach((day, v) {
       final key = _sk(day);
-      final (n, fromBand) = v;
+      final (n, fromBand) = withXiaomiSteps(v, xiaomiOn ? xiaomi.steps[key] : null);
       if (n <= 0) return;
-      if (!fromBand && (band == null || picked.waiting && day == today) && stepsBandDays.contains(key)) return;
+      if (!fromBand && (band == null || waiting && day == today) && stepsBandDays.contains(key)) return;
       if (stepsByDay[key] == n && stepsBandDays.contains(key) == fromBand) return;
       stepsByDay[key] = n;
       fromBand ? stepsBandDays.add(key) : stepsBandDays.remove(key);
@@ -114,7 +143,7 @@ mixin StepsState on FitCore {
   }
 
   Future<bool> setStepsOn(bool on) async {
-    if (on && !await HealthSteps.request()) {
+    if (on && !xiaomiOn && !await HealthSteps.request()) {
       await refreshSteps();
       return false;
     }

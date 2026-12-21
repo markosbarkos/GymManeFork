@@ -3151,18 +3151,6 @@ abstract class AppLocalizations {
   /// **'No subscription, no ads, nothing locked behind a paywall.'**
   String get freeForeverWhy;
 
-  /// No description provided for @fullyOffline.
-  ///
-  /// In en, this message translates to:
-  /// **'Fully offline'**
-  String get fullyOffline;
-
-  /// No description provided for @fullyOfflineWhy.
-  ///
-  /// In en, this message translates to:
-  /// **'No account, no servers. Your training never leaves this phone.'**
-  String get fullyOfflineWhy;
-
   /// No description provided for @yoursToTake.
   ///
   /// In en, this message translates to:
@@ -3246,12 +3234,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'WELCOME TO'**
   String get welcomeKicker;
-
-  /// No description provided for @welcomeBlurb.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything stays on your phone. No account, no internet, nothing to pay.'**
-  String get welcomeBlurb;
 
   /// No description provided for @welcomeStart.
   ///
@@ -5971,12 +5953,6 @@ abstract class AppLocalizations {
   /// **'Volume, sets and PRs of the week'**
   String get homeWeekStatsHint;
 
-  /// No description provided for @stepsSetting.
-  ///
-  /// In en, this message translates to:
-  /// **'Steps from Health Connect'**
-  String get stepsSetting;
-
   /// No description provided for @stepsSettingHint.
   ///
   /// In en, this message translates to:
@@ -6012,18 +5988,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to allow it in Health Connect'**
   String get stepsGrant;
-
-  /// No description provided for @stepsInfoLocal.
-  ///
-  /// In en, this message translates to:
-  /// **'Your steps stay on your phone. GymMane never connects to the internet.'**
-  String get stepsInfoLocal;
-
-  /// No description provided for @stepsInfoOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn it off anytime in Settings or in Health Connect.'**
-  String get stepsInfoOff;
 
   /// No description provided for @stepsManage.
   ///
@@ -7453,12 +7417,6 @@ abstract class AppLocalizations {
   /// **'Tap the glass: + {amount}'**
   String waterTapHint(String amount);
 
-  /// No description provided for @shakeEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to pick your shake'**
-  String get shakeEmpty;
-
   /// No description provided for @shakeTapHint.
   ///
   /// In en, this message translates to:
@@ -8527,12 +8485,6 @@ abstract class AppLocalizations {
   /// **'No scanning, ever'**
   String get nutritionAboutScanTitle;
 
-  /// No description provided for @nutritionAboutScan.
-  ///
-  /// In en, this message translates to:
-  /// **'Scanning a barcode and having every detail filled in for you would be handy. But it needs the internet and a huge online food database, and what you eat ends up on someone else\'s servers. That data shows when you eat, what you eat and how you look after your body, and it can be used for advertising or passed on to big companies. That\'s why there\'s no scanner, and there won\'t be one.'**
-  String get nutritionAboutScan;
-
   /// No description provided for @nutritionAboutLocalTitle.
   ///
   /// In en, this message translates to:
@@ -9222,12 +9174,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Export as PDF'**
   String get pdfExport;
-
-  /// No description provided for @pdfFooter.
-  ///
-  /// In en, this message translates to:
-  /// **'Free, open source and offline'**
-  String get pdfFooter;
 
   /// No description provided for @shakeTag.
   ///
@@ -9943,23 +9889,11 @@ abstract class AppLocalizations {
   /// **'Health data'**
   String get healthSetting;
 
-  /// No description provided for @healthSettingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Health Connect data in Progress'**
-  String get healthSettingHint;
-
   /// No description provided for @healthPickTitle.
   ///
   /// In en, this message translates to:
   /// **'Health data'**
   String get healthPickTitle;
-
-  /// No description provided for @healthPickHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick what to bring from Health Connect. Android asks once for each one. It\'s only read, and it never leaves your phone.'**
-  String get healthPickHint;
 
   /// No description provided for @healthGroupHeart.
   ///
@@ -10086,12 +10020,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Highest'**
   String get healthHigh;
-
-  /// No description provided for @healthFrom.
-  ///
-  /// In en, this message translates to:
-  /// **'From Health Connect · last 30 days'**
-  String get healthFrom;
 
   /// No description provided for @healthBpm.
   ///
@@ -11335,36 +11263,6 @@ abstract class AppLocalizations {
   /// **'Great'**
   String get checkInLevel5;
 
-  /// No description provided for @checkInSetting.
-  ///
-  /// In en, this message translates to:
-  /// **'Sleep and energy'**
-  String get checkInSetting;
-
-  /// No description provided for @checkInSettingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask when you finish a workout'**
-  String get checkInSettingHint;
-
-  /// No description provided for @readinessTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sleep and energy'**
-  String get readinessTitle;
-
-  /// No description provided for @readinessWaiting.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep rating your workouts'**
-  String get readinessWaiting;
-
-  /// No description provided for @readinessWaitingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'After a few good and bad days you\'ll see how they change your lifts.'**
-  String get readinessWaitingHint;
-
   /// No description provided for @readinessSleepLess.
   ///
   /// In en, this message translates to:
@@ -11382,36 +11280,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sleep barely changes your lifts'**
   String get readinessSleepNone;
-
-  /// No description provided for @readinessEnergyLess.
-  ///
-  /// In en, this message translates to:
-  /// **'On low-energy days you lift {n}% less'**
-  String readinessEnergyLess(int n);
-
-  /// No description provided for @readinessEnergyMore.
-  ///
-  /// In en, this message translates to:
-  /// **'On low-energy days you still lift {n}% more'**
-  String readinessEnergyMore(int n);
-
-  /// No description provided for @readinessEnergyNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Your energy barely changes your lifts'**
-  String get readinessEnergyNone;
-
-  /// No description provided for @readinessHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Compares each estimated 1RM with your best of the previous 90 days.'**
-  String get readinessHint;
-
-  /// No description provided for @readinessLast30.
-  ///
-  /// In en, this message translates to:
-  /// **'Average of the last 30 days'**
-  String get readinessLast30;
 
   /// No description provided for @kindSport.
   ///
@@ -13081,12 +12949,6 @@ abstract class AppLocalizations {
   /// **'Meals with AI'**
   String get mealAiTitle;
 
-  /// No description provided for @mealAiSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Works with any chatbot. The app stays offline.'**
-  String get mealAiSubtitle;
-
   /// No description provided for @mealAiStepAsk.
   ///
   /// In en, this message translates to:
@@ -14202,12 +14064,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Why don’t I see my steps?'**
   String get helpStepsQ;
-
-  /// No description provided for @helpStepsA.
-  ///
-  /// In en, this message translates to:
-  /// **'Steps are read from Health Connect, which comes with Android 14 and later. On older phones it isn’t available. If you have it, turn on “{row}” in Settings › {section}.'**
-  String helpStepsA(String row, String section);
 
   /// No description provided for @helpNfcQ.
   ///
@@ -17665,18 +17521,6 @@ abstract class AppLocalizations {
   /// **'Phone'**
   String get stepsFromPhone;
 
-  /// No description provided for @stepsInfoBand.
-  ///
-  /// In en, this message translates to:
-  /// **'Today's steps come from your Mi Band.'**
-  String get stepsInfoBand;
-
-  /// No description provided for @stepsInfoPhone.
-  ///
-  /// In en, this message translates to:
-  /// **'Today's steps come from your phone, because Mi Fitness has not shared any from your band yet. Turn on Health Connect in Mi Fitness and allow steps.'**
-  String get stepsInfoPhone;
-
   /// No description provided for @dishMains.
   ///
   /// In en, this message translates to:
@@ -17730,12 +17574,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Phone for now'**
   String get stepsPhoneForNow;
-
-  /// No description provided for @stepsInfoForNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Your band has not synced today, so this is your phone's count. Open Mi Fitness to bring in the band.'**
-  String get stepsInfoForNow;
 
   /// No description provided for @helpPlatesA.
   ///
@@ -17791,30 +17629,6 @@ abstract class AppLocalizations {
   /// **'{n} min ago'**
   String bandMinutesAgo(int n);
 
-  /// No description provided for @bandFrom.
-  ///
-  /// In en, this message translates to:
-  /// **'from {app}'**
-  String bandFrom(String app);
-
-  /// No description provided for @bandAutoTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync by itself'**
-  String get bandAutoTitle;
-
-  /// No description provided for @bandAutoBattery.
-  ///
-  /// In en, this message translates to:
-  /// **'Set Mi Fitness to Unrestricted battery use, so the phone never puts it to sleep.'**
-  String get bandAutoBattery;
-
-  /// No description provided for @bandAutoInside.
-  ///
-  /// In en, this message translates to:
-  /// **'In Mi Fitness, open Device › Notifications and calls › Background permissions and allow everything.'**
-  String get bandAutoInside;
-
   /// No description provided for @bandBattery.
   ///
   /// In en, this message translates to:
@@ -17857,12 +17671,6 @@ abstract class AppLocalizations {
   /// **'Heart rate'**
   String get healthHeartRate;
 
-  /// No description provided for @bandSheetHint.
-  ///
-  /// In en, this message translates to:
-  /// **'What has arrived from your band in the last 30 days, and when.'**
-  String get bandSheetHint;
-
   /// No description provided for @bandNothing.
   ///
   /// In en, this message translates to:
@@ -17874,12 +17682,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No new data since {when}'**
   String bandStale(String when);
-
-  /// No description provided for @bandAutoHere.
-  ///
-  /// In en, this message translates to:
-  /// **'GymMane checks for new data every 10 seconds while it is open.'**
-  String get bandAutoHere;
 
   /// No description provided for @bpGuide.
   ///
@@ -17893,18 +17695,6 @@ abstract class AppLocalizations {
   /// **'Body repair. Usually 10 to 20%'**
   String get sleepHintDeep;
 
-  /// No description provided for @vitalCant.
-  ///
-  /// In en, this message translates to:
-  /// **'{app} can’t share it'**
-  String vitalCant(Object app);
-
-  /// No description provided for @vitalCantShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Can’t share'**
-  String get vitalCantShort;
-
   /// No description provided for @vitalOff.
   ///
   /// In en, this message translates to:
@@ -17916,12 +17706,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turned off'**
   String get vitalOffShort;
-
-  /// No description provided for @vitalTyped.
-  ///
-  /// In en, this message translates to:
-  /// **'Typed in'**
-  String get vitalTyped;
 
   /// No description provided for @vitalAverage.
   ///
@@ -17940,60 +17724,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last 7 days, daily average'**
   String get vitalWeekAverage;
-
-  /// No description provided for @vitalMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'Not sent by {app}'**
-  String vitalMissing(Object app);
-
-  /// No description provided for @vitalTypeHrv.
-  ///
-  /// In en, this message translates to:
-  /// **'On your band: Sleep › swipe up › Avg HRV. If it isn’t there, turn on Sleep HRV in the band’s sleep settings.'**
-  String get vitalTypeHrv;
-
-  /// No description provided for @vitalTypeResting.
-  ///
-  /// In en, this message translates to:
-  /// **'In {app}: Health › Heart rate.'**
-  String vitalTypeResting(Object app);
-
-  /// No description provided for @vitalTypeBreaths.
-  ///
-  /// In en, this message translates to:
-  /// **'In {app}: Health › Sleep. Breathing rate has to be turned on in the sleep settings.'**
-  String vitalTypeBreaths(Object app);
-
-  /// No description provided for @vitalRangeSpo2.
-  ///
-  /// In en, this message translates to:
-  /// **'For most healthy people it is between 95% and 100% (FDA). Keep your arm still while the band measures.'**
-  String get vitalRangeSpo2;
-
-  /// No description provided for @vitalRangeHeart.
-  ///
-  /// In en, this message translates to:
-  /// **'At rest, most adults are between 60 and 100 bpm. Fit people can be lower (Mayo Clinic).'**
-  String get vitalRangeHeart;
-
-  /// No description provided for @vitalRangeBreaths.
-  ///
-  /// In en, this message translates to:
-  /// **'At rest, most adults take 12 to 20 breaths a minute (University of Michigan Health).'**
-  String get vitalRangeBreaths;
-
-  /// No description provided for @vitalRangeHrv.
-  ///
-  /// In en, this message translates to:
-  /// **'There is no normal number for everyone. Compare it with your own usual.'**
-  String get vitalRangeHrv;
-
-  /// No description provided for @vitalNotMedical.
-  ///
-  /// In en, this message translates to:
-  /// **'Your band is not a medical device. If you feel unwell, see a doctor, whatever the number says.'**
-  String get vitalNotMedical;
 
   /// No description provided for @foodNameHint.
   ///
@@ -18061,30 +17791,6 @@ abstract class AppLocalizations {
   /// **'Moderate'**
   String get stressModerate;
 
-  /// No description provided for @vitalShortResting.
-  ///
-  /// In en, this message translates to:
-  /// **'Resting'**
-  String get vitalShortResting;
-
-  /// No description provided for @vitalShortHrv.
-  ///
-  /// In en, this message translates to:
-  /// **'HRV'**
-  String get vitalShortHrv;
-
-  /// No description provided for @vitalShortBreaths.
-  ///
-  /// In en, this message translates to:
-  /// **'Breathing'**
-  String get vitalShortBreaths;
-
-  /// No description provided for @vitalMissingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'{app} doesn’t pass these on to other apps, so GymMane leaves them empty instead of guessing. Tap one to type in what your band shows. You can fill in all of them at once.'**
-  String vitalMissingHint(Object app);
-
   /// No description provided for @recoveryNoteStart.
   ///
   /// In en, this message translates to:
@@ -18096,18 +17802,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Severe'**
   String get stressSevere;
-
-  /// No description provided for @vitalRangeStress.
-  ///
-  /// In en, this message translates to:
-  /// **'Xiaomi’s scale: 1 to 25 relaxed, 26 to 50 mild, 51 to 80 moderate, 81 to 100 severe. The band works it out from how your heartbeat varies while you’re still, so treat it as a guide.'**
-  String get vitalRangeStress;
-
-  /// No description provided for @vitalTypeStress.
-  ///
-  /// In en, this message translates to:
-  /// **'Open Stress on your band or in {app}, then set the number it shows.'**
-  String vitalTypeStress(Object app);
 
   /// No description provided for @stepsGoalHit.
   ///
@@ -18121,12 +17815,6 @@ abstract class AppLocalizations {
   /// **'Today isn’t over, so it’s left out of the trend.'**
   String get trendOpenDay;
 
-  /// No description provided for @healthSource.
-  ///
-  /// In en, this message translates to:
-  /// **'From Health Connect'**
-  String get healthSource;
-
   /// No description provided for @trendWeekly.
   ///
   /// In en, this message translates to:
@@ -18138,6 +17826,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Week of {date}'**
   String trendWeekOf(Object date);
+
+  /// No description provided for @fullyOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get fullyOffline;
+
+  /// No description provided for @fullyOfflineWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything stays on this phone. GymMane only goes online for your Xiaomi data.'**
+  String get fullyOfflineWhy;
+
+  /// No description provided for @welcomeBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything stays on your phone. No ads, nothing to pay.'**
+  String get welcomeBlurb;
+
+  /// No description provided for @mealAiSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Works with any chatbot.'**
+  String get mealAiSubtitle;
+
+  /// No description provided for @pdfFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Free and open source'**
+  String get pdfFooter;
+
+  /// No description provided for @healthSettingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What shows on Health'**
+  String get healthSettingHint;
+
+  /// No description provided for @stepsSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get stepsSetting;
+
+  /// No description provided for @helpStepsA.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Xiaomi on the Health page, or turn on “{row}” in Settings › {section}.'**
+  String helpStepsA(String row, String section);
+
+  /// No description provided for @vitalRangeSpo2.
+  ///
+  /// In en, this message translates to:
+  /// **'Most healthy people: 95 to 100% (FDA)'**
+  String get vitalRangeSpo2;
+
+  /// No description provided for @vitalRangeHeart.
+  ///
+  /// In en, this message translates to:
+  /// **'Most adults at rest: 60 to 100 bpm, lower if fit (Mayo Clinic)'**
+  String get vitalRangeHeart;
+
+  /// No description provided for @vitalRangeBreaths.
+  ///
+  /// In en, this message translates to:
+  /// **'Most adults at rest: 12 to 20 a minute (University of Michigan Health)'**
+  String get vitalRangeBreaths;
+
+  /// No description provided for @vitalRangeHrv.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare it with your own usual, not with others.'**
+  String get vitalRangeHrv;
+
+  /// No description provided for @vitalNotMedical.
+  ///
+  /// In en, this message translates to:
+  /// **'Your band is not a medical device.'**
+  String get vitalNotMedical;
+
+  /// No description provided for @nutritionAboutScan.
+  ///
+  /// In en, this message translates to:
+  /// **'A scanner needs a huge online food database, and what you eat would end up on someone else's servers. That's why there isn't one.'**
+  String get nutritionAboutScan;
+
+  /// No description provided for @xiaomiAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Xiaomi account'**
+  String get xiaomiAccount;
+
+  /// No description provided for @xiaomiSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Xiaomi'**
+  String get xiaomiSignIn;
+
+  /// No description provided for @xiaomiSignInShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get xiaomiSignInShort;
+
+  /// No description provided for @xiaomiSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get xiaomiSignOut;
+
+  /// No description provided for @xiaomiSignOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What has synced so far stays on this phone.'**
+  String get xiaomiSignOutBody;
+
+  /// No description provided for @xiaomiSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get xiaomiSignedIn;
+
+  /// No description provided for @xiaomiAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get xiaomiAgain;
+
+  /// No description provided for @xiaomiSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get xiaomiSyncing;
+
+  /// No description provided for @xiaomiFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t sign in. Try again.'**
+  String get xiaomiFailed;
+
+  /// No description provided for @xiaomiOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection'**
+  String get xiaomiOffline;
+
+  /// No description provided for @xiaomiAdds.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds HRV, stress and breathing'**
+  String get xiaomiAdds;
+
+  /// No description provided for @healthUseConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Health Connect'**
+  String get healthUseConnect;
+
+  /// No description provided for @readinessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep and your lifts'**
+  String get readinessTitle;
+
+  /// No description provided for @readinessShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 7 h'**
+  String get readinessShort;
+
+  /// No description provided for @readinessLong.
+  ///
+  /// In en, this message translates to:
+  /// **'7 h or more'**
+  String get readinessLong;
+
+  /// No description provided for @xiaomiSigning.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get xiaomiSigning;
+
+  /// No description provided for @fitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fits your day'**
+  String get fitsTitle;
+
+  /// No description provided for @fitsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{energy} left'**
+  String fitsLeft(String energy);
+
+  /// No description provided for @kitchenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What can I make?'**
+  String get kitchenTitle;
+
+  /// No description provided for @kitchenAll.
+  ///
+  /// In en, this message translates to:
+  /// **'You have everything'**
+  String get kitchenAll;
+
+  /// No description provided for @kitchenMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing {food}'**
+  String kitchenMissing(String food);
+
+  /// No description provided for @kitchenPick.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you have?'**
+  String get kitchenPick;
+
+  /// No description provided for @kitchenHave.
+  ///
+  /// In en, this message translates to:
+  /// **'At home'**
+  String get kitchenHave;
+
+  /// No description provided for @kitchenFew.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a few more foods'**
+  String get kitchenFew;
+
+  /// No description provided for @kitchenAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI with my foods'**
+  String get kitchenAsk;
+
+  /// No description provided for @shakeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shake builder'**
+  String get shakeTitle;
+
+  /// No description provided for @shakeBlend.
+  ///
+  /// In en, this message translates to:
+  /// **'Blend it'**
+  String get shakeBlend;
+
+  /// No description provided for @shakeFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The shaker is full'**
+  String get shakeFull;
+
+  /// No description provided for @shakeNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{flavor} shake'**
+  String shakeNamed(String flavor);
+
+  /// No description provided for @shakeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shakes'**
+  String get shakeSaved;
+
+  /// No description provided for @shakeEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to build your shake'**
+  String get shakeEmpty;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

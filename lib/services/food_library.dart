@@ -116,6 +116,7 @@ class FoodLibrary {
   static final Map<String, LibraryFood> _byId = {};
   static List<(String, String)>? _folded;
   static Future<void>? _loading;
+  static Set<String>? _used;
 
   static bool get ready => foods.isNotEmpty;
 
@@ -124,9 +125,15 @@ class FoodLibrary {
         rootBundle.loadString('assets/data/dishes.tsv').then(parseDishes),
       ]);
 
+  static Set<String> get usedInDishes => _used ??= {
+        for (final d in dishes)
+          for (final (slug, _, _) in d.items) slug,
+      };
+
   static void parseDishes(String tsv) {
     final lines = tsv.split('\n').where((l) => l.trim().isNotEmpty).toList();
     dishes.clear();
+    _used = null;
     if (lines.isEmpty) return;
     final kinds = DishKind.values.asNameMap();
     for (final line in lines.skip(1)) {

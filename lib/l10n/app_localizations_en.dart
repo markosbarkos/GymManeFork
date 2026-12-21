@@ -1722,12 +1722,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get freeForeverWhy => 'No subscription, no ads, nothing locked behind a paywall.';
 
   @override
-  String get fullyOffline => 'Fully offline';
-
-  @override
-  String get fullyOfflineWhy => 'No account, no servers. Your training never leaves this phone.';
-
-  @override
   String get yoursToTake => 'Your data is yours';
 
   @override
@@ -1775,9 +1769,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeKicker => 'WELCOME TO';
-
-  @override
-  String get welcomeBlurb => 'Everything stays on your phone. No account, no internet, nothing to pay.';
 
   @override
   String get welcomeStart => 'GET STARTED';
@@ -3288,9 +3279,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeWeekStatsHint => 'Volume, sets and PRs of the week';
 
   @override
-  String get stepsSetting => 'Steps from Health Connect';
-
-  @override
   String get stepsSettingHint => 'Today\'s steps on Home';
 
   @override
@@ -3309,12 +3297,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepsGrant => 'Tap to allow it in Health Connect';
-
-  @override
-  String get stepsInfoLocal => 'Your steps stay on your phone. GymMane never connects to the internet.';
-
-  @override
-  String get stepsInfoOff => 'Turn it off anytime in Settings or in Health Connect.';
 
   @override
   String get stepsManage => 'Manage permission';
@@ -4115,9 +4097,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shakeEmpty => 'Tap to pick your shake';
-
-  @override
   String shakeTapHint(String name) {
     return 'Tap: + $name';
   }
@@ -4757,10 +4736,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nutritionAboutScanTitle => 'No scanning, ever';
 
   @override
-  String get nutritionAboutScan =>
-      'Scanning a barcode and having every detail filled in for you would be handy. But it needs the internet and a huge online food database, and what you eat ends up on someone else\'s servers. That data shows when you eat, what you eat and how you look after your body, and it can be used for advertising or passed on to big companies. That\'s why there\'s no scanner, and there won\'t be one.';
-
-  @override
   String get nutritionAboutLocalTitle => 'Everything on your phone';
 
   @override
@@ -5151,9 +5126,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pdfExport => 'Export as PDF';
-
-  @override
-  String get pdfFooter => 'Free, open source and offline';
 
   @override
   String get shakeTag => 'It’s a shake';
@@ -5551,14 +5523,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthSetting => 'Health data';
 
   @override
-  String get healthSettingHint => 'Health Connect data in Progress';
-
-  @override
   String get healthPickTitle => 'Health data';
-
-  @override
-  String get healthPickHint =>
-      'Pick what to bring from Health Connect. Android asks once for each one. It\'s only read, and it never leaves your phone.';
 
   @override
   String get healthGroupHeart => 'Heart';
@@ -5622,9 +5587,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get healthHigh => 'Highest';
-
-  @override
-  String get healthFrom => 'From Health Connect · last 30 days';
 
   @override
   String get healthBpm => 'bpm';
@@ -6330,21 +6292,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkInLevel5 => 'Great';
 
   @override
-  String get checkInSetting => 'Sleep and energy';
-
-  @override
-  String get checkInSettingHint => 'Ask when you finish a workout';
-
-  @override
-  String get readinessTitle => 'Sleep and energy';
-
-  @override
-  String get readinessWaiting => 'Keep rating your workouts';
-
-  @override
-  String get readinessWaitingHint => 'After a few good and bad days you\'ll see how they change your lifts.';
-
-  @override
   String readinessSleepLess(int n) {
     return 'On short-sleep days you lift $n% less';
   }
@@ -6356,25 +6303,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readinessSleepNone => 'Sleep barely changes your lifts';
-
-  @override
-  String readinessEnergyLess(int n) {
-    return 'On low-energy days you lift $n% less';
-  }
-
-  @override
-  String readinessEnergyMore(int n) {
-    return 'On low-energy days you still lift $n% more';
-  }
-
-  @override
-  String get readinessEnergyNone => 'Your energy barely changes your lifts';
-
-  @override
-  String get readinessHint => 'Compares each estimated 1RM with your best of the previous 90 days.';
-
-  @override
-  String get readinessLast30 => 'Average of the last 30 days';
 
   @override
   String get kindSport => 'Sport';
@@ -7430,9 +7358,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealAiTitle => 'Meals with AI';
 
   @override
-  String get mealAiSubtitle => 'Works with any chatbot. The app stays offline.';
-
-  @override
   String get mealAiStepAsk => 'Ask';
 
   @override
@@ -8069,11 +7994,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpStepsQ => 'Why don’t I see my steps?';
-
-  @override
-  String helpStepsA(String row, String section) {
-    return 'Steps are read from Health Connect, which comes with Android 14 and later. On older phones it isn’t available. If you have it, turn on “$row” in Settings › $section.';
-  }
 
   @override
   String get helpNfcQ => 'Can I start my workout by tapping my phone?';
@@ -9953,13 +9873,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepsFromPhone => 'Phone';
 
   @override
-  String get stepsInfoBand => 'Today\'s steps come from your Mi Band.';
-
-  @override
-  String get stepsInfoPhone =>
-      'Today\'s steps come from your phone, because Mi Fitness has not shared any from your band yet. Turn on Health Connect in Mi Fitness and allow steps.';
-
-  @override
   String get dishMains => 'Lunch and dinner';
 
   @override
@@ -9991,10 +9904,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stepsPhoneForNow => 'Phone for now';
-
-  @override
-  String get stepsInfoForNow =>
-      'Your band has not synced today, so this is your phone\'s count. Open Mi Fitness to bring in the band.';
 
   @override
   String helpPlatesA(Object places) {
@@ -10033,22 +9942,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String bandFrom(String app) {
-    return 'from $app';
-  }
-
-  @override
-  String get bandAutoTitle => 'Sync by itself';
-
-  @override
-  String get bandAutoBattery =>
-      'Set Mi Fitness to Unrestricted battery use, so the phone never puts it to sleep.';
-
-  @override
-  String get bandAutoInside =>
-      'In Mi Fitness, open Device › Notifications and calls › Background permissions and allow everything.';
-
-  @override
   String get bandBattery => 'Battery settings';
 
   @override
@@ -10073,20 +9966,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthHeartRate => 'Heart rate';
 
   @override
-  String get bandSheetHint =>
-      'What has arrived from your band in the last 30 days, and when.';
-
-  @override
   String get bandNothing => 'Nothing yet';
 
   @override
   String bandStale(String when) {
     return 'No new data since $when';
   }
-
-  @override
-  String get bandAutoHere =>
-      'GymMane checks for new data every 10 seconds while it is open.';
 
   @override
   String get bpGuide =>
@@ -10096,21 +9981,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sleepHintDeep => 'Body repair. Usually 10 to 20%';
 
   @override
-  String vitalCant(Object app) {
-    return '$app can’t share it';
-  }
-
-  @override
-  String get vitalCantShort => 'Can’t share';
-
-  @override
   String get vitalOff => 'Turned off in Health Connect';
 
   @override
   String get vitalOffShort => 'Turned off';
-
-  @override
-  String get vitalTyped => 'Typed in';
 
   @override
   String get vitalAverage => 'Average';
@@ -10122,45 +9996,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vitalWeekAverage => 'Last 7 days, daily average';
-
-  @override
-  String vitalMissing(Object app) {
-    return 'Not sent by $app';
-  }
-
-  @override
-  String get vitalTypeHrv =>
-      'On your band: Sleep › swipe up › Avg HRV. If it isn’t there, turn on Sleep HRV in the band’s sleep settings.';
-
-  @override
-  String vitalTypeResting(Object app) {
-    return 'In $app: Health › Heart rate.';
-  }
-
-  @override
-  String vitalTypeBreaths(Object app) {
-    return 'In $app: Health › Sleep. Breathing rate has to be turned on in the sleep settings.';
-  }
-
-  @override
-  String get vitalRangeSpo2 =>
-      'For most healthy people it is between 95% and 100% (FDA). Keep your arm still while the band measures.';
-
-  @override
-  String get vitalRangeHeart =>
-      'At rest, most adults are between 60 and 100 bpm. Fit people can be lower (Mayo Clinic).';
-
-  @override
-  String get vitalRangeBreaths =>
-      'At rest, most adults take 12 to 20 breaths a minute (University of Michigan Health).';
-
-  @override
-  String get vitalRangeHrv =>
-      'There is no normal number for everyone. Compare it with your own usual.';
-
-  @override
-  String get vitalNotMedical =>
-      'Your band is not a medical device. If you feel unwell, see a doctor, whatever the number says.';
 
   @override
   String get foodNameHint => 'Chicken, oats, bread…';
@@ -10199,33 +10034,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stressModerate => 'Moderate';
 
   @override
-  String get vitalShortResting => 'Resting';
-
-  @override
-  String get vitalShortHrv => 'HRV';
-
-  @override
-  String get vitalShortBreaths => 'Breathing';
-
-  @override
-  String vitalMissingHint(Object app) {
-    return '$app doesn’t pass these on to other apps, so GymMane leaves them empty instead of guessing. Tap one to type in what your band shows. You can fill in all of them at once.';
-  }
-
-  @override
   String get recoveryNoteStart => 'Note (optional)';
 
   @override
   String get stressSevere => 'Severe';
-
-  @override
-  String get vitalRangeStress =>
-      'Xiaomi’s scale: 1 to 25 relaxed, 26 to 50 mild, 51 to 80 moderate, 81 to 100 severe. The band works it out from how your heartbeat varies while you’re still, so treat it as a guide.';
-
-  @override
-  String vitalTypeStress(Object app) {
-    return 'Open Stress on your band or in $app, then set the number it shows.';
-  }
 
   @override
   String stepsGoalHit(int hit, int days) {
@@ -10236,13 +10048,159 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trendOpenDay => 'Today isn’t over, so it’s left out of the trend.';
 
   @override
-  String get healthSource => 'From Health Connect';
-
-  @override
   String get trendWeekly => 'Each point is the average of one week.';
 
   @override
   String trendWeekOf(Object date) {
     return 'Week of $date';
   }
+
+  @override
+  String get fullyOffline => 'Private';
+
+  @override
+  String get fullyOfflineWhy =>
+      'Everything stays on this phone. GymMane only goes online for your Xiaomi data.';
+
+  @override
+  String get welcomeBlurb =>
+      'Everything stays on your phone. No ads, nothing to pay.';
+
+  @override
+  String get mealAiSubtitle => 'Works with any chatbot.';
+
+  @override
+  String get pdfFooter => 'Free and open source';
+
+  @override
+  String get healthSettingHint => 'What shows on Health';
+
+  @override
+  String get stepsSetting => 'Steps';
+
+  @override
+  String helpStepsA(String row, String section) {
+    return 'Sign in with Xiaomi on the Health page, or turn on “$row” in Settings › $section.';
+  }
+
+  @override
+  String get vitalRangeSpo2 => 'Most healthy people: 95 to 100% (FDA)';
+
+  @override
+  String get vitalRangeHeart =>
+      'Most adults at rest: 60 to 100 bpm, lower if fit (Mayo Clinic)';
+
+  @override
+  String get vitalRangeBreaths =>
+      'Most adults at rest: 12 to 20 a minute (University of Michigan Health)';
+
+  @override
+  String get vitalRangeHrv =>
+      'Compare it with your own usual, not with others.';
+
+  @override
+  String get vitalNotMedical => 'Your band is not a medical device.';
+
+  @override
+  String get nutritionAboutScan =>
+      'A scanner needs a huge online food database, and what you eat would end up on someone else\'s servers. That\'s why there isn\'t one.';
+
+  @override
+  String get xiaomiAccount => 'Xiaomi account';
+
+  @override
+  String get xiaomiSignIn => 'Sign in with Xiaomi';
+
+  @override
+  String get xiaomiSignInShort => 'Sign in';
+
+  @override
+  String get xiaomiSignOut => 'Sign out';
+
+  @override
+  String get xiaomiSignOutBody => 'What has synced so far stays on this phone.';
+
+  @override
+  String get xiaomiSignedIn => 'Signed in';
+
+  @override
+  String get xiaomiAgain => 'Sign in again';
+
+  @override
+  String get xiaomiSyncing => 'Syncing…';
+
+  @override
+  String get xiaomiFailed => 'Couldn’t sign in. Try again.';
+
+  @override
+  String get xiaomiOffline => 'No internet connection';
+
+  @override
+  String get xiaomiAdds => 'Adds HRV, stress and breathing';
+
+  @override
+  String get healthUseConnect => 'Use Health Connect';
+
+  @override
+  String get readinessTitle => 'Sleep and your lifts';
+
+  @override
+  String get readinessShort => 'Under 7 h';
+
+  @override
+  String get readinessLong => '7 h or more';
+
+  @override
+  String get xiaomiSigning => 'Signing in…';
+
+  @override
+  String get fitsTitle => 'Fits your day';
+
+  @override
+  String fitsLeft(String energy) {
+    return '$energy left';
+  }
+
+  @override
+  String get kitchenTitle => 'What can I make?';
+
+  @override
+  String get kitchenAll => 'You have everything';
+
+  @override
+  String kitchenMissing(String food) {
+    return 'Missing $food';
+  }
+
+  @override
+  String get kitchenPick => 'What do you have?';
+
+  @override
+  String get kitchenHave => 'At home';
+
+  @override
+  String get kitchenFew => 'Add a few more foods';
+
+  @override
+  String get kitchenAsk => 'Ask AI with my foods';
+
+  @override
+  String get shakeTitle => 'Shake builder';
+
+  @override
+  String get shakeBlend => 'Blend it';
+
+  @override
+  String get shakeFull => 'The shaker is full';
+
+  @override
+  String shakeNamed(String flavor) {
+    return '$flavor shake';
+  }
+
+  @override
+  String get shakeSaved => 'Your shakes';
+
+  @override
+  String get shakeEmpty => 'Tap to build your shake';
 }

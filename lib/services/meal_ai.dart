@@ -1096,6 +1096,7 @@ class MealAiBrief {
     this.tags = const [],
     this.notes = '',
     this.eaten = const [],
+    this.have = const [],
   });
 
   final bool day;
@@ -1110,6 +1111,7 @@ class MealAiBrief {
   final List<String> tags;
   final String notes;
   final List<String> eaten;
+  final List<String> have;
 }
 
 const mealAiRetrySentence =
@@ -1124,13 +1126,15 @@ String buildMealAiPrompt(MealAiBrief b) {
       ? 'a full day of eating, spread over these meals: $mealList'
       : 'ONE meal only: ${b.mealLabel} (id "${b.mealId}")';
   final lines = <String>[
-    'You are the nutrition assistant of GymMane, an offline fitness app. A program, not a person, will read your reply, so the format below is strict.',
+    'You are the nutrition assistant of GymMane, a fitness app. A program, not a person, will read your reply, so the format below is strict.',
     '',
     'REQUEST',
     '- I want $what.',
     '- Target for ${b.day ? 'the whole day' : 'this meal'}: about ${b.kcal} kcal, ${b.protein} g protein, ${b.carbs} g carbs and ${b.fat} g fat. Stay within 10% of the calories. Protein matters most.',
     '- Give ${b.options} different option${b.options == 1 ? '' : 's'}${b.options == 1 ? '' : ', each one a complete alternative that could replace the others'}.',
     '- Write food names and option names in English.',
+    if (b.have.isNotEmpty)
+      '- Use only these foods, they are what I have at home: ${b.have.join(', ')}. You may add water, oil, salt, pepper and dried spices.',
     if (b.tags.isNotEmpty) '- Style: ${b.tags.join(', ')}.',
     if (b.notes.trim().isNotEmpty) '- My notes (obey them, they may list foods I have at home, dislikes and allergies): ${b.notes.trim().replaceAll(RegExp(r'\s+'), ' ')}',
     if (b.eaten.isNotEmpty) '- Already eaten today (do not repeat them, vary the foods): ${b.eaten.join(', ')}.',
@@ -1245,7 +1249,7 @@ AiFoodPick? parseFoodAi(String raw) {
 
 String buildFoodAiPrompt() {
   final lines = <String>[
-    'You are the nutrition assistant of GymMane, an offline fitness app. A program, not a person, will read your reply, so the format below is strict.',
+    'You are the nutrition assistant of GymMane, a fitness app. A program, not a person, will read your reply, so the format below is strict.',
     '',
     'REQUEST',
     '- Together with this message I give you a nutrition label, a photo or screenshot of a product, a link to it, or just the name of a food. Turn it into ONE food for my food list.',

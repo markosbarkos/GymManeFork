@@ -54,6 +54,8 @@ Future<void> showTrackersSheet(BuildContext context) => _sheet<void>(context, (c
         ToolGroup([
           toggle(Tracker.water, PhosphorIconsRegular.drop, gc.water, t.waterLabel),
           toggle(Tracker.shake, PhosphorIconsRegular.egg, gc.protein, t.shakeCard),
+          toggle(Tracker.fits, PhosphorIconsRegular.forkKnife, gc.accent, t.fitsTitle),
+          toggle(Tracker.kitchen, PhosphorIconsRegular.carrot, gc.warn, t.kitchenTitle),
           toggle(Tracker.fasting, PhosphorIconsRegular.hourglassMedium, gc.brass, t.fastTracker),
           toggle(Tracker.weight, PhosphorIconsRegular.scales, gc.water, t.bodyweightLabel),
           toggle(Tracker.week, PhosphorIconsRegular.chartLineUp, gc.sage, t.weekAverage),
@@ -95,7 +97,7 @@ Future<void> showTrackersSheet(BuildContext context) => _sheet<void>(context, (c
         GhostButton(label: t.mealAdd, icon: PhosphorIconsBold.plus, onTap: add),
         const SizedBox(height: 6),
         Text(t.mealsHint, textAlign: TextAlign.center, style: AppTheme.s(11.5, color: gc.textTertiary, height: 1.4)),
-        if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android && fit.stepsAvailable) ...[
+        if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android && fit.healthConnectHere) ...[
           label(t.hcSection),
           ToolGroup([
             ToolRow(

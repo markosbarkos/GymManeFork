@@ -14,7 +14,6 @@ import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/celebration.dart';
-import '../widgets/check_in.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/entrance.dart';
 import '../widgets/exercise_history_sheet.dart';
@@ -2380,14 +2379,6 @@ class SessionScreen extends StatelessWidget {
                       child: Rise(index: 3, child: _levelUpCard(context, gc, fit.summaryLevelUp!)),
                     ),
             ),
-            if (fit.filedSession != null && fit.isCardioSession(fit.filedSession!)) ...[
-              const SizedBox(height: 10),
-              Rise(index: 3, child: SessionFeelCard(fit.filedSession!)),
-            ],
-            if (fit.askCheckIn && fit.filedSession != null) ...[
-              const SizedBox(height: 10),
-              Rise(index: 3, child: CheckInCard(fit.filedSession!)),
-            ],
             if (fit.tuneTargets.isNotEmpty) ...[
               const SizedBox(height: 10),
               Rise(index: 3, child: _TuneCard(fit.tuneTargets)),

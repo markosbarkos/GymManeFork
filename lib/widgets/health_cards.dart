@@ -174,12 +174,12 @@ class HealthCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(children: [
               Expanded(
-                child: Text(health(t.healthFrom),
+                child: Text(switch (fit.healthSyncedAt) { final at? => t.healthUpdated(t.clockTime(at)), _ => '' },
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
               ),
-              Text('${t.healthSeeAll} · ${fit.healthShown.length}',
+              Text('${t.healthSeeAll} · ${fit.healthMetrics.length}',
                   style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.text)),
               const SizedBox(width: 4),
               Icon(PhosphorIconsBold.caretRight, size: 12, color: gc.text),
@@ -252,8 +252,7 @@ class HealthScreen extends StatelessWidget {
           color: gc.accent,
           backgroundColor: gc.bgRaised2,
           onRefresh: () async {
-            await fit.refreshHealth();
-            await fit.refreshSteps();
+            await Future.wait([fit.refreshXiaomi(force: true), fit.refreshHealth(), fit.refreshSteps()]);
           },
           child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -278,27 +277,25 @@ class HealthScreen extends StatelessWidget {
               const SizedBox(height: 18),
               Text(t.healthTitle,
                   style: AppTheme.f(32, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.9, height: 1.05)),
-              const SizedBox(height: 4),
-              Text(
-                  [
-                    health(t.healthFrom),
-                    if (fit.healthSyncedAt case final at?) t.healthUpdated(t.clockTime(at)),
-                  ].join('\n'),
-                  style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary, height: 1.45)),
-              if (onAndroid && shown.isNotEmpty || fit.bandSources.isNotEmpty) ...[
+              if (fit.healthSyncedAt case final at?) ...[
+                const SizedBox(height: 4),
+                Text(t.healthUpdated(t.clockTime(at)),
+                    style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
+              ],
+              if (onAndroid || fit.bandSources.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 const BandCard(),
               ],
-              if (shown.isEmpty) ...[
-                const SizedBox(height: 22),
-                Text(health(t.healthPickHint),
-                    style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.45)),
-                const SizedBox(height: 16),
-                PrimaryButton(
-                  label: t.healthAllowAll,
-                  onTap: () async {
-                    if (!await fit.allowAllHealth()) await HealthSteps.openSettings();
-                  },
+              if (shown.isEmpty && !fit.xiaomiOn) ...[
+                const SizedBox(height: 14),
+                Center(
+                  child: GhostButton(
+                    label: health(t.healthUseConnect),
+                    icon: PhosphorIconsFill.heartbeat,
+                    onTap: () async {
+                      if (!await fit.allowAllHealth()) await HealthSteps.openSettings();
+                    },
+                  ),
                 ),
               ],
               for (final g in HealthGroup.values)
@@ -317,12 +314,12 @@ class HealthScreen extends StatelessWidget {
                       ]),
                     ],
                   ),
-              if (fit.healthMissing.isNotEmpty) const MissingVitals(),
               if (shown.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 22, 4, 0),
                   child: Text(t.vitalNotMedical,
-                      style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
+                      textAlign: TextAlign.center,
+                      style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary)),
                 ),
             ]),
           ),
@@ -440,7 +437,7 @@ class HealthTile extends StatelessWidget {
     final tone = healthTone(gc, metric.group);
     final latest = fit.vital(metric);
     final unit = latest == null ? '' : vitalUnit(metric, latest.values);
-    final granted = fit.healthGranted.contains(metric) || latest?.kind == VitalKind.typed;
+    final granted = fit.healthAllowed(metric);
     final readings = latest == null ? const <VitalReading>[] : fit.readingsOn(metric, latest.at);
     final series = readings.length > 1
         ? [for (final v in thinReadings(readings, 60)) healthShown(metric, v)]
@@ -611,10 +608,6 @@ void showHealthPicker(BuildContext context) {
               const SheetHandle(),
               const SizedBox(height: 20),
               Text(t.healthPickTitle, textAlign: TextAlign.center, style: AppTheme.f(19, color: gc.text)),
-              const SizedBox(height: 6),
-              Text(health(t.healthPickHint),
-                  textAlign: TextAlign.center,
-                  style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
               const SizedBox(height: 16),
               if (HealthMetric.offered.any((m) => !fit.healthShown.contains(m)))
                 Center(
@@ -638,38 +631,47 @@ void showHealthPicker(BuildContext context) {
               Flexible(
                 child: FloatingActions(
                   actions: Row(children: [
-                    Expanded(
-                      child: Pressable(
-                        onTap: HealthSteps.openSettings,
-                        child: Container(
-                          height: 52,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          decoration: BoxDecoration(
-                            color: gc.bgRaised2,
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Icon(PhosphorIconsRegular.shieldCheck, size: 17, color: gc.text),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(t.stepsManage,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
+                    if (fit.healthConnectHere) ...[
+                      Expanded(
+                        child: Pressable(
+                          onTap: HealthSteps.openSettings,
+                          child: Container(
+                            height: 52,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(
+                              color: gc.bgRaised2,
+                              borderRadius: BorderRadius.circular(100),
                             ),
-                          ]),
+                            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                              Icon(PhosphorIconsRegular.shieldCheck, size: 17, color: gc.text),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(t.stepsManage,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
+                              ),
+                            ]),
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      flex: fit.healthConnectHere ? 0 : 1,
+                      child: SizedBox(
+                        width: 112,
+                        child: PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
+                      ),
                     ),
-                    const SizedBox(width: 10),
-                    SizedBox(width: 112, child: PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop())),
                   ]),
                   child: SheetScroll(
                   padding: const EdgeInsets.only(bottom: 84),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final g in HealthGroup.values) ...[
+                      for (final g in HealthGroup.values)
+                        if (_picks(g) case final picks when picks.isNotEmpty) ...[
                         Padding(
                           padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
                           child: Text(healthGroupName(g).toUpperCase(),
@@ -684,7 +686,7 @@ void showHealthPicker(BuildContext context) {
                               _stepsPickRow(gc),
                               Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
                             ],
-                            for (final (i, m) in HealthMetric.listed.where((m) => m.group == g).indexed) ...[
+                            for (final (i, m) in picks.indexed) ...[
                               if (i > 0) Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
                               _pickRow(gc, m),
                             ],
@@ -704,6 +706,9 @@ void showHealthPicker(BuildContext context) {
     ),
   );
 }
+
+List<HealthMetric> _picks(HealthGroup g) =>
+    [for (final m in HealthMetric.listed) if (m.group == g && fit.healthKnown(m)) m];
 
 Widget _stepsPickRow(GymColors gc) => GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -734,15 +739,7 @@ Widget _pickRow(GymColors gc, HealthMetric m) {
         Icon(healthIcon(m), size: 17, color: healthTone(gc, m.group)),
         const SizedBox(width: 12),
         Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(healthName(m), style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
-              if (fit.healthWaiting(m))
-                FitText(vitalEmpty(m), style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
-            ],
-          ),
+          child: Text(healthName(m), style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
         ),
         TinySwitch(on: on),
       ]),
@@ -771,7 +768,6 @@ void openHealthTrend(BuildContext context, HealthMetric metric) {
   openTrendScreen(
     context,
     title: t.healthTitle,
-    subtitle: health(t.healthSource),
     initial: metrics.indexOf(metric).clamp(0, metrics.length - 1),
     ranges: [7, 30, if (kept > 30) 90, if (kept > 90) 365],
     series: [
@@ -908,10 +904,6 @@ void showHealthDetail(BuildContext context, HealthMetric metric) {
               ),
             ],
           ]),
-          const SizedBox(height: 10),
-          Text(health(t.healthFrom),
-              textAlign: TextAlign.center,
-              style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
           const SizedBox(height: 16),
           PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
         ],

@@ -66,7 +66,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   bool highRefresh = true;
   double maxRefresh = 60;
   bool showMiniBody = true;
-  bool askCheckIn = true;
   bool muscleTune = true;
 
   bool voiceCoach = false;
@@ -155,11 +154,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     _persist();
   }
 
-  void toggleAskCheckIn() {
-    askCheckIn = !askCheckIn;
-    _persist();
-    notifyListeners();
-  }
   bool lowEndAsked = false;
   bool startCountdown = true;
   bool gamification = true;

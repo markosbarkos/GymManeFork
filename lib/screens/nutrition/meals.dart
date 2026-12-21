@@ -807,21 +807,7 @@ class _RecipeSheetState extends State<_RecipeSheet> {
         onTap: () {
           final added = fit.logRecipe(r.copyWith(items: items), meal: _meal, factor: _factor);
           Navigator.of(context).pop(true);
-          if (added.isEmpty) return;
-          HapticFeedback.lightImpact();
-          showNotchToast(
-            context,
-            t.loggedToast(mealInSentence(_meal)),
-            subtitle: r.name,
-            icon: PhosphorIconsFill.forkKnife,
-            accent: context.gc.accent,
-            action: t.undo,
-            onTap: () {
-              for (final e in added) {
-                fit.removeEntry(e.id);
-              }
-            },
-          );
+          _recipeToast(context, r, _meal, added);
         },
       ),
       const SizedBox(height: 8),

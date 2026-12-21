@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/sleep_night.dart';
 import 'package:gymmane/models/workout.dart';
+import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,31 +52,31 @@ void main() {
     expect(back.energy, 2);
   });
 
-  test('sin días buenos y malos suficientes no se inventa nada', () {
-    final s = bench(1, 100);
-    fit.rateSession(s, sleep: true, value: 1);
+  void sleep(int daysAgo, int minutes) {
+    final day = DateTime.now().subtract(Duration(days: daysAgo));
+    final end = DateTime(day.year, day.month, day.day, 7);
+    final start = end.subtract(Duration(minutes: minutes));
+    fit.healthNights[HealthMetrics.dayKey(end)] =
+        SleepNight(start: start, end: end, parts: [(start: start, end: end, stage: SleepStage.light)]);
+  }
+
+  test('sin noches cortas y largas suficientes no se inventa nada', () {
+    bench(3, 100);
+    bench(1, 100);
+    sleep(1, 300);
     expect(fit.readinessEffect, isNull);
-    expect(fit.readinessRecent.rated, 1);
-    expect(fit.readinessRecent.sleep, 1);
   });
 
-  test('dormir mal se ve en las marcas', () {
+  test('dormir poco se ve en las marcas, con las noches de la banda', () {
     bench(20, 100);
     for (var i = 0; i < 6; i++) {
       final good = i.isEven;
-      final s = bench(18 - i * 2, good ? 100 : 90);
-      fit.rateSession(s, sleep: true, value: good ? 5 : 1);
+      bench(18 - i * 2, good ? 100 : 90);
+      sleep(18 - i * 2, good ? 480 : 360);
     }
     final effect = fit.readinessEffect!;
-    expect(effect.sleep, true);
     expect(effect.pct, -10);
-    expect(effect.low, 3);
-    expect(effect.high, 3);
-  });
-
-  test('se puede no preguntar al acabar', () {
-    expect(fit.askCheckIn, true);
-    fit.toggleAskCheckIn();
-    expect(fit.askCheckIn, false);
+    expect(effect.short, 3);
+    expect(effect.long, 3);
   });
 }

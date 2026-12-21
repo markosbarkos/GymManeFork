@@ -532,7 +532,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       _promise(gc, PhosphorIconsRegular.gift, t.freeForever, t.freeForeverWhy),
                       kIsWeb
                           ? _promise(gc, PhosphorIconsRegular.hardDrives, t.webOwnServer, t.webOwnServerWhy)
-                          : _promise(gc, PhosphorIconsRegular.wifiSlash, t.fullyOffline, t.fullyOfflineWhy),
+                          : _promise(gc, PhosphorIconsRegular.shieldCheck, t.fullyOffline, t.fullyOfflineWhy),
                       _promise(gc, PhosphorIconsRegular.export, t.yoursToTake, t.yoursToTakeWhy),
                     ]),
                   ),
@@ -593,7 +593,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   _promise(gc, PhosphorIconsRegular.gift, t.freeForever, t.freeForeverWhy),
                   kIsWeb
                       ? _promise(gc, PhosphorIconsRegular.hardDrives, t.webOwnServer, t.webOwnServerWhy)
-                      : _promise(gc, PhosphorIconsRegular.wifiSlash, t.fullyOffline, t.fullyOfflineWhy),
+                      : _promise(gc, PhosphorIconsRegular.shieldCheck, t.fullyOffline, t.fullyOfflineWhy),
                   _promise(gc, PhosphorIconsRegular.export, t.yoursToTake, t.yoursToTakeWhy),
                 ]),
               ),

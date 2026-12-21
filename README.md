@@ -8,7 +8,7 @@
 
 # GymMane
 
-A free, offline gym log for Android.<br/>
+A free gym log for Android that reads your Mi Band through your Xiaomi account.<br/>
 Tap the muscles you want to train, log your sets and watch your numbers go up.
 
 <br/>
@@ -132,7 +132,7 @@ Tap the muscles you want to train, log your sets and watch your numbers go up.
 - **CSV** export and a full **ZIP backup**
 - Import from **Hevy**, **Strong**, **Lyfta**, **Liftosaur**, **JEFIT**, **StrongLifts**, **FitNotes** or **openGym**
 - **Health Connect** in and out, and workouts to **Strava** as a `.fit` file
-- No account, no ads, no analytics, no **internet permission**
+- No ads, no analytics, no GymMane account
 - Light and dark, kg or lb
 - Delete everything in one tap
 
@@ -187,9 +187,11 @@ MCP server reads your synced backups, see [MCP.md](MCP.md).
 
 ## Privacy
 
-GymMane doesn't have the internet permission, so your training never leaves
-your phone. The permissions it asks for are for the rest timer, its
-notification and the widgets.
+Your training and food stay on your phone. GymMane only goes online after you
+sign in with Xiaomi, to read your Mi Band data from Mi Fitness. Your password
+goes to Xiaomi's own page, never to GymMane, and the sign-in is kept encrypted
+on the phone. The other permissions are for the rest timer, its notification
+and the widgets.
 
 ## Contributing
 

@@ -773,6 +773,8 @@ enum Tracker {
   foods,
   plans,
   fasting,
+  fits,
+  kitchen,
 }
 
 const kTrackersOffByDefault = {

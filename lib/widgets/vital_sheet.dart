@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
@@ -11,32 +10,23 @@ import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'band_sheet.dart';
-import 'dialogs.dart';
 import 'glass.dart';
 import 'health_cards.dart';
 import 'nutrition_art.dart' show ValueLineChart;
-import 'rolling_text.dart';
-import 'ruler_picker.dart';
 import 'ui_kit.dart';
-
-String get bandAppName => fit.bandApp.isEmpty ? t.bandTitle : fit.bandApp;
 
 String vitalWhen(HealthMetric m, Vital v) => switch (v.kind) {
       VitalKind.reading => capitalize(bandWhen(v.at)),
-      VitalKind.typed => '${t.vitalTyped} · ${healthWhen(v.at)}',
-      VitalKind.daily => m.averaged ? '${t.vitalAverage} · ${healthWhen(v.at)}' : healthWhen(v.at),
+      VitalKind.daily => _byDay(m) ? '${t.vitalAverage} · ${healthWhen(v.at)}' : healthWhen(v.at),
     };
 
 String vitalEmpty(HealthMetric m) {
   if (fit.healthFailed.contains(m)) return t.healthReadFailed;
-  return switch (fit.sharingOf(m)) {
-    BandShare.never => t.vitalCant(bandAppName),
-    BandShare.off => t.vitalOff,
-    _ => t.healthNoData,
-  };
+  return fit.bandSharing[m.name] == BandShare.off && !fit.xiaomiOn ? t.vitalOff : t.healthNoData;
 }
 
-bool _byDay(HealthMetric m) => m.averaged && !fit.canType(m);
+bool _byDay(HealthMetric m) =>
+    m.averaged && !(fit.xiaomiOn && (m == HealthMetric.hrv || m == HealthMetric.respiration));
 
 String vitalAverageName(HealthMetric m) => _byDay(m) ? t.vitalDailyAverage(healthName(m)) : healthName(m);
 
@@ -45,7 +35,6 @@ String? vitalRange(HealthMetric m) => switch (m) {
       HealthMetric.heartRate || HealthMetric.restingHr => t.vitalRangeHeart,
       HealthMetric.respiration => t.vitalRangeBreaths,
       HealthMetric.hrv => t.vitalRangeHrv,
-      HealthMetric.stress => t.vitalRangeStress,
       _ => null,
     };
 
@@ -190,24 +179,12 @@ class _VitalSheet extends StatelessWidget {
         ),
       );
 
-  Widget _info(GymColors gc, IconData icon, Color tone, String text) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 17, color: tone),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Text(text, style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
-          ),
-        ],
-      );
-
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
     final tone = healthTone(gc, metric.group);
     final now = fit.vital(metric);
     final unit = now == null ? '' : vitalUnit(metric, now.values);
-    final app = now?.kind == VitalKind.reading ? (fit.bandSources[metric.name]?.app ?? '') : '';
     final day = now == null ? todayDate() : dayOf(now.at);
     final readings = fit.readingsOn(metric, day);
     final whole = fit.healthOnDay(metric, day);
@@ -220,9 +197,7 @@ class _VitalSheet extends StatelessWidget {
     final range = vitalRange(metric);
     return AppSheet(children: [
       SheetTitle(healthName(metric),
-          subtitle: now == null
-              ? vitalEmpty(metric)
-              : [vitalWhen(metric, now), if (app.isNotEmpty) t.bandFrom(app)].join(' · ')),
+          subtitle: now == null ? vitalEmpty(metric) : vitalWhen(metric, now)),
       const SizedBox(height: 14),
       Ltr(
         child: Row(
@@ -296,25 +271,16 @@ class _VitalSheet extends StatelessWidget {
       ],
       const SizedBox(height: 18),
       if (range != null) ...[
-        _info(gc, PhosphorIconsFill.info, tone, range),
-        const SizedBox(height: 10),
-      ],
-      _info(gc, PhosphorIconsFill.firstAidKit, gc.textTertiary, t.vitalNotMedical),
-      const SizedBox(height: 18),
-      if (fit.canType(metric)) ...[
         Row(children: [
-          if (now?.kind == VitalKind.typed) ...[
-            RoundAction(
-              label: t.delete,
-              size: 52,
-              onTap: () => fit.untypeVital(metric, now!.at),
-              child: Icon(PhosphorIconsRegular.trash, size: 19, color: gc.textSecondary),
-            ),
-            const SizedBox(width: 10),
-          ],
-          Expanded(child: PrimaryButton(label: t.healthAddReading, onTap: () => showTypeVital(context, metric))),
+          Icon(PhosphorIconsFill.info, size: 17, color: tone),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Text(range, style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
+          ),
         ]),
-      ] else if (now == null && fit.sharingOf(metric) == BandShare.off)
+        const SizedBox(height: 18),
+      ],
+      if (now == null && !fit.xiaomiOn && fit.bandSharing[metric.name] == BandShare.off)
         PrimaryButton(label: t.healthOpenSettings, onTap: HealthSteps.openSharing)
       else
         PrimaryButton(label: t.done, onTap: () => Navigator.of(context).pop()),
@@ -507,240 +473,4 @@ class _DayPainter extends CustomPainter {
   @override
   bool shouldRepaint(_DayPainter o) =>
       o.progress != progress || o.readings != readings || o.color != color || o.gc != gc || o.day != day;
-}
-
-class MissingVitals extends StatelessWidget {
-  const MissingVitals({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final missing = fit.healthMissing;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 24, 0, 10),
-        child: Text(t.vitalMissing(bandAppName).toUpperCase(),
-            style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
-      ),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
-        child: Column(children: [
-          for (final (i, m) in missing.indexed) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
-            Semantics(
-              button: true,
-              label: '${healthName(m)}, ${vitalEmpty(m)}',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => showTypeVital(context, m),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(children: [
-                    Icon(healthIcon(m), size: 18, color: healthTone(gc, m.group)),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(healthName(m), style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
-                        const SizedBox(height: 1),
-                        FitText(vitalEmpty(m),
-                            style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary)),
-                      ]),
-                    ),
-                    const SizedBox(width: 10),
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(color: gc.bgRaised2, shape: BoxShape.circle),
-                      child: Icon(PhosphorIconsBold.plus, size: 14, color: gc.text),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
-          ],
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
-        child: Text(t.vitalMissingHint(bandAppName),
-            style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
-      ),
-    ]);
-  }
-}
-
-void showTypeVital(BuildContext context, HealthMetric metric) => showAppSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _TypeVitals(metric),
-    );
-
-class _TypeVitals extends StatefulWidget {
-  const _TypeVitals(this.first);
-
-  final HealthMetric first;
-
-  @override
-  State<_TypeVitals> createState() => _TypeVitalsState();
-}
-
-class _TypeVitalsState extends State<_TypeVitals> {
-  late HealthMetric _m = widget.first;
-  late final _metrics = [for (final m in HealthMetric.typable) if (m == widget.first || fit.canType(m)) m];
-  late final Map<HealthMetric, double> _values = {
-    for (final m in _metrics)
-      if (fit.healthTyped[m]?[HealthMetrics.dayKey(DateTime.now())] case final r?) m: r.value,
-  };
-
-  (double, double, double) _range(HealthMetric m) => switch (m) {
-        HealthMetric.hrv => (5, 200, 45),
-        HealthMetric.respiration => (5, 40, 15),
-        HealthMetric.stress => (0, 100, 30),
-        _ => (30, 130, 60),
-      };
-
-  double _start(HealthMetric m) {
-    final (lo, hi, usual) = _range(m);
-    return (_values[m] ?? fit.vital(m)?.values.first ?? usual).roundToDouble().clamp(lo, hi);
-  }
-
-  String get _where => switch (_m) {
-        HealthMetric.hrv => t.vitalTypeHrv,
-        HealthMetric.respiration => t.vitalTypeBreaths(bandAppName),
-        HealthMetric.stress => t.vitalTypeStress(bandAppName),
-        _ => t.vitalTypeResting(bandAppName),
-      };
-
-  String _short(HealthMetric m) => switch (m) {
-        HealthMetric.hrv => t.vitalShortHrv,
-        HealthMetric.respiration => t.vitalShortBreaths,
-        HealthMetric.stress => t.healthStress,
-        _ => t.vitalShortResting,
-      };
-
-  void _change(double v) => setState(() => _values[_m] = math.max(1, v));
-
-  Future<void> _type() async {
-    final m = _m;
-    final typed = await askNumber(context,
-        title: healthName(m), initial: _values[m] == null ? '' : '${_values[m]!.round()}', decimal: false);
-    if (typed == null || typed <= 0 || !mounted) return;
-    _change(typed.roundToDouble().clamp(_range(m).$1, _range(m).$2));
-  }
-
-  void _save() {
-    HapticFeedback.mediumImpact();
-    fit.typeVitals(_values);
-    Navigator.of(context).pop();
-  }
-
-  Widget _tile(GymColors gc, HealthMetric m) {
-    final on = m == _m;
-    final value = _values[m];
-    return Semantics(
-      button: true,
-      selected: on,
-      label: healthName(m),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          HapticFeedback.selectionClick();
-          setState(() => _m = m);
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 5),
-          decoration: BoxDecoration(
-            color: on ? gc.bgRaised2 : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: on ? gc.accent.withValues(alpha: 0.5) : gc.border.withValues(alpha: 0.6)),
-          ),
-          child: Column(children: [
-            Icon(healthIcon(m), size: 16, color: healthTone(gc, m.group)),
-            const SizedBox(height: 6),
-            FitText(_short(m), style: AppTheme.f(11, weight: FontWeight.w700, color: on ? gc.text : gc.textTertiary)),
-            const SizedBox(height: 2),
-            SizedBox(
-              height: 24,
-              child: Center(
-                child: value != null
-                    ? FitText('${value.round()}',
-                        style: AppTheme.f(18, weight: FontWeight.w800, color: on ? gc.text : gc.textSecondary))
-                    : FitText(t.recoveryAdd, style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.accent)),
-              ),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final (lo, hi, _) = _range(_m);
-    final value = _values[_m];
-    final unit = vitalUnit(_m, [_start(_m)]);
-    return AppSheet(children: [
-      SheetTitle(healthName(_m), subtitle: _where),
-      const SizedBox(height: 16),
-      if (_metrics.length > 1) ...[
-        Row(children: [
-          for (final (i, m) in _metrics.indexed) ...[
-            if (i > 0) const SizedBox(width: 6),
-            Expanded(child: _tile(gc, m)),
-          ],
-        ]),
-        const SizedBox(height: 16),
-      ],
-      Semantics(
-        button: true,
-        label: value == null ? healthName(_m) : '${value.round()} $unit',
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _type,
-          child: Ltr(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  RollingText(value == null ? '—' : '${value.round()}',
-                      style: AppTheme.f(54,
-                          weight: FontWeight.w800, color: value == null ? gc.textTertiary : gc.text, height: 1.1)),
-                  if (value != null) ...[
-                    const SizedBox(width: 6),
-                    Text(unit, style: AppTheme.f(18, weight: FontWeight.w700, color: gc.textSecondary)),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-      const SizedBox(height: 14),
-      RulerPicker(
-        key: ValueKey(_m),
-        value: _start(_m),
-        min: lo,
-        max: hi,
-        step: 1,
-        majorEvery: 5,
-        label: (v) => '${v.round()}',
-        onChanged: _change,
-      ),
-      const SizedBox(height: 18),
-      PrimaryButton(
-        label: t.save,
-        onTap: _values.isEmpty ? null : _save,
-        bg: _values.isEmpty ? gc.bgRaised2 : gc.ember,
-        fg: _values.isEmpty ? gc.textTertiary : gc.onEmber,
-        height: 52,
-      ),
-    ]);
-  }
 }

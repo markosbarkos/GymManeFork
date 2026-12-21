@@ -1865,46 +1865,22 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
             }
             past.add((s.date, rm));
           }
-          if (ratios.isNotEmpty && (s.sleep != null || s.energy != null)) {
-            out[s] = ratios.reduce((a, b) => a + b) / ratios.length;
-          }
+          if (ratios.isNotEmpty) out[s] = ratios.reduce((a, b) => a + b) / ratios.length;
         }
         return out;
       });
 
-  ({bool sleep, int pct, int low, int high})? _readinessEffect(bool sleep) {
-    final low = <double>[], high = <double>[];
+  static const shortNight = 7 * 60;
+
+  ({int pct, int short, int long})? get readinessEffect {
+    final short = <double>[], long = <double>[];
     for (final MapEntry(key: s, value: form) in _sessionForm.entries) {
-      final v = sleep ? s.sleep : s.energy;
-      if (v == null) continue;
-      if (v <= 2) low.add(form);
-      if (v >= 4) high.add(form);
+      final slept = sleptOn(s.day);
+      if (slept != null && slept > 0) (slept < shortNight ? short : long).add(form);
     }
-    if (low.length < 3 || high.length < 3) return null;
+    if (short.length < 3 || long.length < 3) return null;
     double mean(List<double> l) => l.reduce((a, b) => a + b) / l.length;
-    final pct = ((mean(low) / mean(high) - 1) * 100).round();
-    return (sleep: sleep, pct: pct, low: low.length, high: high.length);
-  }
-
-  ({bool sleep, int pct, int low, int high})? get readinessEffect {
-    final a = _readinessEffect(true), b = _readinessEffect(false);
-    if (a == null || b == null) return a ?? b;
-    return a.pct.abs() >= b.pct.abs() ? a : b;
-  }
-
-  ({int rated, double? sleep, double? energy}) get readinessRecent {
-    final since = DateTime.now().subtract(const Duration(days: 30));
-    final sl = <int>[], en = <int>[];
-    var rated = 0;
-    for (final s in sessions) {
-      if (s.sleep == null && s.energy == null) continue;
-      rated++;
-      if (s.date.isBefore(since)) continue;
-      if (s.sleep != null) sl.add(s.sleep!);
-      if (s.energy != null) en.add(s.energy!);
-    }
-    double? avg(List<int> l) => l.isEmpty ? null : l.reduce((a, b) => a + b) / l.length;
-    return (rated: rated, sleep: avg(sl), energy: avg(en));
+    return (pct: ((mean(short) / mean(long) - 1) * 100).round(), short: short.length, long: long.length);
   }
 
   ({double ratio, int level, double toNext})? relativeStrength(String id) {

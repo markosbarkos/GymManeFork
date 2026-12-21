@@ -42,3 +42,39 @@ are unchanged.
 
 Nunito, by the Nunito Project Authors, under the SIL Open Font License
 (`assets/fonts/Nunito-OFL.txt`).
+
+## Xiaomi sign-in and Mi Fitness data
+
+The code that signs in to Xiaomi and reads Mi Fitness data
+(`lib/services/xiaomi_cloud.dart`, `lib/services/xiaomi_health.dart`) was
+written for GymMane by following these MIT-licensed projects:
+
+- [Better Mi Fitness Sync](https://github.com/ilyasaftr/better-mi-fitness-sync):
+  request signing, encryption and the data keys.
+  Copyright (c) 2026 Ilyasa Fathur Rahman
+- [Xiaomi Cloud Tokens Extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor):
+  signing in on Xiaomi's own page.
+  Copyright (c) 2020 Piotr Machowski
+- [Xiaomi Health Connect Bridge](https://github.com/OhiyoX/xiaomi-health-connect-bridge):
+  reading stress and steps.
+  Copyright (c) 2026 OhiyoX
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+GymMane is not made by or linked to Xiaomi.

@@ -12,9 +12,11 @@ import '../app/desktop.dart';
 import '../l10n/l10n.dart';
 import '../models/nutrition.dart';
 import '../services/food_library.dart';
+import '../services/kitchen.dart';
 import '../services/meal_ai.dart';
 import '../services/report_content.dart' show dayHasMore, dayMarkdown;
 import '../services/media_store.dart';
+import '../services/shake_mix.dart';
 import '../services/sticker_cutout.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
@@ -46,6 +48,7 @@ part 'nutrition/food.dart';
 part 'nutrition/plans.dart';
 part 'nutrition/ai.dart';
 part 'nutrition/fasting.dart';
+part 'nutrition/kitchen.dart';
 
 String mealInSentence(Meal m) {
   final name = mealName(m);
@@ -190,7 +193,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
       if (on(Tracker.fasting) && fit.nutritionOnToday) _FastingCard(),
       if (on(Tracker.water) || on(Tracker.shake))
         _pair(on(Tracker.water) ? _WaterTile() : null, on(Tracker.shake) ? _ShakeTile() : null),
+      if (on(Tracker.kitchen) && fit.nutritionOnToday && FoodLibrary.ready) _KitchenCard(),
     ];
+    final fits = on(Tracker.fits) && fit.nutritionOnToday ? fit.mealsThatFit(fit.openMeal) : const <Recipe>[];
     final planned = on(Tracker.plans) ? fit.planOn(fit.nutritionDay) : null;
     final todayPlan = planned != null && planned.items.isNotEmpty ? planned : null;
     final detail = <Widget>[
@@ -239,6 +244,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
           if (on(Tracker.foods)) _FoodShelf(),
         ])),
         if (on(Tracker.week)) (0, _WeekTile()),
+        if (fits.isNotEmpty) (1, _FitsCard(picks: fits)),
         for (final c in cards) (1, c),
         if (todayPlan != null) (2, _TodayPlanCard(plan: todayPlan)),
         if (on(Tracker.prep))
@@ -314,6 +320,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
             ],
             const SizedBox(height: 22),
             _MealTabs(),
+            if (fits.isNotEmpty) ...[const SizedBox(height: 12), _FitsCard(picks: fits)],
             for (final c in cards) ...[const SizedBox(height: 12), c],
             if (on(Tracker.prep)) ...[
               const SizedBox(height: 26),

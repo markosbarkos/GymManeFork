@@ -24,7 +24,6 @@ import '../widgets/scroll_away.dart';
 import '../widgets/sleep_sheet.dart' show sleepTime;
 import '../widgets/steps_card.dart';
 import '../services/health_metrics.dart';
-import '../services/health_steps.dart';
 import '../widgets/health_cards.dart';
 import '../widgets/vital_sheet.dart' show vitalEmpty, vitalWhen;
 import '../widgets/svg_icon.dart';
@@ -591,7 +590,7 @@ class HomeScreen extends StatelessWidget {
       ));
     }
     if (fit.stepsOn && fit.stepsAvailable) {
-      final granted = fit.stepsAccess == HealthAccess.granted;
+      final granted = fit.stepsReady;
       tiles.add(_glanceTile(
         gc,
         icon: PhosphorIconsRegular.footprints,

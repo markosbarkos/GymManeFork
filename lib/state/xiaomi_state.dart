@@ -1,0 +1,137 @@
+part of 'fit_state.dart';
+
+enum XiaomiSignIn { done, cancelled, offline, failed }
+
+mixin XiaomiState on FitCore {
+  final XiaomiHealth xiaomi = XiaomiHealth();
+  bool xiaomiOn = false;
+  bool xiaomiAgain = false;
+  bool xiaomiBusy = false;
+  XiaomiSync? _xiaomiSync;
+  XiaomiDoor? _xiaomiDoor;
+  Future<void>? _xiaomiRunning;
+  DateTime? _xiaomiTried;
+
+  static const _rest = Duration(seconds: 45);
+
+  void loadXiaomi(Map<String, dynamic>? j) {
+    xiaomi.load(j);
+    xiaomiOn = _xiaomiSync != null || j?['on'] == true;
+    xiaomiAgain = xiaomiOn && j?['again'] == true;
+  }
+
+  Map<String, dynamic>? get xiaomiJson {
+    final held = xiaomi.toJson();
+    if (!xiaomiOn && held.isEmpty) return null;
+    return {if (xiaomiOn) 'on': true, if (xiaomiAgain) 'again': true, ...held};
+  }
+
+  void xiaomiJoined() {}
+
+  void xiaomiLanded() => notifyListeners();
+
+  Future<void> startXiaomi() async {
+    if (!onAndroid) return;
+    final keys = await XiaomiAccount.load();
+    if (keys != null) {
+      _xiaomiSync = XiaomiSync(XiaomiCloud(keys, keep: XiaomiAccount.save), xiaomi);
+      if (!xiaomiOn) {
+        xiaomiOn = true;
+        xiaomiJoined();
+        _persist();
+      }
+      await refreshXiaomi(force: true);
+    } else if (xiaomiOn && !xiaomiAgain) {
+      xiaomiAgain = true;
+      notifyListeners();
+    }
+  }
+
+  Future<XiaomiSignIn> signInXiaomi(Future<bool> Function(Uri page) open) async {
+    final before = _xiaomiSync?.cloud.keys;
+    XiaomiDoor? door;
+    try {
+      door = _xiaomiDoor = await XiaomiCloud.door(before?.deviceId ?? XiaomiCloud.newDeviceId());
+      if (!await open(door.page)) return XiaomiSignIn.failed;
+      xiaomiBusy = true;
+      notifyListeners();
+      final cloud = await XiaomiCloud.through(door,
+          keep: XiaomiAccount.save, waiting: () => identical(door, _xiaomiDoor));
+      if (cloud == null) return XiaomiSignIn.cancelled;
+      _xiaomiDoor = null;
+      if (!_xiaomiInFront) unawaited(XiaomiAccount.front());
+      await cloud.findRegion();
+      if (before != null && before.userId != cloud.keys.userId) xiaomi.clear();
+      await _xiaomiRunning;
+      _xiaomiSync = XiaomiSync(cloud, xiaomi);
+      xiaomiOn = true;
+      xiaomiAgain = false;
+      xiaomiJoined();
+      _persist();
+      unawaited(refreshXiaomi(force: true));
+      return XiaomiSignIn.done;
+    } on XiaomiException catch (e) {
+      return e.trouble == XiaomiTrouble.offline ? XiaomiSignIn.offline : XiaomiSignIn.failed;
+    } finally {
+      if (identical(door, _xiaomiDoor)) _xiaomiDoor = null;
+      if (_xiaomiRunning == null && _xiaomiDoor == null) xiaomiBusy = false;
+      notifyListeners();
+    }
+  }
+
+  bool get xiaomiSigning => _xiaomiDoor != null;
+
+  bool get _xiaomiInFront => WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+
+  void backFromXiaomi() {
+    final door = _xiaomiDoor;
+    if (door == null) return;
+    Timer(const Duration(seconds: 12), () {
+      if (!_xiaomiInFront || !identical(door, _xiaomiDoor)) return;
+      _xiaomiDoor = null;
+      xiaomiBusy = false;
+      notifyListeners();
+    });
+  }
+
+  Future<void> signOutXiaomi() async {
+    _xiaomiSync = null;
+    _xiaomiDoor = null;
+    xiaomiOn = false;
+    xiaomiAgain = false;
+    xiaomi.clear();
+    _persist();
+    notifyListeners();
+    await XiaomiAccount.forget();
+  }
+
+  Future<void> refreshXiaomi({bool force = false}) {
+    final sync = _xiaomiSync;
+    if (sync == null || xiaomiAgain) return Future.value();
+    final tried = _xiaomiTried;
+    if (!force && tried != null && DateTime.now().difference(tried) < _rest) return Future.value();
+    return _xiaomiRunning ??= _pullXiaomi(sync).whenComplete(() => _xiaomiRunning = null);
+  }
+
+  Future<void> _pullXiaomi(XiaomiSync sync) async {
+    _xiaomiTried = DateTime.now();
+    if (xiaomi.at == null) {
+      xiaomiBusy = true;
+      notifyListeners();
+    }
+    try {
+      final fresh = await sync.pull(DateTime.now(), landed: () {
+        if (identical(sync, _xiaomiSync)) xiaomiLanded();
+      });
+      if (fresh && identical(sync, _xiaomiSync)) _persist();
+    } on XiaomiException catch (e) {
+      if (e.trouble == XiaomiTrouble.signIn && identical(sync, _xiaomiSync)) {
+        xiaomiAgain = true;
+        _persist();
+      }
+    } finally {
+      xiaomiBusy = false;
+      notifyListeners();
+    }
+  }
+}

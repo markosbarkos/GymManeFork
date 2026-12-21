@@ -240,6 +240,7 @@ class MainActivity : FlutterActivity() {
         ShakeBridge.attach(this, MethodChannel(messenger, ShakeBridge.CHANNEL))
         HeartBridge.attach(this, MethodChannel(messenger, HeartBridge.CHANNEL))
         StrapBridge.attach(this, MethodChannel(messenger, StrapBridge.CHANNEL))
+        XiaomiBridge.attach(this, MethodChannel(messenger, XiaomiBridge.CHANNEL))
 
         if (reused) {
             applyWindow()

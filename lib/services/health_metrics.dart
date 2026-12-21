@@ -35,11 +35,12 @@ enum HealthMetric {
 
   static const offered = [sleep, restingHr, heartRate, hrv, spo2, respiration, activeKcal, distance];
 
-  static const typable = [restingHr, hrv, respiration, stress];
-
   static const listed = [...offered, stress];
 
-  bool get onlyWithData => typable.contains(this);
+  bool get onlyWithData => switch (this) {
+        restingHr || hrv || respiration || stress => true,
+        _ => false,
+      };
 
   bool get daily => switch (this) {
         restingHr || heartRate || distance || floors || elevation || activeKcal => true,

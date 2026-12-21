@@ -1,7 +1,8 @@
 part of '../nutrition_screen.dart';
 
-Future<void> showMealAiSheet(BuildContext context, Meal meal, {ValueChanged<FoodEntry>? onPick}) =>
-    _sheet<void>(context, (_) => _MealAiSheet(meal: meal, onPick: onPick));
+Future<void> showMealAiSheet(BuildContext context, Meal meal,
+        {ValueChanged<FoodEntry>? onPick, List<FoodItem> foods = const []}) =>
+    _sheet<void>(context, (_) => _MealAiSheet(meal: meal, onPick: onPick, foods: foods));
 
 const _aiTags = <(String, String)>[
   ('protein', 'high protein'),
@@ -38,10 +39,11 @@ String _troubleHint(MealAiTrouble trouble) => switch (trouble) {
     };
 
 class _MealAiSheet extends StatefulWidget {
-  const _MealAiSheet({required this.meal, this.onPick});
+  const _MealAiSheet({required this.meal, this.onPick, this.foods = const []});
 
   final Meal meal;
   final ValueChanged<FoodEntry>? onPick;
+  final List<FoodItem> foods;
 
   @override
   State<_MealAiSheet> createState() => _MealAiSheetState();
@@ -109,7 +111,8 @@ class _MealAiSheetState extends State<_MealAiSheet> {
       options: _options,
       tags: [for (final tag in _aiTags) if (_lastTags.contains(tag.$1)) tag.$2],
       notes: _notes.text,
-      eaten: eaten.take(10).toList(),
+      eaten: widget.foods.isEmpty ? eaten.take(10).toList() : const [],
+      have: [for (final f in widget.foods.take(40)) f.name],
     ));
   }
 
@@ -321,6 +324,18 @@ class _MealAiSheetState extends State<_MealAiSheet> {
             ),
         ]),
       ),
+      if (widget.foods.isNotEmpty) ...[
+        const SizedBox(height: 22),
+        _kicker(gc, t.kitchenHave.toUpperCase()),
+        const SizedBox(height: 10),
+        Wrap(spacing: 7, runSpacing: 7, children: [
+          for (final f in widget.foods.take(40))
+            Semantics(
+              label: f.name,
+              child: SizedBox(width: 46, height: 46, child: _FoodSquare(photo: f.photo, name: f.name)),
+            ),
+        ]),
+      ],
       const SizedBox(height: 22),
       _kicker(gc, t.mealAiStyle.toUpperCase()),
       const SizedBox(height: 10),

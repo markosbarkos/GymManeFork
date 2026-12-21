@@ -11,7 +11,7 @@ import '../theme/app_theme.dart';
 import '../widgets/entrance.dart';
 import '../widgets/ui_kit.dart';
 
-const kAppVersion = '2.9.0';
+const kAppVersion = '1.0.0';
 const _kAuthor = 'InlitX';
 const _kAuthorUrl = 'https://github.com/InlitX';
 const _kRepoUrl = 'https://github.com/InlitX/GymMane';
@@ -62,7 +62,7 @@ class AboutScreen extends StatelessWidget {
           (PhosphorIconsRegular.gift, t.freeForever, t.freeForeverWhy),
           kIsWeb
               ? (PhosphorIconsRegular.hardDrives, t.webOwnServer, t.webOwnServerWhy)
-              : (PhosphorIconsRegular.wifiSlash, t.fullyOffline, t.fullyOfflineWhy),
+              : (PhosphorIconsRegular.shieldCheck, t.fullyOffline, t.fullyOfflineWhy),
           (PhosphorIconsRegular.export, t.yoursToTake, t.yoursToTakeWhy),
         ]) ...[
           _promise(gc, icon, title, why),

@@ -50,6 +50,8 @@ abstract class FitCore extends ChangeNotifier {
 
   Future<void> stepsAllowed() async {}
 
+  int? sleptOn(DateTime day) => null;
+
   String route = 'home';
   final List<String> _routeStack = [];
   final Map<String, bool> favorites = {};

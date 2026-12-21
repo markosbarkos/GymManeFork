@@ -1,10 +1,10 @@
 part of 'fit_state.dart';
 
-enum VitalKind { reading, typed, daily }
+enum VitalKind { reading, daily }
 
 typedef Vital = ({DateTime at, List<double> values, VitalKind kind});
 
-mixin HealthState on FitCore, LibraryState {
+mixin HealthState on FitCore, LibraryState, XiaomiState {
   static const healthDays = 30;
   static const healthKept = 365;
 
@@ -19,7 +19,6 @@ mixin HealthState on FitCore, LibraryState {
   Map<String, BandShare> bandSharing = {};
   String bandApp = '';
   final Map<HealthMetric, List<VitalReading>> healthReadings = {};
-  final Map<HealthMetric, Map<String, VitalReading>> healthTyped = {};
   DateTime? _healthFullAt;
   DateTime? _extrasAt;
   String? _changeToken;
@@ -353,53 +352,18 @@ mixin HealthState on FitCore, LibraryState {
   List<HealthMetric> get healthMetrics => [for (final m in _healthOn) if (!healthWaiting(m)) m];
 
   bool healthWaiting(HealthMetric m) =>
-      m.onlyWithData &&
-      healthShown.contains(m) &&
-      (healthByDay[m]?.isEmpty ?? true) &&
-      (healthTyped[m]?.isEmpty ?? true);
+      m.onlyWithData && healthShown.contains(m) && (healthByDay[m]?.isEmpty ?? true);
 
-  List<HealthMetric> get healthMissing => [for (final m in _healthOn) if (healthWaiting(m)) m];
+  bool healthKnown(HealthMetric m) => !m.onlyWithData || (healthByDay[m]?.isNotEmpty ?? false);
 
-  BandShare? sharingOf(HealthMetric m) =>
-      m == HealthMetric.stress && bandSharing.isNotEmpty ? BandShare.never : bandSharing[m.name];
-
-  bool canType(HealthMetric m) => m.onlyWithData && (healthByDay[m]?.isEmpty ?? true);
-
-  void typeVital(HealthMetric m, double value, {DateTime? at}) => typeVitals({m: value}, at: at);
-
-  void typeVitals(Map<HealthMetric, double> values, {DateTime? at}) {
-    final when = at ?? DateTime.now();
-    var changed = false;
-    for (final e in values.entries) {
-      if (!e.key.onlyWithData || !e.value.isFinite || e.value <= 0) continue;
-      (healthTyped[e.key] ??= {})[HealthMetrics.dayKey(when)] = (at: when, value: e.value);
-      changed = true;
-    }
-    if (!changed) return;
-    _persist();
-    notifyListeners();
-  }
-
-  void untypeVital(HealthMetric m, DateTime day) {
-    final days = healthTyped[m];
-    if (days?.remove(HealthMetrics.dayKey(day)) == null) return;
-    if (days!.isEmpty) healthTyped.remove(m);
-    _persist();
-    notifyListeners();
-  }
+  bool healthAllowed(HealthMetric m) => xiaomiOn || healthGranted.contains(m) || (healthByDay[m]?.isNotEmpty ?? false);
 
   Vital? vital(HealthMetric m) {
     final daily = healthLatest(m);
     if (!m.pointwise) return daily == null ? null : (at: daily.day, values: daily.values, kind: VitalKind.daily);
-    final typed = healthTyped[m]?.values.fold<VitalReading?>(null, (a, b) => a == null || b.at.isAfter(a.at) ? b : a);
-    var best = healthReadings[m]?.lastOrNull;
-    var kind = VitalKind.reading;
-    if (typed != null && (best == null || typed.at.isAfter(best.at))) {
-      best = typed;
-      kind = VitalKind.typed;
-    }
+    final best = healthReadings[m]?.lastOrNull;
     if (best != null && (daily == null || !daily.day.isAfter(dayOf(best.at)))) {
-      return (at: best.at, values: [best.value], kind: kind);
+      return (at: best.at, values: [best.value], kind: VitalKind.reading);
     }
     return daily == null ? null : (at: daily.day, values: daily.values, kind: VitalKind.daily);
   }
@@ -482,7 +446,7 @@ mixin HealthState on FitCore, LibraryState {
     ((j?['days'] as Map?) ?? const {}).forEach((k, v) {
       final m = byName[k];
       if (m == null || v is! Map) return;
-      if (!HealthMetric.offered.contains(m) && m != HealthMetric.bloodPressure) return;
+      if (!HealthMetric.listed.contains(m) && m != HealthMetric.bloodPressure) return;
       final days = v.map((d, xs) => MapEntry(d as String, [for (final x in xs as List) (x as num).toDouble()]));
       if (m == HealthMetric.restingHr) days.removeWhere((_, xs) => xs.length > 1);
       healthByDay[m] = days;
@@ -501,13 +465,7 @@ mixin HealthState on FitCore, LibraryState {
       final r = reading(v);
       if (m != null && m.pointwise && r != null) healthReadings[m] = [r];
     });
-    healthTyped.clear();
-    ((j?['own'] as Map?) ?? const {}).forEach((k, v) {
-      final m = byName[k];
-      if (m == null || !m.onlyWithData || v is! Map) return;
-      final days = {for (final e in v.entries) if (reading(e.value) case final r?) '${e.key}': r};
-      if (days.isNotEmpty) healthTyped[m] = days;
-    });
+    loadXiaomi((j?['xiaomi'] as Map?)?.cast<String, dynamic>());
     healthSyncedAt = null;
     _healthFullAt = null;
     _changeToken = null;
@@ -525,13 +483,7 @@ mixin HealthState on FitCore, LibraryState {
             for (final e in healthReadings.entries)
               if (e.value.lastOrNull case final r?) e.key.name: [r.at.millisecondsSinceEpoch, r.value],
           },
-        if (healthTyped.isNotEmpty)
-          'own': {
-            for (final e in healthTyped.entries)
-              e.key.name: {
-                for (final d in e.value.entries) d.key: [d.value.at.millisecondsSinceEpoch, d.value.value],
-              },
-          },
+        'xiaomi': ?xiaomiJson,
         if (sleepGoal != 8 * 60) 'sleepGoal': sleepGoal,
         if (hcWeights) 'w': true,
         if (hcHeart) 'hr': true,
@@ -546,11 +498,7 @@ mixin HealthState on FitCore, LibraryState {
   List<double>? healthOnDay(HealthMetric m, DateTime day) {
     final key = HealthMetrics.dayKey(day);
     final synced = healthByDay[m]?[key];
-    if (m != HealthMetric.bloodPressure) {
-      if (synced != null) return synced;
-      final typed = healthTyped[m]?[key];
-      return typed == null ? null : [typed.value];
-    }
+    if (m != HealthMetric.bloodPressure) return synced;
     final readings = [
       for (final b in _handPressure)
         if (HealthMetrics.dayKey(b.date) == key) [b.value, b.low!],
@@ -565,7 +513,6 @@ mixin HealthState on FitCore, LibraryState {
   ({DateTime day, List<double> values})? healthLatest(HealthMetric m) {
     final keys = {
       ...?healthByDay[m]?.keys,
-      ...?healthTyped[m]?.keys,
       if (m == HealthMetric.bloodPressure)
         for (final b in _handPressure) HealthMetrics.dayKey(b.date),
     };
@@ -576,6 +523,9 @@ mixin HealthState on FitCore, LibraryState {
   }
 
   SleepNight? nightOn(DateTime day) => healthNights[HealthMetrics.dayKey(day)];
+
+  @override
+  int? sleptOn(DateTime day) => nightOn(day)?.totalMinutes;
 
   ({DateTime day, SleepNight night})? get lastNight {
     final latest = healthLatest(HealthMetric.sleep);
@@ -640,12 +590,81 @@ mixin HealthState on FitCore, LibraryState {
     final found = await HealthMetrics.sources();
     final sharing = await HealthMetrics.sharing();
     if (found == null && sharing == null) return;
-    if (found != null) bandSources = found;
+    if (found != null) bandSources = withXiaomiSeen(found);
     if (sharing != null) {
       bandSharing = sharing.state;
       bandApp = sharing.app;
     }
     notifyListeners();
+  }
+
+  Map<String, BandSource> withXiaomiSeen(Map<String, BandSource> own) => {
+        ...own,
+        if (xiaomiOn)
+          for (final e in xiaomi.last.entries)
+            if (own[e.key]?.at case final at when at == null || e.value.isAfter(at))
+              e.key: (at: e.value, app: t.xiaomiAccount, band: true),
+      };
+
+  Map<String, List<double>> withXiaomi(HealthMetric m, Map<String, List<double>> own) {
+    if (!xiaomiOn) return own;
+    if (m == HealthMetric.sleep) return {...own, ...sleepDays(healthNights)};
+    final cloud = xiaomi.days[m] ?? const {};
+    final today = todayDate();
+    return {
+      ...own,
+      for (final e in cloud.entries)
+        e.key: switch (own[e.key]) {
+          final mine? when m.summed && mine.first >= e.value.first => mine,
+          _ => e.value,
+        },
+      if (m == HealthMetric.heartRate || m == HealthMetric.spo2 || m == HealthMetric.stress)
+        for (final d in [shiftDays(today, -1), today])
+          if (cloud.containsKey(HealthMetrics.dayKey(d))) ...XiaomiHealth.averages(readingsOn(m, d)),
+    };
+  }
+
+  static SleepNight fullerNight(SleepNight own, SleepNight cloud) {
+    if (own.staged != cloud.staged) return own.staged ? own : cloud;
+    return own.end.isAfter(cloud.end) ? own : cloud;
+  }
+
+  Map<String, SleepNight> withXiaomiNights(Map<String, SleepNight> own) => {
+        ...own,
+        if (xiaomiOn)
+          for (final e in xiaomi.nights.entries)
+            e.key: own[e.key] == null ? e.value : fullerNight(own[e.key]!, e.value),
+      };
+
+  static List<VitalReading> bothReadings(List<VitalReading> own, List<VitalReading>? cloud) {
+    if (cloud == null || cloud.isEmpty) return own;
+    final byMinute = {for (final r in [...cloud, ...own]) r.at.millisecondsSinceEpoch ~/ 60000: r};
+    return byMinute.values.toList()..sort((a, b) => a.at.compareTo(b.at));
+  }
+
+  @override
+  void xiaomiJoined() {
+    healthShown.addAll(HealthMetric.listed);
+    super.xiaomiJoined();
+  }
+
+  @override
+  void xiaomiLanded() {
+    if (xiaomiOn) {
+      final nights = withXiaomiNights(healthNights);
+      healthNights
+        ..clear()
+        ..addAll(nights);
+      final from = shiftDays(todayDate(), -1);
+      for (final m in _healthOn) {
+        if (m.pointwise) keepReadings(m, healthReadings[m] ?? const [], from);
+        final days = withXiaomi(m, healthByDay[m] ?? const {});
+        if (days.isNotEmpty) healthByDay[m] = days;
+      }
+      bandSources = withXiaomiSeen(bandSources);
+      healthSyncedAt = DateTime.now();
+    }
+    super.xiaomiLanded();
   }
 
   Future<bool?> checkBand() async {
@@ -701,13 +720,16 @@ mixin HealthState on FitCore, LibraryState {
       }
       dirty |= await _readNow(m, recent, to);
       final edge = HealthMetrics.dayKey(recent);
-      final days = quick
-          ? {
-              ...?healthByDay[m],
-              for (final e in read.entries)
-                if (e.key.compareTo(edge) >= 0) e.key: e.value,
-            }
-          : {...olderDays(healthByDay[m], from), ...read};
+      final days = withXiaomi(
+        m,
+        quick
+            ? {
+                ...?healthByDay[m],
+                for (final e in read.entries)
+                  if (e.key.compareTo(edge) >= 0) e.key: e.value,
+              }
+            : {...olderDays(healthByDay[m], from), ...read},
+      );
       dirty |= healthFailed.remove(m);
       if (m == HealthMetric.sleep && _nightsMoved) {
         dirty = true;
@@ -727,7 +749,7 @@ mixin HealthState on FitCore, LibraryState {
     if (m == HealthMetric.sleep) {
       final found = await HealthMetrics.readNights(from, to);
       if (found != null && found.isNotEmpty) {
-        final nights = mergeNights(healthNights, found, from, quick: quick);
+        final nights = withXiaomiNights(mergeNights(healthNights, found, from, quick: quick));
         _nightsMoved = jsonEncode(_nightsJson(healthNights)) != jsonEncode(_nightsJson(nights));
         healthNights
           ..clear()
@@ -770,7 +792,8 @@ mixin HealthState on FitCore, LibraryState {
     return rows != null && keepReadings(m, HealthMetrics.readingsOf(rows), from);
   }
 
-  bool keepReadings(HealthMetric m, List<VitalReading> all, DateTime from) {
+  bool keepReadings(HealthMetric m, List<VitalReading> own, DateTime from) {
+    final all = bothReadings(own, xiaomiOn ? xiaomi.readings[m] : null);
     final recent = [for (final r in all) if (!r.at.isBefore(from)) r];
     final next = recent.isNotEmpty ? recent : [if (all.isNotEmpty) all.last];
     final old = healthReadings[m];
@@ -798,7 +821,7 @@ mixin HealthState on FitCore, LibraryState {
   }
 
   Future<bool> setHealthMetric(HealthMetric m, bool on) async {
-    if (on && m != HealthMetric.stress && !healthGranted.contains(m)) {
+    if (on && !xiaomiOn && m != HealthMetric.stress && !healthGranted.contains(m)) {
       final ok = await HealthMetrics.request([m]);
       healthGranted = await HealthMetrics.granted();
       if (!ok && !healthGranted.contains(m)) {
@@ -817,6 +840,7 @@ mixin HealthState on FitCore, LibraryState {
     _persist();
     notifyListeners();
     if (on) {
+      if (xiaomiOn) xiaomiLanded();
       await _healthRunning;
       await refreshHealth();
     }

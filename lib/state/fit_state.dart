@@ -36,6 +36,8 @@ import '../services/exercise_match.dart';
 import '../services/food_library.dart';
 import '../services/health_metrics.dart';
 import '../services/health_steps.dart';
+import '../services/host.dart';
+import '../services/kitchen.dart';
 import '../services/local_store.dart';
 import '../services/media_store.dart';
 import '../services/merged_ids.dart';
@@ -44,8 +46,12 @@ import '../services/progress_reminder.dart';
 import '../services/plan_share.dart';
 import '../services/rest_alarm.dart';
 import '../services/train_reminder.dart';
+import '../services/shake_mix.dart';
 import '../services/voice_coach.dart';
 import '../services/workout_import.dart';
+import '../services/xiaomi_account.dart';
+import '../services/xiaomi_cloud.dart';
+import '../services/xiaomi_health.dart';
 
 export '../models/day_clock.dart';
 
@@ -70,9 +76,10 @@ part 'steps_state.dart';
 part 'timeline_state.dart';
 part 'tools_state.dart';
 part 'workout_state.dart';
+part 'xiaomi_state.dart';
 
 class FitState extends FitCore
-    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, ReportState, AwardsState, RoutinesState, WorkoutState {
+    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, ReportState, AwardsState, RoutinesState, WorkoutState {
   FitState() {
     setLoad = loadOf;
   }
@@ -358,7 +365,6 @@ class FitState extends FitCore
     highRefresh = data['hz'] as bool? ?? !(calmMotion && !blurOn);
     if (highRefresh) DeviceKind.setHighRefresh(true);
     showMiniBody = data['miniBody'] as bool? ?? true;
-    askCheckIn = data['checkIn'] as bool? ?? true;
     typeNumbers = data['typeNum'] as bool? ?? false;
     aiOn = data['ai'] as bool? ?? true;
     widgetGlass = data['wGlass'] as bool? ?? false;
@@ -674,7 +680,6 @@ class FitState extends FitCore
         if (fineOn) 'fine': true,
         'hz': highRefresh,
         if (!showMiniBody) 'miniBody': false,
-        if (!askCheckIn) 'checkIn': false,
         if (typeNumbers) 'typeNum': true,
         if (!aiOn) 'ai': false,
         if (widgetGlass) 'wGlass': true,
@@ -860,6 +865,7 @@ class FitState extends FitCore
     recoveryLive = null;
     syncRecoveryNotice();
     loadHealth(null);
+    signOutXiaomi();
     circuits.clear();
     healthGranted = {};
     awards.clear();

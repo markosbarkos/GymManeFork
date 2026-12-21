@@ -604,7 +604,7 @@ class ProgressScreen extends StatelessWidget {
       if (fit.sessions.isNotEmpty) _thisWeek(gc),
       if (fit.trackedExercises.isNotEmpty) _StrengthCard(),
       if (fit.structuralBalance != null) const _BalanceCard(),
-      if (fit.readinessRecent.rated > 0) _ReadinessCard(),
+      if (fit.readinessEffect case final effect?) _ReadinessCard(effect),
       if (prs.isNotEmpty) _PrCard(prs),
       if (fit.shotCount > 0) _timelineCard(gc),
       if (fit.measures.isNotEmpty) _measuresCard(gc),
@@ -2525,7 +2525,7 @@ class _DaySheet extends StatelessWidget {
               ),
             ),
           ),
-          if (fit.askCheckIn || s.sleep != null || s.energy != null || fit.isCardioSession(s)) ...[
+          if ([s.sleep, s.energy, s.stars, s.strain].any((v) => v != null)) ...[
             const SizedBox(width: 8),
             _checkInPill(context, gc, s),
             const SizedBox(width: 4),
@@ -2618,7 +2618,7 @@ class _DaySheet extends StatelessWidget {
                   SessionFeelCard(s, flat: true),
                   const SizedBox(height: 22),
                 ],
-                if (!fit.isCardioSession(s) || fit.askCheckIn || s.sleep != null || s.energy != null)
+                if (!fit.isCardioSession(s) || s.sleep != null || s.energy != null)
                   CheckInCard(s, flat: true),
                 const SizedBox(height: 8),
               ]),
@@ -3348,29 +3348,20 @@ class _BalanceCard extends StatefulWidget {
 }
 
 class _ReadinessCard extends StatelessWidget {
-  const _ReadinessCard();
+  const _ReadinessCard(this.effect);
+
+  final ({int pct, int short, int long}) effect;
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final effect = fit.readinessEffect;
-    final recent = fit.readinessRecent;
-    final String headline;
-    if (effect == null) {
-      headline = t.readinessWaiting;
-    } else if (effect.pct.abs() < 3) {
-      headline = effect.sleep ? t.readinessSleepNone : t.readinessEnergyNone;
-    } else if (effect.pct < 0) {
-      headline = effect.sleep ? t.readinessSleepLess(-effect.pct) : t.readinessEnergyLess(-effect.pct);
-    } else {
-      headline = effect.sleep ? t.readinessSleepMore(effect.pct) : t.readinessEnergyMore(effect.pct);
-    }
-    Widget avg(IconData icon, String label, double? v, Color color) => Expanded(
+    final pct = effect.pct;
+    Widget side(IconData icon, Color color, String label, int n) => Expanded(
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
             decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(14)),
             child: Row(children: [
-              Icon(icon, size: 15, color: v == null ? gc.textTertiary : color),
+              Icon(icon, size: 16, color: color),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(label,
@@ -3378,8 +3369,7 @@ class _ReadinessCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
               ),
-              Text(v == null ? '–' : checkInWord(v.round()),
-                  style: AppTheme.f(12.5, weight: FontWeight.w700, color: v == null ? gc.textTertiary : gc.text)),
+              Text('$n', style: AppTheme.f(13, weight: FontWeight.w800, color: gc.text)),
             ]),
           ),
         );
@@ -3391,17 +3381,19 @@ class _ReadinessCard extends StatelessWidget {
         Text(t.readinessTitle.toUpperCase(),
             style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
         const SizedBox(height: 8),
-        Text(headline, style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text, height: 1.3)),
-        const SizedBox(height: 4),
-        Text(effect == null ? t.readinessWaitingHint : t.readinessHint,
-            style: AppTheme.s(12.5, color: gc.textSecondary, height: 1.4)),
+        Text(
+          pct.abs() < 3
+              ? t.readinessSleepNone
+              : pct < 0
+                  ? t.readinessSleepLess(-pct)
+                  : t.readinessSleepMore(pct),
+          style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text, height: 1.3),
+        ),
         const SizedBox(height: 14),
-        Text(t.readinessLast30, style: AppTheme.s(11, weight: FontWeight.w600, color: gc.textTertiary)),
-        const SizedBox(height: 8),
         Row(children: [
-          avg(PhosphorIconsRegular.moon, t.checkInSleep, recent.sleep, gc.sage),
+          side(PhosphorIconsFill.moon, gc.warn, t.readinessShort, effect.short),
           const SizedBox(width: 8),
-          avg(PhosphorIconsRegular.lightning, t.checkInEnergy, recent.energy, gc.brass),
+          side(PhosphorIconsFill.moonStars, gc.sage, t.readinessLong, effect.long),
         ]),
       ]),
     );
