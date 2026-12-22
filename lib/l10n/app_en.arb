@@ -3504,7 +3504,6 @@
   "bandJustNow": "just now",
   "bandMinutesAgo": "{n} min ago",
   "@bandMinutesAgo": {"placeholders": {"n": {"type": "int"}}},
-  "bandBattery": "Battery settings",
   "healthHomeHint": "Sleep, heart and steps",
   "healthHomeSleep": "{time} h asleep",
   "@healthHomeSleep": {"placeholders": {"time": {"type": "String"}}},
@@ -3662,6 +3661,10 @@
   "xiaomiAddsThese": "Adds these from your Mi Band",
   "xiaomiGot": "Got your Xiaomi data",
   "xiaomiNone": "No data on Xiaomi yet",
-  "xiaomiNoneHint": "Open Mi Fitness to sync your band",
-  "xiaomiBusyNow": "Xiaomi is busy. Trying again soon."
+  "xiaomiBusyNow": "Xiaomi is busy. Trying again soon.",
+  "bandFree": "Let Mi Fitness sync by itself",
+  "bandFreeHint": "Set Battery to Unrestricted",
+  "bandFreeOpen": "Open",
+  "xiaomiNoneHint": "Turn on Sync with the cloud in Mi Fitness",
+  "xiaomiClose": "Close"
 }

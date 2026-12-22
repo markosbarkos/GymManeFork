@@ -7,7 +7,9 @@ import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/heart_rate.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/xiaomi_cloud.dart';
+import 'package:gymmane/services/xiaomi_entry.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/widgets/band_sheet.dart';
 import 'package:gymmane/widgets/health_cards.dart';
 import 'package:gymmane/widgets/vital_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -237,8 +239,55 @@ void main() {
       expect(fit.xiaomi.at, when(0, 0));
       await fit.signOutXiaomi();
       expect(fit.xiaomiOn, isFalse);
-      expect(fit.xiaomi.isEmpty, isTrue);
       expect(fit.vital(HealthMetric.stress)!.values.first, 34);
+    });
+
+    test('signing out keeps what synced, even after Health Connect syncs again', () async {
+      fit.xiaomi.days[HealthMetric.hrv] = {key(1): [48, 30, 70]};
+      fit.xiaomi.nights[key(1)] = night(1);
+      fit.xiaomi.steps[key(1)] = 6200;
+      fit.xiaomi.at = when(0, 0);
+      fit.xiaomiLanded();
+      await fit.signOutXiaomi();
+      expect(fit.xiaomiHeld, isTrue);
+      expect(fit.withXiaomi(HealthMetric.hrv, const {}), {key(1): [48, 30, 70]});
+      expect(fit.withXiaomiNights(const {}).keys, [key(1)]);
+      final saved = fit.healthJson();
+      expect((saved['xiaomi'] as Map).containsKey('on'), isFalse);
+      fit.loadHealth(null);
+      expect(fit.xiaomiHeld, isFalse);
+      fit.loadHealth(saved);
+      expect(fit.xiaomiOn, isFalse);
+      expect(fit.withXiaomi(HealthMetric.hrv, const {}), {key(1): [48, 30, 70]});
+      fit.resetAllData();
+      expect(fit.xiaomiHeld, isFalse);
+      expect(fit.healthJson()['xiaomi'], isNull);
+    });
+
+    test('each number names the place it really came from', () {
+      fit.bandSources = {
+        for (final m in [HealthMetric.activeKcal, HealthMetric.distance, HealthMetric.heartRate])
+          m.name: (at: when(0, 0, 2), app: 'Mi Fitness', band: true),
+      };
+      fit.healthByDay[HealthMetric.activeKcal] = {key(0): [300]};
+      fit.healthByDay[HealthMetric.distance] = {key(0): [5200]};
+      fit.xiaomi.days[HealthMetric.activeKcal] = {key(0): [350]};
+      fit.xiaomi.days[HealthMetric.distance] = {key(0): [5100]};
+      fit.xiaomi.days[HealthMetric.stress] = {key(0): [34, 20, 50]};
+      fit.xiaomi.last.addAll({
+        HealthMetric.activeKcal.name: when(0, 0, 1),
+        HealthMetric.distance.name: when(0, 0, 3),
+        HealthMetric.stress.name: when(0, 0, 3),
+      });
+      fit.xiaomiLanded();
+      expect(fit.healthOnDay(HealthMetric.activeKcal, when(0, 0)), [350]);
+      expect(valueSourceName(HealthMetric.activeKcal), t.xiaomiAccount, reason: 'the bigger number is Xiaomi’s');
+      expect(fit.healthOnDay(HealthMetric.distance, when(0, 0)), [5200]);
+      expect(valueSourceName(HealthMetric.distance), isNot(t.xiaomiAccount), reason: 'newer, but not the number shown');
+      expect(dataSourceName(HealthMetric.distance.name), t.xiaomiAccount);
+      expect(valueSourceName(HealthMetric.stress), t.xiaomiAccount);
+      expect(valueSourceName(HealthMetric.hrv), isNull);
+      fit.bandSources = {};
     });
 
     test('the Xiaomi steps say what is happening, and signing out clears a sync problem', () async {

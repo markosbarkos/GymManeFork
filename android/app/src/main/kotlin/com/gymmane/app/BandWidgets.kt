@@ -244,7 +244,7 @@ abstract class BandWidgetProvider(private val route: String) : DayWidgetProvider
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
-        BandSync.schedule(context)
+        BandSync.schedule(context, placed = true, now = true)
     }
 
     override fun onDisabled(context: Context) {
@@ -297,23 +297,34 @@ object BandSync {
         while (waiting.isNotEmpty()) waiting.removeFirst()()
     }
 
-    fun schedule(context: Context) {
-        val work = WorkManager.getInstance(context)
-        work.enqueueUniquePeriodicWork(
-            PERIODIC,
-            ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<BandSyncWorker>(30, TimeUnit.MINUTES).build()
-        )
-        work.enqueueUniqueWork(
-            NOW,
-            ExistingWorkPolicy.KEEP,
-            OneTimeWorkRequestBuilder<BandSyncWorker>().build()
-        )
+    private fun placed(context: Context): Boolean {
+        val manager = AppWidgetManager.getInstance(context) ?: return false
+        return providers.any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
+    }
+
+    fun schedule(context: Context, placed: Boolean = placed(context), now: Boolean = false) {
+        if (!placed && !XiaomiBridge.signedIn(context)) return
+        try {
+            val work = WorkManager.getInstance(context)
+            work.enqueueUniquePeriodicWork(
+                PERIODIC,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<BandSyncWorker>(if (placed) 30 else 60, TimeUnit.MINUTES).build()
+            )
+            if (!now) return
+            work.enqueueUniqueWork(
+                NOW,
+                ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<BandSyncWorker>().build()
+            )
+        } catch (_: RuntimeException) {
+            return
+        }
     }
 
     fun cancelIfUnused(context: Context) {
-        val manager = AppWidgetManager.getInstance(context)
-        if (providers.any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }) return
+        if (placed(context)) return
+        if (XiaomiBridge.signedIn(context)) return schedule(context, placed = false)
         WorkManager.getInstance(context).apply {
             cancelUniqueWork(PERIODIC)
             cancelUniqueWork(NOW)
@@ -337,6 +348,7 @@ object BandSync {
 class BandSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext
+        withContext(Dispatchers.IO) { BandApp.wake(app) }
         if (XiaomiBridge.signedIn(app)) {
             withContext(Dispatchers.Main) {
                 val main = BandSync.main

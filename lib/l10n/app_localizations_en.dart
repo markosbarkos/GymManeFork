@@ -9938,9 +9938,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get bandBattery => 'Battery settings';
-
-  @override
   String get healthHomeHint => 'Sleep, heart and steps';
 
   @override
@@ -10398,8 +10395,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xiaomiNone => 'No data on Xiaomi yet';
 
   @override
-  String get xiaomiNoneHint => 'Open Mi Fitness to sync your band';
+  String get xiaomiBusyNow => 'Xiaomi is busy. Trying again soon.';
 
   @override
-  String get xiaomiBusyNow => 'Xiaomi is busy. Trying again soon.';
+  String get bandFree => 'Let Mi Fitness sync by itself';
+
+  @override
+  String get bandFreeHint => 'Set Battery to Unrestricted';
+
+  @override
+  String get bandFreeOpen => 'Open';
+
+  @override
+  String get xiaomiNoneHint => 'Turn on Sync with the cloud in Mi Fitness';
+
+  @override
+  String get xiaomiClose => 'Close';
 }

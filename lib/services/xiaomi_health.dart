@@ -92,6 +92,23 @@ class XiaomiHealth {
     return byMinute.values.toList()..sort((a, b) => a.at.compareTo(b.at));
   }
 
+  static Map<String, List<double>> daily(
+      List<XiaomiRow> rows, String name, double low, double high, DateTime now) {
+    final today = HealthMetrics.dayKey(now);
+    final out = <String, List<double>>{};
+    for (final r in rows) {
+      final mean = _number(r.value, ['avg_$name']);
+      final at = _epoch(r.time);
+      if (mean == null || mean < low || mean > high || at <= 0) continue;
+      final key = _dateOf(at);
+      if (key.compareTo(today) > 0) continue;
+      final least = _number(r.value, ['min_$name']) ?? mean, most = _number(r.value, ['max_$name']) ?? mean;
+      final fits = least >= low && least <= mean && most >= mean && most <= high;
+      out[key] = fits ? [mean, least, most] : [mean, mean, mean];
+    }
+    return out;
+  }
+
   static Map<String, List<double>> averages(List<VitalReading> all) {
     final byDay = <String, List<double>>{};
     for (final r in all) {
@@ -281,7 +298,14 @@ class XiaomiHealth {
           _seen(HealthMetric.restingHr.name, DateTime.parse(key));
         }
       case 'stress':
-        _vital(HealthMetric.stress, points(rows, const ['stress'], 1, 100, now), now);
+        final spots = points(rows, const ['stress'], 1, 100, now);
+        final whole = daily(rows, 'stress', 1, 100, now);
+        if (from != null) whole.removeWhere((k, _) => k.compareTo(HealthMetrics.dayKey(from)) < 0);
+        _put(HealthMetric.stress, whole);
+        for (final key in whole.keys) {
+          _seen(HealthMetric.stress.name, DateTime.parse(key));
+        }
+        _vital(HealthMetric.stress, spots, now);
       case 'heart':
         _vital(HealthMetric.heartRate, points(rows, const ['bpm', 'hr'], 25, 240, now), now);
       case 'oxygen':
@@ -323,7 +347,15 @@ class XiaomiHealth {
     steps.removeWhere((k, _) => k.compareTo(edge) < 0);
   }
 
-  Map<String, dynamic> toJson() => {
+  bool takeNewer(Object? raw) {
+    final other = XiaomiHealth()..load(raw);
+    final fresh = other.at, held = at;
+    if (fresh == null || other.owner != owner || (held != null && !fresh.isAfter(held))) return false;
+    load(raw);
+    return true;
+  }
+
+  Map<String, dynamic> toJson({bool recent = false}) => {
         if (at != null) 'at': at!.millisecondsSinceEpoch,
         if (owner.isNotEmpty) 'owner': owner,
         if (days.isNotEmpty) 'days': {for (final e in days.entries) e.key.name: e.value},
@@ -331,6 +363,11 @@ class XiaomiHealth {
         if (steps.isNotEmpty) 'steps': steps,
         for (final (k, all) in [('last', last), ('done', done)])
           if (all.isNotEmpty) k: {for (final e in all.entries) e.key: e.value.millisecondsSinceEpoch},
+        if (recent && readings.isNotEmpty)
+          'recent': {
+            for (final e in readings.entries)
+              e.key.name: [for (final r in e.value) [r.at.millisecondsSinceEpoch, r.value]],
+          },
       };
 
   void load(Object? raw) {
@@ -360,6 +397,18 @@ class XiaomiHealth {
         if (e.value is num) steps['${e.key}'] = (e.value as num).toInt();
       }
     }
+    if (raw['recent'] case final Map<dynamic, dynamic> all) {
+      for (final e in all.entries) {
+        final m = byName[e.key];
+        final found = <VitalReading>[
+          if (e.value is List)
+            for (final r in e.value as List)
+              if (r case [final num ms, final num value])
+                (at: DateTime.fromMillisecondsSinceEpoch(ms.toInt()), value: value.toDouble()),
+        ];
+        if (m != null && found.isNotEmpty) readings[m] = found;
+      }
+    }
     for (final (k, into) in [('last', last), ('done', done)]) {
       if (raw[k] case final Map<dynamic, dynamic> all) {
         for (final e in all.entries) {
@@ -371,10 +420,11 @@ class XiaomiHealth {
 }
 
 class XiaomiSync {
-  XiaomiSync(this.cloud, this.health);
+  XiaomiSync(this.cloud, this.health, {this.pause = const Duration(seconds: 1)});
 
   final XiaomiCloud cloud;
   final XiaomiHealth health;
+  final Duration pause;
   bool stopped = false;
 
   static const _together = 3;
@@ -411,6 +461,8 @@ class XiaomiSync {
           if (rows.isNotEmpty) landed?.call();
         } on XiaomiException catch (e) {
           if (e.trouble != XiaomiTrouble.failed) trouble = e;
+        } catch (_) {
+          continue;
         }
       }
     }
@@ -423,27 +475,40 @@ class XiaomiSync {
     return any;
   }
 
+  Future<List<XiaomiRow>> _twice(Future<List<XiaomiRow>> Function() ask) async {
+    try {
+      return await ask();
+    } on XiaomiException catch (e) {
+      if (e.trouble != XiaomiTrouble.failed || stopped) rethrow;
+    }
+    await Future<void>.delayed(pause);
+    return ask();
+  }
+
   Future<List<XiaomiRow>> _rows(String group, DateTime from, DateTime now) async {
     final to = now.add(const Duration(minutes: 1));
     final early = from.subtract(const Duration(days: 1));
     final edge = from.millisecondsSinceEpoch ~/ 1000;
     final whole = group == 'sleep' || group == 'resting';
     final rows = <XiaomiRow>[];
+    XiaomiException? lost;
     for (final (i, key) in XiaomiHealth.groups[group]!.indexed) {
       try {
-        final got = await cloud.between(key, early, to);
+        final got = await _twice(() => cloud.between(key, early, to));
         rows.addAll(whole ? got : [for (final r in got) if (XiaomiHealth._when(r) >= edge) r]);
       } on XiaomiException catch (e) {
-        if (i == 0 || e.trouble != XiaomiTrouble.failed) rethrow;
+        if (e.trouble != XiaomiTrouble.failed) rethrow;
+        if (i == 0) lost = e;
       }
     }
-    if (group == 'sleep') {
+    if (group == 'sleep' || group == 'stress') {
       try {
-        rows.addAll(await cloud.daily('sleep', early, to));
+        rows.addAll(await _twice(() => cloud.daily(group, early, to)));
       } on XiaomiException catch (e) {
         if (e.trouble != XiaomiTrouble.failed) rethrow;
       }
     }
+    if (lost != null && (group != 'stress' || rows.isEmpty)) throw lost;
     return rows;
   }
 }

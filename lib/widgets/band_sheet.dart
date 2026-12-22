@@ -7,7 +7,9 @@ import '../l10n/l10n.dart';
 import '../services/health_metrics.dart';
 import '../services/health_steps.dart';
 import '../services/host.dart';
+import '../services/xiaomi_account.dart' show XiaomiWindow;
 import '../services/xiaomi_cloud.dart' show XiaomiTrouble;
+import '../services/xiaomi_entry.dart' show XiaomiStep;
 import '../services/xiaomi_health.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
@@ -42,16 +44,11 @@ String? xiaomiStepLine() => switch (fit.xiaomiStep) {
 
 bool _nightFromXiaomi(DateTime day) {
   final night = fit.nightOn(day);
-  final cloud = fit.xiaomiOn ? fit.xiaomi.nights[HealthMetrics.dayKey(day)] : null;
+  final cloud = fit.xiaomi.nights[HealthMetrics.dayKey(day)];
   return night != null && cloud != null && cloud.start == night.start && cloud.end == night.end;
 }
 
-bool fromXiaomiAccount(String key) {
-  if (key == HealthMetric.sleep.name) {
-    if (fit.lastNight case final last?) return _nightFromXiaomi(last.day);
-  }
-  return fit.bandSources[key]?.app == t.xiaomiAccount;
-}
+bool fromXiaomiAccount(String key) => fit.bandSources[key]?.app == t.xiaomiAccount;
 
 bool _xiaomiHas(HealthMetric m) =>
     (fit.xiaomi.days[m]?.isNotEmpty ?? false) || (fit.xiaomi.readings[m]?.isNotEmpty ?? false);
@@ -67,6 +64,14 @@ List<(HealthMetric, String, bool)> get xiaomiAdds => [
 var _bandOpen = 0;
 
 bool get _xiaomiHasData => !fit.xiaomi.isEmpty || fit.xiaomi.readings.values.any((r) => r.isNotEmpty);
+
+bool get _xiaomiEmpty =>
+    fit.xiaomiOn &&
+    !fit.xiaomiAgain &&
+    fit.xiaomiStep == XiaomiStep.idle &&
+    fit.xiaomiProblem == null &&
+    fit.xiaomi.at != null &&
+    !_xiaomiHasData;
 
 String? get _xiaomiTrouble => switch (fit.xiaomiProblem) {
       null || XiaomiTrouble.signIn => null,
@@ -111,6 +116,15 @@ String? dataSourceName(String key) {
   return fromXiaomiAccount(key) ? t.xiaomiAccount : health(t.hcSection);
 }
 
+String? valueSourceName(HealthMetric m) {
+  final now = fit.vital(m);
+  if (now == null || now.kind == VitalKind.reading) return dataSourceName(m.name);
+  if (m == HealthMetric.sleep) return nightSourceName(now.at);
+  final cloud = fit.xiaomi.days[m]?[HealthMetrics.dayKey(now.at)]?.firstOrNull;
+  if (cloud == now.values.first) return t.xiaomiAccount;
+  return fit.bandSources[m.name]?.at == null ? null : health(t.hcSection);
+}
+
 (String, Color) bandStatus(GymColors gc) {
   if (xiaomiStepLine() case final busy?) return (busy, gc.info);
   if (fit.xiaomiAgain) return (t.xiaomiAgain, gc.warn);
@@ -122,13 +136,28 @@ String? dataSourceName(String key) {
 Future<void> signInXiaomi(BuildContext context) async {
   final gc = context.gc;
   HapticFeedback.selectionClick();
-  final got = await fit.signInXiaomi((page) async {
-    try {
-      return await launchUrl(page, mode: LaunchMode.inAppBrowserView);
-    } on PlatformException {
-      return false;
-    }
-  });
+  final got = await fit.signInXiaomi(XiaomiWindow(
+    look: {
+      'back': gc.bg.toARGB32(),
+      'raised': gc.bgRaised.toARGB32(),
+      'edge': gc.border.toARGB32(),
+      'text': gc.text.toARGB32(),
+      'dim': gc.textSecondary.toARGB32(),
+      'accent': gc.accent.toARGB32(),
+      'dark': fit.dark,
+      'title': t.xiaomiAccount,
+      'close': t.xiaomiClose,
+      'opening': t.xiaomiOpening,
+      'signing': t.xiaomiSigning,
+    },
+    browser: (address) async {
+      try {
+        return await launchUrl(address, mode: LaunchMode.inAppBrowserView);
+      } on PlatformException {
+        return false;
+      }
+    },
+  ));
   if (!context.mounted || got == XiaomiSignIn.cancelled) return;
   final done = got == XiaomiSignIn.done;
   showNotchToast(
@@ -180,7 +209,7 @@ class BandCard extends StatelessWidget {
           const SizedBox(width: 10),
           if (xiaomiWanted && _xiaomiSpinning)
             const _Spinner()
-          else if (xiaomiWanted && (!fit.xiaomiBusy || fit.xiaomiWaiting))
+          else if (xiaomiWanted)
             Semantics(
               button: true,
               label: t.xiaomiSignIn,
@@ -328,7 +357,7 @@ List<String> get _bandKeys => [
 
 void showBandSheet(BuildContext context) {
   final gc = context.gc;
-  fit.refreshBand();
+  fit.refreshBand().then((_) => fit.wakeBand());
   _bandOpen++;
   showAppSheet<void>(
     context: context,
@@ -339,6 +368,31 @@ void showBandSheet(BuildContext context) {
       builder: (sheet, _) {
         final (line, tone) = bandStatus(gc);
         final keys = _bandKeys;
+        final stuck = fit.bandLastAt == null || fit.bandQuiet || _xiaomiEmpty;
+        final list = SheetScroll(
+          padding: EdgeInsets.only(bottom: stuck ? 84 : 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (onAndroid || fit.xiaomiOn) ...[
+              const _XiaomiRow(),
+              const SizedBox(height: 12),
+            ],
+            if (fit.bandUnrestricted == false) ...[
+              const _FreeRow(),
+              const SizedBox(height: 12),
+            ],
+            if (keys.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+                child: Column(children: [
+                  for (final (i, key) in keys.indexed) ...[
+                    if (i > 0) Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
+                    _BandRow(key),
+                  ],
+                ]),
+              ),
+          ]),
+        );
         return ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.9),
           child: Container(
@@ -357,50 +411,10 @@ void showBandSheet(BuildContext context) {
                 _StatusLine(line, tone, centered: true, busy: fit.xiaomiStep != XiaomiStep.idle),
                 const SizedBox(height: 16),
                 Flexible(
-                  child: FloatingActions(
-                    actions: Row(children: [
-                      Expanded(
-                        child: Pressable(
-                          onTap: HealthSteps.openBandBattery,
-                          child: Container(
-                            height: 52,
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(100)),
-                            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Icon(PhosphorIconsRegular.batteryCharging, size: 18, color: gc.text),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: FitText(t.bandBattery,
-                                    style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
-                              ),
-                            ]),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(child: PrimaryButton(label: t.openBandApp, onTap: HealthSteps.openBand)),
-                    ]),
-                    child: SheetScroll(
-                      padding: const EdgeInsets.only(bottom: 84),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        if (onAndroid || fit.xiaomiOn) ...[
-                          const _XiaomiRow(),
-                          const SizedBox(height: 12),
-                        ],
-                        if (keys.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
-                            child: Column(children: [
-                              for (final (i, key) in keys.indexed) ...[
-                                if (i > 0) Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
-                                _BandRow(key),
-                              ],
-                            ]),
-                          ),
-                      ]),
-                    ),
-                  ),
+                  child: stuck
+                      ? FloatingActions(
+                          actions: PrimaryButton(label: t.openBandApp, onTap: HealthSteps.openBand), child: list)
+                      : list,
                 ),
               ],
             ),
@@ -409,6 +423,65 @@ void showBandSheet(BuildContext context) {
       },
     ),
   ).whenComplete(() => _bandOpen--);
+}
+
+class _FreeRow extends StatelessWidget {
+  const _FreeRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
+      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+      child: Row(children: [
+        Icon(PhosphorIconsFill.batteryWarning, size: 26, color: gc.warn),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.bandFree, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
+            const SizedBox(height: 2),
+            Text(t.bandFreeHint,
+                style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        _Pill(t.bandFreeOpen, onTap: HealthSteps.openBandBattery),
+      ]),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill(this.label, {required this.onTap, this.strong = true});
+
+  final String label;
+  final VoidCallback? onTap;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return Pressable(
+      scale: 0.95,
+      onTap: onTap,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 180),
+        opacity: onTap == null ? 0.45 : 1,
+        child: Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: strong ? gc.ember : gc.bgRaised,
+            borderRadius: BorderRadius.circular(100),
+          ),
+          child: Text(label,
+              style: AppTheme.f(13.5, weight: FontWeight.w800, color: strong ? gc.onEmber : gc.text)),
+        ),
+      ),
+    );
+  }
 }
 
 class _XiaomiRow extends StatelessWidget {
@@ -428,8 +501,9 @@ class _XiaomiRow extends StatelessWidget {
     final wanted = xiaomiWanted;
     final signedIn = fit.xiaomiOn && !fit.xiaomiAgain;
     final step = xiaomiStepLine();
-    final off = fit.xiaomiBusy && !(wanted && fit.xiaomiWaiting);
+    final off = !wanted && step != null;
     final trouble = _xiaomiTrouble;
+    final empty = _xiaomiEmpty;
     final (String line, Color? tone) = step != null
         ? (step, gc.info)
         : fit.xiaomiAgain
@@ -440,7 +514,7 @@ class _XiaomiRow extends StatelessWidget {
                     ? (trouble, gc.warn)
                     : fit.xiaomi.at == null
                         ? (t.xiaomiSignedIn, gc.sage)
-                        : !_xiaomiHasData
+                        : empty
                             ? (t.xiaomiNone, gc.warn)
                             : (t.xiaomiSynced(bandWhen(fit.xiaomi.at!)), gc.sage);
     final adds = xiaomiAdds;
@@ -460,30 +534,21 @@ class _XiaomiRow extends StatelessWidget {
                 Text(line, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3))
               else
                 _StatusLine(line, tone, busy: step != null, size: 11.5),
+              if (empty) ...[
+                const SizedBox(height: 2),
+                Text(t.xiaomiNoneHint,
+                    style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.3)),
+              ],
             ]),
           ),
           const SizedBox(width: 10),
           if (wanted && _xiaomiSpinning)
             const _Spinner()
           else
-            Pressable(
-              scale: 0.95,
+            _Pill(
+              wanted ? t.xiaomiSignInShort : t.xiaomiSignOut,
+              strong: wanted,
               onTap: off ? null : () => wanted ? signInXiaomi(context) : _leave(context),
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 180),
-                opacity: off ? 0.45 : 1,
-                child: Container(
-                  height: 38,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: wanted ? gc.ember : gc.bgRaised,
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  child: Text(wanted ? t.xiaomiSignInShort : t.xiaomiSignOut,
-                      style: AppTheme.f(13.5, weight: FontWeight.w800, color: wanted ? gc.onEmber : gc.text)),
-                ),
-              ),
             ),
         ]),
         const SizedBox(height: 12),

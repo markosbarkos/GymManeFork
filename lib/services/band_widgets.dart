@@ -60,6 +60,7 @@ class BandWidgets {
     } catch (e) {
       debugPrint('Band widget refresh could not reach Xiaomi: $e');
     }
+    fit.persistNow();
     await refresh();
   }
 

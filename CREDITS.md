@@ -116,8 +116,9 @@ Copyright (c) 2023 Phosphor Icons. The app shows the same icons through the
 ## Xiaomi sign-in and Mi Fitness data
 
 The code that signs in to Xiaomi and reads Mi Fitness data
-(`lib/services/xiaomi_cloud.dart`, `lib/services/xiaomi_health.dart`) was
-written for GymMane by following these MIT-licensed projects:
+(`lib/services/xiaomi_cloud.dart`, `lib/services/xiaomi_entry.dart`,
+`lib/services/xiaomi_health.dart`) was written for GymMane by following these
+MIT-licensed projects:
 
 - [Better Mi Fitness Sync](https://github.com/ilyasaftr/better-mi-fitness-sync):
   request signing, encryption and the data keys.
@@ -158,5 +159,11 @@ Starting the sign-in wait before Xiaomi's page opens, and sending the browser
 the web page instead of JSON, follows the notes on Xiaomi error 70036 in
 [xiaomi-central-hub-gateway-cli](https://github.com/eyaeya/xiaomi-central-hub-gateway-cli)
 (GPL-3.0, the same license as GymMane). No code was copied from it.
+
+Finishing the sign-in with the page's own cookies, and asking for Xiaomi's
+confirm page only when Xiaomi refuses them, follows the tests written up in
+[mi-health-mcp](https://github.com/Zhou-Ruichen/mi-health-mcp) and the pass
+token notes in [mihealth-api](https://github.com/kmizmal/mihealth-api) (both
+GPL-3.0). No code was copied from them.
 
 GymMane is not made by or linked to Xiaomi.

@@ -68,7 +68,7 @@ object HealthBridge {
 
     private const val MAX_ROWS = 20000
 
-    private val bandApps = listOf(
+    val bandApps = listOf(
         "com.xiaomi.wearable",
         "com.mi.health",
         "nodomain.freeyourgadget.gadgetbridge",

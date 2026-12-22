@@ -252,6 +252,7 @@ class XiaomiCloud {
   static const _agent = 'APP/com.xiaomi.miwatch.pro APPV/3.49.1 iosPassportSDK/4.2.64 iOS/18.7.8 '
       'MK/aVBob25lMTQsMw== DEVT/aVBob25l DEVS/aU9T BRA/QXBwbGU= L/en_US miHSTS';
   static const _app = 'rwelJuWBFJxmbMKD';
+  static const _sdk = 'accountsdk-18.8.15';
   static const _browser = 'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) '
       'Chrome/140.0.0.0 Mobile Safari/537.36';
   static const regions = ['cn', 'sg', 'us', 'de', 'ru', 'i2'];
@@ -423,6 +424,7 @@ class XiaomiCloud {
     required Future<void> Function(XiaomiKeys keys) keep,
     required bool Function() waiting,
     void Function()? sent,
+    void Function()? answered,
     XiaomiSend? send,
     DateTime Function()? now,
     Duration pause = const Duration(seconds: 1),
@@ -467,6 +469,7 @@ class XiaomiCloud {
         continue;
       }
       if (!waiting()) return null;
+      answered?.call();
       final pass = _credential(reply, 'passToken') ?? _text(body['passToken']);
       var done = false;
       final cloud = XiaomiCloud(XiaomiKeys(userId: user, passToken: pass, deviceId: door.device), keep: (k) async {
@@ -477,12 +480,35 @@ class XiaomiCloud {
       } on XiaomiException {
         await cloud.refresh();
       }
+      if (!waiting()) return null;
       done = true;
       await keep(cloud.keys);
       return cloud;
     }
     if (waiting()) throw const XiaomiException(XiaomiTrouble.failed);
     return null;
+  }
+
+  static Future<XiaomiCloud?> joined(
+    XiaomiKeys keys, {
+    required Future<void> Function(XiaomiKeys keys) keep,
+    required bool Function() waiting,
+    XiaomiSend? send,
+    DateTime Function()? now,
+  }) async {
+    var done = false;
+    final cloud = XiaomiCloud(keys, keep: (k) async {
+      if (done) await keep(k);
+    }, send: send, now: now);
+    try {
+      await cloud._refresh(ways: 1);
+    } catch (_) {
+      return null;
+    }
+    if (!waiting()) return null;
+    done = true;
+    await keep(cloud.keys);
+    return cloud;
   }
 
   static String? _credential(XiaomiReply reply, String name) {
@@ -516,13 +542,22 @@ class XiaomiCloud {
 
   static String _cookies(Map<String, String> all) => all.entries.map((e) => '${e.key}=${e.value}').join('; ');
 
-  Future<XiaomiReply> _login({required bool withCallback}) => _send(
+  static const _loginWays = 3;
+
+  Future<XiaomiReply> _login([int way = 0]) => _send(
         'GET',
         Uri.parse('$_account/pass/serviceLogin?sid=$sid&_json=true'
-            '${withCallback ? '&callback=${Uri.encodeQueryComponent(callback)}' : ''}&d=${_keys.deviceId}'),
+            '${way == 1 ? '&callback=${Uri.encodeQueryComponent(callback)}'
+                '&d=${Uri.encodeQueryComponent(_keys.deviceId)}' : '&_locale=en_US'}'),
         {
           'user-agent': _agent,
-          'cookie': _cookies({'userId': _keys.userId, 'passToken': _keys.passToken, ..._device}),
+          'cookie': _cookies({
+            'userId': _keys.userId,
+            'passToken': _keys.passToken,
+            'deviceId': _keys.deviceId,
+            if (way == 1) 'PassportDeviceId': _keys.deviceId,
+            if (way == 2) ...{'sdkVersion': _sdk, if (_keys.cUserId.isNotEmpty) 'cUserId': _keys.cUserId},
+          }),
         },
       );
 
@@ -553,12 +588,18 @@ class XiaomiCloud {
     }
   }
 
-  Future<void> _refresh() async {
+  Future<void> _refresh({int ways = _loginWays}) async {
     if (_keys.passToken.isEmpty) throw const XiaomiException(XiaomiTrouble.signIn);
-    final reply = await _login(withCallback: true);
+    var reply = await _login();
     await _rotate(reply);
+    var body = _json(reply.body);
+    for (var way = 1; way < ways && reply.status != 429; way++) {
+      if (body != null && _int(body['code'], -1) != 70016) break;
+      reply = await _login(way);
+      await _rotate(reply);
+      body = _json(reply.body) ?? body;
+    }
     if (reply.status == 429) throw const XiaomiException(XiaomiTrouble.busy);
-    final body = _json(reply.body);
     if (body == null) throw const XiaomiException(XiaomiTrouble.failed);
     final code = _int(body['code'], -1);
     if (code == 70016) throw const XiaomiException(XiaomiTrouble.signIn);
@@ -574,7 +615,7 @@ class XiaomiCloud {
     var ssecurity = _text(body['ssecurity']);
     if (ssecurity.isEmpty) ssecurity = _text(pragma(reply)?['ssecurity']);
     if (ssecurity.isEmpty && _keys.passToken.isNotEmpty) {
-      final more = await _login(withCallback: false);
+      final more = await _login();
       await _rotate(more);
       ssecurity = _text(pragma(more)?['ssecurity']);
       if (ssecurity.isEmpty) ssecurity = _text(_json(more.body)?['ssecurity']);

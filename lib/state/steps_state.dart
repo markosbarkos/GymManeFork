@@ -54,7 +54,7 @@ mixin StepsState on FitCore, XiaomiState {
 
   @override
   void xiaomiLanded() {
-    if (xiaomiOn) {
+    if (xiaomiHeld) {
       for (final e in xiaomi.steps.entries) {
         final own = (stepsByDay[e.key] ?? 0, stepsBandDays.contains(e.key));
         final (n, worn) = withXiaomiSteps(own, e.value);
@@ -125,7 +125,7 @@ mixin StepsState on FitCore, XiaomiState {
     stepsWaiting = waiting;
     picked.days.forEach((day, v) {
       final key = _sk(day);
-      final (n, fromBand) = withXiaomiSteps(v, xiaomiOn ? xiaomi.steps[key] : null);
+      final (n, fromBand) = withXiaomiSteps(v, xiaomiOn || day != today ? xiaomi.steps[key] : null);
       if (n <= 0) return;
       if (!fromBand && (band == null || waiting && day == today) && stepsBandDays.contains(key)) return;
       if (stepsByDay[key] == n && stepsBandDays.contains(key) == fromBand) return;

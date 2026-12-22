@@ -254,6 +254,7 @@ class HealthScreen extends StatelessWidget {
           color: gc.accent,
           backgroundColor: gc.bgRaised2,
           onRefresh: () async {
+            fit.wakeBand(asked: true);
             await Future.wait([fit.refreshXiaomi(force: true), fit.refreshHealth(), fit.refreshSteps()]);
           },
           child: SingleChildScrollView(
@@ -852,7 +853,7 @@ void showHealthDetail(BuildContext context, HealthMetric metric) {
           Text(
               latest == null
                   ? vitalEmpty(metric)
-                  : [healthWhen(latest.day), ?dataSourceName(metric.name)].join(' · '),
+                  : [healthWhen(latest.day), ?valueSourceName(metric)].join(' · '),
               textAlign: TextAlign.center,
               style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textTertiary)),
           const SizedBox(height: 20),

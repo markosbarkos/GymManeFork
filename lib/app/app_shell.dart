@@ -132,7 +132,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     }
     HealthSteps.listen(_showStepsInfo);
     fit.refreshSteps();
-    fit.refreshHealth();
+    fit.refreshHealth().then((_) => fit.wakeBand());
     fit.startXiaomi();
     _watchBand();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -450,7 +450,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       fit.syncRest();
       fit.refreshWidgets();
       fit.refreshSteps();
-      fit.refreshHealth();
+      fit.refreshHealth().then((_) => fit.wakeBand());
       fit.refreshXiaomi();
       _watchBand();
     }
@@ -460,12 +460,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     _bandPoll?.cancel();
     if (!onAndroid) return;
     _bandPoll = Timer.periodic(const Duration(seconds: 10), (poll) async {
-      if (poll.tick % 12 == 0) fit.refreshXiaomi();
+      if (poll.tick % 12 == 0) {
+        fit.refreshXiaomi();
+        fit.wakeBand();
+      }
       final fresh = await fit.checkBand();
       if (!mounted) return;
       if (fresh == true) {
         fit.refreshSteps();
         fit.refreshHealth(quick: true);
+        fit.refreshXiaomiSoon();
       } else if (fresh == null) {
         if (poll.tick % 3 == 0 && fit.stepsOn) fit.pollSteps();
         if (poll.tick % 18 == 0) fit.refreshHealth(quick: true);

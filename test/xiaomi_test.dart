@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -6,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/models/sleep_night.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/xiaomi_cloud.dart';
+import 'package:gymmane/services/xiaomi_entry.dart';
 import 'package:gymmane/services/xiaomi_health.dart';
 
 class FakeXiaomi {
@@ -39,11 +41,15 @@ class FakeXiaomi {
   bool badLocation = false;
   int handOvers = 0;
   int doors = 0;
-  final Set<String> hidden = {};
+  final Map<String, int> stumbles = {};
   final Map<String, List<Map<String, dynamic>>> rows = {};
   final Map<String, List<Map<String, dynamic>>> daily = {};
   late final Set<String> registered = {home};
   final Set<String> silent = {};
+  late final Set<String> devices = {device};
+  final List<String> ways = [];
+  final Set<String> refusedWays = {};
+  Completer<void>? confirm;
   bool refusesGet = false;
   bool refusesPost = false;
   int gets = 0;
@@ -74,7 +80,10 @@ class FakeXiaomi {
     expect(url.scheme, 'https');
     final sent = cookies(headers);
     if (url.path == '/longPolling/loginUrl') return _door(url, sent);
-    if (url.path == '/lp/s') return _wait(url);
+    if (url.path == '/lp/s') {
+      await confirm?.future;
+      return _wait(url);
+    }
     if (url.host == 'account.xiaomi.com') return _account(url, sent);
     expect(sent.containsKey('passToken'), isFalse, reason: 'the sign-in secret only ever goes to the account page');
     if (url.host == 'sts-hlth.io.mi.com') return _sts(url);
@@ -123,7 +132,7 @@ class FakeXiaomi {
   XiaomiReply _account(Uri url, Map<String, String> sent) {
     expect(url.path, '/pass/serviceLogin');
     expect(url.queryParameters['sid'], 'miothealth');
-    expect(sent['deviceId'], device);
+    expect(devices, contains(sent['deviceId']));
     if (!sent.containsKey('passToken')) {
       doors++;
       return _reply('&&&START&&&${jsonEncode({
@@ -137,6 +146,15 @@ class FakeXiaomi {
           })}');
     }
     logins++;
+    expect(sent['userId'], '42');
+    final way = sent.containsKey('sdkVersion')
+        ? 'sdk'
+        : url.queryParameters.containsKey('callback')
+            ? 'callback'
+            : 'app';
+    ways.add(way);
+    expect(sent.containsKey('PassportDeviceId'), way == 'callback');
+    if (refusedWays.contains(way)) return _reply('&&&START&&&{"code":70016,"desc":"no"}');
     if (code != 0) return _reply('&&&START&&&${jsonEncode({'code': code, 'desc': 'no'})}');
     if (sent['passToken'] != pass) return _reply('&&&START&&&{"code":70016,"desc":"wrong"}');
     final headers = <String, List<String>>{
@@ -259,9 +277,14 @@ class FakeXiaomi {
     } else {
       expect(url.path, '/app/v1/data/get_fitness_data_by_time');
     }
-    asked.add(summary ? 'daily:$key' : key);
+    final call = summary ? 'daily:$key' : key;
+    asked.add(call);
+    if (stumbles[call] case final left? when left != 0) {
+      stumbles[call] = left - 1;
+      return seal({'code': -1, 'message': 'try later'});
+    }
     final all = [
-      if (here && !hidden.contains(key))
+      if (here)
         for (final r in (summary ? daily : rows)[key] ?? const <Map<String, dynamic>>[])
           if (r['time'] as int case final at
               when at >= (payload['start_time'] as int) + (summary ? 0 : bucket) && at <= (payload['end_time'] as int))
@@ -279,6 +302,48 @@ class FakeXiaomi {
       },
     });
   }
+}
+
+class FakePage implements XiaomiPage {
+  FakePage({this.opens = true, this.browses = true, this.onOpen, this.onTurn});
+
+  final bool opens;
+  final bool browses;
+  final void Function(FakePage page)? onOpen;
+  final void Function(FakePage page)? onTurn;
+  final seen = <String>[];
+  final _events = StreamController<XiaomiPageEvent>.broadcast();
+
+  void say(XiaomiPageEvent event) => _events.add(event);
+
+  @override
+  Stream<XiaomiPageEvent> get events => _events.stream;
+
+  @override
+  Future<bool> open(Uri address) async {
+    seen.add('open');
+    if (opens) onOpen?.call(this);
+    return opens;
+  }
+
+  @override
+  Future<bool> browse(Uri address) async {
+    expect(address.path, '/longPolling/login');
+    seen.add('browse');
+    return browses;
+  }
+
+  @override
+  Future<void> turn(Uri address) async {
+    seen.add('turn');
+    onTurn?.call(this);
+  }
+
+  @override
+  Future<void> cover(bool on) async => seen.add(on ? 'cover' : 'uncover');
+
+  @override
+  Future<void> close() async => seen.add('close');
 }
 
 void main() {
@@ -544,7 +609,237 @@ void main() {
     });
   });
 
+  group('the sign-in window', () {
+    final steps = <XiaomiStep>[];
+    const web = XiaomiSigned(user: '42', pass: 'V1:first', cUser: 'c42', device: 'wb_page');
+
+    XiaomiEntry entry(FakePage page) {
+      late final XiaomiEntry e;
+      steps.clear();
+      server.devices.add('wb_page');
+      return e = XiaomiEntry(page,
+          device: server.device,
+          keep: (k) async => kept.add(k),
+          onStep: () => steps.add(e.step),
+          send: server.send,
+          now: () => server.clock,
+          pause: Duration.zero,
+          lead: Duration.zero,
+          patience: const Duration(seconds: 2));
+    }
+
+    test('closes itself as soon as the person has signed in, with no confirm page', () async {
+      server.confirm = Completer<void>();
+      final page = FakePage(onOpen: (p) => p.say(web));
+      final c = await entry(page).run();
+      expect(c?.keys.open, isTrue);
+      expect(c!.keys.deviceId, 'wb_page', reason: 'the pass token belongs to the page’s own device');
+      expect(page.seen, ['open', 'cover', 'close']);
+      expect(steps, [XiaomiStep.finishing]);
+      expect(kept.single.toJson(), c.keys.toJson(), reason: 'saved once');
+      server.put('stress', at(0, 9), {'stress': 30});
+      expect((await c.between('stress', at(0, 0), now)).single.value['stress'], 30);
+    });
+
+    test('falls back to Xiaomi’s confirm page when the page’s cookies are refused', () async {
+      server
+        ..confirm = Completer<void>()
+        ..code = 70016;
+      final page = FakePage(onOpen: (p) => p.say(web));
+      final e = entry(page);
+      final signed = e.run();
+      while (!page.seen.contains('uncover')) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(e.step, XiaomiStep.waiting);
+      expect(kept, isEmpty);
+      server.confirm!.complete();
+      final c = await signed;
+      expect(c?.keys.open, isTrue);
+      expect(c!.keys.deviceId, server.device);
+      expect(page.seen, ['open', 'cover', 'uncover', 'cover', 'close'], reason: 'the account page stays out of sight');
+      expect(kept.length, 1);
+    });
+
+    test('closing the window stops at once and keeps nothing', () async {
+      server.confirm = Completer<void>();
+      final page = FakePage(onOpen: (p) => p.say(const XiaomiClosed()));
+      final e = entry(page);
+      expect(await e.run(), isNull);
+      server.confirm!.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(kept, isEmpty);
+      expect(server.handOvers, 0);
+    });
+
+    test('closing it while signing in stops too', () async {
+      server.confirm = Completer<void>();
+      final page = FakePage(onOpen: (p) => p
+        ..say(web)
+        ..say(const XiaomiClosed()));
+      expect(await entry(page).run(), isNull);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(kept, isEmpty);
+    });
+
+    test('Google sign-in moves to the browser and still finishes', () async {
+      server.confirm = Completer<void>();
+      final page = FakePage(onOpen: (p) => p.say(const XiaomiOutside()));
+      final e = entry(page);
+      final signed = e.run();
+      while (!page.seen.contains('browse')) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      server.confirm!.complete();
+      expect((await signed)?.keys.open, isTrue);
+      expect(e.browsed, isTrue);
+      expect(page.seen, ['open', 'browse', 'cover', 'close']);
+    });
+
+    test('trouble with the wait never closes a window the person is using', () async {
+      server
+        ..confirm = Completer<void>()
+        ..refused = true;
+      final page = FakePage(
+        onOpen: (_) => server.confirm!.complete(),
+        onTurn: (p) {
+          if (p.seen.where((s) => s == 'turn').length == 3) p.say(web);
+        },
+      );
+      expect((await entry(page).run())?.keys.open, isTrue);
+      expect(server.doors, 4);
+      expect(page.seen, ['open', 'turn', 'turn', 'turn', 'cover', 'close']);
+      expect(steps, [XiaomiStep.waiting, XiaomiStep.finishing]);
+    });
+
+    test('a window that never gets a working wait gives up in the end', () async {
+      server
+        ..confirm = Completer<void>()
+        ..refused = true;
+      final page = FakePage(onOpen: (_) => server.confirm!.complete());
+      await expectLater(entry(page).run(), throwsA(isA<XiaomiException>()));
+      expect(server.doors, 7);
+      expect(page.seen.last, 'close');
+      expect(kept, isEmpty);
+    });
+
+    test('a window left open for half an hour closes by itself', () async {
+      server
+        ..waits = 1000
+        ..tick = const Duration(seconds: 100);
+      final page = FakePage();
+      expect(await entry(page).run(), isNull);
+      expect(server.doors, inInclusiveRange(6, 8));
+      expect(page.seen.last, 'close');
+    });
+
+    test('a confirm that cannot be finished gets a fresh page, not Xiaomi’s account page', () async {
+      server
+        ..confirm = Completer<void>()
+        ..brokenHandOver = true
+        ..code = 70016;
+      final page = FakePage(onOpen: (_) {
+        final tapped = server.confirm!;
+        server.confirm = Completer<void>();
+        tapped.complete();
+      });
+      final signed = entry(page).run();
+      while (!page.seen.contains('uncover')) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      server.brokenHandOver = false;
+      server.confirm!.complete();
+      expect((await signed)?.keys.open, isTrue);
+      expect(page.seen, ['open', 'cover', 'turn', 'uncover', 'cover', 'close']);
+      expect(steps, [XiaomiStep.finishing, XiaomiStep.waiting, XiaomiStep.finishing]);
+      expect(kept.length, 1);
+    });
+
+    test('only the first cookies are tried, once', () async {
+      server
+        ..confirm = Completer<void>()
+        ..code = 70016;
+      final page = FakePage(onOpen: (p) => p.say(web));
+      final signed = entry(page).run();
+      while (!page.seen.contains('uncover')) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      page.say(const XiaomiSigned(user: '42', pass: 'V1:second'));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(server.logins, 1);
+      expect(page.seen, ['open', 'cover', 'uncover']);
+      server.confirm!.complete();
+      expect((await signed)?.keys.open, isTrue);
+    });
+
+    test('a phone without a web view uses the browser', () async {
+      server.confirm = Completer<void>();
+      final page = FakePage(opens: false);
+      final e = entry(page);
+      final signed = e.run();
+      while (!e.browsed) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      server.confirm!.complete();
+      expect((await signed)?.keys.open, isTrue);
+      expect(page.seen, ['open', 'browse', 'cover', 'close']);
+      final none = FakePage(opens: false, browses: false);
+      server.confirm = Completer<void>();
+      await expectLater(entry(none).run(), throwsA(isA<XiaomiException>()));
+    });
+
+    test('a slow sign-in gets a new ticket before the old one runs out', () async {
+      server
+        ..waits = 1000
+        ..tick = const Duration(seconds: 100);
+      final page = FakePage(onTurn: (p) => p.say(web));
+      final c = await entry(page).run();
+      expect(c?.keys.open, isTrue);
+      expect(page.seen.take(2), ['open', 'turn']);
+      expect(server.doors, greaterThan(1));
+    });
+
+    test('says so when there is no internet', () async {
+      server.offline = true;
+      final page = FakePage();
+      await expectLater(entry(page).run(),
+          throwsA(isA<XiaomiException>().having((e) => e.trouble, 'trouble', XiaomiTrouble.offline)));
+      server.offline = false;
+      server.confirm = Completer<void>();
+      final lost = FakePage(onOpen: (p) => p.say(const XiaomiPageFailed(offline: true)));
+      await expectLater(entry(lost).run(),
+          throwsA(isA<XiaomiException>().having((e) => e.trouble, 'trouble', XiaomiTrouble.offline)));
+      expect(lost.seen, isNot(contains('browse')));
+    });
+
+    test('a page that breaks opens in the browser', () async {
+      server.confirm = Completer<void>();
+      final page = FakePage(onOpen: (p) => p.say(const XiaomiPageFailed()));
+      final signed = entry(page).run();
+      while (!page.seen.contains('browse')) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      server.confirm!.complete();
+      expect((await signed)?.keys.open, isTrue);
+    });
+  });
+
   group('session', () {
+    test('asks the way the Mi Fitness app does, and tries the other known ways before giving up', () async {
+      final c = cloud(server.keys.copyWith(cUserId: 'c42'));
+      await c.refresh();
+      expect(server.ways, ['app']);
+      server
+        ..ways.clear()
+        ..refusedWays.addAll(['app', 'callback']);
+      await c.refresh();
+      expect(server.ways, ['app', 'callback', 'sdk']);
+      expect(c.keys.open, isTrue);
+      server.refusedWays.add('sdk');
+      await expectLater(c.refresh(),
+          throwsA(isA<XiaomiException>().having((e) => e.trouble, 'trouble', XiaomiTrouble.signIn)));
+    });
+
     test('signs in with the pass token and learns the region', () async {
       final c = cloud();
       await c.refresh();
@@ -986,6 +1281,91 @@ void main() {
       expect(h.owner, isNot(XiaomiCloud.ownerOf('43')));
       expect((XiaomiHealth()..load(jsonDecode(jsonEncode(h.toJson())))).owner, h.owner);
       expect((h..clear()).owner, isEmpty);
+    });
+
+    test('a background sync is handed over once, and only if it is newer and the same account', () async {
+      fill();
+      final behind = XiaomiHealth()..owner = XiaomiCloud.ownerOf('42');
+      final app = XiaomiHealth()..load(jsonDecode(jsonEncode(behind.toJson())));
+      await XiaomiSync(cloud(), behind).pull(now);
+      final left = jsonDecode(jsonEncode(behind.toJson(recent: true)));
+      expect(app.takeNewer(left), isTrue);
+      expect(app.nights.length, 20);
+      expect(app.days[HealthMetric.stress], behind.days[HealthMetric.stress]);
+      expect(app.readings[HealthMetric.stress], behind.readings[HealthMetric.stress]);
+      expect(app.at, now);
+      expect(app.takeNewer(left), isFalse);
+      final other = XiaomiHealth()..owner = XiaomiCloud.ownerOf('43');
+      expect(other.takeNewer(left), isFalse);
+      expect(other.isEmpty, isTrue);
+      expect(app.takeNewer(null), isFalse);
+      expect(app.takeNewer('nonsense'), isFalse);
+      expect(app.nights.length, 20);
+    });
+
+    test('stress still shows when Xiaomi only has the day’s summary', () async {
+      server
+        ..putDaily('stress', at(3, 0), {'avg_stress': 41, 'min_stress': 12, 'max_stress': 80})
+        ..putDaily('stress', at(2, 0), {'avg_stress': 35, 'min_stress': 0, 'max_stress': 60})
+        ..putDaily('stress', at(1, 0), {'avg_stress': 0})
+        ..putDaily('stress', at(0, 0), {'avg_stress': 50, 'min_stress': 50, 'max_stress': 50})
+        ..put('stress', at(0, 9), {'stress': 20})
+        ..put('stress', at(0, 10), {'stress': 30});
+      final h = XiaomiHealth();
+      expect(await XiaomiSync(cloud(), h).pull(now), isTrue);
+      expect(h.days[HealthMetric.stress], {
+        key(3): [41, 12, 80],
+        key(2): [35, 35, 35],
+        key(0): [25, 20, 30],
+      });
+      expect(h.last['stress'], at(0, 10));
+      expect(h.readings[HealthMetric.stress]!.map((r) => r.value), [20, 30]);
+    });
+
+    test('a one-off server error is asked again, so the first sync misses nothing', () async {
+      fill();
+      server.stumbles.addAll({'sleep': 1, 'daily:sleep': 1, 'stress': 1, 'steps': 1});
+      final h = XiaomiHealth();
+      expect(await XiaomiSync(cloud(), h, pause: Duration.zero).pull(now), isTrue);
+      expect(h.done.keys, unorderedEquals(XiaomiHealth.groups.keys));
+      expect(h.nights.length, 20);
+      expect(h.days[HealthMetric.hrv]!.length, 20);
+      expect(h.days[HealthMetric.stress]!.length, 20);
+    });
+
+    test('a group that keeps failing is read in full the next time, the rest still lands', () async {
+      fill();
+      server.stumbles['sleep'] = -1;
+      final h = XiaomiHealth();
+      final sync = XiaomiSync(cloud(), h, pause: Duration.zero);
+      expect(await sync.pull(now), isTrue);
+      expect(h.nights, isEmpty);
+      expect(h.done.containsKey('sleep'), isFalse);
+      expect(h.days[HealthMetric.stress]!.length, 20);
+      server.stumbles.clear();
+      server.asked.clear();
+      await sync.pull(now.add(const Duration(minutes: 2)));
+      expect(h.nights.length, 20);
+      expect(server.asked, unorderedEquals(['sleep', 'daily:sleep']));
+    });
+
+    test('the day’s stress still comes in when the single readings cannot be read', () async {
+      server
+        ..stumbles['stress'] = -1
+        ..putDaily('stress', at(0, 0), {'avg_stress': 41, 'min_stress': 12, 'max_stress': 80});
+      final h = XiaomiHealth();
+      expect(await XiaomiSync(cloud(), h, pause: Duration.zero).pull(now), isTrue);
+      expect(h.days[HealthMetric.stress], {key(0): [41, 12, 80]});
+    });
+
+    test('one odd record never stops the rest', () async {
+      fill();
+      server.rows['stress']!.add({'key': 'stress', 'time': sec(at(0, 13)), 'sid': 'band', 'value': '{"stress":[1,2]}'});
+      server.rows['sleep']!.add({'key': 'sleep', 'time': sec(at(0, 13)), 'sid': 'band', 'value': '{"segment_details":{"a":1}}'});
+      final h = XiaomiHealth();
+      expect(await XiaomiSync(cloud(), h).pull(now), isTrue);
+      expect(h.days[HealthMetric.stress]!.length, 20);
+      expect(h.nights.length, 20);
     });
 
     test('comes back the same after a restart', () async {

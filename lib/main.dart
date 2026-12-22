@@ -92,8 +92,10 @@ Future<void> bandWidgetSync() async {
     await Store.instance.init();
     fit.readOnly = true;
     fit.loadFromStore();
+    final before = fit.xiaomi.at;
     try {
       await fit.startXiaomi().timeout(const Duration(seconds: 70));
+      await fit.leaveXiaomiInbox(before);
     } catch (e) {
       debugPrint('Band widget sync could not reach Xiaomi: $e');
     }

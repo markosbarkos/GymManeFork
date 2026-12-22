@@ -6,15 +6,19 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import io.flutter.plugin.common.MethodChannel
+import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.util.concurrent.Executors
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlin.concurrent.thread
 
 object XiaomiBridge {
     const val CHANNEL = "gymmane/xiaomi"
@@ -35,17 +39,38 @@ object XiaomiBridge {
         val context = activity.applicationContext
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
-                "load" -> BandSync.afterHeadless { reply(result) { load(context) } }
+                "load" -> BandSync.afterHeadless {
+                    reply(result) { read(context).also { if (!it.isNullOrEmpty()) BandSync.schedule(context) } }
+                }
                 "save" -> {
                     val keys = call.argument<String>("keys").orEmpty()
                     changes++
-                    reply(result) { save(context, keys) }
+                    reply(result) { save(context, keys).also { if (it) BandSync.schedule(context) } }
                 }
                 "forget" -> {
                     changes++
-                    reply(result) { forget(context) }
+                    reply(result) { forget(context).also { BandSync.cancelIfUnused(context) } }
                 }
                 "front" -> result.success(front(activity))
+                "open" -> result.success(
+                    XiaomiSignInActivity.open(activity, call.arguments as? Map<*, *>) { event, more ->
+                        channel.invokeMethod("page", more + ("event" to event))
+                    },
+                )
+                "turn" -> {
+                    XiaomiSignInActivity.turn(call.argument<String>("page").orEmpty())
+                    result.success(null)
+                }
+                "cover" -> {
+                    XiaomiSignInActivity.cover(call.argument<Boolean>("on") ?: false)
+                    result.success(null)
+                }
+                "close" -> {
+                    XiaomiSignInActivity.close()
+                    result.success(null)
+                }
+                "wake" -> thread { BandApp.wake(context) }.also { result.success(null) }
+                "unrestricted" -> result.success(BandApp.unrestricted(context))
                 else -> result.notImplemented()
             }
         }
@@ -58,7 +83,7 @@ object XiaomiBridge {
         val start = changes
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
-                "load" -> reply(result) { load(app) }
+                "load" -> reply(result) { read(app) }
                 "save" -> {
                     val keys = call.argument<String>("keys").orEmpty()
                     reply(result) { changes == start && save(app, keys) }
@@ -101,6 +126,23 @@ object XiaomiBridge {
 
     private fun prefs(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
+    private fun read(context: Context): String? {
+        for (left in 1 downTo 0) {
+            try {
+                return load(context).orEmpty()
+            } catch (_: AEADBadTagException) {
+                return ""
+            } catch (_: KeyPermanentlyInvalidatedException) {
+                return ""
+            } catch (_: IllegalArgumentException) {
+                return ""
+            } catch (_: Exception) {
+                if (left > 0) Thread.sleep(400)
+            }
+        }
+        return null
+    }
+
     private fun load(context: Context): String? {
         val held = prefs(context).getString(ENTRY, null) ?: return null
         val sealed = Base64.decode(held, Base64.NO_WRAP)
@@ -109,16 +151,27 @@ object XiaomiBridge {
         return String(cipher.doFinal(sealed, IV, sealed.size - IV), Charsets.UTF_8)
     }
 
-    private fun save(context: Context, keys: String): Boolean {
+    private fun seal(keys: String): ByteArray {
         val cipher = Cipher.getInstance(CIPHER)
         cipher.init(Cipher.ENCRYPT_MODE, secret())
-        val sealed = cipher.iv + cipher.doFinal(keys.toByteArray(Charsets.UTF_8))
+        return cipher.iv + cipher.doFinal(keys.toByteArray(Charsets.UTF_8))
+    }
+
+    private fun save(context: Context, keys: String): Boolean {
+        val sealed = try {
+            seal(keys)
+        } catch (_: GeneralSecurityException) {
+            drop()
+            seal(keys)
+        }
         return prefs(context).edit().putString(ENTRY, Base64.encodeToString(sealed, Base64.NO_WRAP)).commit()
     }
 
     private fun forget(context: Context): Boolean {
         val gone = prefs(context).edit().clear().commit()
-        KeyStore.getInstance(STORE).apply { load(null) }.deleteEntry(ALIAS)
+        drop()
         return gone
     }
+
+    private fun drop() = KeyStore.getInstance(STORE).apply { load(null) }.deleteEntry(ALIAS)
 }

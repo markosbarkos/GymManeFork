@@ -26,7 +26,7 @@ String vitalEmpty(HealthMetric m) {
 }
 
 bool _byDay(HealthMetric m) =>
-    m.averaged && !(fit.xiaomiOn && (m == HealthMetric.hrv || m == HealthMetric.respiration));
+    m.averaged && !(fit.xiaomiHeld && (m == HealthMetric.hrv || m == HealthMetric.respiration));
 
 String vitalAverageName(HealthMetric m) => _byDay(m) ? t.vitalDailyAverage(healthName(m)) : healthName(m);
 
@@ -199,7 +199,7 @@ class _VitalSheet extends StatelessWidget {
       SheetTitle(healthName(metric),
           subtitle: now == null
               ? vitalEmpty(metric)
-              : [vitalWhen(metric, now), ?dataSourceName(metric.name)].join(' · ')),
+              : [vitalWhen(metric, now), ?valueSourceName(metric)].join(' · ')),
       const SizedBox(height: 14),
       Ltr(
         child: Row(

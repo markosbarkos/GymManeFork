@@ -17623,12 +17623,6 @@ abstract class AppLocalizations {
   /// **'{n} min ago'**
   String bandMinutesAgo(int n);
 
-  /// No description provided for @bandBattery.
-  ///
-  /// In en, this message translates to:
-  /// **'Battery settings'**
-  String get bandBattery;
-
   /// No description provided for @healthHomeHint.
   ///
   /// In en, this message translates to:
@@ -18433,17 +18427,41 @@ abstract class AppLocalizations {
   /// **'No data on Xiaomi yet'**
   String get xiaomiNone;
 
-  /// No description provided for @xiaomiNoneHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Open Mi Fitness to sync your band'**
-  String get xiaomiNoneHint;
-
   /// No description provided for @xiaomiBusyNow.
   ///
   /// In en, this message translates to:
   /// **'Xiaomi is busy. Trying again soon.'**
   String get xiaomiBusyNow;
+
+  /// No description provided for @bandFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Mi Fitness sync by itself'**
+  String get bandFree;
+
+  /// No description provided for @bandFreeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Battery to Unrestricted'**
+  String get bandFreeHint;
+
+  /// No description provided for @bandFreeOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get bandFreeOpen;
+
+  /// No description provided for @xiaomiNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Sync with the cloud in Mi Fitness'**
+  String get xiaomiNoneHint;
+
+  /// No description provided for @xiaomiClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get xiaomiClose;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

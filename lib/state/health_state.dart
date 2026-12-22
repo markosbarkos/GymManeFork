@@ -18,6 +18,8 @@ mixin HealthState on FitCore, LibraryState, XiaomiState {
   Map<String, BandSource> bandSources = {};
   Map<String, BandShare> bandSharing = {};
   String bandApp = '';
+  bool? bandUnrestricted;
+  DateTime? _bandWoken;
   final Map<HealthMetric, List<VitalReading>> healthReadings = {};
   DateTime? _healthFullAt;
   DateTime? _extrasAt;
@@ -583,10 +585,21 @@ mixin HealthState on FitCore, LibraryState, XiaomiState {
     return at == null ? bandDataStale : DateTime.now().difference(at).inHours >= 3;
   }
 
+  void wakeBand({bool asked = false}) {
+    if (!onAndroid || (!xiaomiOn && bandLastAt == null)) return;
+    final now = DateTime.now(), last = bandLastAt, woken = _bandWoken;
+    if (!asked && last != null && now.difference(last).inMinutes < 10) return;
+    if (woken != null && now.difference(woken).inMinutes < (asked ? 1 : 5)) return;
+    _bandWoken = now;
+    unawaited(XiaomiAccount.wake());
+  }
+
   Future<void> refreshBand() async {
     final found = await HealthMetrics.sources();
     final sharing = await HealthMetrics.sharing();
-    if (found == null && sharing == null) return;
+    final free = await XiaomiAccount.unrestricted();
+    if (found == null && sharing == null && free == bandUnrestricted) return;
+    bandUnrestricted = free;
     if (found != null) bandSources = withXiaomiSeen(found);
     if (sharing != null) {
       bandSharing = sharing.state;
@@ -597,14 +610,14 @@ mixin HealthState on FitCore, LibraryState, XiaomiState {
 
   Map<String, BandSource> withXiaomiSeen(Map<String, BandSource> own) => {
         ...own,
-        if (xiaomiOn)
+        if (xiaomiHeld)
           for (final e in xiaomi.last.entries)
             if (own[e.key]?.at case final at when at == null || e.value.isAfter(at))
               e.key: (at: e.value, app: t.xiaomiAccount, band: true),
       };
 
   Map<String, List<double>> withXiaomi(HealthMetric m, Map<String, List<double>> own) {
-    if (!xiaomiOn) return own;
+    if (!xiaomiHeld) return own;
     if (m == HealthMetric.sleep) return {...own, ...sleepDays(healthNights)};
     final cloud = xiaomi.days[m] ?? const {};
     final today = todayDate();
@@ -628,7 +641,7 @@ mixin HealthState on FitCore, LibraryState, XiaomiState {
 
   Map<String, SleepNight> withXiaomiNights(Map<String, SleepNight> own) => {
         ...own,
-        if (xiaomiOn)
+        if (xiaomiHeld)
           for (final e in xiaomi.nights.entries)
             e.key: own[e.key] == null ? e.value : fullerNight(own[e.key]!, e.value),
       };
@@ -647,7 +660,7 @@ mixin HealthState on FitCore, LibraryState, XiaomiState {
 
   @override
   void xiaomiLanded() {
-    if (xiaomiOn) {
+    if (xiaomiHeld) {
       final nights = withXiaomiNights(healthNights);
       healthNights
         ..clear()
@@ -790,7 +803,7 @@ mixin HealthState on FitCore, LibraryState, XiaomiState {
   }
 
   bool keepReadings(HealthMetric m, List<VitalReading> own, DateTime from) {
-    final all = bothReadings(own, xiaomiOn ? xiaomi.readings[m] : null);
+    final all = bothReadings(own, xiaomiHeld ? xiaomi.readings[m] : null);
     final recent = [for (final r in all) if (!r.at.isBefore(from)) r];
     final next = recent.isNotEmpty ? recent : [if (all.isNotEmpty) all.last];
     final old = healthReadings[m];

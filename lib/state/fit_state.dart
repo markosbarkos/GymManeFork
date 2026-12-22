@@ -54,7 +54,9 @@ import '../services/voice_coach.dart';
 import '../services/workout_import.dart';
 import '../services/xiaomi_account.dart';
 import '../services/xiaomi_cloud.dart';
+import '../services/xiaomi_entry.dart';
 import '../services/xiaomi_health.dart';
+import '../services/xiaomi_inbox.dart';
 
 export '../models/day_clock.dart';
 export '../services/ready_score.dart';
@@ -885,7 +887,7 @@ class FitState extends FitCore
     recoveryLive = null;
     syncRecoveryNotice();
     loadHealth(null);
-    signOutXiaomi();
+    signOutXiaomi(clear: true);
     circuits.clear();
     healthGranted = {};
     awards.clear();
