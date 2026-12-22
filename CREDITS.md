@@ -62,6 +62,14 @@ endorses it.
 Nunito, by the Nunito Project Authors, under the SIL Open Font License
 (`assets/fonts/Nunito-OFL.txt`).
 
+## Widget icons
+
+The footprints and moon-stars icons drawn by the steps and sleep home screen
+widgets (`android/app/src/main/res/drawable/ic_band_*.xml`) are paths from
+[Phosphor Icons](https://github.com/phosphor-icons/core), MIT License,
+Copyright (c) 2023 Phosphor Icons. The app shows the same icons through the
+`phosphoricons_flutter` package.
+
 ## Xiaomi sign-in and Mi Fitness data
 
 The code that signs in to Xiaomi and reads Mi Fitness data

@@ -18210,6 +18210,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{meal} helps'**
   String vitaminsHelps(String meal);
+
+  /// No description provided for @widgetLastNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Last night'**
+  String get widgetLastNight;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

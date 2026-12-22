@@ -10263,4 +10263,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String vitaminsHelps(String meal) {
     return '$meal helps';
   }
+
+  @override
+  String get widgetLastNight => 'Last night';
 }

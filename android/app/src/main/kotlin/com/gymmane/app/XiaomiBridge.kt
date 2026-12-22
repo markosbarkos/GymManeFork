@@ -28,17 +28,42 @@ object XiaomiBridge {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
+    @Volatile
+    private var changes = 0
+
     fun attach(activity: Activity, channel: MethodChannel) {
         val context = activity.applicationContext
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
-                "load" -> reply(result) { load(context) }
+                "load" -> BandSync.afterHeadless { reply(result) { load(context) } }
                 "save" -> {
                     val keys = call.argument<String>("keys").orEmpty()
+                    changes++
                     reply(result) { save(context, keys) }
                 }
-                "forget" -> reply(result) { forget(context) }
+                "forget" -> {
+                    changes++
+                    reply(result) { forget(context) }
+                }
                 "front" -> result.success(front(activity))
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    fun signedIn(context: Context): Boolean = prefs(context).getString(ENTRY, null) != null
+
+    fun attachBackground(context: Context, channel: MethodChannel) {
+        val app = context.applicationContext
+        val start = changes
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "load" -> reply(result) { load(app) }
+                "save" -> {
+                    val keys = call.argument<String>("keys").orEmpty()
+                    reply(result) { changes == start && save(app, keys) }
+                }
+                "front" -> result.success(false)
                 else -> result.notImplemented()
             }
         }

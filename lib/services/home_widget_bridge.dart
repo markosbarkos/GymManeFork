@@ -8,6 +8,7 @@ import 'package:home_widget/home_widget.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/home_widget_views.dart';
+import 'band_widgets.dart';
 import 'nutrition_widgets.dart';
 
 class HomeWidgetBridge {
@@ -80,13 +81,8 @@ class HomeWidgetBridge {
         _groupReady = true;
       }
       final pref = fit.themePref;
-      final darkColors = pref == 'amoled' ? GymColors.amoled : GymColors.dark;
-      final glass = fit.widgetGlass && !_ios;
-      GymColors ink(GymColors c) => glass ? glassWidgetColors(c) : c;
+      final (:dayBase, :nightBase, :ink, :card) = _palette();
       GymColors look(GymColors c) => _ios ? ink(c) : ink(c).copyWith(bgRaised: const Color(0x00000000));
-      Color card(GymColors c) => glass ? c.bgRaised.withValues(alpha: fit.widgetOpacity / 100) : c.bgRaised;
-      final dayBase = pref == 'dark' || pref == 'amoled' ? darkColors : GymColors.light;
-      final nightBase = pref == 'light' ? GymColors.light : darkColors;
       final day = look(dayBase);
       final night = identical(dayBase, nightBase) ? day : look(nightBase);
       final nutritionDay = ink(dayBase);
@@ -235,6 +231,10 @@ class HomeWidgetBridge {
       if (NutritionWidgets.providers.any(wants)) {
         await NutritionWidgets.paint(render: _render, wants: wants, day: nutritionDay, night: nutritionNight, framed: framed);
       }
+      if (!_ios && BandWidgets.providers.any(wants)) {
+        await BandWidgets.saveLook(day, night);
+        await BandWidgets.saveValues();
+      }
       final now = todayDate();
       if (everyone) _allPainted = today;
       await HomeWidget.saveWidgetData<String>('day_cutoff', '$dayCutoffHour');
@@ -267,13 +267,34 @@ class HomeWidgetBridge {
       }
       if (!_ios) {
         if (wants('MusclesWidgetProvider')) await _reload('MusclesWidgetProvider', 'MusclesWidgetProvider');
-        for (final android in NutritionWidgets.providers) {
+        for (final android in [...NutritionWidgets.providers, ...BandWidgets.providers]) {
           if (wants(android)) await _reload(android, android);
         }
       }
     } catch (e) {
       debugPrint('HomeWidgetBridge.update failed: $e');
     }
+  }
+
+  static ({GymColors dayBase, GymColors nightBase, GymColors Function(GymColors) ink, Color Function(GymColors) card})
+      _palette() {
+    final pref = fit.themePref;
+    final darkColors = pref == 'amoled' ? GymColors.amoled : GymColors.dark;
+    final glass = fit.widgetGlass && !_ios;
+    return (
+      dayBase: pref == 'dark' || pref == 'amoled' ? darkColors : GymColors.light,
+      nightBase: pref == 'light' ? GymColors.light : darkColors,
+      ink: (c) => glass ? glassWidgetColors(c) : c,
+      card: (c) => glass ? c.bgRaised.withValues(alpha: fit.widgetOpacity / 100) : c.bgRaised,
+    );
+  }
+
+  static Future<void> saveBandLook() async {
+    if (!_supported || _ios) return;
+    final (:dayBase, :nightBase, :ink, :card) = _palette();
+    await HomeWidget.saveWidgetData<String>('widget_card', _hex(card(dayBase)));
+    await HomeWidget.saveWidgetData<String>('widget_card_night', _hex(card(nightBase)));
+    await BandWidgets.saveLook(ink(dayBase), ink(nightBase));
   }
 
   static String _stamp(DateTime d) =>

@@ -3613,5 +3613,6 @@
   "vitaminsLow": "Low on {name}",
   "@vitaminsLow": {"placeholders": {"name": {"type": "String"}}},
   "vitaminsHelps": "{meal} helps",
-  "@vitaminsHelps": {"placeholders": {"meal": {"type": "String"}}}
+  "@vitaminsHelps": {"placeholders": {"meal": {"type": "String"}}},
+  "widgetLastNight": "Last night"
 }

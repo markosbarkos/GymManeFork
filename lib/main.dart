@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'app/gymmane_app.dart';
 import 'services/alarm_store.dart';
 import 'services/auto_backup.dart';
+import 'services/band_widgets.dart';
 import 'services/device_kind.dart';
 import 'services/home_widget_bridge.dart';
 import 'services/nutrition_widgets.dart';
@@ -69,6 +70,7 @@ Future<void> main() async {
 
   fit.onWidgetsShouldUpdate = HomeWidgetBridge.update;
   NutritionWidgets.watch(HomeWidgetBridge.update);
+  BandWidgets.watch();
   AutoBackup.instance.init();
   unawaited(WatchPhone.init());
   unawaited(QuickTiles.init());
@@ -78,6 +80,31 @@ Future<void> main() async {
 
   GraphicsMode.watchFirstFrame();
   WidgetsBinding.instance.addPostFrameCallback((_) => Timer(const Duration(seconds: 4), HomeWidgetBridge.update));
+}
+
+@pragma('vm:entry-point')
+Future<void> bandWidgetSync() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const job = MethodChannel('gymmane/band_job');
+  try {
+    await Store.instance.init();
+    fit.readOnly = true;
+    fit.loadFromStore();
+    try {
+      await fit.startXiaomi().timeout(const Duration(seconds: 70));
+    } catch (e) {
+      debugPrint('Band widget sync could not reach Xiaomi: $e');
+    }
+    await HomeWidgetBridge.saveBandLook();
+    await BandWidgets.saveValues();
+    await BandWidgets.reload();
+  } catch (e) {
+    debugPrint('Band widget sync failed: $e');
+  } finally {
+    try {
+      await job.invokeMethod<void>('done');
+    } catch (_) {}
+  }
 }
 
 bool _onWatch = false;

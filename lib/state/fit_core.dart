@@ -276,9 +276,11 @@ abstract class FitCore extends ChangeNotifier {
 
   List<LoggedSession> _sessionsOnDay(DateTime day) => _sessionDays[_dayKey(day)] ?? const [];
 
+  bool readOnly = false;
+
   void _persist() {
     _dataRev++;
-    if (_loading) return;
+    if (_loading || readOnly) return;
     _saveDebounce?.cancel();
     _saveDebounce = Timer(const Duration(milliseconds: 400), persistNow);
   }
@@ -287,7 +289,7 @@ abstract class FitCore extends ChangeNotifier {
     _dataRev++;
     _saveDebounce?.cancel();
     _saveDebounce = null;
-    if (_loading) return;
+    if (_loading || readOnly) return;
     _storing = {};
     try {
       final data = toJson();

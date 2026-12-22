@@ -38,6 +38,7 @@ import '../screens/workout_view_screen.dart';
 import '../widgets/timer_panel.dart' show clockLabel;
 import '../services/auto_backup.dart';
 import '../services/device_kind.dart';
+import '../services/health_metrics.dart' show HealthMetric;
 import '../services/health_steps.dart';
 import '../services/host.dart';
 import '../services/incoming_share.dart';
@@ -157,6 +158,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         if (!fit.isSessionActive) fit.goGymPasses();
       } else {
         showGymPass(context, pass);
+      }
+      return;
+    }
+    if (route == 'steps' || route == 'sleep') {
+      if (!mounted || !fit.onboarded) return;
+      if (route == 'steps') {
+        showStepsSheet(context);
+      } else {
+        showHealthDetail(context, HealthMetric.sleep);
       }
       return;
     }

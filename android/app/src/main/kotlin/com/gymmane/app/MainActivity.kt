@@ -241,6 +241,7 @@ class MainActivity : FlutterActivity() {
         HeartBridge.attach(this, MethodChannel(messenger, HeartBridge.CHANNEL))
         StrapBridge.attach(this, MethodChannel(messenger, StrapBridge.CHANNEL))
         XiaomiBridge.attach(this, MethodChannel(messenger, XiaomiBridge.CHANNEL))
+        BandSync.watchMain(flutterEngine)
 
         if (reused) {
             applyWindow()
