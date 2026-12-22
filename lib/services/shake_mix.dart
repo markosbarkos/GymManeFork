@@ -5,9 +5,10 @@ import 'package:flutter/painting.dart' show Color;
 import '../models/nutrition.dart';
 
 class ShakePart {
-  const ShakePart(this.slug, this.grams, this.flavor, this.tint, [this.strength = 1]);
+  const ShakePart(this.slug, this.name, this.grams, this.flavor, this.tint, [this.strength = 1]);
 
   final String slug;
+  final String name;
   final double grams;
   final String flavor;
   final Color tint;
@@ -17,17 +18,17 @@ class ShakePart {
 }
 
 const kShakeParts = [
-  ShakePart('2-milk', 250, 'milk', Color(0xFFF4EEE2)),
-  ShakePart('greek-yogurt', 150, 'yogurt', Color(0xFFF3EDE0)),
-  ShakePart('banana', 120, 'banana', Color(0xFFEBD58A), 1.2),
-  ShakePart('frozen-mixed-berries', 100, 'berry', Color(0xFFB5476B), 2.4),
-  ShakePart('frozen-mango-chunks', 100, 'mango', Color(0xFFF2B03D), 1.8),
-  ShakePart('rolled-oats', 40, 'oat', Color(0xFFD9C39B)),
-  ShakePart('peanut-butter', 20, 'peanut butter', Color(0xFFC08A4B), 3),
-  ShakePart('honey', 20, 'honey', Color(0xFFE0A12E), 1.4),
-  ShakePart('cocoa-powder', 10, 'chocolate', Color(0xFF5B3420), 18),
-  ShakePart('chia-seed', 12, 'chia', Color(0xFF8A8379)),
-  ShakePart('baby-spinach', 30, 'spinach', Color(0xFF5E8F3A), 7),
+  ShakePart('2-milk', 'Milk', 250, 'milk', Color(0xFFF4EEE2)),
+  ShakePart('greek-yogurt', 'Yogurt', 150, 'yogurt', Color(0xFFF3EDE0)),
+  ShakePart('banana', 'Banana', 120, 'banana', Color(0xFFEBD58A), 1.2),
+  ShakePart('frozen-mixed-berries', 'Berries', 100, 'berry', Color(0xFFB5476B), 2.4),
+  ShakePart('frozen-mango-chunks', 'Mango', 100, 'mango', Color(0xFFF2B03D), 1.8),
+  ShakePart('rolled-oats', 'Oats', 40, 'oat', Color(0xFFD9C39B)),
+  ShakePart('peanut-butter', 'Peanut butter', 20, 'peanut butter', Color(0xFFC08A4B), 3),
+  ShakePart('honey', 'Honey', 20, 'honey', Color(0xFFE0A12E), 1.4),
+  ShakePart('cocoa-powder', 'Cocoa', 10, 'chocolate', Color(0xFF5B3420), 18),
+  ShakePart('chia-seed', 'Chia', 12, 'chia', Color(0xFF8A8379)),
+  ShakePart('baby-spinach', 'Spinach', 30, 'spinach', Color(0xFF5E8F3A), 7),
 ];
 
 const kShakeRoom = 900.0;

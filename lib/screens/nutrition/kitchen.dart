@@ -133,6 +133,8 @@ class _KitchenCard extends StatelessWidget {
     final home = fit.kitchen;
     final foods = [for (final id in home) ?fit.foodById(id)];
     final meals = fit.canMake(home);
+    final shown = math.min(foods.length, _slots - 1);
+    final hint = AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary);
     void open() => showKitchenSheet(context);
     return SoftCard(
       radius: 26,
@@ -151,30 +153,30 @@ class _KitchenCard extends StatelessWidget {
             onTap: open,
             scale: 0.98,
             child: Row(children: [
-              for (var i = 0; i < _slots; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: i == _slots - 1 || i == foods.length
-                      ? _FoodSquare(child: Icon(PhosphorIconsBold.plus, size: 19, color: gc.accent))
-                      : i > foods.length
-                          ? const SizedBox()
-                          : _FoodSquare(photo: foods[i].photo, name: foods[i].name),
-                ),
+              for (final f in foods.take(shown)) ...[
+                Expanded(child: _FoodSquare(photo: f.photo, name: f.name)),
+                const SizedBox(width: 8),
               ],
+              Expanded(child: _FoodSquare(child: Icon(PhosphorIconsBold.plus, size: 19, color: gc.accent))),
+              if (foods.isEmpty)
+                Expanded(
+                  flex: _slots - 1,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 14),
+                    child: ExcludeSemantics(child: Text(t.kitchenPick, style: hint)),
+                  ),
+                )
+              else
+                for (var i = shown + 1; i < _slots; i++) ...[
+                  const SizedBox(width: 8),
+                  const Expanded(child: SizedBox()),
+                ],
             ]),
           ),
         ),
         const SizedBox(height: 10),
-        if (foods.isEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 2, 4, 10),
-            child: Text(t.kitchenPick, style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary)),
-          )
-        else if (meals.isEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 2, 4, 10),
-            child: Text(t.kitchenFew, style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary)),
-          )
+        if (foods.isNotEmpty && meals.isEmpty)
+          Padding(padding: const EdgeInsets.fromLTRB(4, 2, 4, 10), child: Text(t.kitchenFew, style: hint))
         else
           for (final m in meals)
             _PickRow(
@@ -560,41 +562,63 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
         ),
       );
 
-  Widget _partTile(GymColors gc, ShakePart p, int count) {
-    final f = fit.foodById(p.id);
+  Widget _tile(GymColors gc, double side, String name, Widget square, VoidCallback onTap,
+      {String? label, bool on = false}) {
+    final style = AppTheme.f(11, weight: FontWeight.w700, color: on ? gc.accent : gc.textSecondary, height: 1.15);
     return Semantics(
       button: true,
-      label: f?.name ?? '',
+      label: label ?? name,
       child: Pressable(
-        onTap: () => _pourPart(p),
+        onTap: onTap,
         scale: 0.9,
-        child: Stack(clipBehavior: Clip.none, children: [
-          KeyedSubtree(
-            key: _tiles.putIfAbsent(p.id, GlobalKey.new),
-            child: _FoodSquare(photo: f?.photo ?? '', name: f?.name ?? '', on: count > 0),
-          ),
-          if (count > 0)
-            Positioned(
-              top: -4,
-              right: -4,
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 20),
-                height: 20,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(
-                  color: gc.accent,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: gc.bgRaised, width: 2),
+        child: SizedBox(
+          width: side,
+          child: Column(children: [
+            SizedBox.square(dimension: side, child: square),
+            const SizedBox(height: 5),
+            ExcludeSemantics(
+              child: SizedBox(
+                height: MediaQuery.textScalerOf(context).scale(11) * 1.2,
+                child: OverflowBox(
+                  maxWidth: side + 8,
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(name, maxLines: 1, style: style)),
                 ),
-                child: Text('$count',
-                    textScaler: TextScaler.noScaling,
-                    style: AppTheme.f(10, weight: FontWeight.w900, color: gc.onEmber, height: 1)),
               ),
             ),
-        ]),
+          ]),
+        ),
       ),
     );
+  }
+
+  Widget _partTile(GymColors gc, ShakePart p, double side, int count) {
+    final f = fit.foodById(p.id);
+    final square = Stack(clipBehavior: Clip.none, children: [
+      KeyedSubtree(
+        key: _tiles.putIfAbsent(p.id, GlobalKey.new),
+        child: _FoodSquare(photo: f?.photo ?? '', name: f?.name ?? '', on: count > 0),
+      ),
+      if (count > 0)
+        Positioned(
+          top: -4,
+          right: -4,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 20),
+            height: 20,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
+              color: gc.accent,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: gc.bgRaised, width: 2),
+            ),
+            child: Text('$count',
+                textScaler: TextScaler.noScaling,
+                style: AppTheme.f(10, weight: FontWeight.w900, color: gc.onEmber, height: 1)),
+          ),
+        ),
+    ]);
+    return _tile(gc, side, p.name, square, () => _pourPart(p), label: f?.name, on: count > 0);
   }
 
   Widget _numbers(GymColors gc, Macros total) => Ltr(
@@ -622,25 +646,43 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
         ]),
       );
 
-  Widget _inside(GymColors gc, FoodEntry e) => Semantics(
-        button: true,
-        label: '${t.delete} ${e.name}',
-        child: Pressable(
-          onTap: () => _take(e),
-          scale: 0.93,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(6, 6, 11, 6),
-            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(100)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              FoodSticker(photo: fit.photoForEntry(e), name: e.name, size: 26, tilt: false, shadow: false),
+  static bool _says(String amount, String name) => name.toLowerCase().split(' ').any((word) {
+        if (word.length < 3) return false;
+        final stem = word.length > 5 ? word.substring(0, word.length - 2) : word;
+        return RegExp('\\b${RegExp.escape(stem)}').hasMatch(amount.toLowerCase());
+      });
+
+  Widget _inside(GymColors gc, FoodEntry e) {
+    final amount = fit.servingLabel(e);
+    final named = ShakeMix.partOf(e.foodId) == null && !_says(amount, e.name);
+    TextStyle style(Color color) => AppTheme.f(12.5, weight: FontWeight.w700, color: color);
+    return Semantics(
+      button: true,
+      label: '${t.delete} ${e.name}',
+      child: Pressable(
+        onTap: () => _take(e),
+        scale: 0.93,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(6, 6, 11, 6),
+          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(100)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            FoodSticker(photo: fit.photoForEntry(e), name: e.name, size: 26, tilt: false, shadow: false),
+            const SizedBox(width: 6),
+            if (named) ...[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 130),
+                child: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style(gc.text)),
+              ),
               const SizedBox(width: 6),
-              Text(fit.servingLabel(e), style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.text)),
-              const SizedBox(width: 7),
-              Icon(PhosphorIconsBold.x, size: 11, color: gc.textTertiary),
-            ]),
-          ),
+            ],
+            Text(amount, style: style(named ? gc.textSecondary : gc.text)),
+            const SizedBox(width: 7),
+            Icon(PhosphorIconsBold.x, size: 11, color: gc.textTertiary),
+          ]),
         ),
-      );
+      ),
+    );
+  }
 
   Widget _saved(GymColors gc, FoodItem f) => Pressable(
         onTap: () {
@@ -741,22 +783,16 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Wrap(spacing: 9, runSpacing: 9, children: [
-                  for (final p in kShakeParts)
-                    SizedBox(width: side, height: side, child: _partTile(gc, p, counts[p.id] ?? 0)),
-                  SizedBox(
-                    width: side,
-                    height: side,
-                    child: Semantics(
-                      button: true,
-                      label: t.prepAddIngredient,
-                      child: Pressable(
-                        onTap: () => showAddFoodSheet(context, fit.openMeal, onPick: (e) {
-                          if (mounted) _pour(e);
-                        }),
-                        scale: 0.9,
-                        child: _FoodSquare(child: Icon(PhosphorIconsBold.plus, size: 19, color: gc.accent)),
-                      ),
-                    ),
+                  for (final p in kShakeParts) _partTile(gc, p, side, counts[p.id] ?? 0),
+                  _tile(
+                    gc,
+                    side,
+                    t.addShort,
+                    _FoodSquare(child: Icon(PhosphorIconsBold.plus, size: 19, color: gc.accent)),
+                    () => showAddFoodSheet(context, fit.openMeal, onPick: (e) {
+                      if (mounted) _pour(e);
+                    }),
+                    label: t.prepAddIngredient,
                   ),
                 ]),
                 const SizedBox(height: 14),

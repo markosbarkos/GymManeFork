@@ -187,6 +187,13 @@ void main() {
       }
     });
 
+    test('every shake ingredient has one short name to show under it', () {
+      expect({for (final p in kShakeParts) p.name}, hasLength(kShakeParts.length));
+      for (final p in kShakeParts) {
+        expect(p.name.length, inInclusiveRange(3, 13), reason: p.slug);
+      }
+    });
+
     test('each tap adds one portion and the shaker has a limit', () {
       expect(fit.pourShake(part('2-milk')), isTrue);
       expect(fit.pourShake(part('2-milk')), isTrue);
