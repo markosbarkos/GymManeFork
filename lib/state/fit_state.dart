@@ -34,6 +34,7 @@ import '../services/beeper.dart';
 import '../services/device_kind.dart';
 import '../services/exercise_match.dart';
 import '../services/food_library.dart';
+import '../services/food_measure.dart';
 import '../services/health_metrics.dart';
 import '../services/health_steps.dart';
 import '../services/host.dart';

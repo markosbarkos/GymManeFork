@@ -315,6 +315,37 @@ void main() {
     });
   });
 
+  group('amounts people say', () {
+    test('eggs and fruit show as a count and oil in spoons, in kg and in lb', () {
+      final egg = fit.logFood(lib('Egg'), servings: 1, meal: Meal.breakfast);
+      final banana = fit.logFood(lib('Banana'), servings: 0.6, meal: Meal.breakfast);
+      final oil = fit.logFood(lib('Olive Oil'), servings: 0.135, meal: Meal.lunch);
+      final rice = fit.logFood(lib('Rice'), servings: 1.5, meal: Meal.lunch);
+      for (final units in ['kg', 'lb']) {
+        fit.setUnits(units);
+        expect(fit.servingLabel(egg), '2 eggs');
+        expect(fit.servingLabel(banana), '½ banana');
+        expect(fit.servingLabel(oil), '1 tbsp');
+      }
+      fit.setUnits('kg');
+      expect(fit.servingLabel(rice), '150 g');
+      fit.setUnits('lb');
+      expect(fit.servingLabel(rice), '5.3 oz');
+    });
+
+    test('ready meals list their eggs and fruit by count', () {
+      ReadyDish dish(String id) => FoodLibrary.dishes.firstWhere((d) => d.id == id);
+      String line(String id, String slug) =>
+          fit.servingLabel(fit.dishRecipe(dish(id)).items.firstWhere((e) => e.foodId == 'a:$slug'));
+      fit.setUnits('lb');
+      expect(line('scrambled-eggs', 'egg'), '3 eggs');
+      expect(line('oatmeal', 'banana'), '1 banana');
+      expect(line('avocado-toast', 'avocado'), '½ avocado');
+      expect(line('tomato-toast', 'bread'), '2 slices');
+      expect(line('chicken-rice', 'rice'), '8.8 oz · cooked');
+    });
+  });
+
   group('comidas guardadas y repetir', () {
     test('una comida guardada se apunta entera y se puede escalar', () {
       fit.logQuick('Avena', const Macros(kcal: 300, protein: 10), meal: Meal.breakfast);

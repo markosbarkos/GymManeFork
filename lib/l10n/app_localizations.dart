@@ -18348,6 +18348,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Resting'**
   String get readyResting;
+
+  /// No description provided for @amountCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} {noun}'**
+  String amountCount(String amount, String noun);
+
+  /// No description provided for @amountTsp.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} tsp'**
+  String amountTsp(String amount);
+
+  /// No description provided for @amountTbsp.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} tbsp'**
+  String amountTbsp(String amount);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

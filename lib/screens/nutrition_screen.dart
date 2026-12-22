@@ -12,6 +12,7 @@ import '../app/desktop.dart';
 import '../l10n/l10n.dart';
 import '../models/nutrition.dart';
 import '../services/food_library.dart';
+import '../services/food_measure.dart';
 import '../services/kitchen.dart';
 import '../services/meal_ai.dart';
 import '../services/report_content.dart' show dayHasMore, dayMarkdown;

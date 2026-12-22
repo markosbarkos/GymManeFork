@@ -489,11 +489,13 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     return '${fmt((grams / oz * 10).round() / 10)} ${liquid ? 'fl oz' : 'oz'}';
   }
 
+  String amountOf(FoodEntry e) => e.cooked > 0
+      ? amountLabel(e.shownGrams, e.liquid)
+      : FoodMeasure.of(e.foodId, e.totalGrams) ?? amountLabel(e.totalGrams, e.liquid);
+
   String servingLabel(FoodEntry e) {
     if (e.grams > 0) {
-      return e.cooked > 0
-          ? '${amountLabel(e.shownGrams, e.liquid)} · ${t.cookedLabel.toLowerCase()}'
-          : amountLabel(e.totalGrams, e.liquid);
+      return e.cooked > 0 ? '${amountLabel(e.shownGrams, e.liquid)} · ${t.cookedLabel.toLowerCase()}' : amountOf(e);
     }
     final serving = foodById(e.foodId)?.serving ?? '';
     if (serving.isEmpty) return e.servings == 1 ? '' : '${fmt(e.servings)} ×';

@@ -3642,5 +3642,11 @@
   "readyBut": "{first}, but {second}.",
   "@readyBut": {"placeholders": {"first": {"type": "String"}, "second": {"type": "String"}}},
   "readyHrv": "HRV",
-  "readyResting": "Resting"
+  "readyResting": "Resting",
+  "amountCount": "{amount} {noun}",
+  "@amountCount": {"placeholders": {"amount": {"type": "String"}, "noun": {"type": "String"}}},
+  "amountTsp": "{amount} tsp",
+  "@amountTsp": {"placeholders": {"amount": {"type": "String"}}},
+  "amountTbsp": "{amount} tbsp",
+  "@amountTbsp": {"placeholders": {"amount": {"type": "String"}}}
 }

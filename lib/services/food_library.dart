@@ -14,6 +14,7 @@ class LibraryFood {
     this.approx = false,
     this.cookedYield = 0,
     this.aka = '',
+    this.count = '',
   });
 
   final String id;
@@ -26,6 +27,13 @@ class LibraryFood {
   final bool approx;
   final double cookedYield;
   final String aka;
+  final String count;
+
+  bool get counted => portionGrams > 0 && cookedYield <= 0 && count.contains('|');
+
+  String get one => count.split('|').first;
+
+  String get many => count.split('|').last;
 
   String get slug => id.substring(kLibraryPrefix.length);
 
@@ -227,6 +235,7 @@ class FoodLibrary {
         approx: cell(c, 'ax').isNotEmpty,
         cookedYield: n(c, 'cy'),
         aka: cell(c, 'aka'),
+        count: cell(c, 'cn').trim(),
       );
       foods.add(f);
       _byId[f.id] = f;

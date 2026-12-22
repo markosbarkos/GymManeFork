@@ -11,6 +11,36 @@ import 'health_cards.dart';
 import 'nutrition_art.dart' show CalorieRing;
 import 'ui_kit.dart';
 
+TextStyle _titleStyle(double size, Color color) =>
+    AppTheme.f(size, weight: FontWeight.w800, color: color, letterSpacing: -0.5, height: 1.1);
+
+double _titleSize(BuildContext context, String title, double width) {
+  final scaler = MediaQuery.textScalerOf(context);
+  final dir = Directionality.of(context);
+  bool fits(double size) {
+    final style = _titleStyle(size, const Color(0xFF000000));
+    final all = TextPainter(
+        text: TextSpan(text: title, style: style), maxLines: 2, textDirection: dir, textScaler: scaler)
+      ..layout(maxWidth: width);
+    var ok = !all.didExceedMaxLines;
+    all.dispose();
+    for (final word in title.split(' ')) {
+      if (!ok) break;
+      final one = TextPainter(
+          text: TextSpan(text: word, style: style), maxLines: 1, textDirection: dir, textScaler: scaler)
+        ..layout();
+      ok = one.width <= width;
+      one.dispose();
+    }
+    return ok;
+  }
+
+  for (final size in const [24.0, 21.0, 18.0]) {
+    if (fits(size)) return size;
+  }
+  return 16;
+}
+
 String readyCallName(ReadyCall c) => switch (c) {
       ReadyCall.hard => t.readyHard,
       ReadyCall.easy => t.readyEasy,
@@ -90,6 +120,8 @@ class ReadyCard extends StatelessWidget {
         const SizedBox(height: 16),
         LayoutBuilder(builder: (context, box) {
           final ring = (box.maxWidth * 0.34).clamp(84.0, 104.0);
+          final gap = ring < 100 ? 14.0 : 18.0;
+          final size = _titleSize(context, title, box.maxWidth - ring - gap);
           return Row(children: [
             Semantics(
               label: r == null ? title : '${r.score}',
@@ -101,13 +133,13 @@ class ReadyCard extends StatelessWidget {
                 child: ExcludeSemantics(child: center),
               ),
             ),
-            SizedBox(width: ring < 100 ? 14 : 18),
+            SizedBox(width: gap),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.5, height: 1.1)),
+                    style: _titleStyle(size, gc.text)),
                 if (line != null) ...[
                   const SizedBox(height: 6),
                   Text(line,

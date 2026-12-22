@@ -536,6 +536,13 @@ List<String> cleanSteps(Iterable<Object?> raw) => [
             text.length > kMaxStepLength ? text.substring(0, kMaxStepLength).trimRight() : text,
     ].take(kMaxRecipeSteps).toList();
 
+(String, String) stepParts(String step) {
+  final i = step.indexOf('. ');
+  if (i <= 0 || i > 48) return (step, '');
+  final rest = step.substring(i + 2).trim();
+  return rest.isEmpty ? (step, '') : (step.substring(0, i), rest);
+}
+
 class MealGuide {
   const MealGuide({required this.day, required this.meal, required this.name, required this.steps, this.minutes = 0});
 

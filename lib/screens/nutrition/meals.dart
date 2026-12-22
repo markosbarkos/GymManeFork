@@ -748,7 +748,9 @@ class _RecipeSheetState extends State<_RecipeSheet> {
       SheetTitle(r.name, subtitle: t.recipeItems(items.length)),
       const SizedBox(height: 18),
       _macroSummary(context, total * _factor),
-      const SizedBox(height: 12),
+      const SizedBox(height: 18),
+      _kicker(gc, t.dishIngredients.toUpperCase()),
+      const SizedBox(height: 8),
       for (var i = 0; i < items.length; i++)
         Pressable(
           onTap: () => _edit(i),
@@ -855,7 +857,7 @@ class _StepsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
       decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -866,20 +868,46 @@ class _StepsCard extends StatelessWidget {
             Text(t.recipeMinutes(minutes), style: AppTheme.f(12, weight: FontWeight.w700, color: gc.textSecondary)),
           ],
         ]),
-        const SizedBox(height: 12),
-        for (final (i, step) in steps.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(
-                width: 22,
-                child: Text('${i + 1}', style: AppTheme.f(13.5, weight: FontWeight.w800, color: gc.accent, height: 1.4)),
-              ),
-              Expanded(
-                child: Text(step, style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.text, height: 1.4)),
-              ),
-            ]),
+        const SizedBox(height: 14),
+        for (final (i, step) in steps.indexed) _StepRow(n: i + 1, text: step),
+      ]),
+    );
+  }
+}
+
+class _StepRow extends StatelessWidget {
+  const _StepRow({required this.n, required this.text});
+
+  final int n;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final (lead, rest) = stepParts(text);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 24,
+          height: 24,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: gc.accent.withValues(alpha: 0.16), shape: BoxShape.circle),
+          child: Text('$n', style: AppTheme.f(12, weight: FontWeight.w800, color: gc.accent, height: 1)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: rest.isEmpty
+                ? Text(lead, style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.text, height: 1.4))
+                : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(lead, style: AppTheme.f(14, weight: FontWeight.w800, color: gc.text, height: 1.3)),
+                    const SizedBox(height: 3),
+                    Text(rest, style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
+                  ]),
           ),
+        ),
       ]),
     );
   }

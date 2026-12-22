@@ -5,7 +5,8 @@ String _planSummary(MealPlan p) {
   for (final slot in fit.mealSlots) {
     final items = p.itemsOf(slot.meal);
     if (items.isEmpty) continue;
-    lines.add('${mealName(slot.meal)}: ${[for (final e in items) '${e.name} ${_amount(e.shownGrams, e.liquid)}'].join(', ')}');
+    final parts = [for (final e in items) [e.name, fit.servingLabel(e)].where((x) => x.isNotEmpty).join(' ')];
+    lines.add('${mealName(slot.meal)}: ${parts.join(', ')}');
   }
   return lines.join('\n');
 }

@@ -95,6 +95,16 @@ More than that is Rest today. With fewer readings the card says how many
 nights it still needs instead of a number. It is a training guide, not a
 medical test.
 
+## Ready meal recipes
+
+The cooking temperatures in the ready meal steps are Health Canada's safe
+internal cooking temperatures: 74 °C (165 °F) for chicken and turkey, 71 °C
+(160 °F) for ground beef, 63 °C (145 °F) for a medium-rare steak and 70 °C
+(158 °F) for fish. The USDA Food Safety and Inspection Service uses the same
+numbers except for fish, where it allows 63 °C (145 °F), so the steps use the
+higher Canadian one. Eggs are cooked until the white and yolk are firm, as
+both advise. Neither agency is linked to GymMane or endorses it.
+
 ## Widget icons
 
 The footprints and moon-stars icons drawn by the steps and sleep home screen

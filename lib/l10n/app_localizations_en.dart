@@ -10344,4 +10344,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readyResting => 'Resting';
+
+  @override
+  String amountCount(String amount, String noun) {
+    return '$amount $noun';
+  }
+
+  @override
+  String amountTsp(String amount) {
+    return '$amount tsp';
+  }
+
+  @override
+  String amountTbsp(String amount) {
+    return '$amount tbsp';
+  }
 }

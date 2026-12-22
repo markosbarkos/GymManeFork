@@ -710,8 +710,14 @@ class _FoodInfoSheet extends StatelessWidget {
         ]),
       ),
       if (f.isLibrary && f.portion != null && f.portionGrams > 0)
-        fact(PhosphorIconsBold.forkKnife, t.typicalServing,
-            '${portionName(f.portion!)} · ${f.portionGrams.round()} $unit · ${_energy(m.kcal * f.portionGrams / f.grams)}'),
+        fact(PhosphorIconsBold.forkKnife, t.typicalServing, [
+          switch (FoodMeasure.counter(f.id)) {
+            final c? => FoodMeasure.pieces(c, 1),
+            null => portionName(f.portion!),
+          },
+          '${fmt((f.portionGrams * 10).round() / 10)} $unit',
+          _energy(m.kcal * f.portionGrams / f.grams),
+        ].join(' · ')),
       if (f.canCook) fact(PhosphorIconsBold.cookingPot, t.cookedLabel, t.cookedYieldLine(fmt(f.cookedYield))),
       const SizedBox(height: 12),
       _ValueRows(
@@ -839,6 +845,62 @@ class _AmountDial extends StatelessWidget {
         height: 72,
         label: (v) => dec ? fmt(_round(v)) : '${v.round()}',
         onChanged: (v) => onChanged(v * k),
+      ),
+    ]);
+  }
+}
+
+class _CountDial extends StatelessWidget {
+  const _CountDial({required this.food, required this.value, required this.onChanged});
+
+  final LibraryFood food;
+  final double value;
+  final ValueChanged<double> onChanged;
+
+  Future<void> _type(BuildContext context) async {
+    final v = await askNumber(context,
+        title: t.amountIn(food.many), initial: fmt((value * 100).round() / 100), decimal: true);
+    if (v != null && v > 0) onChanged(v.clamp(0.01, FoodMeasure.pickMax(food.portionGrams) * 4).toDouble());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final step = FoodMeasure.pickStep(food.portionGrams);
+    final top = FoodMeasure.pickMax(food.portionGrams);
+    return Column(children: [
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _type(context),
+        child: Ltr(child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            RollingText(FoodMeasure.number(value),
+                style: AppTheme.f(54, weight: FontWeight.w800, color: gc.text, height: 1.05)),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(value <= 1 ? food.one : food.many,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.f(19, weight: FontWeight.w700, color: gc.textSecondary)),
+            ),
+            const SizedBox(width: 6),
+            Icon(PhosphorIconsBold.pencilSimple, size: 13, color: gc.textTertiary),
+          ],
+        )),
+      ),
+      const SizedBox(height: 6),
+      RulerPicker(
+        value: value.clamp(0, top).toDouble(),
+        min: 0,
+        max: top,
+        step: step,
+        majorEvery: step < 1 ? (2 / step).round() : 5,
+        height: 72,
+        label: (v) => '${v.round()}',
+        onChanged: onChanged,
       ),
     ]);
   }
@@ -1060,6 +1122,7 @@ class _LogFoodSheetState extends State<_LogFoodSheet> {
   late bool _cooked = widget.initial != null
       ? widget.initial!.cooked > 0 && _food.canCook
       : _food.canCook && (_food.cat == FoodCat.grain || _food.cat == FoodCat.legume);
+  late final LibraryFood? _counter = _food.byWeight && !_food.canCook ? FoodMeasure.counter(_food.id) : null;
   late double _grams = _initialGrams;
   late double _count = widget.initial?.servings ?? 1;
 
@@ -1067,10 +1130,15 @@ class _LogFoodSheetState extends State<_LogFoodSheet> {
     final f = _food;
     if (!f.byWeight) return 0;
     final e = widget.initial;
-    if (e != null) return (_cooked ? e.shownGrams : e.totalGrams).roundToDouble();
+    if (_counter case final c?) return e != null ? e.totalGrams : c.portionGrams;
+    final spoon = f.isLibrary && f.portionGrams > 0 && FoodMeasure.spoonsOf(f.portion, f.portionGrams) != null;
+    if (e != null) {
+      final g = _cooked ? e.shownGrams : e.totalGrams;
+      return spoon ? g : g.roundToDouble();
+    }
     if (f.isLibrary) {
       if (_cooked) return _snapAmt(150, f.liquid);
-      if (f.portion != null && f.portionGrams > 0) return f.portionGrams.roundToDouble();
+      if (f.portion != null && f.portionGrams > 0) return spoon ? f.portionGrams : f.portionGrams.roundToDouble();
       return _snapAmt(_gramSteps(f)[1], f.liquid);
     }
     return f.grams.roundToDouble();
@@ -1083,9 +1151,20 @@ class _LogFoodSheetState extends State<_LogFoodSheet> {
   List<(String, double)> get _presets {
     final f = _food;
     final out = <(String, double)>[];
+    if (_counter case final c?) {
+      return [for (final n in FoodMeasure.picks(c.portionGrams)) (FoodMeasure.pieces(c, n), n * c.portionGrams)];
+    }
     if (_cooked) {
       return [
         for (final g in [100.0, 150.0, 200.0, 250.0, 300.0]) (_amount(_snapAmt(g, f.liquid), f.liquid), _snapAmt(g, f.liquid)),
+      ];
+    }
+    final spoons = f.portionGrams > 0 ? FoodMeasure.spoonsOf(f.portion, f.portionGrams) : null;
+    final lib = f.isLibrary ? FoodLibrary.byId(f.id) : null;
+    if (spoons != null && lib != null) {
+      return [
+        for (final g in spoons)
+          if (FoodMeasure.spoons(lib, g) case final label?) (label, g),
       ];
     }
     if (f.isLibrary && f.portion != null && f.portionGrams > 0) {
@@ -1106,6 +1185,11 @@ class _LogFoodSheetState extends State<_LogFoodSheet> {
     if (widget.onPick != null) return null;
     final raw = fit.fillGrams(_food, replacing: widget.initial?.total ?? Macros.zero);
     if (raw == null) return null;
+    if (_counter case final c?) {
+      final step = FoodMeasure.pickStep(c.portionGrams);
+      final n = (raw / c.portionGrams / step).floor() * step;
+      return n >= step && n <= FoodMeasure.pickMax(c.portionGrams) ? n * c.portionGrams : null;
+    }
     final shown = _cooked ? raw * _food.cookedYield : raw;
     final fine = _fineGrams(_food);
     final g = fine ? shown.floorToDouble() : math.max(5.0, (shown / 5).floor() * 5.0);
@@ -1157,7 +1241,13 @@ class _LogFoodSheetState extends State<_LogFoodSheet> {
         ),
         const SizedBox(height: 8),
       ],
-      if (food.byWeight)
+      if (_counter case final c?)
+        _CountDial(
+          food: c,
+          value: _grams / c.portionGrams,
+          onChanged: (n) => setState(() => _grams = n * c.portionGrams),
+        )
+      else if (food.byWeight)
         _AmountDial(
           value: _grams,
           unit: unit,
@@ -1185,7 +1275,10 @@ class _LogFoodSheetState extends State<_LogFoodSheet> {
           child: Row(children: [
             if (_fill case final fill?) ...[
               _QuickChip(
-                label: t.fillDay(_amount(fill, food.liquid)),
+                label: t.fillDay(switch (_counter) {
+                  final c? => FoodMeasure.pieces(c, fill / c.portionGrams),
+                  null => _amount(fill, food.liquid),
+                }),
                 icon: PhosphorIconsBold.target,
                 selected: (fill - _grams).abs() < 0.5,
                 onTap: () => setState(() => _grams = fill),

@@ -185,6 +185,16 @@ class _MealAiSheetState extends State<_MealAiSheet> {
     final unit = _amtUnit(d.entry.liquid);
     final shown = d.shownGrams;
     if (shown <= 0) return;
+    final f = d.entry.cooked > 0 ? null : FoodMeasure.counter(d.entry.foodId);
+    if (f != null) {
+      final v = await askNumber(context,
+          title: '${t.mealAiAmount} (${f.many})',
+          initial: fmt((shown / f.portionGrams * 100).round() / 100),
+          decimal: true);
+      if (v == null || v <= 0 || !mounted) return;
+      setState(() => d.scaleTo(v * f.portionGrams));
+      return;
+    }
     final display = fit.isLb ? shown / _ozOf(d.entry.liquid) : shown;
     final v = await askNumber(
       context,
@@ -622,7 +632,7 @@ class _MealAiSheetState extends State<_MealAiSheet> {
                       const SizedBox(height: 2),
                       Text(
                           [
-                            if (grams > 0) _amount(grams, d.entry.liquid),
+                            if (grams > 0) fit.amountOf(d.entry),
                             if (d.usable) _energy(d.total.kcal),
                           ].join(' · '),
                           maxLines: 1,
