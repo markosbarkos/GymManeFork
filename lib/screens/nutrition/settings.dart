@@ -48,7 +48,6 @@ Future<void> showTrackersSheet(BuildContext context) => _sheet<void>(context, (c
           toggle(Tracker.fats, PhosphorIconsRegular.drop, gc.fat, t.fatTypes),
           toggle(Tracker.fiber, PhosphorIconsRegular.leaf, gc.sage, t.fiberLabel),
           toggle(Tracker.sugarSodium, PhosphorIconsRegular.cube, gc.carbs, t.sugarSodium),
-          toggle(Tracker.minerals, PhosphorIconsRegular.atom, gc.danger, t.mineralsTracker),
         ]),
         label(t.trackersCards),
         ToolGroup([
@@ -56,6 +55,7 @@ Future<void> showTrackersSheet(BuildContext context) => _sheet<void>(context, (c
           toggle(Tracker.shake, PhosphorIconsRegular.egg, gc.protein, t.shakeCard),
           toggle(Tracker.fits, PhosphorIconsRegular.forkKnife, gc.accent, t.fitsTitle),
           toggle(Tracker.kitchen, PhosphorIconsRegular.carrot, gc.warn, t.kitchenTitle),
+          toggle(Tracker.vitamins, PhosphorIconsRegular.lightning, gc.sage, t.vitaminsTitle),
           toggle(Tracker.fasting, PhosphorIconsRegular.hourglassMedium, gc.brass, t.fastTracker),
           toggle(Tracker.weight, PhosphorIconsRegular.scales, gc.water, t.bodyweightLabel),
           toggle(Tracker.week, PhosphorIconsRegular.chartLineUp, gc.sage, t.weekAverage),
@@ -328,7 +328,7 @@ Future<void> showGoalsSheet(BuildContext context) => _sheet<void>(context, (cont
         Text(t.addBurnedHint, textAlign: TextAlign.center, style: AppTheme.s(11.5, color: gc.textTertiary, height: 1.4)),
         const SizedBox(height: 12),
         ToolGroup(_waterRows(context)),
-        if (fit.trackerOn(Tracker.fiber) || fit.trackerOn(Tracker.sugarSodium) || fit.trackerOn(Tracker.minerals)) ...[
+        if (fit.trackerOn(Tracker.fiber) || fit.trackerOn(Tracker.sugarSodium) || fit.trackerOn(Tracker.vitamins)) ...[
           const SizedBox(height: 12),
           ToolGroup([
             if (fit.trackerOn(Tracker.fiber))
@@ -347,7 +347,7 @@ Future<void> showGoalsSheet(BuildContext context) => _sheet<void>(context, (cont
                   () => edit('${t.sodiumLimitLabel} (mg)', g.sodium,
                       (v) => fit.setNutritionGoals(g.copyWith(sodium: v.clamp(200, 20000))))),
             ],
-            if (fit.trackerOn(Tracker.minerals)) ...[
+            if (fit.trackerOn(Tracker.vitamins)) ...[
               row(t.ironLabel, '${fit.ironGoal(g)} mg',
                   () => fit.setNutritionGoals(g.copyWith(iron: (fit.ironGoal(g) - 1).clamp(1, 200))),
                   () => fit.setNutritionGoals(g.copyWith(iron: (fit.ironGoal(g) + 1).clamp(1, 200))),
@@ -360,11 +360,6 @@ Future<void> showGoalsSheet(BuildContext context) => _sheet<void>(context, (cont
                       (v) => fit.setNutritionGoals(g.copyWith(potassium: v.clamp(500, 20000))))),
             ],
           ]),
-          if (fit.trackerOn(Tracker.minerals)) ...[
-            const SizedBox(height: 8),
-            Text(t.mineralsHint,
-                textAlign: TextAlign.center, style: AppTheme.s(11.5, color: gc.textTertiary, height: 1.4)),
-          ],
         ],
         const SizedBox(height: 16),
         GhostButton(label: t.goalsFromProfile, icon: PhosphorIconsBold.sparkle, onTap: fit.useSuggestedGoals),

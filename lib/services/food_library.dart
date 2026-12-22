@@ -120,10 +120,12 @@ class FoodLibrary {
 
   static bool get ready => foods.isNotEmpty;
 
+  static void Function()? loaded;
+
   static Future<void> load() => _loading ??= Future.wait([
         rootBundle.loadString('assets/data/foods.tsv').then(parse),
         rootBundle.loadString('assets/data/dishes.tsv').then(parseDishes),
-      ]);
+      ]).then((_) => loaded?.call());
 
   static Set<String> get usedInDishes => _used ??= {
         for (final d in dishes)
@@ -186,6 +188,16 @@ class FoodLibrary {
       final amino =
           aaText.isEmpty ? const <double>[] : [for (final v in aaText.split(',')) double.tryParse(v) ?? 0];
       final hasAmino = amino.length == Amino.values.length;
+      final micro = [for (final k in kMicroColumns) n(c, k)];
+      final hasMicro = kMicroColumns.any((k) => cell(c, k).isNotEmpty);
+      var gaps = 0;
+      if (hasMicro) {
+        for (var i = 0; i < kMicroColumns.length; i++) {
+          if (cell(c, kMicroColumns[i]).isEmpty) gaps |= 1 << i;
+        }
+        if (cell(c, 'fe').isEmpty) gaps |= 1 << Macros.ironGap;
+        if (cell(c, 'ka').isEmpty) gaps |= 1 << Macros.potassiumGap;
+      }
       final f = LibraryFood(
         id: c[0],
         name: cell(c, 'en'),
@@ -201,8 +213,12 @@ class FoodLibrary {
           sat: n(c, 'sa'),
           mono: n(c, 'mu'),
           poly: n(c, 'po'),
+          iron: n(c, 'fe'),
+          potassium: n(c, 'ka'),
           aminoProtein: hasAmino ? n(c, 'p') : 0,
           amino: hasAmino ? amino : const [],
+          micro: hasMicro ? micro : const [],
+          microGaps: gaps,
         ),
         liquid: cell(c, 'ml').isNotEmpty,
         portion: kinds[cell(c, 'kind')],

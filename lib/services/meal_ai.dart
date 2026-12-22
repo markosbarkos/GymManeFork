@@ -32,6 +32,7 @@ class AiFood {
     this.poly,
     this.iron,
     this.potassium,
+    this.micro = const [],
     this.per100 = false,
     this.meal = '',
   });
@@ -54,6 +55,7 @@ class AiFood {
   double? poly;
   double? iron;
   double? potassium;
+  List<double?> micro;
   bool per100;
   String meal;
 
@@ -331,6 +333,25 @@ const _monoKeys = ['monounsaturated', 'monounsaturatedfat', 'monoinsaturadas', '
 const _polyKeys = ['polyunsaturated', 'polyunsaturatedfat', 'poliinsaturadas', 'poliinsaturada', 'grasaspoliinsaturadas', 'polyfat', 'poly'];
 const _ironKeys = ['iron', 'hierro', 'ironmg', 'hierromg', 'eisen', 'fer', 'ferro'];
 const _potassiumKeys = ['potassium', 'potasio', 'potassiummg', 'potasiomg', 'kalium', 'potassio'];
+const _microKeys = [
+  ['vitaminaug', 'vitaminamcg', 'vitaminaraeug', 'vitaminaugrae', 'vitaminarae', 'vitamina'],
+  ['vitamincmg', 'vitaminc'],
+  ['vitamindug', 'vitamindmcg', 'vitamind'],
+  ['vitaminemg', 'vitamine'],
+  ['vitaminkug', 'vitaminkmcg', 'vitamink'],
+  ['thiaminmg', 'thiaminemg', 'thiamin', 'thiamine', 'vitaminb1mg', 'vitaminb1'],
+  ['riboflavinmg', 'riboflavin', 'vitaminb2mg', 'vitaminb2'],
+  ['niacinmg', 'niacinmgne', 'niacinne', 'niacin', 'vitaminb3mg', 'vitaminb3'],
+  ['vitaminb6mg', 'vitaminb6'],
+  ['folateug', 'folatemcg', 'folatedfeug', 'folatedfe', 'folate', 'vitaminb9ug', 'vitaminb9'],
+  ['vitaminb12ug', 'vitaminb12mcg', 'vitaminb12'],
+  ['calciummg', 'calcium', 'calcio'],
+  ['magnesiummg', 'magnesium', 'magnesio'],
+  ['phosphorusmg', 'phosphorus', 'fosforo'],
+  ['zincmg', 'zinc'],
+  ['seleniumug', 'seleniummcg', 'selenium', 'selenio'],
+];
+const _microNestKeys = ['vitamins', 'minerals', 'micronutrients', 'vitaminsandminerals', 'vitaminsminerals'];
 const _nestedKeys = ['macros', 'nutrition', 'nutrients', 'nutrientes', 'nutritionalvalues', 'valoresnutricionales', 'totals', 'total', 'values'];
 const _per100Keys = ['per100', 'per100g', 'per100grams', 'porcada100g', 'per100ml'];
 const _mealKeys = ['meal', 'comida', 'slot', 'mealtype', 'momento'];
@@ -491,6 +512,10 @@ AiFood? _food(Object? raw, String defaultMeal) {
   final nested = _macroSource(nm, per100: false);
   final isPer100 = per.isNotEmpty;
   final src = isPer100 ? {...nm, ...per} : {...nm, ...nested};
+  for (final k in _microNestKeys) {
+    final v = src[k];
+    if (v is Map) src.addAll(_norm(v));
+  }
   double? macro(List<String> keys) => _numOf(_first(src, keys));
   final unitHint = _first(nm, _unitKeys);
   final unit = unitHint is String ? unitHint : '';
@@ -539,6 +564,7 @@ AiFood? _food(Object? raw, String defaultMeal) {
     poly: macro(_polyKeys),
     iron: macro(_ironKeys),
     potassium: macro(_potassiumKeys),
+    micro: [for (final keys in _microKeys) macro(keys)],
     per100: isPer100,
     meal: meal is String && meal.trim().isNotEmpty ? meal.trim() : defaultMeal,
   );
@@ -890,8 +916,10 @@ Macros _aiMacros(AiFood f, double? grams, Set<AiFlag> flags) {
   var kcal = f.kcal, p = f.protein, c = f.carbs, fat = f.fat, fi = f.fiber;
   var su = f.sugar, na = f.sodium, ch = f.chol, sa = f.sat, tr = f.trans, mu = f.mono, po = f.poly;
   var fe = f.iron, ka = f.potassium;
+  var mi = f.micro.length == Micro.values.length ? f.micro : const <double?>[];
   if (f.per100) {
     final k = (grams ?? 100) / 100;
+    mi = [for (final v in mi) v == null ? null : v * k];
     kcal = kcal == null ? null : kcal * k;
     p = p == null ? null : p * k;
     c = c == null ? null : c * k;
@@ -933,6 +961,15 @@ Macros _aiMacros(AiFood f, double? grams, Set<AiFlag> flags) {
   } else if (kcal > 2500) {
     flags.add(AiFlag.doubtful);
   }
+  final known = mi.any((v) => v != null);
+  var gaps = 0;
+  if (known) {
+    for (var i = 0; i < mi.length; i++) {
+      if (mi[i] == null) gaps |= 1 << i;
+    }
+    if (fe == null) gaps |= 1 << Macros.ironGap;
+    if (ka == null) gaps |= 1 << Macros.potassiumGap;
+  }
   return Macros(
     kcal: kcal,
     protein: p,
@@ -948,8 +985,14 @@ Macros _aiMacros(AiFood f, double? grams, Set<AiFlag> flags) {
     poly: po ?? 0,
     iron: fe ?? 0,
     potassium: ka ?? 0,
+    micro: known ? [for (final v in mi) v ?? 0] : const [],
+    microGaps: gaps,
   );
 }
+
+Macros aiFoodValues(AiFood f) => f.hasMacros ? _aiMacros(f, f.per100 ? 100 : f.grams, <AiFlag>{}) : Macros.zero;
+
+double aiFoodGrams(AiFood f) => f.per100 ? 100 : (f.grams ?? 0);
 
 bool _near(double a, double b, double abs, double rel) => (a - b).abs() <= math.max(abs, math.max(a, b) * rel);
 
@@ -1097,6 +1140,7 @@ class MealAiBrief {
     this.notes = '',
     this.eaten = const [],
     this.have = const [],
+    this.low = const [],
   });
 
   final bool day;
@@ -1112,7 +1156,10 @@ class MealAiBrief {
   final String notes;
   final List<String> eaten;
   final List<String> have;
+  final List<String> low;
 }
+
+const _vitaminKeys = '"vitamin_a_ug" (RAE), "vitamin_c_mg", "vitamin_d_ug", "vitamin_e_mg", "vitamin_k_ug", "thiamin_mg", "riboflavin_mg", "niacin_mg" (niacin equivalents), "vitamin_b6_mg", "folate_ug" (DFE), "vitamin_b12_ug", "calcium_mg", "magnesium_mg", "phosphorus_mg", "zinc_mg" and "selenium_ug"';
 
 const mealAiRetrySentence =
     'Send your last answer again as ONLY the JSON object, inside one ```json code block, using exactly the format from my first message. No text before it and none after it.';
@@ -1138,6 +1185,7 @@ String buildMealAiPrompt(MealAiBrief b) {
     if (b.tags.isNotEmpty) '- Style: ${b.tags.join(', ')}.',
     if (b.notes.trim().isNotEmpty) '- My notes (obey them, they may list foods I have at home, dislikes and allergies): ${b.notes.trim().replaceAll(RegExp(r'\s+'), ' ')}',
     if (b.eaten.isNotEmpty) '- Already eaten today (do not repeat them, vary the foods): ${b.eaten.join(', ')}.',
+    if (b.low.isNotEmpty) '- So far today I am low on ${b.low.join(', ')}. Prefer foods rich in them.',
     '',
     'FORMAT RULES (follow every one)',
     '1. Reply with exactly one JSON object inside one ```json code block. Nothing before it, nothing after it: no greeting, no explanation, no notes, no markdown outside the block.',
@@ -1145,14 +1193,15 @@ String buildMealAiPrompt(MealAiBrief b) {
     '3. One entry in "items" per food or ingredient. Split mixed dishes into their ingredients (for example "Rice, cooked" and "Chicken breast, grilled").',
     '4. "grams" is the weight in grams of that item (for liquids, the volume in millilitres). Always a plain number, never a range.',
     '5. "kcal", "protein", "carbs" and "fat" are the TOTAL for the amount in "grams", not per 100 g. Plain numbers only: dot as decimal separator, no units, no quotes. Protein, carbs and fat are in grams. kcal must be close to 4 x protein + 4 x carbs + 9 x fat. Optional, same rules (totals for the amount in "grams"): "fiber", "sugar", "saturated", "trans", "monounsaturated" and "polyunsaturated" in grams, and "sodium", "cholesterol", "iron" and "potassium" in milligrams. Add them only when you know them, for example from a nutrition label I gave you; leave the key out otherwise, never write 0 for unknown.',
-    '6. Use simple, common, generic food names (for example "Greek yogurt", "Rolled oats", "Banana", "Olive oil"). No brands, no adjectives, no cooking instructions inside the name. Add "cooked" or "grilled" to the name only when the weight is the cooked weight.',
-    '7. Use realistic amounts that a person can weigh at home. Do not put the same food twice in one option.',
-    '8. "meal" is one of these ids: ${ids.map((e) => '"$e"').join(', ')}.${b.day ? ' Spread the foods across the meals.' : ' Use "${b.mealId}" for every item.'}',
-    '9. Do not use web search, tools or code. Do not ask me questions. If something is unclear, choose a sensible default.',
+    '6. Also give, for every item, "iron" and "potassium" (rule 5) and these vitamins and minerals: $_vitaminKeys. Each key ends with its unit (ug = micrograms, mg = milligrams). They are totals for the amount in "grams", taken from the Canadian Nutrient File or USDA FoodData Central for that food, or from a nutrition label I gave you. Plain numbers only. Write 0 only when the food has none; leave a key out when you do not know it.',
+    '7. Use simple, common, generic food names (for example "Greek yogurt", "Rolled oats", "Banana", "Olive oil"). No brands, no adjectives, no cooking instructions inside the name. Add "cooked" or "grilled" to the name only when the weight is the cooked weight.',
+    '8. Use realistic amounts that a person can weigh at home. Do not put the same food twice in one option.',
+    '9. "meal" is one of these ids: ${ids.map((e) => '"$e"').join(', ')}.${b.day ? ' Spread the foods across the meals.' : ' Use "${b.mealId}" for every item.'}',
+    '10. Do not use web search, tools or code. Do not ask me questions. If something is unclear, choose a sensible default.',
     b.day
-        ? '10. "steps" says how to make each meal: an object with one key per meal id, and for each one a list of short sentences in English, in order, 2 to 6 per meal. Say times and heat when they matter. No numbering and no quote marks inside a step. "minutes" is the total time of the whole day as a plain number.'
-        : '10. "steps" says how to make it: a list of 2 to 8 short sentences in English, in order. Say times and heat when they matter. No numbering and no quote marks inside a step. "minutes" is the total time as a plain number.',
-    '11. Before you reply, check that the JSON is valid, that every item has "food", "grams", "kcal", "protein", "carbs", "fat" and "meal", and that every option has "steps" and "minutes".',
+        ? '11. "steps" says how to make each meal: an object with one key per meal id, and for each one a list of short sentences in English, in order, 2 to 6 per meal. Say times and heat when they matter. No numbering and no quote marks inside a step. "minutes" is the total time of the whole day as a plain number.'
+        : '11. "steps" says how to make it: a list of 2 to 8 short sentences in English, in order. Say times and heat when they matter. No numbering and no quote marks inside a step. "minutes" is the total time as a plain number.',
+    '12. Before you reply, check that the JSON is valid, that every item has "food", "grams", "kcal", "protein", "carbs", "fat" and "meal", and that every option has "steps" and "minutes".',
     '',
     'EXAMPLE OF A VALID REPLY (the foods and numbers are only an illustration)',
     '```json',
@@ -1168,8 +1217,8 @@ String buildMealAiPrompt(MealAiBrief b) {
     else
       '      "steps": ["Spoon the yogurt into a bowl.", "Chop the walnuts and scatter them on top."],',
     '      "items": [',
-    '        {"food": "Greek yogurt", "grams": 170, "kcal": 100, "protein": 17, "carbs": 6.1, "fat": 0.7, "meal": "$firstMeal"},',
-    '        {"food": "Walnuts", "grams": 15, "kcal": 98, "protein": 2.3, "carbs": 2.1, "fat": 9.8, "meal": "$secondMeal"}',
+    '        {"food": "Greek yogurt", "grams": 170, "kcal": 100, "protein": 17, "carbs": 6.1, "fat": 0.7, "iron": 0.12, "potassium": 240, "vitamin_a_ug": 1.7, "vitamin_c_mg": 0, "vitamin_d_ug": 0, "vitamin_e_mg": 0.02, "vitamin_k_ug": 0, "thiamin_mg": 0.04, "riboflavin_mg": 0.47, "niacin_mg": 3.6, "vitamin_b6_mg": 0.11, "folate_ug": 12, "vitamin_b12_ug": 1.3, "calcium_mg": 187, "magnesium_mg": 19, "phosphorus_mg": 230, "zinc_mg": 0.88, "selenium_ug": 16.5, "meal": "$firstMeal"},',
+    '        {"food": "Walnuts", "grams": 15, "kcal": 98, "protein": 2.3, "carbs": 2.1, "fat": 9.8, "iron": 0.44, "potassium": 66, "vitamin_a_ug": 0.15, "vitamin_c_mg": 0.2, "vitamin_d_ug": 0, "vitamin_e_mg": 0.11, "vitamin_k_ug": 0.41, "thiamin_mg": 0.05, "riboflavin_mg": 0.02, "niacin_mg": 0.59, "vitamin_b6_mg": 0.08, "folate_ug": 15, "vitamin_b12_ug": 0, "calcium_mg": 15, "magnesium_mg": 24, "phosphorus_mg": 52, "zinc_mg": 0.46, "selenium_ug": 0.7, "meal": "$secondMeal"}',
     '      ]',
     '    }',
     '  ]',
@@ -1261,10 +1310,11 @@ String buildFoodAiPrompt() {
     '1. Reply with exactly one JSON object inside one ```json code block. Nothing before it, nothing after it.',
     '2. Use exactly the keys shown in the example. Keep "gymmane" as "$kFoodAiTag" and "v" as 1.',
     '3. "per100" holds the values per 100 g (per 100 ml for drinks): "kcal", plus "protein", "carbs" and "fat" in grams. Optional, only when you know them: "fiber", "sugar", "saturated", "trans", "monounsaturated" and "polyunsaturated" in grams, "sodium", "cholesterol", "iron" and "potassium" in milligrams. If the label gives salt instead of sodium, sodium in mg is salt in g x 400. Leave a key out when you do not know it, never write 0 for unknown.',
-    '4. Plain numbers only: dot as decimal separator, no units, no quotes.',
-    '5. "serving_name" is the serving the label uses, short (for example "1 bar" or "1 glass"), and "grams" is the weight of that serving in grams (millilitres for drinks). With no serving, use "100 g" and 100.',
-    '6. "liquid" is true for drinks and false for everything else.',
-    '7. Before you reply, check that the JSON is valid and has "name", "grams" and "per100" with "kcal", "protein", "carbs" and "fat".',
+    '4. Also in "per100": $_vitaminKeys. Each key ends with its unit (ug = micrograms, mg = milligrams). Take them from the label when it lists them; if the label gives only a % Daily Value, turn it into an amount with the Daily Value that label uses. With no label, take them from the Canadian Nutrient File or USDA FoodData Central for that food. For a packaged product, leave out any the label does not list. Write 0 only when the food has none; leave a key out when you do not know it.',
+    '5. Plain numbers only: dot as decimal separator, no units, no quotes.',
+    '6. "serving_name" is the serving the label uses, short (for example "1 bar" or "1 glass"), and "grams" is the weight of that serving in grams (millilitres for drinks). With no serving, use "100 g" and 100.',
+    '7. "liquid" is true for drinks and false for everything else.',
+    '8. Before you reply, check that the JSON is valid and has "name", "grams" and "per100" with "kcal", "protein", "carbs" and "fat".',
     '',
     'EXAMPLE OF A VALID REPLY (the numbers are only an illustration)',
     '```json',
@@ -1276,7 +1326,7 @@ String buildFoodAiPrompt() {
     '    "serving_name": "1 pot",',
     '    "grams": 170,',
     '    "liquid": false,',
-    '    "per100": {"kcal": 73, "protein": 9.9, "carbs": 3.9, "fat": 2, "sugar": 3.6, "saturated": 1.3, "sodium": 36}',
+    '    "per100": {"kcal": 73, "protein": 9.9, "carbs": 3.9, "fat": 2, "sugar": 3.6, "saturated": 1.3, "sodium": 36, "iron": 0.04, "potassium": 141, "vitamin_a_ug": 90, "vitamin_c_mg": 0.8, "vitamin_d_ug": 0, "vitamin_e_mg": 0.04, "vitamin_k_ug": 0.2, "thiamin_mg": 0.04, "riboflavin_mg": 0.23, "niacin_mg": 1.8, "vitamin_b6_mg": 0.06, "folate_ug": 12, "vitamin_b12_ug": 0.52, "calcium_mg": 115, "magnesium_mg": 11, "phosphorus_mg": 137, "zinc_mg": 0.6, "selenium_ug": 12.4}',
     '  }',
     '}',
     '```',

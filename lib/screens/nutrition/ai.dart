@@ -113,6 +113,7 @@ class _MealAiSheetState extends State<_MealAiSheet> {
       notes: _notes.text,
       eaten: widget.foods.isEmpty ? eaten.take(10).toList() : const [],
       have: [for (final f in widget.foods.take(40)) f.name],
+      low: _day ? const [] : _lowToday(),
     ));
   }
 

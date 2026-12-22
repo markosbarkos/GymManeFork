@@ -38,6 +38,25 @@ by Alex Mollard, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa
 by moving the arms and the machine parts of that same drawing; the body and the line weight
 are unchanged.
 
+## Vitamins and minerals in the food list
+
+The vitamin and mineral values in `assets/data/foods.tsv` come from two
+national food composition databases:
+
+- [Canadian Nutrient File, 2026](https://open.canada.ca/data/en/dataset/1b6139bd-ed7e-4043-bc28-ff00e10f3109),
+  Health Canada. Contains information licensed under the
+  [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+  One food (puffed rice) uses the Canadian Nutrient File, Health Canada, 2015,
+  because the 2026 edition no longer lists it.
+- USDA National Nutrient Database for Standard Reference, Release 28, U.S.
+  Department of Agriculture, Agricultural Research Service. Public domain. It
+  fills values the Canadian file leaves blank, and gives the values for the few
+  foods whose calories and macros match a USDA entry better.
+
+A value neither database has is left blank and the app treats it as unknown.
+GymMane is not made by or linked to Health Canada or the USDA, and neither
+endorses it.
+
 ## Fonts
 
 Nunito, by the Nunito Project Authors, under the SIL Open Font License

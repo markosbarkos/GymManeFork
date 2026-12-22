@@ -121,17 +121,79 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
         potassium: a.potassium);
   }
 
-  int _byAge(int teenHer, int teenHim, int her, int him, int olderHer) => profile.sex == 'female'
-      ? (profile.age < 19 ? teenHer : (profile.age < 51 ? her : olderHer))
-      : (profile.age < 19 ? teenHim : him);
+  double _need(Nutrient v) => vitalNeed(v, female: profile.sex == 'female', age: profile.age);
 
-  int ironGoal(NutritionGoals g) => g.iron > 0 ? g.iron : _byAge(15, 11, 18, 8, 8);
+  int ironGoal(NutritionGoals g) => g.iron > 0 ? g.iron : _need(Nutrient.iron).round();
 
-  int potassiumGoal(NutritionGoals g) => g.potassium > 0 ? g.potassium : _byAge(2300, 3000, 2600, 3400, 2600);
+  int potassiumGoal(NutritionGoals g) => g.potassium > 0 ? g.potassium : _need(Nutrient.potassium).round();
 
-  ({int known, int total}) mineralsCoverage(DateTime day) {
+  double vitalGoal(Nutrient v, NutritionGoals g) => switch (v) {
+        Nutrient.iron => ironGoal(g).toDouble(),
+        Nutrient.potassium => potassiumGoal(g).toDouble(),
+        _ => _need(v),
+      };
+
+  ({int known, int total}) vitalsCoverage(DateTime day) {
     final items = entriesOn(day).where((e) => e.total.kcal > 0).toList();
-    return (known: items.where((e) => e.total.hasMinerals).length, total: items.length);
+    return (known: items.where((e) => e.per.hasMicros).length, total: items.length);
+  }
+
+  int vitalGapsOn(DateTime day) =>
+      entriesOn(day).where((e) => e.per.hasMicros).fold(0, (gaps, e) => gaps | e.per.microGaps);
+
+  List<(Nutrient, double)> lowVitals(DateTime day, {int count = 4}) {
+    final goals = goalsFor(day);
+    return lowestVitals(totalOn(day), (v) => vitalGoal(v, goals), count: count);
+  }
+
+  (Nutrient, Recipe)? vitalHelp(DateTime day) {
+    final goals = goalsFor(day);
+    final fits = mealsThatFit(openMeal, count: 200);
+    if (fits.isEmpty) return null;
+    final gaps = vitalGapsOn(day);
+    for (final (v, share) in lowVitals(day, count: Nutrient.values.length)) {
+      if (share >= 1) return null;
+      if (vitalGapIn(gaps, v)) continue;
+      final need = vitalGoal(v, goals);
+      Recipe? best;
+      var most = 0.15;
+      for (final r in fits) {
+        final part = vitalIn(r.total, v) / need;
+        if (part > most) {
+          most = part;
+          best = r;
+        }
+      }
+      if (best != null) return (v, best);
+    }
+    return null;
+  }
+
+  bool _microsAdded = false;
+
+  void addLibraryMicros() {
+    if (_microsAdded || !FoodLibrary.ready) return;
+    _microsAdded = true;
+    var changed = false;
+    FoodEntry fill(FoodEntry e) {
+      if (e.per.hasMicros || !e.foodId.startsWith(kLibraryPrefix) || e.grams <= 0) return e;
+      final lib = FoodLibrary.byId(e.foodId)?.per100;
+      if (lib == null || !lib.hasMicros) return e;
+      changed = true;
+      return e.copyWith(per: e.per.fillFrom(lib * (e.grams / 100)));
+    }
+
+    for (var i = 0; i < foodLog.length; i++) {
+      foodLog[i] = fill(foodLog[i]);
+    }
+    for (var i = 0; i < recipes.length; i++) {
+      final items = [for (final e in recipes[i].items) fill(e)];
+      if (!listEquals(items, recipes[i].items)) recipes[i] = recipes[i].copyWith(items: items);
+    }
+    for (var i = 0; i < shakeMix.length; i++) {
+      shakeMix[i] = fill(shakeMix[i]);
+    }
+    if (changed) _persist();
   }
 
   static const double _liftMet = 5;
@@ -2193,7 +2255,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       final knownList = j?['trkKnown'];
       final known = knownList is List
           ? knownList.whereType<String>().toSet()
-          : {for (final t in Tracker.values) if (!const {Tracker.plans, Tracker.fits, Tracker.kitchen}.contains(t)) t.name};
+          : {for (final t in Tracker.values) if (!const {Tracker.plans, Tracker.fits, Tracker.kitchen, Tracker.vitamins}.contains(t)) t.name};
       trackers.addAll(Tracker.values.where((t) => !known.contains(t.name) && !kTrackersOffByDefault.contains(t)));
     } else {
       trackers.addAll(Tracker.values.where((t) => !kTrackersOffByDefault.contains(t)));
@@ -2243,5 +2305,11 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     nutritionDay = todayDate();
     _nutritionSetOn = nutritionDay;
     _syncFast();
+    _microsAdded = false;
+    FoodLibrary.loaded = () {
+      addLibraryMicros();
+      notifyListeners();
+    };
+    addLibraryMicros();
   }
 }

@@ -24,12 +24,13 @@ void _whenLoaded(State state, VoidCallback then) {
 }
 
 class _CardHead extends StatelessWidget {
-  const _CardHead({required this.icon, required this.title, required this.trailing, this.onTap});
+  const _CardHead({required this.icon, required this.title, required this.trailing, this.onTap, this.color});
 
   final IconData icon;
   final String title;
   final String trailing;
   final VoidCallback? onTap;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +38,7 @@ class _CardHead extends StatelessWidget {
     final row = Padding(
       padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
       child: Row(children: [
-        Icon(icon, size: 15, color: gc.accent),
+        Icon(icon, size: 15, color: color ?? gc.accent),
         const SizedBox(width: 8),
         Expanded(child: _kicker(gc, title.toUpperCase())),
         const SizedBox(width: 8),
@@ -49,10 +50,11 @@ class _CardHead extends StatelessWidget {
 }
 
 class _PickRow extends StatelessWidget {
-  const _PickRow({required this.recipe, required this.detail});
+  const _PickRow({required this.recipe, required this.detail, this.title});
 
   final Recipe recipe;
   final String detail;
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -70,13 +72,13 @@ class _PickRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(r.name,
+              Text(title ?? r.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.f(14.5, weight: FontWeight.w800, color: gc.text)),
               const SizedBox(height: 3),
               Text(detail,
-                  maxLines: 1,
+                  maxLines: title == null ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
             ]),

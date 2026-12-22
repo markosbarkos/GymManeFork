@@ -8097,7 +8097,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get watchTip => 'Beta: not tested on every watch yet. If it fails, tell us on GitHub.';
 
   @override
-  String get mineralsTracker => 'Iron and potassium';
+  String get vitaminsTitle => 'Vitamins and minerals';
 
   @override
   String get ironLabel => 'Iron';
@@ -8106,13 +8106,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get potassiumLabel => 'Potassium';
 
   @override
-  String mineralsCoverage(int known, int total) {
-    return '$known of $total foods today have iron and potassium';
+  String vitaminsCoverage(int known, int total) {
+    return 'Vitamins known for $known of $total foods';
   }
-
-  @override
-  String get mineralsHint =>
-      'Few foods in the list come with iron and potassium, so the total only counts the ones that do. Add them to your own foods or with the AI.';
 
   @override
   String get qsRow => 'Quick Settings tiles';
@@ -10203,4 +10199,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shakeEmpty => 'Tap to build your shake';
+
+  @override
+  String get vitaminA => 'Vitamin A';
+
+  @override
+  String get vitaminC => 'Vitamin C';
+
+  @override
+  String get vitaminD => 'Vitamin D';
+
+  @override
+  String get vitaminE => 'Vitamin E';
+
+  @override
+  String get vitaminK => 'Vitamin K';
+
+  @override
+  String get vitaminB1 => 'Vitamin B1';
+
+  @override
+  String get vitaminB2 => 'Vitamin B2';
+
+  @override
+  String get vitaminB3 => 'Vitamin B3';
+
+  @override
+  String get vitaminB6 => 'Vitamin B6';
+
+  @override
+  String get folateLabel => 'Folate';
+
+  @override
+  String get vitaminB12 => 'Vitamin B12';
+
+  @override
+  String get calciumLabel => 'Calcium';
+
+  @override
+  String get magnesiumLabel => 'Magnesium';
+
+  @override
+  String get phosphorusLabel => 'Phosphorus';
+
+  @override
+  String get zincLabel => 'Zinc';
+
+  @override
+  String get seleniumLabel => 'Selenium';
+
+  @override
+  String get vitaminsGroup => 'Vitamins';
+
+  @override
+  String get mineralsGroup => 'Minerals';
+
+  @override
+  String vitaminsLow(String name) {
+    return 'Low on $name';
+  }
+
+  @override
+  String vitaminsHelps(String meal) {
+    return '$meal helps';
+  }
 }

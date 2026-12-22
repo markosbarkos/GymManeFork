@@ -1055,18 +1055,22 @@ void main() {
     });
   });
 
-  group('#394 hierro y potasio', () {
-    test('viene apagado y no se enciende solo al cargar ajustes viejos', () {
-      expect(fit.trackerOn(Tracker.minerals), isFalse);
+  group('vitamins and minerals', () {
+    test('the card is on by default and turns on once for settings saved before it existed', () {
+      expect(fit.trackerOn(Tracker.vitamins), isTrue);
       final old = fit.toJson();
       final n = Map<String, dynamic>.from(old['nutrition'] as Map);
-      n['trackers'] = [for (final t in Tracker.values) if (t != Tracker.minerals && fit.trackerOn(t)) t.name];
+      n['trackers'] = [for (final t in Tracker.values) if (t != Tracker.vitamins && fit.trackerOn(t)) t.name];
+      n['trkKnown'] = [for (final t in Tracker.values) if (t != Tracker.vitamins) t.name, 'minerals'];
       old['nutrition'] = n;
       expect(fit.tryApplyBackup(old), isTrue);
-      expect(fit.trackerOn(Tracker.minerals), isFalse);
+      expect(fit.trackerOn(Tracker.vitamins), isTrue);
+      fit.setTracker(Tracker.vitamins, false);
+      expect(fit.tryApplyBackup(fit.toJson()), isTrue);
+      expect(fit.trackerOn(Tracker.vitamins), isFalse);
     });
 
-    test('se guardan, se suman y cuentan cuántos alimentos del día los traen', () {
+    test('iron and potassium are still saved and summed', () {
       const lentils = Macros(kcal: 230, protein: 18, carbs: 40, fat: 1, iron: 6.6, potassium: 738);
       expect(Macros.fromJson(lentils.toJson()).iron, 6.6);
       expect(Macros.fromJson(lentils.toJson()).potassium, 738);
@@ -1076,8 +1080,54 @@ void main() {
       final day = DateTime.now();
       expect(fit.totalOn(day).iron, closeTo(6.6, 0.001));
       expect(fit.totalOn(day).potassium, 738);
-      final c = fit.mineralsCoverage(day);
+    });
+
+    test('foods from the list bring their vitamins and the day counts which foods have them', () {
+      final lentils = FoodLibrary.foods.firstWhere((f) => f.id == 'a:lentils').item;
+      expect(lentils.macros.hasMicros, isTrue);
+      fit.logFood(lentils, servings: 0.5);
+      fit.logFood(fit.saveFood(name: 'Whey', serving: '30 g', macros: whey));
+      final day = DateTime.now();
+      final total = fit.totalOn(day);
+      expect(vitalIn(total, Nutrient.folate), closeTo(lentils.macros.microOf(Micro.folate) * 0.5, 0.001));
+      expect(total.iron, closeTo(lentils.macros.iron * 0.5, 0.001));
+      final c = fit.vitalsCoverage(day);
       expect((c.known, c.total), (1, 2));
+      final low = fit.lowVitals(day);
+      expect(low.length, 4);
+      expect(low.first.$2, lessThanOrEqualTo(low.last.$2));
+    });
+
+    test('foods logged before the update get their vitamins back from the list', () {
+      final egg = FoodLibrary.foods.firstWhere((f) => f.id == 'a:egg').item;
+      fit.logFood(egg);
+      final old = fit.toJson();
+      final n = Map<String, dynamic>.from(old['nutrition'] as Map);
+      for (final e in n['log'] as List) {
+        ((e as Map)['m'] as Map).remove('mi');
+      }
+      old['nutrition'] = n;
+      expect(fit.tryApplyBackup(old), isTrue);
+      final per = fit.entriesOn(DateTime.now()).single.per;
+      expect(per.hasMicros, isTrue);
+      expect(per.microOf(Micro.b12), closeTo(egg.macros.microOf(Micro.b12), 0.001));
+    });
+
+    test('needs follow Health Canada by age and sex', () {
+      final g = fit.nutritionGoals;
+      fit.updateProfile(sex: 'female');
+      fit.profile.age = 30;
+      expect(fit.vitalGoal(Nutrient.vitC, g), 75);
+      expect(fit.vitalGoal(Nutrient.iron, g), 18);
+      expect(fit.vitalGoal(Nutrient.magnesium, g), 320);
+      fit.profile.age = 12;
+      expect(fit.vitalGoal(Nutrient.iron, g), 8);
+      expect(fit.vitalGoal(Nutrient.calcium, g), 1300);
+      fit.updateProfile(sex: 'male');
+      fit.profile.age = 75;
+      expect(fit.vitalGoal(Nutrient.vitD, g), 20);
+      expect(fit.vitalGoal(Nutrient.b6, g), 1.7);
+      expect(fit.vitalGoal(Nutrient.calcium, g), 1200);
     });
 
     test('las metas salen del perfil hasta que pones las tuyas, y viajan en la copia', () {

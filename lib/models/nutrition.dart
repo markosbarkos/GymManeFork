@@ -67,6 +67,8 @@ class Macros {
     this.potassium = 0,
     this.aminoProtein = 0,
     this.amino = const [],
+    this.micro = const [],
+    this.microGaps = 0,
   });
 
   final double kcal;
@@ -86,8 +88,27 @@ class Macros {
   final double potassium;
   final double aminoProtein;
   final List<double> amino;
+  final List<double> micro;
+  final int microGaps;
 
   static const zero = Macros();
+
+  static const ironGap = 16;
+  static const potassiumGap = 17;
+  static const allGaps = (1 << 18) - 1;
+
+  static int _sumGaps(Macros a, Macros b) {
+    if (a.hasMicros && b.hasMicros) return a.microGaps | b.microGaps;
+    if (a.hasMicros) return b.kcal > 0 ? allGaps : a.microGaps;
+    if (b.hasMicros) return a.kcal > 0 ? allGaps : b.microGaps;
+    return 0;
+  }
+
+  static List<double> _addMicro(List<double> a, List<double> b) {
+    if (a.length != Micro.values.length) return b;
+    if (b.length != Micro.values.length) return a;
+    return [for (var i = 0; i < a.length; i++) a[i] + b[i]];
+  }
 
   static List<double> _addAmino(List<double> a, List<double> b) {
     if (a.isEmpty) return b;
@@ -113,6 +134,8 @@ class Macros {
         potassium: potassium + o.potassium,
         aminoProtein: aminoProtein + o.aminoProtein,
         amino: _addAmino(amino, o.amino),
+        micro: _addMicro(micro, o.micro),
+        microGaps: _sumGaps(this, o),
       );
 
   Macros operator *(double k) => Macros(
@@ -133,6 +156,52 @@ class Macros {
         potassium: potassium * k,
         aminoProtein: aminoProtein * k,
         amino: [for (final a in amino) a * k],
+        micro: [for (final v in micro) v * k],
+        microGaps: microGaps,
+      );
+
+  Macros fillFrom(Macros other) => Macros(
+        kcal: kcal,
+        protein: protein,
+        carbs: carbs,
+        fat: fat,
+        fiber: fiber,
+        sugar: sugar,
+        sodium: sodium,
+        chol: chol,
+        animal: animal,
+        sat: sat,
+        trans: trans,
+        mono: mono,
+        poly: poly,
+        iron: iron > 0 ? iron : other.iron,
+        potassium: potassium > 0 ? potassium : other.potassium,
+        aminoProtein: aminoProtein,
+        amino: amino,
+        micro: hasMicros ? micro : other.micro,
+        microGaps: hasMicros ? microGaps : other.microGaps,
+      );
+
+  Macros withMicro(List<double> values, {int gaps = 0}) => Macros(
+        kcal: kcal,
+        protein: protein,
+        carbs: carbs,
+        fat: fat,
+        fiber: fiber,
+        sugar: sugar,
+        sodium: sodium,
+        chol: chol,
+        animal: animal,
+        sat: sat,
+        trans: trans,
+        mono: mono,
+        poly: poly,
+        iron: iron,
+        potassium: potassium,
+        aminoProtein: aminoProtein,
+        amino: amino,
+        micro: values.length == Micro.values.length ? values : const [],
+        microGaps: values.length == Micro.values.length ? gaps : 0,
       );
 
   bool get isEmpty => kcal <= 0 && protein <= 0 && carbs <= 0 && fat <= 0;
@@ -142,6 +211,12 @@ class Macros {
   bool get hasFatTypes => sat > 0 || trans > 0 || mono > 0 || poly > 0;
 
   bool get hasMinerals => iron > 0 || potassium > 0;
+
+  bool get hasMicros => micro.length == Micro.values.length;
+
+  double microOf(Micro m) => hasMicros ? micro[m.index] : 0;
+
+  bool gapAt(int bit) => microGaps & (1 << bit) != 0;
 
   double get plant => (protein - animal).clamp(0, double.infinity).toDouble();
 
@@ -184,11 +259,14 @@ class Macros {
           'ap': aminoProtein,
           'aa': [for (final a in amino) (a * 1000).round() / 1000],
         },
+        if (hasMicros) 'mi': [for (final v in micro) v <= 0 ? 0 : double.parse(v.toStringAsPrecision(4))],
+        if (hasMicros && microGaps != 0) 'mx': microGaps,
       };
 
   factory Macros.fromJson(Map<String, dynamic>? j) {
     final aa = [for (final v in (j?['aa'] as List?) ?? const []) _num(v)];
     final ok = aa.length == Amino.values.length;
+    final mi = [for (final v in (j?['mi'] as List?) ?? const []) _num(v)];
     return Macros(
       kcal: _num(j?['k']),
       protein: _num(j?['p']),
@@ -207,9 +285,32 @@ class Macros {
       potassium: _num(j?['ka']),
       aminoProtein: ok ? _num(j?['ap']) : 0,
       amino: ok ? aa : const [],
+      micro: mi.length == Micro.values.length ? mi : const [],
+      microGaps: mi.length == Micro.values.length ? ((j?['mx'] as num?)?.toInt() ?? 0) & 0x3FFFF : 0,
     );
   }
 }
+
+enum Micro {
+  vitA,
+  vitC,
+  vitD,
+  vitE,
+  vitK,
+  thiamin,
+  riboflavin,
+  niacin,
+  b6,
+  folate,
+  b12,
+  calcium,
+  magnesium,
+  phosphorus,
+  zinc,
+  selenium,
+}
+
+const kMicroColumns = ['va', 'vc', 'vd', 've', 'vk', 'b1', 'b2', 'b3', 'b6', 'b9', 'b12', 'ca', 'mg', 'ph', 'zn', 'se'];
 
 double _num(Object? v) {
   final n = (v as num?)?.toDouble() ?? 0;
@@ -764,7 +865,7 @@ enum Tracker {
   quality,
   fats,
   sugarSodium,
-  minerals,
+  vitamins,
   water,
   shake,
   weight,
@@ -783,6 +884,5 @@ const kTrackersOffByDefault = {
   Tracker.quality,
   Tracker.fats,
   Tracker.sugarSodium,
-  Tracker.minerals,
   Tracker.fasting,
 };

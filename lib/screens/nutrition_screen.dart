@@ -49,6 +49,7 @@ part 'nutrition/plans.dart';
 part 'nutrition/ai.dart';
 part 'nutrition/fasting.dart';
 part 'nutrition/kitchen.dart';
+part 'nutrition/vitamins.dart';
 
 String mealInSentence(Meal m) {
   final name = mealName(m);
@@ -194,12 +195,13 @@ class _NutritionScreenState extends State<NutritionScreen> {
       if (on(Tracker.water) || on(Tracker.shake))
         _pair(on(Tracker.water) ? _WaterTile() : null, on(Tracker.shake) ? _ShakeTile() : null),
       if (on(Tracker.kitchen) && fit.nutritionOnToday && FoodLibrary.ready) _KitchenCard(),
+      if (on(Tracker.vitamins) && fit.vitalsCoverage(fit.nutritionDay).known > 0) const _VitaminsCard(),
     ];
     final fits = on(Tracker.fits) && fit.nutritionOnToday ? fit.mealsThatFit(fit.openMeal) : const <Recipe>[];
     final planned = on(Tracker.plans) ? fit.planOn(fit.nutritionDay) : null;
     final todayPlan = planned != null && planned.items.isNotEmpty ? planned : null;
     final detail = <Widget>[
-      if (on(Tracker.animal) || on(Tracker.fiber) || on(Tracker.sugarSodium) || on(Tracker.minerals)) _DetailGrid(),
+      if (on(Tracker.animal) || on(Tracker.fiber) || on(Tracker.sugarSodium)) _DetailGrid(),
       if (on(Tracker.quality)) _QualityCard(),
       if (on(Tracker.fats)) _FatTypesCard(),
       if (on(Tracker.week)) _WeekTile(),
@@ -687,9 +689,13 @@ Widget _macroSummary(BuildContext context, Macros m) {
         cell(t.macroCarbs, '${_g(m.carbs)} g', gc.carbs),
         cell(t.macroFat, '${_g(m.fat)} g', gc.fat),
       ]),
-      if (m.hasExtras || (fit.trackerOn(Tracker.minerals) && m.hasMinerals)) ...[
+      if (m.hasExtras) ...[
         const SizedBox(height: 10),
         Text(_extrasLine(m), style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary)),
+      ],
+      if (fit.trackerOn(Tracker.vitamins) && _richIn(m).isNotEmpty) ...[
+        SizedBox(height: m.hasExtras ? 4 : 10),
+        Text(_richLine(m), style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.sage)),
       ],
     ]),
   );

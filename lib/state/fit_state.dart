@@ -46,6 +46,7 @@ import '../services/progress_reminder.dart';
 import '../services/plan_share.dart';
 import '../services/rest_alarm.dart';
 import '../services/train_reminder.dart';
+import '../services/vitamins.dart';
 import '../services/shake_mix.dart';
 import '../services/voice_coach.dart';
 import '../services/workout_import.dart';
@@ -54,6 +55,7 @@ import '../services/xiaomi_cloud.dart';
 import '../services/xiaomi_health.dart';
 
 export '../models/day_clock.dart';
+export '../services/vitamins.dart';
 
 part 'awards_state.dart';
 part 'circuit_state.dart';

@@ -727,6 +727,7 @@ class _FoodInfoSheet extends StatelessWidget {
       ),
       if (m.fat >= 1 && m.hasFatTypes) ...[const SizedBox(height: 12), _FatTypesCard(of: m)],
       if (m.protein >= 5 && m.aminoScores.isNotEmpty) ...[const SizedBox(height: 12), _QualityCard(of: m)],
+      if (fit.trackerOn(Tracker.vitamins) && _richIn(m).isNotEmpty) ...[const SizedBox(height: 12), _RichInCard(of: m)],
       const SizedBox(height: 18),
       PrimaryButton(
         label: picking ? t.prepAddIngredient : t.addToMeal(mealInSentence(meal)),
@@ -1485,6 +1486,8 @@ class _EntryValuesSheetState extends State<_EntryValuesSheet> {
             poly: old.poly,
             aminoProtein: old.protein <= 0 ? 0 : old.aminoProtein / old.protein * m.protein,
             amino: old.protein <= 0 ? const [] : [for (final a in old.amino) a / old.protein * m.protein],
+            micro: old.micro,
+            microGaps: old.microGaps,
           );
           if (next.isEmpty) {
             HapticFeedback.heavyImpact();
@@ -1646,6 +1649,18 @@ Macros _macrosOf(
   );
 }
 
+double? _amountRatio(Macros from, double fromGrams, Macros to, double grams) {
+  if (from.kcal > 0 && to.kcal > 0) return to.kcal / from.kcal;
+  if (fromGrams > 0 && grams > 0) return grams / fromGrams;
+  return grams == fromGrams ? 1 : null;
+}
+
+Macros _microsFrom(Macros to, Macros? from, double fromGrams, double grams) {
+  if (from == null || !from.hasMicros) return to.withMicro(const []);
+  final k = _amountRatio(from, fromGrams, to, grams);
+  return k == null ? to.withMicro(const []) : to.withMicro([for (final v in from.micro) v * k], gaps: from.microGaps);
+}
+
 Future<void> showQuickAddSheet(BuildContext context, Meal meal, {AiFoodPick? pick}) =>
     _sheet<void>(context, (_) => _QuickAddSheet(meal: meal, pick: pick));
 
@@ -1717,6 +1732,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
   final _amount = TextEditingController();
   late Meal _meal = widget.meal;
   bool _per100 = false;
+  late final Macros? _ai = widget.pick == null ? null : aiFoodValues(widget.pick!.food);
 
   @override
   void initState() {
@@ -1789,9 +1805,15 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
         label: t.logFood,
         onTap: () {
           var macros = _macrosOf(_kcal, _p, _c, _f);
+          var grams = widget.pick?.food.grams ?? 0;
           if (_per100) {
-            final grams = _read(_amount) * (fit.isLb ? _ozOf(false) : 1);
+            grams = _read(_amount) * (fit.isLb ? _ozOf(false) : 1);
             macros = grams > 0 ? macros * (grams / 100) : Macros.zero;
+          }
+          final ai = _ai;
+          if (ai != null && ai.hasMicros) {
+            final k = _amountRatio(ai, aiFoodGrams(widget.pick!.food), macros, grams);
+            if (k != null) macros = macros.fillFrom(ai * k);
           }
           final e = fit.logQuick(_name.text, macros, meal: _meal);
           if (e == null) {
@@ -2050,7 +2072,9 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
   late final _poly = TextEditingController(text: _seed(_base?.macros.poly ?? 0));
   late final _fe = TextEditingController(text: _seed(_base?.macros.iron ?? 0));
   late final _ka = TextEditingController(text: _seed(_base?.macros.potassium ?? 0));
-  late final bool _minerals = fit.trackerOn(Tracker.minerals) || (_base?.macros.hasMinerals ?? false);
+  Macros? _aiValues;
+  double _aiGrams = 0;
+  late final bool _minerals = fit.trackerOn(Tracker.vitamins) || (_base?.macros.hasMinerals ?? false);
   late bool _extras = (_base?.macros.hasExtras ?? false) ||
       (_base?.macros.hasFatTypes ?? false) ||
       (_base?.macros.hasMinerals ?? false);
@@ -2108,6 +2132,11 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
         poly: _poly,
         iron: _fe,
         potassium: _ka);
+    final base = _base;
+    final amount = _per100 ? typed * (grams / 100) : typed;
+    final ai = _aiValues;
+    final from = ai ?? base?.macros;
+    final detail = _microsFrom(_keepDetail(amount), from, ai != null ? _aiGrams : base?.grams ?? 0, grams);
     final saved = fit.saveFood(
       id: widget.food?.id,
       name: name,
@@ -2115,8 +2144,8 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
       serving: _serving.text,
       grams: grams,
       liquid: _liquid,
-      cookedYield: _base?.cookedYield ?? 0,
-      macros: _withSource(_keepDetail(_per100 ? typed * (grams / 100) : typed)),
+      cookedYield: base?.cookedYield ?? 0,
+      macros: _withSource(detail),
       cat: _cat,
       water: _water,
       group: _group,
@@ -2153,6 +2182,8 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
 
   void _take(AiFoodPick pick) {
     final f = pick.food;
+    _aiValues = aiFoodValues(f);
+    _aiGrams = aiFoodGrams(f);
     String v(double? x) => _seed(x ?? 0);
     _liquid = pick.liquid;
     if (f.name.isNotEmpty) _name.text = f.name;
@@ -2276,6 +2307,8 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
       poly: m.poly,
       aminoProtein: m.aminoProtein,
       amino: m.amino,
+      micro: m.micro,
+      microGaps: m.microGaps,
     );
   }
 
@@ -2301,6 +2334,8 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
       poly: m.poly,
       aminoProtein: old.aminoProtein * k,
       amino: [for (final a in old.amino) a * k],
+      micro: m.micro,
+      microGaps: m.microGaps,
     );
   }
 

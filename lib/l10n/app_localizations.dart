@@ -14245,11 +14245,11 @@ abstract class AppLocalizations {
   /// **'Beta: not tested on every watch yet. If it fails, tell us on GitHub.'**
   String get watchTip;
 
-  /// No description provided for @mineralsTracker.
+  /// No description provided for @vitaminsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Iron and potassium'**
-  String get mineralsTracker;
+  /// **'Vitamins and minerals'**
+  String get vitaminsTitle;
 
   /// No description provided for @ironLabel.
   ///
@@ -14263,17 +14263,11 @@ abstract class AppLocalizations {
   /// **'Potassium'**
   String get potassiumLabel;
 
-  /// No description provided for @mineralsCoverage.
+  /// No description provided for @vitaminsCoverage.
   ///
   /// In en, this message translates to:
-  /// **'{known} of {total} foods today have iron and potassium'**
-  String mineralsCoverage(int known, int total);
-
-  /// No description provided for @mineralsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Few foods in the list come with iron and potassium, so the total only counts the ones that do. Add them to your own foods or with the AI.'**
-  String get mineralsHint;
+  /// **'Vitamins known for {known} of {total} foods'**
+  String vitaminsCoverage(int known, int total);
 
   /// No description provided for @qsRow.
   ///
@@ -18096,6 +18090,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to build your shake'**
   String get shakeEmpty;
+
+  /// No description provided for @vitaminA.
+  ///
+  /// In en, this message translates to:
+  /// **'Vitamin A'**
+  String get vitaminA;
+
+  /// No description provided for @vitaminC.
+  ///
+  /// In en, this message translates to:
+  /// **'Vitamin C'**
+  String get vitaminC;
+
+  /// No description provided for @vitaminD.
+  ///
+  /// In en, this message translates to:
+  /// **'Vitamin D'**
+  String get vitaminD;
+
+  /// No description provided for @vitaminE.
+  ///
+  /// In en, this message translates to:
+  /// **'Vitamin E'**
+  String get vitaminE;
+
+  /// No description provided for @vitaminK.
+  ///
+  /// In en, this message translates to:
+  /// **'Vitamin K'**
+  String get vitaminK;
+
+  /// No description provided for @vitaminB1.
+  ///
+  /// In en, this message translates to:
+  /// **'Vitamin B1'**
+  String get vitaminB1;
+
+  /// No description provided for @vitaminB2.
+  ///
+  /// In en, this message translates to:
+  /// **'Vitamin B2'**
+  String get vitaminB2;
+
+  /// No description provided for @vitaminB3.
+  ///
+  /// In en, this message translates to:
+  /// **'Vitamin B3'**
+  String get vitaminB3;
+
+  /// No description provided for @vitaminB6.
+  ///
+  /// In en, this message translates to:
+  /// **'Vitamin B6'**
+  String get vitaminB6;
+
+  /// No description provided for @folateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Folate'**
+  String get folateLabel;
+
+  /// No description provided for @vitaminB12.
+  ///
+  /// In en, this message translates to:
+  /// **'Vitamin B12'**
+  String get vitaminB12;
+
+  /// No description provided for @calciumLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Calcium'**
+  String get calciumLabel;
+
+  /// No description provided for @magnesiumLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Magnesium'**
+  String get magnesiumLabel;
+
+  /// No description provided for @phosphorusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phosphorus'**
+  String get phosphorusLabel;
+
+  /// No description provided for @zincLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Zinc'**
+  String get zincLabel;
+
+  /// No description provided for @seleniumLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Selenium'**
+  String get seleniumLabel;
+
+  /// No description provided for @vitaminsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Vitamins'**
+  String get vitaminsGroup;
+
+  /// No description provided for @mineralsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Minerals'**
+  String get mineralsGroup;
+
+  /// No description provided for @vitaminsLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low on {name}'**
+  String vitaminsLow(String name);
+
+  /// No description provided for @vitaminsHelps.
+  ///
+  /// In en, this message translates to:
+  /// **'{meal} helps'**
+  String vitaminsHelps(String meal);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
