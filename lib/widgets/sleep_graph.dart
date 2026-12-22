@@ -82,10 +82,20 @@ class _SleepGraphState extends State<SleepGraph> {
   VitalReading? _near(HealthMetric m, List<VitalReading> all, DateTime? at) =>
       at == null ? null : nearestReading(all, at, within: nightLineReach(m));
 
+  bool _again(double x, double width) {
+    final at = _at;
+    if (at == null) return false;
+    final here = width * at.difference(_night.start).inSeconds / _night.end.difference(_night.start).inSeconds;
+    if ((here - x).abs() > 12) return false;
+    setState(() => _at = null);
+    return true;
+  }
+
   bool _touch(double x, double width) {
     final total = _night.end.difference(_night.start).inSeconds;
     final minutes = (total * x / width / 60).round();
-    final at = _night.start.add(Duration(minutes: minutes));
+    final near = _night.start.add(Duration(minutes: minutes));
+    final at = near.isAfter(_night.end) ? _night.end : near;
     final before = _at;
     if (at == before) return false;
     setState(() => _at = at);
@@ -134,6 +144,7 @@ class _SleepGraphState extends State<SleepGraph> {
               child: Ltr(
                 child: GraphTouch(
                   onTouch: _touch,
+                  onAgain: _again,
                   child: CustomPaint(
                     painter: _NightPainter(
                       night: _night,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/l10n/l10n.dart';
@@ -406,11 +408,71 @@ void main() {
       expect(find.text('97%'), findsOneWidget);
       expect(find.text('18'), findsOneWidget);
       expect(find.textContaining('avg'), findsNothing);
+      await tester.tapAt(Offset(plot.left + plot.width * 2 / 6 + 4, plot.center.dy));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(t.sleepAvg('97%')), findsOneWidget, reason: 'the same spot again brings the averages back');
+      await tester.tapAt(Offset(plot.right - 0.5, plot.center.dy));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining('avg'), findsNothing);
       expect(fit.nightLinesOff, isEmpty);
       await tester.tap(find.text(t.healthOxygen));
       await tester.pump(const Duration(milliseconds: 400));
       expect(fit.nightLinesOff, {HealthMetric.spo2});
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('odd readings and odd nights never break a graph', (tester) async {
+      final luck = math.Random(11);
+      for (var round = 0; round < 40; round++) {
+        final long = const [1, 9, 40, 300, 700, 1400][round % 6];
+        final start = _at(1, 12 + luck.nextInt(12), luck.nextInt(60)).add(Duration(seconds: luck.nextInt(60)));
+        final parts = <SleepPart>[];
+        for (var at = start; at.isBefore(start.add(Duration(minutes: long))) || parts.isEmpty;) {
+          final next = at.add(Duration(seconds: 20 + luck.nextInt(40 * 60)));
+          parts.add((start: at, end: next, stage: SleepStage.values[luck.nextInt(SleepStage.values.length)]));
+          at = next.add(Duration(seconds: luck.nextInt(3) == 0 ? luck.nextInt(900) : 0));
+        }
+        final night = SleepNight(start: start, end: parts.last.end, parts: parts);
+        fit.healthReadings.clear();
+        for (final m in HealthState.nightLines) {
+          final all = <VitalReading>[
+            for (var at = start.subtract(const Duration(minutes: 5));
+                at.isBefore(night.end) && luck.nextInt(60) != 0;
+                at = at.add(Duration(seconds: 1 + luck.nextInt(round.isEven ? 90 : 7000))))
+              (at: at, value: round % 5 == 0 ? 50 : 1 + luck.nextInt(m == HealthMetric.heartRate ? 239 : 100).toDouble()),
+          ];
+          if (all.isNotEmpty) _keep(m, all);
+        }
+        await _open(tester, Center(child: SizedBox(width: 344, child: SleepGraph(night: night))));
+        final plot = tester.getRect(find.byType(GraphTouch));
+        for (var i = 0; i < 4; i++) {
+          await tester.tapAt(Offset(plot.left + plot.width * luck.nextDouble(), plot.center.dy));
+          await tester.pump(const Duration(milliseconds: 350));
+        }
+        for (final m in HealthState.nightLines) {
+          final readings = fit.readingsOn(m, night.end);
+          if (readings.isEmpty) continue;
+          await _open(
+            tester,
+            Center(
+              child: SizedBox(
+                width: 320,
+                child: DayGraph(
+                  day: night.end,
+                  readings: readings,
+                  color: Colors.blue,
+                  scale: VitalScale.of(m),
+                  band: m == HealthMetric.spo2 ? (95, 100) : null,
+                  format: (v) => '$v',
+                  picked: readings[luck.nextInt(readings.length)],
+                  onPick: (_) {},
+                ),
+              ),
+            ),
+          );
+        }
+        expect(tester.takeException(), isNull, reason: 'round $round');
+      }
     });
 
     testWidgets('a night without readings shows the stages alone', (tester) async {

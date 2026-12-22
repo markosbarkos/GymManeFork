@@ -12,9 +12,10 @@ import '../theme/app_theme.dart';
 import 'vital_zones.dart';
 
 class GraphTouch extends StatefulWidget {
-  const GraphTouch({super.key, required this.onTouch, required this.child});
+  const GraphTouch({super.key, required this.onTouch, required this.child, this.onAgain});
 
   final bool Function(double x, double width) onTouch;
+  final bool Function(double x, double width)? onAgain;
   final Widget child;
 
   @override
@@ -23,6 +24,14 @@ class GraphTouch extends StatefulWidget {
 
 class _GraphTouchState extends State<GraphTouch> {
   final _sinceTick = Stopwatch();
+
+  void _tap(double x) {
+    if (widget.onAgain?.call(x, context.size?.width ?? 0) ?? false) {
+      HapticFeedback.selectionClick();
+    } else {
+      _touch(x);
+    }
+  }
 
   void _touch(double x) {
     final width = context.size?.width ?? 0;
@@ -38,7 +47,7 @@ class _GraphTouchState extends State<GraphTouch> {
   Widget build(BuildContext context) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
-        onTapUp: (d) => _touch(d.localPosition.dx),
+        onTapUp: (d) => _tap(d.localPosition.dx),
         onHorizontalDragStart: (d) => _touch(d.localPosition.dx),
         onHorizontalDragUpdate: (d) => _touch(d.localPosition.dx),
         child: widget.child,
