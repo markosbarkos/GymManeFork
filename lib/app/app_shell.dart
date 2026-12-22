@@ -438,7 +438,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       fit.refreshWidgets();
       fit.refreshSteps();
       fit.refreshHealth();
-      fit.backFromXiaomi();
       fit.refreshXiaomi();
       _watchBand();
     }

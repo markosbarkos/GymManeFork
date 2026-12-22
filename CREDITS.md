@@ -147,4 +147,9 @@ written for GymMane by following these MIT-licensed projects:
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+Starting the sign-in wait before Xiaomi's page opens, and sending the browser
+the web page instead of JSON, follows the notes on Xiaomi error 70036 in
+[xiaomi-central-hub-gateway-cli](https://github.com/eyaeya/xiaomi-central-hub-gateway-cli)
+(GPL-3.0, the same license as GymMane). No code was copied from it.
+
 GymMane is not made by or linked to Xiaomi.

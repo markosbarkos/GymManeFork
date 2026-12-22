@@ -256,12 +256,14 @@ class XiaomiCloud {
   }
 
   static final HttpClient _http = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+  static const _slice = Duration(seconds: 1);
+  static const _held = Duration(seconds: 5);
 
   static Future<XiaomiReply> _web(String method, Uri url, Map<String, String> headers, [String? form]) =>
       _fetch(method, url, headers, form);
 
   static Future<XiaomiReply> _fetch(String method, Uri url, Map<String, String> headers, String? form,
-      {Duration limit = const Duration(seconds: 25), void Function()? sent}) async {
+      {Duration limit = const Duration(seconds: 25), void Function()? sent, bool Function()? alive}) async {
     HttpClientRequest? request;
     try {
       request = await _http.openUrl(method, url).timeout(const Duration(seconds: 15));
@@ -275,7 +277,7 @@ class XiaomiCloud {
       }
       final answer = request.close();
       sent?.call();
-      final response = await answer.timeout(limit);
+      final response = alive == null ? await answer.timeout(limit) : await _hold(request, answer, limit, alive);
       final got = <String, List<String>>{};
       response.headers.forEach((k, v) => got[k.toLowerCase()] = [...v]);
       final body = await response
@@ -288,6 +290,22 @@ class XiaomiCloud {
     } on TimeoutException {
       request?.abort();
       throw const XiaomiException(XiaomiTrouble.offline);
+    }
+  }
+
+  static Future<HttpClientResponse> _hold(
+      HttpClientRequest request, Future<HttpClientResponse> answer, Duration limit, bool Function() alive) async {
+    final end = DateTime.now().add(limit);
+    while (true) {
+      final left = end.difference(DateTime.now());
+      if (left <= Duration.zero) throw TimeoutException('held');
+      try {
+        return await answer.timeout(left < _slice ? left : _slice);
+      } on TimeoutException {
+        if (alive()) continue;
+        request.abort();
+        throw const XiaomiException(XiaomiTrouble.offline);
+      }
     }
   }
 
@@ -343,7 +361,7 @@ class XiaomiCloud {
     final body = _json(reply.body);
     final page = Uri.tryParse(_text(body?['loginUrl'])), wait = Uri.tryParse(_text(body?['lp']));
     if (!_trusted(page) || !_trusted(wait)) throw const XiaomiException(XiaomiTrouble.failed);
-    final seconds = _int(body!['timeout'], 300).clamp(60, 600);
+    final seconds = _int(body!['timeout'], 300).clamp(60, 300);
     return (page: page!, wait: wait!, until: time.add(Duration(seconds: seconds)), device: device);
   }
 
@@ -358,7 +376,7 @@ class XiaomiCloud {
     Duration hold = const Duration(minutes: 2),
   }) async {
     final clock = now ?? DateTime.now;
-    var refused = 0;
+    var quick = 0;
     var told = false;
     void out() {
       if (told) return;
@@ -378,18 +396,24 @@ class XiaomiCloud {
           out();
           reply = await answer;
         } else {
-          reply = await _fetch('GET', door.wait, headers, null, limit: limit, sent: out);
+          reply = await _fetch('GET', door.wait, headers, null, limit: limit, sent: out, alive: waiting);
         }
       } on XiaomiException {
-        if (clock().difference(began) < limit) await Future<void>.delayed(pause);
+        if (waiting() && clock().difference(began) < limit) await Future<void>.delayed(pause);
         continue;
       }
       final body = reply.status == 200 ? _json(reply.body) : null;
       final user = _text(body?['userId']);
       if (body == null || user.isEmpty) {
-        if (body != null && _int(body['code']) != 0 || ++refused > 20) throw const XiaomiException(XiaomiTrouble.failed);
+        if (clock().difference(began) >= _held) {
+          quick = 0;
+          continue;
+        }
+        if (++quick > 8) throw const XiaomiException(XiaomiTrouble.failed);
+        await Future<void>.delayed(pause);
         continue;
       }
+      if (!waiting()) return null;
       final pass = _credential(reply, 'passToken') ?? _text(body['passToken']);
       var done = false;
       final cloud = XiaomiCloud(XiaomiKeys(userId: user, passToken: pass, deviceId: door.device), keep: (k) async {
@@ -672,7 +696,7 @@ class XiaomiCloud {
   Future<String> findRegion() async {
     if (!_keys.open) await refresh();
     final hint = _keys.region;
-    final seen = await Future.wait([
+    final probes = [
       for (final r in regions)
         _ask(_latest, {
           'params': [
@@ -682,7 +706,10 @@ class XiaomiCloud {
             .timeout(const Duration(seconds: 12))
             .then((body) => _rows(body).fold<int>(0, (n, row) => math.max(n, row.time)))
             .catchError((Object _) => -1),
-    ]);
+    ];
+    final mine = regions.indexOf(hint);
+    if (mine >= 0 && await probes[mine] > 0) return hint;
+    final seen = await Future.wait(probes);
     final newest = seen.reduce(math.max);
     final best = [for (final (i, r) in regions.indexed) if (seen[i] == newest) r];
     final region = best.contains(hint) ? hint : (newest < 0 ? 'sg' : best.first);

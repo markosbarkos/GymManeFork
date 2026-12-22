@@ -28,6 +28,7 @@ class FakeXiaomi {
   late DateTime clock = now;
   Duration tick = Duration.zero;
   int waits = 0;
+  int holds = 0;
   bool refused = false;
   bool strange = false;
   bool brokenHandOver = false;
@@ -93,6 +94,10 @@ class FakeXiaomi {
   XiaomiReply _wait(Uri url) {
     clock = clock.add(tick);
     if (waits-- > 0) throw const XiaomiException(XiaomiTrouble.offline);
+    if (holds-- > 0) {
+      clock = clock.add(const Duration(seconds: 6));
+      return _reply('&&&START&&&{"code":0}');
+    }
     if (refused) return _reply('&&&START&&&{"code":70016,"desc":"expired"}');
     final sign = bareHandOver ? '' : '&clientSign=${Uri.encodeQueryComponent(XiaomiSeal.clientSign(nonce, secret))}';
     return _reply('&&&START&&&{"code":0,"nonce":$nonce,"userId":42,"cUserId":"c42",'
@@ -376,6 +381,21 @@ void main() {
       await door();
       expect(server.doors, 3);
       expect(server.logins, 0);
+    });
+
+    test('keeps waiting when Xiaomi ends a long wait without an answer', () async {
+      final d = await door();
+      server.holds = 3;
+      final c = await enter(d);
+      expect(c?.keys.open, isTrue);
+      expect(server.holds, -1);
+    });
+
+    test('an answer that comes after the sign-in was stopped is not used', () async {
+      var asked = 0;
+      expect(await enter(await door(), waiting: () => asked++ < 1), isNull);
+      expect(kept, isEmpty);
+      expect(server.handOvers, 0);
     });
 
     test('stops when the person closes the browser', () async {

@@ -240,6 +240,24 @@ void main() {
       expect(fit.vital(HealthMetric.stress)!.values.first, 34);
     });
 
+    test('the Xiaomi device id is kept between sign-in tries, and only a real one', () {
+      const device = 'wb_0123456789abcdef0123456789abcdef';
+      fit.loadHealth({
+        'xiaomi': {'device': device},
+      });
+      expect(fit.xiaomiOn, isFalse);
+      expect((fit.healthJson()['xiaomi'] as Map)['device'], device);
+      fit.loadHealth({
+        'xiaomi': {'device': 'not-a-device'},
+      });
+      expect(fit.healthJson()['xiaomi'], isNull);
+      fit.loadHealth({
+        'xiaomi': {'device': device},
+      });
+      fit.resetAllData();
+      expect(fit.healthJson()['xiaomi'], isNull);
+    });
+
     test('borrar todo también cierra la cuenta', () {
       fit.xiaomi.steps[key(0)] = 10;
       fit.resetAllData();

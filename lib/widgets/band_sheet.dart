@@ -89,7 +89,7 @@ class BandCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          if (xiaomiWanted && !fit.xiaomiBusy)
+          if (xiaomiWanted && (!fit.xiaomiBusy || fit.xiaomiWaiting))
             Semantics(
               button: true,
               label: t.xiaomiSignIn,
@@ -242,6 +242,7 @@ class _XiaomiRow extends StatelessWidget {
     final gc = context.gc;
     final wanted = xiaomiWanted;
     final action = wanted ? t.xiaomiSignInShort : t.xiaomiSignOut;
+    final off = fit.xiaomiBusy && !(wanted && fit.xiaomiWaiting);
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
       decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
@@ -259,17 +260,21 @@ class _XiaomiRow extends StatelessWidget {
         const SizedBox(width: 10),
         Pressable(
           scale: 0.95,
-          onTap: fit.xiaomiBusy ? null : () => wanted ? signInXiaomi(context) : _leave(context),
-          child: Container(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: wanted ? gc.ember : gc.bgRaised,
-              borderRadius: BorderRadius.circular(100),
+          onTap: off ? null : () => wanted ? signInXiaomi(context) : _leave(context),
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 180),
+            opacity: off ? 0.45 : 1,
+            child: Container(
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: wanted ? gc.ember : gc.bgRaised,
+                borderRadius: BorderRadius.circular(100),
+              ),
+              child: Text(action,
+                  style: AppTheme.f(13.5, weight: FontWeight.w800, color: wanted ? gc.onEmber : gc.text)),
             ),
-            child: Text(action,
-                style: AppTheme.f(13.5, weight: FontWeight.w800, color: wanted ? gc.onEmber : gc.text)),
           ),
         ),
       ]),

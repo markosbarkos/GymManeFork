@@ -13,21 +13,37 @@ mixin XiaomiState on FitCore {
   Object? _xiaomiAttempt;
   Future<void>? _xiaomiRunning;
   DateTime? _xiaomiTried;
+  String _xiaomiDevice = '';
 
   static const _rest = Duration(seconds: 45);
   static const _waitStarts = Duration(seconds: 20);
-  static const _pageAfter = Duration(milliseconds: 700);
+  static const _pageAfter = Duration(milliseconds: 400);
 
   void loadXiaomi(Map<String, dynamic>? j) {
     xiaomi.load(j);
     xiaomiOn = _xiaomiSync != null || j?['on'] == true;
     xiaomiAgain = xiaomiOn && j?['again'] == true;
+    final device = j?['device'];
+    _xiaomiDevice = device is String && RegExp(r'^wb_[0-9a-f]{32}$').hasMatch(device) ? device : '';
   }
 
   Map<String, dynamic>? get xiaomiJson {
     final held = xiaomi.toJson();
-    if (!xiaomiOn && held.isEmpty) return null;
-    return {if (xiaomiOn) 'on': true, if (xiaomiAgain) 'again': true, ...held};
+    if (!xiaomiOn && held.isEmpty && _xiaomiDevice.isEmpty) return null;
+    return {
+      if (xiaomiOn) 'on': true,
+      if (xiaomiAgain) 'again': true,
+      if (_xiaomiDevice.isNotEmpty) 'device': _xiaomiDevice,
+      ...held,
+    };
+  }
+
+  String _keptXiaomiDevice() {
+    if (_xiaomiDevice.isEmpty) {
+      _xiaomiDevice = XiaomiCloud.newDeviceId();
+      _persist();
+    }
+    return _xiaomiDevice;
   }
 
   void xiaomiJoined() {}
@@ -59,13 +75,14 @@ mixin XiaomiState on FitCore {
 
   Future<XiaomiSignIn> signInXiaomi(Future<bool> Function(Uri page) open) async {
     if (_xiaomiOpening) return XiaomiSignIn.cancelled;
+    _xiaomiDoor = null;
     final attempt = _xiaomiAttempt = Object();
     final before = _xiaomiSync?.cloud.keys;
     XiaomiDoor? door;
     _xiaomiOpening = xiaomiBusy = true;
     notifyListeners();
     try {
-      final d = door = _xiaomiDoor = await XiaomiCloud.door(before?.deviceId ?? XiaomiCloud.newDeviceId());
+      final d = door = _xiaomiDoor = await XiaomiCloud.door(before?.deviceId ?? _keptXiaomiDevice());
       final sent = Completer<bool>();
       void mark(bool live) {
         if (!sent.isCompleted) sent.complete(live);
@@ -119,18 +136,9 @@ mixin XiaomiState on FitCore {
 
   bool get xiaomiSigning => _xiaomiOpening || _xiaomiDoor != null;
 
-  bool get _xiaomiInFront => WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  bool get xiaomiWaiting => !_xiaomiOpening && _xiaomiDoor != null;
 
-  void backFromXiaomi() {
-    final door = _xiaomiDoor;
-    if (door == null) return;
-    Timer(const Duration(seconds: 12), () {
-      if (!_xiaomiInFront || !identical(door, _xiaomiDoor)) return;
-      _xiaomiDoor = null;
-      xiaomiBusy = false;
-      notifyListeners();
-    });
-  }
+  bool get _xiaomiInFront => WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
   Future<void> signOutXiaomi() async {
     _xiaomiSync?.stopped = true;
