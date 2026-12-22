@@ -22,7 +22,8 @@ class MealSlot {
   static MealSlot? fromJson(Map<String, dynamic> j) {
     final id = j['id'] as String? ?? '';
     if (id.isEmpty) return null;
-    final from = (j['from'] as num?)?.toInt();
+    final usual = kDefaultMeals.where((m) => m.meal.id == id).firstOrNull;
+    final from = usual?.from ?? (j['from'] as num?)?.toInt();
     return MealSlot(Meal(id), name: j['n'] as String? ?? '', from: from?.clamp(0, 23));
   }
 }
@@ -30,8 +31,8 @@ class MealSlot {
 const kDefaultMeals = [
   MealSlot(Meal.breakfast, from: 0),
   MealSlot(Meal.lunch, from: 11),
-  MealSlot(Meal.dinner, from: 18),
-  MealSlot(Meal.snacks, from: 16),
+  MealSlot(Meal.dinner, from: 17),
+  MealSlot(Meal.snacks, from: 15),
 ];
 
 Meal mealForHour(int hour, [List<MealSlot> slots = kDefaultMeals]) {
@@ -690,8 +691,6 @@ class NutritionGoals {
     this.fiber = 30,
     this.sugar = 50,
     this.sodium = 2300,
-    this.iron = 0,
-    this.potassium = 0,
   });
 
   final int kcal;
@@ -703,8 +702,6 @@ class NutritionGoals {
   final int fiber;
   final int sugar;
   final int sodium;
-  final int iron;
-  final int potassium;
 
   int get satLimit => (kcal * 0.1 / 9).round();
 
@@ -718,8 +715,6 @@ class NutritionGoals {
     int? fiber,
     int? sugar,
     int? sodium,
-    int? iron,
-    int? potassium,
   }) =>
       NutritionGoals(
         kcal: kcal ?? this.kcal,
@@ -731,8 +726,6 @@ class NutritionGoals {
         fiber: fiber ?? this.fiber,
         sugar: sugar ?? this.sugar,
         sodium: sodium ?? this.sodium,
-        iron: iron ?? this.iron,
-        potassium: potassium ?? this.potassium,
       );
 
   Map<String, dynamic> toJson() => {
@@ -745,8 +738,6 @@ class NutritionGoals {
         'fi': fiber,
         'su': sugar,
         'na': sodium,
-        if (iron > 0) 'fe': iron,
-        if (potassium > 0) 'ka': potassium,
       };
 
   factory NutritionGoals.fromJson(Map<String, dynamic>? j) {
@@ -766,8 +757,6 @@ class NutritionGoals {
       fiber: read('fi', d.fiber, 200),
       sugar: read('su', d.sugar, 500),
       sodium: read('na', d.sodium, 20000),
-      iron: read('fe', 0, 200),
-      potassium: read('ka', 0, 20000),
     );
   }
 }

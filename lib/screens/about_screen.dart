@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../catalog/exercise_catalog.dart';
 import '../l10n/l10n.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
@@ -12,11 +11,8 @@ import '../widgets/entrance.dart';
 import '../widgets/ui_kit.dart';
 
 const kAppVersion = '1.0.0';
-const _kAuthor = 'InlitX';
-const _kAuthorUrl = 'https://github.com/InlitX';
-const _kRepoUrl = 'https://github.com/InlitX/GymMane';
-const _kKofiUrl = 'https://ko-fi.com/inlitx';
-const _kMail = 'inlitxx@gmail.com';
+const _kSource = 'markosbarkos/GymManeFork';
+const _kOriginal = 'InlitX/GymMane';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key, this.embedded = false});
@@ -57,55 +53,29 @@ class AboutScreen extends StatelessWidget {
 
   List<Widget> _content(GymColors gc) => [
         _hero(gc),
-        const SizedBox(height: 12),
-        for (final (icon, title, why) in [
-          (PhosphorIconsRegular.gift, t.freeForever, t.freeForeverWhy),
-          kIsWeb
-              ? (PhosphorIconsRegular.hardDrives, t.webOwnServer, t.webOwnServerWhy)
-              : (PhosphorIconsRegular.shieldCheck, t.fullyOffline, t.fullyOfflineWhy),
-          (PhosphorIconsRegular.export, t.yoursToTake, t.yoursToTakeWhy),
-        ]) ...[
-          _promise(gc, icon, title, why),
-          const SizedBox(height: 10),
-        ],
-        const SizedBox(height: 12),
-        _sectionLabel(gc, t.whatsInside),
         const SizedBox(height: 10),
-        IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(
-                child: _inside(gc, PhosphorIconsRegular.barbell, t.exercisesInside(kExercises.length),
-                    t.exercisesInsideWhy)),
-            const SizedBox(width: 10),
-            Expanded(child: _inside(gc, PhosphorIconsRegular.watch, t.aboutBandTitle, t.aboutBandWhy)),
-          ]),
-        ),
+        kIsWeb
+            ? _promise(gc, PhosphorIconsRegular.hardDrives, t.webOwnServer, t.webOwnServerWhy)
+            : _promise(gc, PhosphorIconsRegular.shieldCheck, t.fullyOffline, t.fullyOfflineWhy),
         const SizedBox(height: 10),
-        _promise(gc, PhosphorIconsRegular.chartLineUp, t.mathInside, t.mathInsideWhy),
+        _link(gc, PhosphorIconsRegular.githubLogo, t.sourceCode, _kSource, 'https://github.com/$_kSource'),
+        const SizedBox(height: 10),
+        _link(gc, PhosphorIconsRegular.gitFork, t.basedOn, t.basedOnGymmane, 'https://github.com/$_kOriginal'),
+        const SizedBox(height: 10),
+        _link(gc, PhosphorIconsRegular.coffee, t.buyCoffee, 'ko-fi.com/inlitx', 'https://ko-fi.com/inlitx'),
         const SizedBox(height: 26),
-        _sectionLabel(gc, t.aboutContact),
-        const SizedBox(height: 10),
-        _link(gc, PhosphorIconsRegular.heart, t.madeWithLoveBy, _kAuthor, _kAuthorUrl),
-        const SizedBox(height: 10),
-        _link(gc, PhosphorIconsRegular.envelopeSimple, t.writeToMe, _kMail, 'mailto:$_kMail'),
-        const SizedBox(height: 10),
-        _link(gc, PhosphorIconsRegular.githubLogo, t.sourceCode, 'InlitX/GymMane', _kRepoUrl),
-        const SizedBox(height: 10),
-        _link(gc, PhosphorIconsRegular.coffee, t.buyCoffee, 'ko-fi.com/inlitx', _kKofiUrl),
+        Center(
+          child: ExcludeSemantics(
+            child: Image.asset('assets/img/support-cat.png', width: 240, filterQuality: FilterQuality.medium),
+          ),
+        ),
       ];
 
-  Widget _sectionLabel(GymColors gc, String label) => Padding(
-        padding: const EdgeInsetsDirectional.only(start: 4),
-        child: Text(label.toUpperCase(),
-            style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
-      );
-
-  Widget _circle(GymColors gc, IconData icon, {Color? tint, double size = 40}) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-            color: (tint ?? gc.text).withValues(alpha: tint == null ? 0.09 : 0.16), shape: BoxShape.circle),
-        child: Icon(icon, size: size * 0.48, color: tint ?? gc.text),
+  Widget _circle(GymColors gc, IconData icon) => Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(color: gc.text.withValues(alpha: 0.09), shape: BoxShape.circle),
+        child: Icon(icon, size: 19.2, color: gc.text),
       );
 
   Widget _hero(GymColors gc) {
@@ -194,24 +164,7 @@ class AboutScreen extends StatelessWidget {
     );
   }
 
-  Widget _inside(GymColors gc, IconData icon, String title, String why) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _circle(gc, icon, size: 36),
-          const SizedBox(height: 12),
-          Text(title, style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text, height: 1.25)),
-          const SizedBox(height: 4),
-          Text(why, style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
-        ],
-      ),
-    );
-  }
-
-  Widget _link(GymColors gc, IconData icon, String label, String value, String url, {Color? tint}) {
+  Widget _link(GymColors gc, IconData icon, String label, String value, String url) {
     return Semantics(
       button: true,
       link: true,
@@ -227,7 +180,7 @@ class AboutScreen extends StatelessWidget {
           ),
           child: Row(
             children: [
-              _circle(gc, icon, tint: tint),
+              _circle(gc, icon),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -239,13 +192,11 @@ class AboutScreen extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.f(10, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.3)),
                     const SizedBox(height: 3),
-                    Text(value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.f(15.5, weight: FontWeight.w700, color: gc.text)),
+                    FitText(value, style: AppTheme.f(15.5, weight: FontWeight.w700, color: gc.text)),
                   ],
                 ),
               ),
+              const SizedBox(width: 10),
               Icon(PhosphorIconsRegular.arrowUpRight, size: 15, color: gc.textTertiary),
             ],
           ),

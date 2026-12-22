@@ -140,6 +140,42 @@ void main() {
     expect(fit.profile.name, kDefaultName);
   });
 
+  test('one damaged part does not stop the app from opening, and a copy is kept', () async {
+    fillEverything();
+    fit.persistNow();
+    final data = Store.instance.load();
+    expect(data['sessions'], isNotEmpty);
+    final bad = jsonEncode({...data, 'routines': [5], 'weeklyPlan': {'x': 3}});
+    SharedPreferences.setMockInitialValues({'gymmane_v1': bad});
+    await (await SharedPreferences.getInstance()).reload();
+    await (await SharedPreferences.getInstance()).setString('gymmane_v1', bad);
+    fit.sessions.clear();
+    fit.openStore();
+    expect(fit.dataLost, isTrue);
+    expect(fit.sessions.length, (data['sessions'] as List).length);
+    expect(fit.restSeconds, 120);
+    expect(fit.routines, isEmpty);
+    expect(Store.instance.aside, bad);
+    fit.dataLost = false;
+  });
+
+  test('data that cannot be read at all is set aside before starting again', () async {
+    await (await SharedPreferences.getInstance()).setString('gymmane_v1', '{"sessions":[{"d":');
+    expect(Store.instance.unreadable, isTrue);
+    fit.openStore();
+    expect(fit.dataLost, isTrue);
+    expect(Store.instance.aside, '{"sessions":[{"d":');
+    fit.dataLost = false;
+  });
+
+  test('a healthy start says nothing', () {
+    fillEverything();
+    fit.persistNow();
+    fit.openStore();
+    expect(fit.dataLost, isFalse);
+    expect(fit.restSeconds, 120);
+  });
+
   test('old backups with the previous notes format still load', () {
 
     const old = '{"notes":{"abc":"vieja nota"},"profile":{"name":"Legacy"}}';

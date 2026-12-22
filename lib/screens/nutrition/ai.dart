@@ -704,8 +704,6 @@ class _MealAiSheetState extends State<_MealAiSheet> {
     final gc = context.gc;
     return _sheetFrame(context, [
       SheetTitle(t.mealAiTitle, subtitle: t.mealAiSubtitle),
-      const SizedBox(height: 10),
-      Center(child: BetaTag(t.sectionBeta, small: true)),
       const SizedBox(height: 16),
       Center(
         child: SegToggle([
@@ -927,8 +925,6 @@ class _FoodAiSheetState extends State<_FoodAiSheet> {
     final gc = context.gc;
     return _sheetFrame(context, [
       SheetTitle(t.foodAiTitle, subtitle: t.mealAiSubtitle),
-      const SizedBox(height: 10),
-      Center(child: BetaTag(t.sectionBeta, small: true)),
       const SizedBox(height: 16),
       Center(
         child: SegToggle([

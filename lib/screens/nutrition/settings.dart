@@ -33,7 +33,7 @@ Future<void> showTrackersSheet(BuildContext context) => _sheet<void>(context, (c
 
       final slots = fit.mealSlots;
       return _sheetFrame(context, [
-        SheetTitle(t.trackersTitle, subtitle: t.trackersHint),
+        SheetTitle(t.trackersTitle),
         label(t.trackersDaily),
         ToolGroup([
           toggle(Tracker.calories, PhosphorIconsRegular.fire, gc.warn, sentenceCase(t.kcalLabel)),
@@ -77,9 +77,6 @@ Future<void> showTrackersSheet(BuildContext context) => _sheet<void>(context, (c
             ),
           ),
         ]),
-        const SizedBox(height: 6),
-        Text(t.vesselMotionHint,
-            textAlign: TextAlign.center, style: AppTheme.s(11.5, color: gc.textTertiary, height: 1.4)),
         label(t.mealsOfDay),
         ToolGroup([
           for (var i = 0; i < slots.length; i++)
@@ -95,13 +92,12 @@ Future<void> showTrackersSheet(BuildContext context) => _sheet<void>(context, (c
         ]),
         const SizedBox(height: 10),
         GhostButton(label: t.mealAdd, icon: PhosphorIconsBold.plus, onTap: add),
-        const SizedBox(height: 6),
-        Text(t.mealsHint, textAlign: TextAlign.center, style: AppTheme.s(11.5, color: gc.textTertiary, height: 1.4)),
         if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android && fit.healthConnectHere) ...[
           label(t.hcSection),
           ToolGroup([
             ToolRow(
               label: t.hcFoodWrite,
+              hint: t.hcFoodWriteHint,
               control: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () async {
@@ -123,9 +119,6 @@ Future<void> showTrackersSheet(BuildContext context) => _sheet<void>(context, (c
               ),
             ),
           ]),
-          const SizedBox(height: 6),
-          Text(t.hcFoodWriteHint,
-              textAlign: TextAlign.center, style: AppTheme.s(11.5, color: gc.textTertiary, height: 1.4)),
         ],
       ]);
     });
@@ -258,8 +251,9 @@ Future<void> showGoalsSheet(BuildContext context) => _sheet<void>(context, (cont
             label: label,
             control: StepperControl(value: value, minWidth: 74, onDec: dec, onInc: inc, onEdit: onEdit),
           );
-      ToolRow toggle(String label, bool on, ValueChanged<bool> set) => ToolRow(
+      ToolRow toggle(String label, bool on, ValueChanged<bool> set, {String? hint}) => ToolRow(
             label: label,
+            hint: hint,
             control: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
@@ -292,7 +286,7 @@ Future<void> showGoalsSheet(BuildContext context) => _sheet<void>(context, (cont
             child: _kicker(gc, text.toUpperCase()),
           );
       return _sheetFrame(context, [
-        SheetTitle(t.nutritionGoals),
+        SheetTitle(t.nutritionGoals, subtitle: fit.goalsFollowProfile ? t.goalsAuto : null),
         const SizedBox(height: 14),
         Center(
           child: SegToggle([
@@ -314,7 +308,7 @@ Future<void> showGoalsSheet(BuildContext context) => _sheet<void>(context, (cont
         ],
         const SizedBox(height: 12),
         ToolGroup([
-          toggle(t.addBurnedLabel, fit.addBurned, fit.setAddBurned),
+          toggle(t.addBurnedLabel, fit.addBurned, fit.setAddBurned, hint: t.addBurnedHint),
           ToolRow(
             label: t.weightGoalLabel,
             control: GestureDetector(
@@ -324,11 +318,9 @@ Future<void> showGoalsSheet(BuildContext context) => _sheet<void>(context, (cont
             ),
           ),
         ]),
-        const SizedBox(height: 10),
-        Text(t.addBurnedHint, textAlign: TextAlign.center, style: AppTheme.s(11.5, color: gc.textTertiary, height: 1.4)),
         const SizedBox(height: 12),
         ToolGroup(_waterRows(context)),
-        if (fit.trackerOn(Tracker.fiber) || fit.trackerOn(Tracker.sugarSodium) || fit.trackerOn(Tracker.vitamins)) ...[
+        if (fit.trackerOn(Tracker.fiber) || fit.trackerOn(Tracker.sugarSodium)) ...[
           const SizedBox(height: 12),
           ToolGroup([
             if (fit.trackerOn(Tracker.fiber))
@@ -347,67 +339,11 @@ Future<void> showGoalsSheet(BuildContext context) => _sheet<void>(context, (cont
                   () => edit('${t.sodiumLimitLabel} (mg)', g.sodium,
                       (v) => fit.setNutritionGoals(g.copyWith(sodium: v.clamp(200, 20000))))),
             ],
-            if (fit.trackerOn(Tracker.vitamins)) ...[
-              row(t.ironLabel, '${fit.ironGoal(g)} mg',
-                  () => fit.setNutritionGoals(g.copyWith(iron: (fit.ironGoal(g) - 1).clamp(1, 200))),
-                  () => fit.setNutritionGoals(g.copyWith(iron: (fit.ironGoal(g) + 1).clamp(1, 200))),
-                  () => edit('${t.ironLabel} (mg)', fit.ironGoal(g),
-                      (v) => fit.setNutritionGoals(g.copyWith(iron: v.clamp(1, 200))))),
-              row(t.potassiumLabel, '${fmt(fit.potassiumGoal(g) / 1000)} g',
-                  () => fit.setNutritionGoals(g.copyWith(potassium: (fit.potassiumGoal(g) - 100).clamp(500, 20000))),
-                  () => fit.setNutritionGoals(g.copyWith(potassium: (fit.potassiumGoal(g) + 100).clamp(500, 20000))),
-                  () => edit('${t.potassiumLabel} (mg)', fit.potassiumGoal(g),
-                      (v) => fit.setNutritionGoals(g.copyWith(potassium: v.clamp(500, 20000))))),
-            ],
           ]),
         ],
-        const SizedBox(height: 16),
-        GhostButton(label: t.goalsFromProfile, icon: PhosphorIconsBold.sparkle, onTap: fit.useSuggestedGoals),
-        const SizedBox(height: 10),
-        Text(t.goalsFromProfileHint,
-            textAlign: TextAlign.center, style: AppTheme.s(11.5, color: gc.textTertiary, height: 1.4)),
-      ]);
-    });
-
-Future<void> showNutritionAbout(BuildContext context) => _sheet<void>(context, (sheet) {
-      final gc = sheet.gc;
-      Widget point(IconData icon, Color color, String title, String body) => Padding(
-            padding: const EdgeInsets.only(top: 18),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
-                child: Icon(icon, size: 18, color: color),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text)),
-                  const SizedBox(height: 4),
-                  Text(body, style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.45)),
-                ]),
-              ),
-            ]),
-          );
-      return _sheetFrame(sheet, [
-        SheetTitle(t.nutritionAboutTitle, subtitle: t.nutritionAboutSub),
-        const SizedBox(height: 4),
-        point(PhosphorIconsRegular.barbell, gc.accent, t.nutritionAboutWhatTitle, t.nutritionAboutWhat),
-        point(PhosphorIconsRegular.shieldCheck, gc.sage, t.nutritionAboutScanTitle, t.nutritionAboutScan),
-        point(PhosphorIconsRegular.deviceMobile, gc.protein, t.nutritionAboutLocalTitle, t.nutritionAboutLocal),
-        point(PhosphorIconsRegular.lightbulb, gc.warn, t.nutritionAboutIdeasTitle, t.nutritionAboutBeta),
-        const SizedBox(height: 24),
-        PrimaryButton(label: t.nutritionAboutOk, onTap: () => Navigator.of(sheet).pop()),
-        const SizedBox(height: 10),
-        GhostButton(
-          label: t.nutritionAboutSuggest,
-          icon: PhosphorIconsBold.githubLogo,
-          onTap: () async {
-            try {
-              await launchUrl(Uri.parse('https://github.com/InlitX/GymMane/issues'), mode: LaunchMode.externalApplication);
-            } catch (_) {}
-          },
-        ),
+        if (!fit.goalsFollowProfile) ...[
+          const SizedBox(height: 16),
+          GhostButton(label: t.goalsFromProfile, icon: PhosphorIconsBold.sparkle, onTap: fit.followProfileGoals),
+        ],
       ]);
     });

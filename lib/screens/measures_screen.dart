@@ -23,7 +23,6 @@ class MeasuresScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gc = context.gc;
 
     return SafeArea(
       bottom: false,
@@ -38,8 +37,6 @@ class MeasuresScreen extends StatelessWidget {
               subtitle: t.measureCount(fit.measures.length),
               onBack: fit.backFromMeasures,
             ),
-            const SizedBox(height: 14),
-            Text(t.measuresHint, style: AppTheme.s(13, color: gc.textSecondary, height: 1.5)),
             const SizedBox(height: 18),
             const _MeasureReminder(),
             const SizedBox(height: 20),
@@ -762,7 +759,7 @@ class _NewMeasureSheetState extends State<_NewMeasureSheet> {
             children: [
               const SheetHandle(),
               const SizedBox(height: 16),
-              SheetTitle(t.newMeasure, subtitle: t.newMeasureHint),
+              SheetTitle(t.newMeasure),
               const SizedBox(height: 18),
               _field(gc, _name, t.measureNameHint, autofocus: true),
               const SizedBox(height: 12),

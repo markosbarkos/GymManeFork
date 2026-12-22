@@ -69,8 +69,6 @@ class _MuscleRadarCardState extends State<MuscleRadarCard> {
         children: [
           Text(t.radarTitle.toUpperCase(),
               style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
-          const SizedBox(height: 6),
-          Text(t.radarHint, style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
           const SizedBox(height: 10),
           AspectRatio(
             aspectRatio: 1,

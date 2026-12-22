@@ -34,6 +34,15 @@ void main() {
       fit.pickedMeal = null;
     });
 
+    test('a meal tab you tapped hours ago does not catch the next meal', () {
+      final other = fit.defaultMeal == Meal.breakfast ? Meal.lunch : Meal.breakfast;
+      fit.pickMeal(other);
+      expect(fit.openMeal, other);
+      fit.pickMeal(other, at: DateTime.now().subtract(const Duration(hours: 4)));
+      expect(fit.openMeal, fit.defaultMeal);
+      fit.pickedMeal = null;
+    });
+
     test('quitar la marca del elegido pasa al siguiente marcado', () {
       final a = fit.saveFood(name: 'Whey', macros: whey);
       final b = fit.saveFood(name: 'Vegano', macros: whey);

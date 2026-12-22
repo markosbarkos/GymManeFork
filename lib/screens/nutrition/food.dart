@@ -394,7 +394,6 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
           ),
           title: t.mealAiRow,
           detail: t.mealAiRowHint,
-          badge: BetaTag(t.sectionBeta, small: true),
           onTap: () {
             Navigator.of(context).pop();
             showMealAiSheet(context, widget.meal, onPick: widget.onPick);
@@ -586,13 +585,12 @@ class _FoodTile extends StatelessWidget {
 }
 
 class _FoodRow extends StatelessWidget {
-  const _FoodRow({required this.leading, required this.title, required this.detail, required this.onTap, this.badge});
+  const _FoodRow({required this.leading, required this.title, required this.detail, required this.onTap});
 
   final Widget leading;
   final String title;
   final String detail;
   final VoidCallback onTap;
-  final Widget? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -609,15 +607,10 @@ class _FoodRow extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Flexible(
-                  child: Text(title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
-                ),
-                if (badge != null) ...[const SizedBox(width: 8), badge!],
-              ]),
+              Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
               const SizedBox(height: 2),
               Text(detail,
                   maxLines: 1,
@@ -2485,7 +2478,6 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
             ),
             title: t.foodAiRow,
             detail: t.foodAiRowHint,
-            badge: BetaTag(t.sectionBeta, small: true),
             onTap: _fromAi,
           ),
         if (CommunityApps.canScan) ...[
@@ -2539,9 +2531,7 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
       ),
       const SizedBox(height: 10),
       if (_plainPhoto != null && !_working)
-        _photoChoices(_name.text)
-      else
-        Text(t.foodPhotoHint, textAlign: TextAlign.center, style: AppTheme.s(12, color: gc.textTertiary)),
+        _photoChoices(_name.text),
       const SizedBox(height: 16),
       _TextInput(controller: _name, hint: t.foodNameHint, label: t.nameLabel),
       const SizedBox(height: 8),
@@ -2780,13 +2770,7 @@ class _ShakeToggle extends StatelessWidget {
           child: Row(children: [
             Image.asset('assets/img/peek-shake.webp', width: 30, height: 36, fit: BoxFit.contain),
             const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t.shakeTag, style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
-                const SizedBox(height: 2),
-                Text(t.shakeTagHint, style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary)),
-              ]),
-            ),
+            Expanded(child: Text(t.shakeTag, style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text))),
             const SizedBox(width: 10),
             TinySwitch(on: on),
           ]),

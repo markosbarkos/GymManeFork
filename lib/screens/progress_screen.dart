@@ -55,9 +55,7 @@ class ProgressScreen extends StatelessWidget {
     final header = Row(
       children: [
         Expanded(
-          child: Text(t.progressTitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          child: FitText(t.progressTitle,
               style: AppTheme.f(30, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.8, height: 1.1)),
         ),
         const SizedBox(width: 12),
@@ -72,7 +70,7 @@ class ProgressScreen extends StatelessWidget {
       _MuscleMapCard(),
       if (fit.sessions.isNotEmpty) MuscleRadarCard(),
       ..._blocks(context, gc, bw, split, prs),
-      if (fit.sessions.isNotEmpty && _missing.isNotEmpty) _setupCard(context, gc),
+      if (fit.sessions.isNotEmpty && _missing) _setupCard(context, gc),
     ];
     if (DesktopScope.of(context)) {
       return RiseScope(
@@ -100,9 +98,7 @@ class ProgressScreen extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(t.progressTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  child: FitText(t.progressTitle,
                       style: AppTheme.f(30, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.8, height: 1.1)),
                 ),
                 const SizedBox(width: 12),
@@ -129,7 +125,7 @@ class ProgressScreen extends StatelessWidget {
               const SizedBox(height: 12),
               block,
             ],
-            if (fit.sessions.isNotEmpty && _missing.isNotEmpty) ...[
+            if (fit.sessions.isNotEmpty && _missing) ...[
               const SizedBox(height: 12),
               _setupCard(context, gc),
             ],
@@ -203,7 +199,7 @@ class ProgressScreen extends StatelessWidget {
               child: FitText(label.toUpperCase(),
                   style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
             ),
-            ?badge,
+            if (badge != null) ...[const SizedBox(width: 8), badge],
           ]),
           const SizedBox(height: 10),
           FittedBox(
@@ -525,15 +521,14 @@ class ProgressScreen extends StatelessWidget {
     return GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => fit.openExercise(id), child: row);
   }
 
-  List<({String label, bool done, String route})> _steps() => [
-        (label: t.setupWorkout, done: fit.sessions.isNotEmpty, route: 'train'),
-        (label: t.setupWeight, done: fit.bodyweight.isNotEmpty, route: 'weight'),
-        (label: t.setupMeasures, done: fit.measures.isNotEmpty, route: 'measures'),
-        (label: t.setupPhoto, done: fit.shotCount > 0, route: 'timeline'),
+  List<({String label, IconData icon, bool done, String route})> _steps() => [
+        (label: t.setupWorkout, icon: PhosphorIconsRegular.barbell, done: fit.sessions.isNotEmpty, route: 'train'),
+        (label: t.setupWeight, icon: PhosphorIconsRegular.scales, done: fit.bodyweight.isNotEmpty, route: 'weight'),
+        (label: t.setupMeasures, icon: PhosphorIconsRegular.ruler, done: fit.measures.isNotEmpty, route: 'measures'),
+        (label: t.setupPhoto, icon: PhosphorIconsRegular.camera, done: fit.shotCount > 0, route: 'timeline'),
       ];
 
-  List<String> get _missing =>
-      [for (final s in _steps()) if (!s.done) s.label];
+  bool get _missing => _steps().any((s) => !s.done);
 
   void _goStep(BuildContext context, String route) {
     switch (route) {
@@ -549,8 +544,9 @@ class ProgressScreen extends StatelessWidget {
   }
 
   Widget _setupCard(BuildContext context, GymColors gc) {
+    final first = fit.sessions.isEmpty;
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
       decoration: BoxDecoration(
         color: gc.bgRaised,
         borderRadius: BorderRadius.circular(22),
@@ -559,22 +555,22 @@ class ProgressScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(t.setupTitle, style: AppTheme.f(15.5, color: gc.text)),
-          const SizedBox(height: 4),
-          Text(t.setupHint,
-              style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
-          const SizedBox(height: 14),
-          for (final step in _steps())
+          if (first)
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 6),
+              child: Text(t.setupTitle, style: AppTheme.f(15.5, color: gc.text)),
+            ),
+          for (final step in _steps().where((s) => first || !s.done))
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: step.done ? null : () => _goStep(context, step.route),
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 13),
+                padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Row(children: [
                   Icon(
-                    step.done ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.circleDashed,
-                    size: 17,
-                    color: step.done ? gc.sage : gc.textTertiary,
+                    step.done ? PhosphorIconsFill.checkCircle : step.icon,
+                    size: 18,
+                    color: step.done ? gc.sage : gc.textSecondary,
                   ),
                   const SizedBox(width: 11),
                   Expanded(
@@ -601,14 +597,14 @@ class ProgressScreen extends StatelessWidget {
     List<PersonalRecord> prs,
   ) {
     return [
-      if (fit.sessions.isNotEmpty) _thisWeek(gc),
+      if (fit.sessionsThisWeek > 0 || fit.weekInsights.isNotEmpty) _thisWeek(gc),
       if (fit.trackedExercises.isNotEmpty) _StrengthCard(),
       if (fit.structuralBalance != null) const _BalanceCard(),
       if (fit.readinessEffect case final effect?) _ReadinessCard(effect),
       if (prs.isNotEmpty) _PrCard(prs),
       if (fit.shotCount > 0) _timelineCard(gc),
       if (fit.measures.isNotEmpty) _measuresCard(gc),
-      if (fit.healthShown.isNotEmpty) const HealthCard(),
+      if (fit.healthTop.any((m) => fit.vital(m) != null)) const HealthCard(),
     ];
   }
 
@@ -882,16 +878,13 @@ class ProgressScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            if (tracked.isEmpty)
-              Text(t.measuresHint, style: AppTheme.s(13, color: gc.textSecondary, height: 1.5))
-            else
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final key in tracked.take(6)) _measureChip(gc, key),
-                ],
-              ),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final key in tracked.take(6)) _measureChip(gc, key),
+              ],
+            ),
           ],
         ),
       ),
@@ -2858,10 +2851,7 @@ class _LogBodyweightSheetState extends State<_LogBodyweightSheet> {
         children: [
           const SheetHandle(),
           const SizedBox(height: 18),
-          Text(t.logBodyweight,
-              style: AppTheme.d(14, weight: FontWeight.w600, color: gc.text, letterSpacing: 2)),
-          const SizedBox(height: 4),
-          Text(t.trackWeight, style: AppTheme.s(13, color: gc.textSecondary)),
+          SheetTitle(titleCase(t.logBodyweight)),
           const SizedBox(height: 18),
           Ltr(child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -2955,8 +2945,6 @@ void showEditLoggedSheet(BuildContext context, LoggedSession s, LoggedExercise e
                   const SheetHandle(),
                   const SizedBox(height: 18),
                   Text(e.name, style: AppTheme.d(20, weight: FontWeight.w700, color: gc.text)),
-                  const SizedBox(height: 4),
-                  Text(t.editEntryHint, style: AppTheme.s(12, color: gc.textSecondary)),
                   const SizedBox(height: 16),
                   for (int i = 0; i < e.sets.length; i++) ...[
                     _editSetRow(gc, s, e, i, repsOnly),
@@ -3246,10 +3234,6 @@ class _HeatToneSheetState extends State<_HeatToneSheet> {
           const SheetHandle(),
           const SizedBox(height: 16),
           Text(t.heatToneTitle, style: AppTheme.f(19, color: gc.text)),
-          const SizedBox(height: 8),
-          Text(t.heatToneHint,
-              textAlign: TextAlign.center,
-              style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),
           const SizedBox(height: 20),
           for (final tone in kHeatTones)
             GestureDetector(

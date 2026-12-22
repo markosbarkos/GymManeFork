@@ -826,32 +826,6 @@ class ScreenHeader extends StatelessWidget {
   }
 }
 
-class BetaTag extends StatelessWidget {
-  const BetaTag(this.label, {super.key, this.small = false});
-
-  final String label;
-  final bool small;
-
-  @override
-  Widget build(BuildContext context) {
-    final tone = context.gc.bg.computeLuminance() < 0.5 ? const Color(0xFFD08CF2) : const Color(0xFF9333C4);
-    return Container(
-      padding: EdgeInsetsDirectional.fromSTEB(small ? 5 : 6, small ? 2 : 3, small ? 6 : 7, small ? 2 : 3),
-      decoration: BoxDecoration(
-        color: tone.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(100),
-        border: Border.all(color: tone.withValues(alpha: 0.5), width: 0.8),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(PhosphorIconsFill.flask, size: small ? 9 : 10.5, color: tone),
-        const SizedBox(width: 3),
-        Text(label.toUpperCase(),
-            style: AppTheme.f(small ? 8.5 : 9.5, weight: FontWeight.w800, color: tone, letterSpacing: 1.1, height: 1.1)),
-      ]),
-    );
-  }
-}
-
 String sentenceCase(String s) {
   if (s.isEmpty || s != s.toUpperCase() || s == s.toLowerCase()) return s;
   return s[0] + s.substring(1).toLowerCase();
@@ -1097,9 +1071,10 @@ class StepperControl extends StatelessWidget {
 }
 
 class ToolRow extends StatelessWidget {
-  const ToolRow({super.key, required this.label, required this.control});
+  const ToolRow({super.key, required this.label, required this.control, this.hint});
   final String label;
   final Widget control;
+  final String? hint;
   @override
   Widget build(BuildContext context) {
     return SoftCard(
@@ -1121,7 +1096,14 @@ class ToolRow extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(
-                  child: Text(sentenceCase(label), style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text))),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(sentenceCase(label), style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
+                  if (hint case final hint?) ...[
+                    const SizedBox(height: 2),
+                    Text(hint, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
+                  ],
+                ]),
+              ),
               const SizedBox(width: 12),
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: math.max(0.0, box.maxWidth - 84)),

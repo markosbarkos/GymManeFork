@@ -136,13 +136,7 @@ class _ShareSheetState extends State<_ShareSheet> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
-              child: Text(t.shareHint,
-                  textAlign: TextAlign.center,
-                  style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
               child: PrimaryButton(label: sentenceCase(t.share), height: 52, onTap: _share),
             ),
           ],

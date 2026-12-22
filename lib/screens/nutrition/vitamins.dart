@@ -35,10 +35,9 @@ String _share(double share, {bool more = false}) => '${(share * 100).round()}%${
 
 List<(Nutrient, double)> _richIn(Macros m, {int count = 3}) {
   if (!m.hasMicros && !m.hasMinerals) return const [];
-  final goals = fit.goalsFor(fit.nutritionDay);
   final all = [
     for (final v in Nutrient.values)
-      if (fit.vitalGoal(v, goals) > 0) (v, vitalIn(m, v) / fit.vitalGoal(v, goals)),
+      if (fit.vitalGoal(v) > 0) (v, vitalIn(m, v) / fit.vitalGoal(v)),
   ].where((x) => x.$2 >= 0.1).toList()
     ..sort((a, b) => b.$2 != a.$2 ? b.$2.compareTo(a.$2) : a.$1.index.compareTo(b.$1.index));
   return all.take(count).toList();
@@ -229,7 +228,6 @@ Future<void> showVitaminsSheet(BuildContext context) => _sheet<void>(context, (c
         builder: (context, _) {
           final day = fit.nutritionDay;
           final total = fit.totalOn(day);
-          final goals = fit.goalsFor(day);
           final cover = fit.vitalsCoverage(day);
           final gaps = fit.vitalGapsOn(day);
           Widget group(String title, Iterable<Nutrient> list) => Column(
@@ -243,9 +241,9 @@ Future<void> showVitaminsSheet(BuildContext context) => _sheet<void>(context, (c
                       for (final v in list)
                         _VitalRow(
                           nutrient: v,
-                          share: vitalIn(total, v) / fit.vitalGoal(v, goals),
+                          share: vitalIn(total, v) / fit.vitalGoal(v),
                           amount: '${vitalAmount(vitalIn(total, v))}${vitalGapIn(gaps, v) ? '+' : ''} / '
-                              '${vitalAmount(fit.vitalGoal(v, goals))} ${_vitalUnit(v)}',
+                              '${vitalAmount(fit.vitalGoal(v))} ${_vitalUnit(v)}',
                         ),
                     ]),
                   ),

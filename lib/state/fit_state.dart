@@ -148,13 +148,42 @@ class FitState extends FitCore
     }
   }
 
-  void loadFromStore() {
-    final data = withMergedExercises(Store.instance.load());
+  bool dataLost = false;
+
+  void openStore() {
+    final data = Store.instance.load();
+    dataLost = Store.instance.unreadable;
+    if (_opens(data)) {
+      if (dataLost && !readOnly) Store.instance.setAside();
+      return;
+    }
+    dataLost = true;
+    if (!readOnly) Store.instance.setAside();
+    _opens({
+      for (final e in data.entries)
+        if (_opens({e.key: e.value})) e.key: e.value,
+    });
+  }
+
+  bool _opens(Map<String, dynamic> data) {
+    try {
+      loadFromStore(data);
+      return true;
+    } catch (e) {
+      debugPrint('Could not open part of the saved data: $e');
+      return false;
+    } finally {
+      _loading = false;
+    }
+  }
+
+  void loadFromStore([Map<String, dynamic>? saved]) {
+    final data = withMergedExercises(saved ?? Store.instance.load());
     _detailedMuscles.load(data[detailedMusclesKey]);
     _loading = true;
     if (data.isNotEmpty) {
       profile = Profile.fromJson((data['profile'] as Map?)?.cast<String, dynamic>() ?? {});
-      if (const {'Athlete', 'Atleta', 'Name'}.contains(profile.name)) {
+      if (const {'InlitX', 'Atleta', 'Name'}.contains(profile.name)) {
         profile.name = kDefaultName;
       }
 
@@ -1173,26 +1202,27 @@ class FitState extends FitCore
       TrainReminder.instance.cancel();
       return;
     }
+    final habit = _reminderHabit;
     TrainReminder.instance.schedule(
       minuteOfDay: reminderMinute,
-      weekdays: reminderWeekdays,
       skipToday: trainedToday,
       againMinutes: trainAgainMin,
-      restOn: (day) => daysOff.containsKey(dayIdOf(day)) || (rotating && rotationRestOn(day)),
+      restOn: (day) => _reminderRests(day, habit),
     );
   }
 
+  Set<int> get _reminderHabit => smartReminder ? usualWeekdays.toSet() : const {};
+
+  bool _reminderRests(DateTime day, Set<int> habit) {
+    if (daysOff.containsKey(dayIdOf(day)) || (rotating && rotationRestOn(day))) return true;
+    if (habit.isNotEmpty) return !habit.contains(day.weekday);
+    return !rotating && weeklyPlan.isNotEmpty && routinesOn(day).isEmpty;
+  }
+
+  bool remindsOn(DateTime day) => !_reminderRests(day, _reminderHabit);
+
   int get reminderMinute =>
       (smartReminder ? usualStartMinute : null) ?? trainReminderMin ?? 19 * 60;
-
-  Set<int> get reminderWeekdays {
-    if (smartReminder) {
-      final days = usualWeekdays;
-      if (days.isNotEmpty) return days.toSet();
-    }
-    if (rotating) return const {};
-    return weeklyPlan.keys.toSet();
-  }
 
   Exercise? matchExerciseByName(String name) => matchExercise(name, allExercises);
 

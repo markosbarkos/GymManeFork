@@ -1358,11 +1358,6 @@ class _DishEditorState extends State<_DishEditor> {
                 const SizedBox(height: 16),
                 _kicker(gc, t.dishIngredients.toUpperCase()),
                 const SizedBox(height: 8),
-                if (_items.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Text(t.dishEmptyHint, style: AppTheme.s(12.5, color: gc.textSecondary, height: 1.4)),
-                  ),
                 for (var i = 0; i < _items.length; i++)
                   Pressable(
                     onTap: () => _edit(i),

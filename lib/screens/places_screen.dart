@@ -36,8 +36,6 @@ class PlacesScreen extends StatelessWidget {
             child: ScrollFade(child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
               children: [
-                Text(t.placesHint, style: AppTheme.s(13, color: gc.textSecondary, height: 1.5)),
-                const SizedBox(height: 18),
                 if (places.isEmpty) _empty(context, gc),
                 for (final place in places) ...[
                   _card(context, gc, place),

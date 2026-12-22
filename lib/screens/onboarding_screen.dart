@@ -38,7 +38,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _at = ValueNotifier<int>(0);
 
   int get _index => _at.value;
-  int get _last => _slow ? 7 : 6;
+  int get _last => _slow ? 6 : 5;
   final Map<String, Set<String>> _places = {};
   final _frames = <FrameTiming>[];
   bool _slow = false;
@@ -141,7 +141,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() => fit.setProfilePhoto(bytes));
   }
 
-  Widget _photo(GymColors gc, {double size = 104}) {
+  Widget _photo(GymColors gc, double size, String name) {
     final bytes = fit.profile.photo.isEmpty ? null : fit.profilePhoto;
     final badge = size * 0.3;
     return Center(
@@ -151,44 +151,51 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Pressable(
           onTap: _pickPhoto,
           scale: 0.95,
-          child: Column(children: [
-            SizedBox(
-              width: size,
-              height: size,
-              child: Stack(clipBehavior: Clip.none, children: [
-                Container(
-                  width: size,
-                  height: size,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(color: gc.bgRaised, shape: BoxShape.circle),
-                  foregroundDecoration: BoxDecoration(
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Stack(clipBehavior: Clip.none, children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                width: size,
+                height: size,
+                alignment: Alignment.center,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: name.isEmpty || bytes != null ? gc.bgRaised : gc.ember,
+                ),
+                child: bytes != null
+                    ? Image.memory(bytes, width: size, height: size, fit: BoxFit.cover, gaplessPlayback: true)
+                    : AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        transitionBuilder: (child, a) =>
+                            ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: child)),
+                        child: name.isEmpty
+                            ? Icon(PhosphorIconsRegular.user,
+                                key: const ValueKey(''), size: size * 0.42, color: gc.textTertiary)
+                            : Text(name.characters.first.toUpperCase(),
+                                key: ValueKey(name.characters.first.toUpperCase()),
+                                style: AppTheme.f(size * 0.44, weight: FontWeight.w800, color: gc.onEmber)),
+                      ),
+              ),
+              Positioned(
+                right: -size * 0.02,
+                bottom: -size * 0.01,
+                child: Container(
+                  width: badge,
+                  height: badge,
+                  decoration: BoxDecoration(
+                    color: gc.accent,
                     shape: BoxShape.circle,
-                    border: Border.all(color: gc.border, width: 1.5),
+                    border: Border.all(color: gc.bg, width: 3),
                   ),
-                  child: bytes == null
-                      ? Icon(PhosphorIconsRegular.user, size: size * 0.4, color: gc.textTertiary)
-                      : Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true),
+                  child: Icon(PhosphorIconsBold.camera, size: badge * 0.44, color: gc.onEmber),
                 ),
-                Positioned(
-                  right: size * 0.02,
-                  bottom: size * 0.03,
-                  child: Container(
-                    width: badge,
-                    height: badge,
-                    decoration: BoxDecoration(
-                      color: gc.accent,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: gc.bg, width: 3),
-                    ),
-                    child: Icon(PhosphorIconsBold.camera, size: badge * 0.44, color: gc.onEmber),
-                  ),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 10),
-            Text(bytes == null ? t.onbPhotoAdd : t.onbPhotoChange,
-                style: AppTheme.f(13, weight: FontWeight.w700, color: gc.accent)),
-          ]),
+              ),
+            ]),
+          ),
         ),
       ),
     );
@@ -210,7 +217,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 for (final page in [
                   _welcome(gc),
                   _nameStep(gc),
-                  _photoStep(gc),
                   _unitsStep(gc),
                   _bodyStep(gc),
                   _goalStep(gc),
@@ -298,9 +304,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final next = PrimaryButton(
       label: _index == _last
           ? t.welcomeStart
-          : _index == 2 && fit.profile.photo.isEmpty
-              ? t.onbPhotoLater
-              : t.next,
+          : t.next,
       onTap: () => _index == _last ? _finish() : _go(_index + 1),
     );
     return Padding(
@@ -507,9 +511,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   _in(1, _label(gc, t.welcomeKicker)),
                   const SizedBox(height: 8),
                   _in(2, Text('GymMane', style: AppTheme.f(52, weight: FontWeight.w800, color: gc.text, height: 1))),
-                  const SizedBox(height: 12),
-                  _in(3, Text(kIsWeb ? t.webWelcomeBlurb : t.welcomeBlurb,
-                      style: AppTheme.f(15, weight: FontWeight.w500, color: gc.textSecondary, height: 1.5))),
                 ],
               ),
             ),
@@ -577,15 +578,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       style: AppTheme.f(44, weight: FontWeight.w800, color: gc.text, height: 1)),
                 ),
               ),
-              const SizedBox(height: 12),
-              _in(
-                3,
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text(kIsWeb ? t.webWelcomeBlurb : t.welcomeBlurb,
-                      style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.5)),
-                ),
-              ),
               const SizedBox(height: 22),
               _in(
                 4,
@@ -635,28 +627,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         valueListenable: _name,
         builder: (context, value, _) {
           final name = value.text.trim();
-          final avatar = h * 0.46;
           return Column(mainAxisSize: MainAxisSize.min, children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
-              width: avatar,
-              height: avatar,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: name.isEmpty ? gc.bgRaised : gc.ember,
-              ),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                transitionBuilder: (child, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: child)),
-                child: name.isEmpty
-                    ? Icon(PhosphorIconsRegular.user, key: const ValueKey(''), size: avatar * 0.42, color: gc.textTertiary)
-                    : Text(name.characters.first.toUpperCase(),
-                        key: ValueKey(name.characters.first.toUpperCase()),
-                        style: AppTheme.f(avatar * 0.44, weight: FontWeight.w800, color: gc.onEmber)),
-              ),
-            ),
+            _photo(gc, h * 0.5, name),
             SizedBox(height: h * 0.08),
             AnimatedOpacity(
               duration: const Duration(milliseconds: 200),
@@ -698,22 +670,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _photoStep(GymColors gc) {
-    return _step(
-      gc,
-      step: 2,
-      title: t.onbPhotoTitle,
-      why: t.onbPhotoWhy,
-      hero: (h) => _photo(gc, size: h * 0.72),
-      child: const SizedBox.shrink(),
-    );
-  }
-
   Widget _bodyStep(GymColors gc) {
     final p = fit.profile;
     return _step(
       gc,
-      step: 4,
+      step: 3,
       title: t.onbBodyTitle,
       why: t.onbBodyWhy,
       hero: (h) {
@@ -804,7 +765,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final goal = fit.profile.weeklyGoal;
     return _step(
       gc,
-      step: 5,
+      step: 4,
       title: t.onbGoalTitle,
       why: t.onbGoalWhy,
       hero: (h) => SizedBox(
@@ -880,7 +841,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _unitsStep(GymColors gc) {
     return _step(
       gc,
-      step: 3,
+      step: 2,
       title: t.onbUnitsTitle,
       why: t.onbUnitsWhy,
       hero: (h) {
@@ -970,7 +931,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _speedStep(GymColors gc) {
     return _step(
       gc,
-      step: 7,
+      step: 6,
       title: t.onbSpeedTitle,
       why: t.onbSpeedWhy,
       child: SpeedPanel(footer: t.onbSpeedLater, rows: [
@@ -983,7 +944,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _placeStep(GymColors gc) {
     return _step(
       gc,
-      step: 6,
+      step: 5,
       title: t.onbPlaceTitle,
       why: t.onbPlaceWhy,
       hero: (h) {

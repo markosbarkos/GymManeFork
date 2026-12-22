@@ -267,7 +267,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               ),
               if (fit.strengthToWeight(ex.id, pr) case final ratio?) ...[
                 const SizedBox(height: 10),
-                Text(t.bodyweightRatio(fmt(ratio)),
+                Text(t.timesBodyweight(fmt(ratio)),
                     style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary)),
               ],
               if (history.length > 1) _bests(gc, ex.id, pr.kind),

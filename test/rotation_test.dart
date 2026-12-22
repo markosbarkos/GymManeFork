@@ -389,9 +389,9 @@ void main() {
     test('con rotación el aviso vale para cualquier día', () {
       final a = routine('A');
       fit.assignRoutineToDay(DateTime.monday, a.id);
-      expect(fit.reminderWeekdays, {DateTime.monday});
+      expect({for (var d = 0; d < 14; d++) if (fit.remindsOn(day(d))) day(d).weekday}, {DateTime.monday});
       cycle([]);
-      expect(fit.reminderWeekdays, isEmpty);
+      expect([for (var d = 0; d < 14; d++) fit.remindsOn(day(d))], everyElement(isTrue));
     });
 
     test('volver al entreno desde el resumen deja el descanso como estaba', () {

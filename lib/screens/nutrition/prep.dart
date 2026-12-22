@@ -5,32 +5,7 @@ class _PrepShelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gc = context.gc;
     final list = fit.activeBatches;
-    if (list.isEmpty) {
-      return Pressable(
-        onTap: () => showBatchEditor(context),
-        scale: 0.98,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: gc.bgRaised,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: gc.border),
-          ),
-          child: Row(children: [
-            FoodPlate(
-              items: [
-                for (final slug in const ['rice', 'chicken-breast', 'broccoli']) ('asset:assets/food/$slug.webp', slug),
-              ],
-              size: 64,
-            ),
-            const SizedBox(width: 14),
-            Expanded(child: Text(t.prepEmpty, style: AppTheme.s(12.5, color: gc.textSecondary, height: 1.4))),
-          ]),
-        ),
-      );
-    }
     if (list.length == 1) return SizedBox(height: 150, child: _BatchCard(batch: list.single, width: double.infinity));
     return SizedBox(
       height: 150,
@@ -204,11 +179,13 @@ class _BatchEditorState extends State<_BatchEditor> {
       GhostButton(label: t.prepAddIngredient, icon: PhosphorIconsBold.plus, onTap: _add),
       const SizedBox(height: 16),
       _NumberField(label: t.prepCookedWeight, controller: _cooked, color: gc.warn, suffix: _amtUnit(false)),
-      const SizedBox(height: 6),
-      Text(
-        _missingWeight ? t.prepNeedWeight : t.prepCookedHint(fmt(_raw.roundToDouble())),
-        style: AppTheme.s(11.5, color: _missingWeight ? gc.danger : gc.textTertiary, height: 1.4),
-      ),
+      if (_missingWeight || _items.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        Text(
+          _missingWeight ? t.prepNeedWeight : t.prepCookedHint(fmt(_raw.roundToDouble())),
+          style: AppTheme.s(11.5, color: _missingWeight ? gc.danger : gc.textTertiary, height: 1.4),
+        ),
+      ],
       if (_items.isNotEmpty) ...[
         const SizedBox(height: 14),
         _macroSummary(context, total),

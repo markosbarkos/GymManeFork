@@ -160,8 +160,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     notifyListeners();
   }
 
-  void setThemeDark() => setThemePref('dark');
-
   void setThemeLight() => setThemePref('light');
 
   void systemBrightnessChanged() {
@@ -225,12 +223,20 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     if (ageDelta != null) profile.age = (profile.age + ageDelta).clamp(10, 90);
     if (birthday != null) profile.setBirthday(birthday);
     if (heightDelta != null) profile.heightCm = _clamp(profile.heightCm + heightDelta, 100, 250);
-    if (weightDelta != null) profile.weightKg = _clamp(profile.weightKg + weightDelta, 30, 250);
+    if (weightDelta != null) _weighIn(_clamp(profile.weightKg + weightDelta, 30, 250));
     if (activity != null) profile.activity = activity;
     if (weeklyGoalDelta != null) profile.weeklyGoal = (profile.weeklyGoal + weeklyGoalDelta).clamp(1, 14);
     _seedCalculatorsFromProfile();
     _persist();
     notifyListeners();
+  }
+
+  void _weighIn(double kg) {
+    final now = DateTime.now();
+    bodyweight
+      ..removeWhere((b) => b.note.isEmpty && !b.date.isAfter(now) && now.difference(b.date) < const Duration(hours: 1))
+      ..add(BodyweightEntry(now, _round3(kg)));
+    profile.weightKg = _round3(kg);
   }
 
   Uint8List? _photoBytes;

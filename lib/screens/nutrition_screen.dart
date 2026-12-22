@@ -39,7 +39,7 @@ import '../services/file_share.dart';
 import '../services/health_steps.dart';
 import '../services/community_apps.dart';
 import 'plan_import_sheet.dart' show pickTextFile;
-import 'progress_screen.dart' show showBodyweightSheet;
+import 'progress_screen.dart' show showBodyweightSheet, showLogBodyweightSheet;
 
 part 'nutrition/cards.dart';
 part 'nutrition/prep.dart';
@@ -232,6 +232,15 @@ class _NutritionScreenState extends State<NutritionScreen> {
         ),
       ],
     );
+    final hasPrep = on(Tracker.prep) && fit.activeBatches.isNotEmpty;
+    final hasPlans = on(Tracker.plans) && (fit.activeMealPlans.isNotEmpty || fit.archivedPlanList.isNotEmpty);
+    final starters = [
+      if (on(Tracker.prep) && !hasPrep)
+        _Starter(PhosphorIconsFill.cookingPot, gc.warn, t.prepTitle, t.prepEmpty, () => showBatchEditor(context)),
+      if (on(Tracker.plans) && !hasPlans)
+        _Starter(PhosphorIconsFill.calendarBlank, gc.accent, t.mealPlansTitle, t.planNewHint,
+            () => showNewPlanSheet(context)),
+    ];
     if (DesktopScope.of(context)) {
       Widget stack(List<Widget> ws, {double gap = 12}) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -250,16 +259,17 @@ class _NutritionScreenState extends State<NutritionScreen> {
         if (fits.isNotEmpty) (1, _FitsCard(picks: fits)),
         for (final c in cards) (1, c),
         if (todayPlan != null) (2, _TodayPlanCard(plan: todayPlan)),
-        if (on(Tracker.prep))
+        if (hasPrep)
           (2, stack([
             _Heading(t.prepTitle, action: t.prepNewShort, onAction: () => showBatchEditor(context)),
             _PrepShelf(),
           ])),
-        if (on(Tracker.plans))
+        if (hasPlans)
           (2, stack([
             _Heading(t.mealPlansTitle, action: t.mealPlanNew, onAction: () => showNewPlanSheet(context)),
             _PlansSection(),
           ])),
+        if (starters.isNotEmpty) (2, _Starters(starters)),
         if (on(Tracker.foods)) (2, _Folders()),
       ];
       final rest = [for (final d in detail) if (d is! _WeekTile) d];
@@ -325,13 +335,14 @@ class _NutritionScreenState extends State<NutritionScreen> {
             _MealTabs(),
             if (fits.isNotEmpty) ...[const SizedBox(height: 12), _FitsCard(picks: fits)],
             for (final c in cards) ...[const SizedBox(height: 12), c],
-            if (on(Tracker.prep)) ...[
+            if (starters.isNotEmpty) ...[const SizedBox(height: 12), _Starters(starters)],
+            if (hasPrep) ...[
               const SizedBox(height: 26),
               _Heading(t.prepTitle, action: t.prepNewShort, onAction: () => showBatchEditor(context)),
               const SizedBox(height: 12),
               _PrepShelf(),
             ],
-            if (on(Tracker.plans)) ...[
+            if (hasPlans) ...[
               const SizedBox(height: 26),
               _Heading(t.mealPlansTitle, action: t.mealPlanNew, onAction: () => showNewPlanSheet(context)),
               const SizedBox(height: 12),
@@ -368,6 +379,53 @@ class _KeepState extends State<_Keep> with AutomaticKeepAliveClientMixin {
   Widget build(BuildContext context) {
     super.build(context);
     return widget.child;
+  }
+}
+
+class _Starters extends StatelessWidget {
+  const _Starters(this.tiles);
+
+  final List<_Starter> tiles;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (i, tile) in tiles.indexed) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: tile)],
+        ]),
+      );
+}
+
+class _Starter extends StatelessWidget {
+  const _Starter(this.icon, this.color, this.title, this.hint, this.onTap);
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String hint;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return Pressable(
+      onTap: onTap,
+      scale: 0.97,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+        decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(icon, size: 19, color: color),
+            const Spacer(),
+            Icon(PhosphorIconsBold.plus, size: 14, color: gc.textTertiary),
+          ]),
+          const SizedBox(height: 10),
+          Text(title, style: AppTheme.f(14.5, weight: FontWeight.w800, color: gc.text)),
+          const SizedBox(height: 2),
+          Text(hint, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
+        ]),
+      ),
+    );
   }
 }
 

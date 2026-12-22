@@ -45,44 +45,19 @@ class _PlansSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gc = context.gc;
     final plans = fit.activeMealPlans;
     final archived = fit.archivedPlanList;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (plans.isNotEmpty || archived.isNotEmpty) ...[
-        _PlanWeek(),
-        const SizedBox(height: 12),
+      _PlanWeek(),
+      const SizedBox(height: 12),
+      for (var i = 0; i < plans.length; i += 2) ...[
+        if (i > 0) const SizedBox(height: 12),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(child: _planFolder(context, plans[i])),
+          const SizedBox(width: 12),
+          Expanded(child: i + 1 < plans.length ? _planFolder(context, plans[i + 1]) : const SizedBox.shrink()),
+        ]),
       ],
-      if (plans.isEmpty)
-        Pressable(
-          onTap: () => showNewPlanSheet(context),
-          scale: 0.97,
-          child: SoftCard(
-            radius: 22,
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-            child: Row(children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: gc.accent.withValues(alpha: 0.14), shape: BoxShape.circle),
-                child: Icon(PhosphorIconsBold.plus, size: 18, color: gc.accent),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(t.planNewHint, style: AppTheme.s(12.5, color: gc.textSecondary, height: 1.4)),
-              ),
-            ]),
-          ),
-        )
-      else
-        for (var i = 0; i < plans.length; i += 2) ...[
-          if (i > 0) const SizedBox(height: 12),
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(child: _planFolder(context, plans[i])),
-            const SizedBox(width: 12),
-            Expanded(child: i + 1 < plans.length ? _planFolder(context, plans[i + 1]) : const SizedBox.shrink()),
-          ]),
-        ],
       if (archived.isNotEmpty)
         _ArchivedFold(
           count: archived.length,

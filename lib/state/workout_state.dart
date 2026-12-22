@@ -2282,23 +2282,27 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
   }
 
   List<Exercise> sessionSuggestions() {
-    final inSession = session?.exercises.map((e) => e.id).toSet() ?? <String>{};
-    final ids = <String>[];
+    final doing = session?.exercises ?? const <SessionExercise>[];
+    final skip = {for (final e in doing) e.id};
+    final out = <Exercise>[];
+    void take(Exercise? ex) {
+      if (ex != null && !isArchived(ex.id) && fitsHere(ex) && skip.add(ex.id)) out.add(ex);
+    }
+
     for (final e in allExercises) {
-      if (favorites[e.id] == true && !inSession.contains(e.id)) ids.add(e.id);
+      if (favorites[e.id] == true) take(e);
     }
     for (final s in sessions.reversed) {
+      if (out.length >= 12) break;
       for (final e in s.exercises) {
-        if (!inSession.contains(e.id) && !ids.contains(e.id)) ids.add(e.id);
+        take(exerciseById(e.id));
       }
-      if (ids.length >= 12) break;
     }
-    final out = <Exercise>[];
-    for (final id in ids.take(12)) {
-      final ex = exerciseById(id);
-      if (ex != null && !isArchived(id)) out.add(ex);
+    if (out.length < 6) {
+      _defaultPicks({for (final e in doing) e.primary}.toList()).forEach(take);
+      recommendedExercises(8).forEach(take);
     }
-    return out;
+    return out.take(12).toList();
   }
 
   bool inSession(String id) => session?.exercises.any((e) => e.id == id) ?? false;
@@ -3132,10 +3136,10 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     final s = session;
     final filed = _filed;
     final mark = s?.lastDoneElapsed;
-    if (s == null || filed == null || mark == null || forgotEndAt == null) return;
-    final trimmed = mark + 60;
-    s.summaryDuration = trimmed;
-    setSessionDuration(filed, trimmed);
+    final at = forgotEndAt;
+    if (s == null || filed == null || mark == null || at == null) return;
+    s.summaryDuration = mark + 60;
+    _moveEnd(filed, mark + 60, at.add(const Duration(minutes: 1)));
   }
 
   String get summaryDurationLabel {

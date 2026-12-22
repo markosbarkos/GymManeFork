@@ -33,16 +33,7 @@ class RoutinesScreen extends StatelessWidget {
         onBack: fit.backFromRoutines,
         titleSize: 22,
         actions: [
-          Semantics(
-            button: true,
-            label: t.importRoutines,
-            child: RoundAction(
-              onTap: () => showPlanImportSheet(context),
-              child: Icon(PhosphorIconsRegular.downloadSimple, size: 17, color: gc.text),
-            ),
-          ),
-          if (fit.activeRoutines.isNotEmpty) ...[
-            const SizedBox(width: 8),
+          if (fit.activeRoutines.isNotEmpty)
             Semantics(
               button: true,
               label: t.shareWeek,
@@ -51,7 +42,6 @@ class RoutinesScreen extends StatelessWidget {
                 child: Icon(PhosphorIconsRegular.shareNetwork, size: 17, color: gc.text),
               ),
             ),
-          ],
         ],
       ),
     ];
@@ -174,26 +164,19 @@ class RoutinesScreen extends StatelessWidget {
         onTap: () => fit.openRoutine(fit.createRoutine()),
       ),
       const SizedBox(height: 10),
-      GhostButton(
-        label: t.templates,
-        icon: PhosphorIconsRegular.stack,
-        onTap: () => _openTemplates(context),
+      IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _way(gc, PhosphorIconsRegular.stack, t.templates, () => _openTemplates(context))),
+          const SizedBox(width: 10),
+          Expanded(
+              child: _way(
+                  gc, PhosphorIconsRegular.downloadSimple, t.importRoutines, () => showPlanImportSheet(context))),
+          if (fit.aiOn) ...[
+            const SizedBox(width: 10),
+            Expanded(child: _way(gc, PhosphorIconsRegular.sparkle, t.aiRoutine, fit.goAiPlan)),
+          ],
+        ]),
       ),
-      const SizedBox(height: 10),
-      GhostButton(
-        label: t.importRoutines,
-        icon: PhosphorIconsRegular.downloadSimple,
-        onTap: () => showPlanImportSheet(context),
-      ),
-      if (fit.aiOn) ...[
-        const SizedBox(height: 10),
-        GhostButton(
-          label: t.aiRoutine,
-          icon: PhosphorIconsRegular.sparkle,
-          onTap: fit.goAiPlan,
-        ),
-      ],
-      const SizedBox(height: 30),
       const SizedBox(height: 30),
       const CircuitSection(),
     ];
@@ -1248,6 +1231,22 @@ class RoutinesScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _way(GymColors gc, IconData icon, String label, VoidCallback onTap) => Pressable(
+        onTap: onTap,
+        scale: 0.96,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
+          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(22)),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 19, color: gc.text),
+            const SizedBox(height: 8),
+            Text(label,
+                textAlign: TextAlign.center,
+                style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.text, height: 1.2)),
+          ]),
+        ),
+      );
 }
 
 void showTodayPlanMenu(BuildContext context, Routine r) {

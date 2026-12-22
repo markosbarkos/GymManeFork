@@ -51,10 +51,6 @@ mixin MeasuresState on FitCore {
 
   double toDisplayCm(double cm) => isInches ? cm / _cmPerInch : cm;
 
-  double fromDisplayCm(double shown) => isInches ? shown * _cmPerInch : shown;
-
-  String cmLabel(double cm) => '${fmt(_round1(toDisplayCm(cm)))} $lengthUnit';
-
   String heightLabel(double cm) {
     if (!isInches) return '${fmt(cm.round())} cm';
     final inches = (cm / _cmPerInch).round();
@@ -62,10 +58,6 @@ mixin MeasuresState on FitCore {
   }
 
   double get heightStep => isInches ? _cmPerInch : 1;
-
-  double get cmStep => isInches ? _cmPerInch / 2 : 1;
-
-  double get girthStep => isInches ? _cmPerInch / 4 : 0.5;
 
   String measureUnit(String key) {
     if (isPercent(key)) return '%';
@@ -102,8 +94,6 @@ mixin MeasuresState on FitCore {
       ..sort((a, b) => b.date.compareTo(a.date));
     return out;
   }
-
-  double lastGirth(String key) => latestMeasure(key)?.value ?? 0;
 
   BodyMeasure? latestMeasure(String key) {
     final h = measureHistory(key);

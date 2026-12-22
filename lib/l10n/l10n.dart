@@ -34,50 +34,6 @@ extension GymL10n on AppLocalizations {
     return finishBodyDefault;
   }
 
-  String vsLastMonth(int pct) => vsLastMonthLabel('${pct >= 0 ? '+' : ''}$pct');
-
-  String levelStreak(int level, int streak) => levelStreakLabel(level, streakDays(streak));
-
-  String toolName(String id) => switch (id) {
-        'rm' => toolNameRm,
-        'bmi' => toolNameBmi,
-        'cal' => toolNameCal,
-        'bf' => toolNameBf,
-        'plate' => toolNamePlate,
-        'rpe' => toolNameRpe,
-        'dots' => toolNameDots,
-        'wilks' => toolNameWilks,
-        'ffmi' => toolNameFfmi,
-        'protein' => toolNameProtein,
-        'water' => toolNameWater,
-        _ => toolNameWarmup,
-      };
-
-  String toolTitle(String id) => switch (id) {
-        'rm' => toolTitleRm,
-        'bmi' => toolTitleBmi,
-        'cal' => toolTitleCal,
-        'bf' => toolTitleBf,
-        'plate' => toolTitlePlate,
-        'rpe' => toolTitleRpe,
-        'dots' => toolTitleDots,
-        'wilks' => toolTitleWilks,
-        'ffmi' => toolTitleFfmi,
-        'protein' => toolTitleProtein,
-        'water' => toolTitleWater,
-        _ => toolTitleWarmup,
-      };
-
-  String toolResultHint(String id) => switch (id) {
-        'rm' => toolHintRm,
-        'cal' => toolHintCal,
-        'bf' => toolHintBf,
-        'plate' => toolHintPlate,
-        'protein' => toolHintProtein,
-        'water' => toolHintWater,
-        _ => toolHintWarmup,
-      };
-
   String templateBlurb(String id) => switch (id) {
         'fullbody' => tplFullbody,
         'ppl' => tplPpl,
@@ -94,42 +50,12 @@ extension GymL10n on AppLocalizations {
         _ => tplHome,
       };
 
-  String toolDesc(String id) => switch (id) {
-        'rm' => toolDescRm,
-        'bmi' => toolDescBmi,
-        'cal' => toolDescCal,
-        'bf' => toolDescBf,
-        'plate' => toolDescPlate,
-        'rpe' => toolDescRpe,
-        'dots' => toolDescDots,
-        'wilks' => toolDescWilks,
-        'ffmi' => toolDescFfmi,
-        'protein' => toolDescProtein,
-        'water' => toolDescWater,
-        _ => toolDescWarmup,
-      };
-
   String dotsLevelName(int level) => switch (level) {
         0 => dotsLevel0,
         1 => dotsLevel1,
         2 => dotsLevel2,
         3 => dotsLevel3,
         _ => dotsLevel4,
-      };
-
-  String ffmiLevelName(int level) => switch (level) {
-        0 => ffmiLevel0,
-        1 => ffmiLevel1,
-        2 => ffmiLevel2,
-        3 => ffmiLevel3,
-        _ => ffmiLevel4,
-      };
-
-  String bmiCategory(String key) => switch (key) {
-        'Underweight' => bmiUnderweight,
-        'Normal' => bmiNormal,
-        'Overweight' => bmiOverweight,
-        _ => bmiObese,
       };
 
   String activityHint(double v) => switch (v) {

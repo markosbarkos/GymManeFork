@@ -29,7 +29,7 @@ class BandJob {
     try {
       await Store.instance.init();
       fit.readOnly = true;
-      fit.loadFromStore();
+      fit.openStore();
       final before = fit.xiaomi.at;
       await fit.startXiaomi().timeout(_limit);
       await fit.leaveXiaomiInbox(before);

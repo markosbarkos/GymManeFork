@@ -27,6 +27,7 @@ class LibrePodsHrm {
   static bool _force = false;
   static DateTime? _retryAt;
   static Future<bool>? _installed;
+  static bool found = false;
   static DateTime? _installedAt;
   static bool _observing = false;
   static bool _foreground = true;
@@ -42,7 +43,7 @@ class LibrePodsHrm {
     final at = _installedAt;
     if (_installed == null || at == null || now().difference(at) > const Duration(seconds: 5)) {
       _installedAt = now();
-      _installed = _call('installed');
+      _installed = _call('installed').then((v) => found = v);
     }
     return _installed!;
   }

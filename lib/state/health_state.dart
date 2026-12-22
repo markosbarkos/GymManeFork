@@ -6,7 +6,7 @@ typedef Vital = ({DateTime at, List<double> values, VitalKind kind});
 
 enum DayRead { ready, loading, empty, failed }
 
-mixin HealthState on FitCore, LibraryState, XiaomiState, StepsState {
+mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState {
   static const healthDays = 30;
   static const healthKept = 365;
 
@@ -308,7 +308,11 @@ mixin HealthState on FitCore, LibraryState, XiaomiState, StepsState {
       bodyweight.add(BodyweightEntry(at, (kg * 100).round() / 100));
       added = true;
     }
-    if (added) bodyweight.sort((a, b) => a.date.compareTo(b.date));
+    if (added) {
+      bodyweight.sort((a, b) => a.date.compareTo(b.date));
+      profile.weightKg = bodyweight.last.kg;
+      _seedCalculatorsFromProfile();
+    }
     return added;
   }
 

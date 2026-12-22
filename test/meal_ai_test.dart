@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/models/nutrition.dart';
+import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/food_library.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/meal_ai.dart';
@@ -216,6 +217,16 @@ void main() {
       final after = fit.mealAiTargets(Meal.snacks, day: false);
       expect(after.leftKcal, goals.kcal - 500);
       expect(after.kcal, closeTo((goals.kcal - 500) / (fit.mealSlots.length - 1), 10));
+    });
+
+    test('with burned calories added, the meal and the ring share the same budget', () {
+      final n = DateTime.now();
+      fit.sessions.add(LoggedSession(DateTime(n.year, n.month, n.day, 12), 3600, const []));
+      fit.setAddBurned(true);
+      final budget = fit.kcalBudgetOn(fit.nutritionDay);
+      expect(budget, greaterThan(fit.goalsFor(fit.nutritionDay).kcal));
+      final all = fit.mealAiTargets(Meal.snacks, day: true);
+      expect((all.kcal, all.leftKcal), (budget, budget));
     });
 
     test('lo importado se guarda en su comida con valores, gramos y foto de la biblioteca', () {

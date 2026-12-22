@@ -1,5 +1,6 @@
-const String kDefaultName = 'InlitX';
-const String kDefaultHandle = 'inlitx';
+const String kDefaultName = 'Athlete';
+const String kDefaultHandle = 'athlete';
+const double kDefaultWeightKg = 75;
 
 class Profile {
   Profile({
@@ -9,7 +10,7 @@ class Profile {
     int? born,
     this.birthday,
     this.heightCm = 175,
-    this.weightKg = 75,
+    this.weightKg = kDefaultWeightKg,
     this.activity = 1.55,
     this.weeklyGoal = 4,
     this.photo = '',
@@ -91,7 +92,7 @@ class Profile {
         born: (j['born'] as num?)?.toInt(),
         birthday: DateTime.tryParse((j['bday'] as String?) ?? ''),
         heightCm: (j['h'] as num?)?.toDouble() ?? 175,
-        weightKg: (j['w'] as num?)?.toDouble() ?? 75,
+        weightKg: (j['w'] as num?)?.toDouble() ?? kDefaultWeightKg,
         activity: (j['act'] as num?)?.toDouble() ?? 1.55,
         weeklyGoal: (j['goal'] as num?)?.toInt() ?? 4,
         photo: (j['photo'] as String?) ?? '',

@@ -70,8 +70,6 @@ class RouteTrack {
     return m;
   }
 
-  List<int> splitsFor(bool miles) => miles ? miSplits : kmSplits;
-
   Map<String, dynamic> toJson() => {
         'p': _encode(this),
         if (hasTime || hasEle) 'f': '${hasTime ? 't' : ''}${hasEle ? 'e' : ''}',

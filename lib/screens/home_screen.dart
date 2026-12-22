@@ -634,14 +634,14 @@ class HomeScreen extends StatelessWidget {
         icon: PhosphorIconsRegular.footprints,
         label: t.homeCardSteps,
         value: granted ? stepCount(fit.stepsToday) : '—',
-        note: granted ? '${t.homeGlanceOf(stepCount(fit.stepsGoal))} · ${stepsSource()}' : t.healthAllow,
+        note: granted ? t.homeGlanceOf(stepCount(fit.stepsGoal)) : t.healthAllow,
         progress: granted ? fit.stepsToday / fit.stepsGoal : null,
         onTap: granted ? () => showStepsSheet(context) : fit.askStepsAccess,
       ));
     }
     final heart = fit.healthWaiting(HealthMetric.restingHr) ? HealthMetric.heartRate : HealthMetric.restingHr;
     for (final m in [HealthMetric.sleep, heart]) {
-      if (!fit.healthShown.contains(m)) continue;
+      if (!fit.healthShown.contains(m) || fit.showReady && fit.readyToday != null) continue;
       final latest = fit.vital(m);
       tiles.add(_glanceTile(
         gc,
@@ -813,7 +813,13 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _folders() {
-    final heart = fit.vital(HealthMetric.heartRate) ?? fit.vital(HealthMetric.restingHr);
+    final now = [
+      for (final m in const [HealthMetric.heartRate, HealthMetric.stress])
+        if (fit.vital(m) case final v? when dayOf(v.at) == todayDate())
+          m == HealthMetric.heartRate
+              ? '${healthNumber(m, v.values.first)} ${t.healthBpm}'
+              : '${healthName(m)} ${healthNumber(m, v.values.first)}',
+    ];
     final night = fit.lastNight?.night;
     final week = fit.recoveryWeek;
     final items = <Widget>[
@@ -826,12 +832,11 @@ class HomeScreen extends StatelessWidget {
         ),
       HomeFolder(
         title: _tc(t.healthTitle),
-        detail: night == null && heart == null
-            ? t.healthHomeHint
-            : [
-                if (night != null) t.healthHomeSleep(healthNumber(HealthMetric.sleep, night.totalMinutes.toDouble())),
-                if (heart != null) '${healthValue(HealthMetric.heartRate, heart.values)} ${t.healthBpm}',
-              ].join(' · '),
+        detail: now.isNotEmpty
+            ? now.join(' · ')
+            : night == null
+                ? t.healthHomeHint
+                : t.healthHomeSleep(healthNumber(HealthMetric.sleep, night.totalMinutes.toDouble())),
         peek: const HealthPeek(),
         onTap: _openHealth,
       ),
@@ -1076,9 +1081,7 @@ void showWeeklyGoalSheet(BuildContext context) {
           children: [
             const SheetHandle(),
             const SizedBox(height: 20),
-            Text(t.weeklyGoal,
-                textAlign: TextAlign.center,
-                style: AppTheme.f(19, color: gc.text)),
+            SheetTitle(titleCase(t.weeklyGoal)),
             const SizedBox(height: 6),
             Text(t.sessionsLogged(fit.sessionsThisWeek),
                 textAlign: TextAlign.center,
@@ -1092,10 +1095,6 @@ void showWeeklyGoalSheet(BuildContext context) {
                 onInc: () => setSheet(() => fit.updateProfile(weeklyGoalDelta: 1)),
               ),
             ),
-            const SizedBox(height: 16),
-            Text(t.onbGoalWhy,
-                textAlign: TextAlign.center,
-                style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary, height: 1.45)),
             const SizedBox(height: 22),
             PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
           ],

@@ -27,7 +27,7 @@ void showPlateSheet(BuildContext context, double displayTarget, {double? startBa
             children: [
               const SheetHandle(),
               const SizedBox(height: 16),
-              SheetTitle(t.toolTitle('plate')),
+              SheetTitle(t.toolTitlePlate),
               const SizedBox(height: 4),
               Text('${fmt(displayTarget)} ${fit.units}',
                   textAlign: TextAlign.center,

@@ -39,6 +39,7 @@ mixin MomentsState on FitCore {
 
   List<Moment> momentsOf(LoggedSession s) => [for (final m in moments) if (m.date.isAtSameMomentAs(s.date)) m];
 
+  @override
   void _moveMoments(DateTime from, DateTime to) {
     if (from.isAtSameMomentAs(to)) return;
     for (var i = 0; i < moments.length; i++) {
@@ -60,13 +61,6 @@ mixin MomentsState on FitCore {
     final clean = note.trim();
     if (moments[i].note == clean) return;
     moments[i] = Moment(moments[i].date, file, note: clean);
-    _persist();
-    notifyListeners();
-  }
-
-  void deleteMoment(Moment moment) {
-    moments.removeWhere((m) => m.file == moment.file);
-    MediaStore.delete(moment.file);
     _persist();
     notifyListeners();
   }

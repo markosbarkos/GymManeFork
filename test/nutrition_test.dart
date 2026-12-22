@@ -119,6 +119,51 @@ void main() {
       fit.setNutritionGoals(auto.copyWith(protein: 180));
       expect(fit.activeGoals.protein, 180);
     });
+
+    test('changing the water, the glass or the fiber keeps the calories on your profile', () {
+      fit.profile.weightKg = 80;
+      final auto = fit.activeGoals;
+      expect(fit.goalsFollowProfile, isTrue);
+      fit.setNutritionGoals(auto.copyWith(glassMl: 300));
+      expect(fit.goalsFollowProfile, isTrue);
+      fit.setNutritionGoals(fit.activeGoals.copyWith(waterMl: 3500));
+      fit.setNutritionGoals(fit.activeGoals.copyWith(fiber: 45));
+      expect(fit.nutritionGoalsSet, isFalse);
+      expect(fit.goalsFollowProfile, isFalse);
+      fit.addBodyweight(90);
+      final now = fit.activeGoals;
+      expect(now.kcal, isNot(auto.kcal));
+      expect(now.protein, 162);
+      expect((now.waterMl, now.glassMl, now.fiber), (3500, 300, 45));
+      fit.persistNow();
+      fit.loadFromStore();
+      expect((fit.activeGoals.waterMl, fit.activeGoals.fiber, fit.activeGoals.protein), (3500, 45, 162));
+      fit.followProfileGoals();
+      expect(fit.goalsFollowProfile, isTrue);
+      expect(fit.activeGoals.waterMl, isNot(3500));
+      expect(fit.activeGoals.glassMl, 300);
+    });
+
+    test('your own calories stay until you go back to the profile', () {
+      fit.setNutritionGoals(fit.activeGoals.copyWith(kcal: 3000));
+      fit.addBodyweight(90);
+      expect(fit.activeGoals.kcal, 3000);
+      fit.followProfileGoals();
+      expect(fit.activeGoals.kcal, fit.suggestedGoals.kcal);
+      final before = fit.activeGoals.kcal;
+      fit.addBodyweight(60);
+      expect(fit.activeGoals.kcal, isNot(before));
+    });
+
+    test('a weigh-in from Health Connect moves the profile and the goals too', () {
+      fit.addBodyweight(80);
+      final before = fit.activeGoals.protein;
+      final at = DateTime.now().add(const Duration(minutes: 1)).millisecondsSinceEpoch.toDouble();
+      expect(fit.importWeighIns([[at, 90]]), isTrue);
+      expect(fit.profile.weightKg, 90);
+      expect(fit.calWeight, 90);
+      expect(fit.activeGoals.protein, isNot(before));
+    });
   });
 
   group('ritmo semanal del peso', () {
@@ -608,8 +653,11 @@ void main() {
     test('la comida por hora sale de las franjas', () {
       expect(mealForHour(8), Meal.breakfast);
       expect(mealForHour(13), Meal.lunch);
-      expect(mealForHour(17), Meal.snacks);
+      expect(mealForHour(15), Meal.snacks);
+      expect(mealForHour(17), Meal.dinner);
       expect(mealForHour(21), Meal.dinner);
+      expect(MealSlot.fromJson({'id': Meal.dinner.id, 'from': 18})!.from, 17, reason: 'older saves follow the new hours');
+      expect(MealSlot.fromJson({'id': 'm1', 'n': 'Late', 'from': 22})!.from, 22);
     });
 
     test('repetir una entrada la apunta otra vez en la misma comida', () {
@@ -1145,34 +1193,22 @@ void main() {
     });
 
     test('needs follow Health Canada by age and sex', () {
-      final g = fit.nutritionGoals;
       fit.updateProfile(sex: 'female');
       fit.profile.age = 30;
-      expect(fit.vitalGoal(Nutrient.vitC, g), 75);
-      expect(fit.vitalGoal(Nutrient.iron, g), 18);
-      expect(fit.vitalGoal(Nutrient.magnesium, g), 310);
+      expect(fit.vitalGoal(Nutrient.vitC), 75);
+      expect(fit.vitalGoal(Nutrient.iron), 18);
+      expect(fit.vitalGoal(Nutrient.potassium), 2600);
+      expect(fit.vitalGoal(Nutrient.magnesium), 310);
       fit.profile.age = 31;
-      expect(fit.vitalGoal(Nutrient.magnesium, g), 320);
+      expect(fit.vitalGoal(Nutrient.magnesium), 320);
       fit.profile.age = 12;
-      expect(fit.vitalGoal(Nutrient.iron, g), 8);
-      expect(fit.vitalGoal(Nutrient.calcium, g), 1300);
+      expect(fit.vitalGoal(Nutrient.iron), 8);
+      expect(fit.vitalGoal(Nutrient.calcium), 1300);
       fit.updateProfile(sex: 'male');
       fit.profile.age = 75;
-      expect(fit.vitalGoal(Nutrient.vitD, g), 20);
-      expect(fit.vitalGoal(Nutrient.b6, g), 1.7);
-      expect(fit.vitalGoal(Nutrient.calcium, g), 1200);
-    });
-
-    test('las metas salen del perfil hasta que pones las tuyas, y viajan en la copia', () {
-      fit.updateProfile(sex: 'female');
-      expect(fit.ironGoal(fit.nutritionGoals), 18);
-      fit.updateProfile(sex: 'male');
-      expect(fit.ironGoal(fit.nutritionGoals), 8);
-      expect(fit.potassiumGoal(fit.nutritionGoals), 3400);
-      fit.setNutritionGoals(fit.nutritionGoals.copyWith(iron: 12, potassium: 4000));
-      final g = NutritionGoals.fromJson(fit.nutritionGoals.toJson());
-      expect((g.iron, g.potassium), (12, 4000));
-      expect(NutritionGoals.fromJson(const NutritionGoals().toJson()).iron, 0);
+      expect(fit.vitalGoal(Nutrient.vitD), 20);
+      expect(fit.vitalGoal(Nutrient.b6), 1.7);
+      expect(fit.vitalGoal(Nutrient.calcium), 1200);
     });
   });
 }

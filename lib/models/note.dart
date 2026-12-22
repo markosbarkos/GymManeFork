@@ -46,8 +46,6 @@ class GymNote {
   final String folder;
   final List<NoteLink> links;
 
-  bool get isGeneral => exerciseId.isEmpty;
-
   String get title => text.trim().split('\n').first;
 
   String get body {

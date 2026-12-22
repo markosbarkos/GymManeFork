@@ -27,81 +27,75 @@ class HomeCardsPanel extends StatelessWidget {
       (titleCase(t.activityLabel), fit.showHomeActivity, fit.toggleHomeActivity),
       (t.homeCardRecommended, fit.showRecommended, fit.toggleRecommended),
     ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Container(
-        padding: const EdgeInsets.fromLTRB(18, 18, 14, 14),
-        decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(28)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 2),
-            child: Text(t.homeCardsTitle,
-                style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.3)),
-          ),
-          const SizedBox(height: 14),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                flex: 11,
-                child: Column(children: [
-                  for (final (i, (label, on, tap)) in rows.indexed) ...[
-                    if (i > 0) const SizedBox(height: 8),
-                    Pressable(
-                      scale: 0.97,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        tap();
-                      },
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 46),
-                        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-                        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
-                        child: Row(children: [
-                          Expanded(
-                            child: Text(label,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTheme.f(13.5, weight: FontWeight.w700, color: on ? gc.text : gc.textSecondary)),
-                          ),
-                          const SizedBox(width: 6),
-                          TinySwitch(on: on),
-                        ]),
-                      ),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 14, 14),
+      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(28)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 2),
+          child: Text(t.homeCardsTitle,
+              style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.3)),
+        ),
+        const SizedBox(height: 14),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              flex: 11,
+              child: Column(children: [
+                for (final (i, (label, on, tap)) in rows.indexed) ...[
+                  if (i > 0) const SizedBox(height: 8),
+                  Pressable(
+                    scale: 0.97,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      tap();
+                    },
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 46),
+                      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+                      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+                      child: Row(children: [
+                        Expanded(
+                          child: Text(label,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.f(13.5, weight: FontWeight.w700, color: on ? gc.text : gc.textSecondary)),
+                        ),
+                        const SizedBox(width: 6),
+                        TinySwitch(on: on),
+                      ]),
                     ),
-                  ],
-                ]),
-              ),
-              const SizedBox(width: 12),
-              Expanded(flex: 8, child: SizedBox(height: rows.length * 54.0 - 8, child: _HomeSketch(gc: gc))),
-            ]),
-          const SizedBox(height: 8),
-          Pressable(
-            scale: 0.97,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              _showOrderSheet(context);
-            },
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 46),
-              padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 12, 8),
-              decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
-              child: Row(children: [
-                Expanded(
-                  child: Text(t.homeOrderRow,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.text)),
-                ),
-                const SizedBox(width: 6),
-                Icon(PhosphorIconsRegular.arrowsDownUp, size: 17, color: gc.textSecondary),
+                  ),
+                ],
               ]),
             ),
+            const SizedBox(width: 12),
+            Expanded(flex: 8, child: SizedBox(height: rows.length * 54.0 - 8, child: _HomeSketch(gc: gc))),
+          ]),
+        const SizedBox(height: 8),
+        Pressable(
+          scale: 0.97,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            _showOrderSheet(context);
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 46),
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 12, 8),
+            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+            child: Row(children: [
+              Expanded(
+                child: Text(t.homeOrderRow,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.text)),
+              ),
+              const SizedBox(width: 6),
+              Icon(PhosphorIconsRegular.arrowsDownUp, size: 17, color: gc.textSecondary),
+            ]),
           ),
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(6, 10, 6, 0),
-        child: Text(t.homeCardsHint, style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textTertiary)),
-      ),
-    ]);
+        ),
+      ]),
+    );
   }
 }
 

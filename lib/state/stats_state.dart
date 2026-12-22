@@ -19,8 +19,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   int get athleteLevel => 1 + totalSessions ~/ 10;
 
-  int get sessionsToNextLevel => 10 - totalSessions % 10;
-
   List<BodyweightEntry> get bodyweightTrend {
     final list = [...bodyweight]..sort((a, b) => a.date.compareTo(b.date));
     final out = <BodyweightEntry>[];
@@ -39,6 +37,11 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   BodyweightEntry? get latestBodyweight =>
       bodyweight.isEmpty ? null : bodyweight.reduce((a, b) => a.date.isAfter(b.date) ? a : b);
+
+  double? get knownWeightKg {
+    final kg = latestBodyweight?.kg ?? profile.weightKg;
+    return kg <= 0 || bodyweight.isEmpty && kg == kDefaultWeightKg ? null : kg;
+  }
 
   List<double> get bodyweightSeries {
     final sorted = [...bodyweight]..sort((a, b) => a.date.compareTo(b.date));
@@ -149,22 +152,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       if (months[i] > months[best]) best = i;
     }
     return months[best] == 0 ? 0 : best + 1;
-  }
-
-  Map<int, int> get sessionsByWeekday {
-    final out = {for (int w = 1; w <= 7; w++) w: 0};
-    for (final s in sessions) {
-      out[s.dayKey.weekday] = out[s.dayKey.weekday]! + 1;
-    }
-    return out;
-  }
-
-  int get busiestWeekday {
-    final by = sessionsByWeekday;
-    final top = by.values.fold(0, (m, v) => v > m ? v : m);
-    if (top == 0) return 0;
-    final tied = by.entries.where((e) => e.value == top).toList();
-    return tied.length == 1 ? tied.first.key : 0;
   }
 
   double get volume30dKg {
@@ -466,7 +453,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     if (pr == null || pr.kind != PrKind.weight || pr.oneRm <= 0) return null;
     if (isAssisted(id) || carriesBody(id) || isRepsOnly(id) || modeOf(id).isNotEmpty) return null;
     final body = bodyweightKgOn(todayDate());
-    if (body <= 0) return null;
+    if (body <= 0 || knownWeightKg == null) return null;
     final ratio = (pr.oneRm / body * 100).round() / 100;
     return ratio >= 0.05 ? ratio : null;
   }
@@ -488,7 +475,24 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   void setSessionDuration(LoggedSession s, int seconds) {
     if (!sessions.contains(s) || seconds < 0 || seconds == s.durationSec) return;
-    s.durationSec = seconds;
+    _moveEnd(s, seconds, s.day.add(Duration(seconds: seconds)));
+  }
+
+  void _moveEnd(LoggedSession s, int seconds, DateTime end) {
+    final was = s.date, now = DateTime.now();
+    final last = was.isAfter(now) ? was : now;
+    healthForget(s);
+    s
+      ..durationSec = seconds
+      ..date = end.isAfter(last) ? last : end;
+    for (final e in s.exercises) {
+      e.on = s.date;
+    }
+    for (final shown in levelShown.values) {
+      if (shown.first == was.millisecondsSinceEpoch) shown.first = s.date.millisecondsSinceEpoch;
+    }
+    _moveMoments(was, s.date);
+    sessions.sort((a, b) => a.date.compareTo(b.date));
     healthSave(s);
     persistNow();
     notifyListeners();
@@ -1043,30 +1047,12 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   int get prsThisWeek => _remember('prsThisWeek', _prsThisWeek, _weekStart);
 
   int _prsThisWeek() {
-    final kinds = {for (final r in personalRecords) r.id: r.kind};
-    final bestScore = <String, double>{};
-    final bestDate = <String, DateTime>{};
-    for (final s in sessions) {
-      for (final e in s.exercises) {
-        final kind = kinds[e.id];
-        if (kind == null) continue;
-        for (final st in e.workingSets) {
-          final score = kind == PrKind.weight ? liftScore(e.id, st) : kind.score(st);
-          if (score > (bestScore[e.id] ?? 0)) {
-            bestScore[e.id] = score;
-            bestDate[e.id] = s.date;
-          }
-        }
-      }
-    }
-    final start = _weekStart;
-    final end = shiftDays(start, 7);
-    var n = 0;
-    bestDate.forEach((_, d) {
-      final k = _dayKey(d);
-      if (!k.isBefore(start) && k.isBefore(end)) n++;
-    });
-    return n;
+    final records = recordSets;
+    return {
+      for (final s in _thisWeekSessions)
+        for (final e in s.exercises)
+          if (e.workingSets.any(records.contains)) e.id,
+    }.length;
   }
 
   List<({String name, int pct})> get muscleSplit {
@@ -1875,8 +1861,8 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   ({double ratio, int level, double toNext})? relativeStrength(String id) {
     final steps = _ratioSteps[id];
-    final body = latestBodyweight?.kg ?? profile.weightKg;
-    if (steps == null || body <= 0) return null;
+    final body = knownWeightKg;
+    if (steps == null || body == null) return null;
     final since = DateTime.now().subtract(const Duration(days: 90));
     var best = 0.0;
     for (final h in exerciseHistory(id)) {
@@ -1950,7 +1936,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       !isRepsOnly(id) &&
       !isAssisted(id) &&
       exerciseById(id)?.equipment != 'Bodyweight' &&
-      (bodyweight.isNotEmpty || profile.weightKg > 0);
+      knownWeightKg != null;
 
   List<({DateTime date, double value})> exerciseTrend(String id, {int days = 0, bool relative = false}) {
     final from = days <= 0 ? null : shiftDays(todayDate(), -(days - 1));

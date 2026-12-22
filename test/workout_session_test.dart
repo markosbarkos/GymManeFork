@@ -506,5 +506,55 @@ void main() {
       expect(s.summaryDuration, 1260);
       expect(fit.forgotEndAt, isNull);
     });
+
+    test('ending at the last set keeps the hour you really trained', () {
+      final ex = fit.allExercises.first;
+      fit.session = WorkoutSession()..exercises = [SessionExercise(ex.id, ex.name, ex.primary, [SessionSet(10, 20, false)])];
+      fit.toggleSet(0, 0);
+      final s = fit.session!;
+      fit.finishSession();
+      final filed = fit.filedSession!;
+      final last = DateTime.now().subtract(const Duration(hours: 2));
+      s
+        ..lastDoneAt = last
+        ..lastDoneElapsed = 40 * 60
+        ..summaryDuration = 160 * 60;
+      filed.durationSec = 160 * 60;
+      fit.moments.add(Moment(filed.date, 'photo.jpg'));
+      fit.endAtLastSet();
+      expect(filed.durationSec, 41 * 60);
+      expect(filed.date, last.add(const Duration(minutes: 1)));
+      expect(filed.day, last.subtract(const Duration(minutes: 40)));
+      expect(fit.momentsOf(filed).single.file, 'photo.jpg');
+    });
+  });
+
+  group('adding to a workout', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      await Store.instance.init();
+      fit.resetAllData();
+      fit.onboarded = true;
+    });
+
+    test('there is always something to add, even the first time', () {
+      final chest = fit.allExercises.firstWhere((e) => e.primary == 'chest');
+      fit.startWithExercise(chest.id);
+      final first = fit.sessionSuggestions();
+      expect(first, isNotEmpty);
+      expect(first.map((e) => e.id), isNot(contains(chest.id)));
+      expect(first.first.primary, 'chest');
+      expect(first.map((e) => e.id).toSet().length, first.length);
+      fit.discardSession();
+    });
+
+    test('yours come before the suggested ones', () {
+      final back = fit.allExercises.lastWhere((e) => e.primary == 'back');
+      fit.sessions.add(LoggedSession(DateTime.now().subtract(const Duration(days: 2)), 1800,
+          [LoggedExercise(back.id, back.name, back.primary, [LoggedSet(10, 40)])]));
+      fit.startWithExercise(fit.allExercises.firstWhere((e) => e.primary == 'chest').id);
+      expect(fit.sessionSuggestions().first.id, back.id);
+      fit.discardSession();
+    });
   });
 }

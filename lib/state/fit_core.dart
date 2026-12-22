@@ -46,6 +46,8 @@ abstract class FitCore extends ChangeNotifier {
 
   void healthForget(LoggedSession s) {}
 
+  void _moveMoments(DateTime from, DateTime to) {}
+
   void afterSave() {}
 
   Future<void> stepsAllowed() async {}

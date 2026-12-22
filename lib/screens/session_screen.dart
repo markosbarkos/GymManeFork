@@ -1877,7 +1877,7 @@ class SessionScreen extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: t.toolTitle('plate'),
+      label: t.toolTitlePlate,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => showPlateSheet(context, fit.toDisplayWeight(next.weight),
@@ -3008,8 +3008,8 @@ void showAddToSessionSheet(BuildContext context) {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(t.addExercise,
-                            style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text, letterSpacing: 0.4)),
+                        Text(titleCase(t.addExercise),
+                            style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text)),
                         const SizedBox(height: 14),
                         SearchField(
                           controller: search,
@@ -3360,10 +3360,12 @@ void showSessionOverview(BuildContext context) {
                     trailing: TinySwitch(on: s.deload),
                     onTap: fit.toggleLightSession),
               ]),
-              const SizedBox(height: 10),
-              Text(t.dragToReorder,
-                  textAlign: TextAlign.center,
-                  style: AppTheme.f(11, weight: FontWeight.w500, color: gc.textTertiary)),
+              if (s.exercises.length > 1) ...[
+                const SizedBox(height: 10),
+                Text(t.dragToReorder,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.f(11, weight: FontWeight.w500, color: gc.textTertiary)),
+              ],
             ],
           ),
         );

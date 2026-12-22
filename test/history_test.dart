@@ -33,6 +33,34 @@ void main() {
       fit.loadFromStore();
       expect(fit.sessions.single.durationSec, 45 * 60);
     });
+
+    test('a new length keeps the hour it started', () {
+      final end = DateTime.now().subtract(const Duration(hours: 5));
+      final s = LoggedSession(end, 180 * 60, [
+        LoggedExercise('x', 'x', 'chest', [LoggedSet(8, 60)]),
+      ]);
+      fit.sessions.add(s);
+      final start = s.day;
+      fit.setSessionDuration(s, 45 * 60);
+      expect(s.day, start);
+      expect(s.date, start.add(const Duration(minutes: 45)));
+      expect(s.exercises.single.on, s.date);
+      fit.setSessionDuration(s, 24 * 3600);
+      expect(s.date.isAfter(DateTime.now()), isFalse);
+      expect(s.durationSec, 24 * 3600);
+    });
+
+    test('the first time you do an exercise is not a record', () {
+      final n = DateTime.now();
+      LoggedSession lift(DateTime at, double kg) =>
+          LoggedSession(at, 1800, [LoggedExercise('EIeI8Vf', 'Bench', 'chest', [LoggedSet(5, kg)])]);
+      fit.sessions.add(lift(n, 80));
+      expect(fit.prsThisWeek, 0);
+      fit.sessions.insert(0, lift(n.subtract(const Duration(days: 20)), 70));
+      fit.persistNow();
+      fit.loadFromStore();
+      expect(fit.prsThisWeek, 1);
+    });
   });
 
   group('#81 entreno que pasa de medianoche', () {

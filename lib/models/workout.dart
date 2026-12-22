@@ -148,7 +148,7 @@ class LoggedSession {
       e.on ??= date;
     }
   }
-  final DateTime date;
+  DateTime date;
   int durationSec;
   final List<LoggedExercise> exercises;
   final String? routineId;

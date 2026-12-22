@@ -47,7 +47,7 @@ Future<void> main() async {
   ]);
   GraphicsMode.load();
   AppIcon.load();
-  fit.loadFromStore();
+  fit.openStore();
   NfcTags.load();
   fit.syncPhotoReminder();
   fit.syncMeasureReminder();

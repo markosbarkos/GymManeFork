@@ -20,6 +20,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   final Set<Tracker> trackers = {...Tracker.values}..removeAll(kTrackersOffByDefault);
   NutritionGoals nutritionGoals = const NutritionGoals();
   bool nutritionGoalsSet = false;
+  bool ownWaterGoal = false;
+  bool ownFiberGoal = false;
   NutritionGoals? restGoals;
   bool addBurned = false;
   bool nutritionBeta = true;
@@ -68,24 +70,35 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       protein: protein,
       carbs: carbs,
       fat: fat,
-      waterMl: water.clamp(1000, 6000),
+      waterMl: ownWaterGoal ? nutritionGoals.waterMl : water.clamp(1000, 6000),
       glassMl: nutritionGoals.glassMl,
-      fiber: (kcal * 14 / 1000).round().clamp(15, 60),
+      fiber: ownFiberGoal ? nutritionGoals.fiber : (kcal * 14 / 1000).round().clamp(15, 60),
       sugar: nutritionGoals.sugar,
       sodium: nutritionGoals.sodium,
-      iron: nutritionGoals.iron,
-      potassium: nutritionGoals.potassium,
     );
   }
 
   void setNutritionGoals(NutritionGoals g) {
+    final now = activeGoals;
+    if (g.kcal != now.kcal || g.protein != now.protein || g.carbs != now.carbs || g.fat != now.fat) {
+      nutritionGoalsSet = true;
+    }
+    if (g.waterMl != now.waterMl) ownWaterGoal = true;
+    if (g.fiber != now.fiber) ownFiberGoal = true;
     nutritionGoals = g;
-    nutritionGoalsSet = true;
     _persist();
     notifyListeners();
   }
 
-  void useSuggestedGoals() => setNutritionGoals(suggestedGoals);
+  bool get goalsFollowProfile => !nutritionGoalsSet && !ownWaterGoal && !ownFiberGoal;
+
+  void followProfileGoals() {
+    nutritionGoalsSet = false;
+    ownWaterGoal = false;
+    ownFiberGoal = false;
+    _persist();
+    notifyListeners();
+  }
 
   void setRestGoals(NutritionGoals? g) {
     restGoals = g;
@@ -116,22 +129,10 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
         glassMl: a.glassMl,
         fiber: a.fiber,
         sugar: a.sugar,
-        sodium: a.sodium,
-        iron: a.iron,
-        potassium: a.potassium);
+        sodium: a.sodium);
   }
 
-  double _need(Nutrient v) => vitalNeed(v, female: profile.sex == 'female', age: profile.age);
-
-  int ironGoal(NutritionGoals g) => g.iron > 0 ? g.iron : _need(Nutrient.iron).round();
-
-  int potassiumGoal(NutritionGoals g) => g.potassium > 0 ? g.potassium : _need(Nutrient.potassium).round();
-
-  double vitalGoal(Nutrient v, NutritionGoals g) => switch (v) {
-        Nutrient.iron => ironGoal(g).toDouble(),
-        Nutrient.potassium => potassiumGoal(g).toDouble(),
-        _ => _need(v),
-      };
+  double vitalGoal(Nutrient v) => vitalNeed(v, female: profile.sex == 'female', age: profile.age);
 
   ({int known, int total}) vitalsCoverage(DateTime day) {
     final items = entriesOn(day).where((e) => e.total.kcal > 0).toList();
@@ -141,20 +142,17 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   int vitalGapsOn(DateTime day) =>
       entriesOn(day).where((e) => e.per.hasMicros).fold(0, (gaps, e) => gaps | e.per.microGaps);
 
-  List<(Nutrient, double)> lowVitals(DateTime day, {int count = 4}) {
-    final goals = goalsFor(day);
-    return lowestVitals(totalOn(day), (v) => vitalGoal(v, goals), count: count);
-  }
+  List<(Nutrient, double)> lowVitals(DateTime day, {int count = 4}) =>
+      lowestVitals(totalOn(day), vitalGoal, count: count);
 
   (Nutrient, Recipe)? vitalHelp(DateTime day) {
-    final goals = goalsFor(day);
     final fits = mealsThatFit(openMeal, count: 200);
     if (fits.isEmpty) return null;
     final gaps = vitalGapsOn(day);
     for (final (v, share) in lowVitals(day, count: Nutrient.values.length)) {
       if (share >= 1) return null;
       if (vitalGapIn(gaps, v)) continue;
-      final need = vitalGoal(v, goals);
+      final need = vitalGoal(v);
       Recipe? best;
       var most = 0.15;
       for (final r in fits) {
@@ -435,14 +433,19 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   }
 
   Meal? pickedMeal;
+  DateTime? _pickedAt;
+
+  static const _pickLasts = Duration(minutes: 90);
 
   Meal get openMeal {
-    final picked = pickedMeal;
-    return picked != null && mealsShown.contains(picked) ? picked : defaultMeal;
+    final picked = pickedMeal, at = _pickedAt;
+    if (picked == null || at == null || DateTime.now().difference(at) > _pickLasts) return defaultMeal;
+    return mealsShown.contains(picked) ? picked : defaultMeal;
   }
 
-  void pickMeal(Meal meal) {
+  void pickMeal(Meal meal, {DateTime? at}) {
     pickedMeal = meal;
+    _pickedAt = at ?? DateTime.now();
     notifyListeners();
   }
 
@@ -584,14 +587,15 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   ({int kcal, int protein, int carbs, int fat, int leftKcal, int leftProtein}) mealAiTargets(Meal meal, {required bool day}) {
     final goals = goalsFor(nutritionDay);
+    final budget = kcalBudgetOn(nutritionDay);
     final today = entriesOn(nutritionDay);
     final eaten = totalOn(nutritionDay);
-    final leftK = math.max(0.0, goals.kcal - eaten.kcal);
+    final leftK = math.max(0.0, budget - eaten.kcal);
     final leftP = math.max(0.0, goals.protein - eaten.protein);
     final leftC = math.max(0.0, goals.carbs - eaten.carbs);
     final leftF = math.max(0.0, goals.fat - eaten.fat);
     if (day) {
-      return (kcal: goals.kcal, protein: goals.protein, carbs: goals.carbs, fat: goals.fat, leftKcal: leftK.round(), leftProtein: leftP.round());
+      return (kcal: budget, protein: goals.protein, carbs: goals.carbs, fat: goals.fat, leftKcal: leftK.round(), leftProtein: leftP.round());
     }
     final empty = mealSlots.where((s) => !today.any((e) => e.meal == s.meal)).length;
     final targetEmpty = !today.any((e) => e.meal == meal);
@@ -600,7 +604,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     double share(double left, num goal) => left > 0 ? left / divisor : goal / slots;
     int tidy(double v, int lo, int hi, int step) => ((v / step).round() * step).clamp(lo, hi);
     return (
-      kcal: tidy(share(leftK, goals.kcal), 80, 1500, 10),
+      kcal: tidy(share(leftK, budget), 80, 1500, 10),
       protein: tidy(share(leftP, goals.protein), 5, 150, 1),
       carbs: tidy(share(leftC, goals.carbs), 5, 300, 1),
       fat: tidy(share(leftF, goals.fat), 3, 150, 1),
@@ -675,13 +679,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     _foodByDay = null;
     _persist();
     notifyListeners();
-  }
-
-  FoodItem? customOf(String libraryId) {
-    for (final f in foods) {
-      if (f.photo.isNotEmpty && f.photo == FoodLibrary.byId(libraryId)?.item.photo) return f;
-    }
-    return null;
   }
 
   FoodEntry? removeEntry(String id) {
@@ -1351,24 +1348,9 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     notifyListeners();
   }
 
-  void renameMealPlan(String id, String name) {
-    final p = mealPlanById(id);
-    if (p != null && name.trim().isNotEmpty) _putPlan(p.copyWith(name: name.trim()));
-  }
-
   void addPlanItem(String id, FoodEntry e) {
     final p = mealPlanById(id);
     if (p != null) _putPlan(p.copyWith(items: [...p.items, e.copyWith(id: _newId('pe'))]));
-  }
-
-  void updatePlanItem(String id, FoodEntry e) {
-    final p = mealPlanById(id);
-    if (p != null) _putPlan(p.copyWith(items: [for (final x in p.items) x.id == e.id ? e : x]));
-  }
-
-  void removePlanItem(String id, String entryId) {
-    final p = mealPlanById(id);
-    if (p != null) _putPlan(p.copyWith(items: [for (final x in p.items) if (x.id != entryId) x]));
   }
 
   MealPlan? duplicateMealPlan(String id) {
@@ -1854,9 +1836,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     return goal <= 0 ? 0 : (totalOn(day).kcal / goal).clamp(0, 1.5).toDouble();
   }
 
-  bool get hasNutritionData =>
-      foodLog.isNotEmpty || waterLog.isNotEmpty || foods.isNotEmpty || recipes.isNotEmpty || batches.isNotEmpty;
-
   static const kNutritionDaysAhead = 7;
 
   void setNutritionDay(DateTime day) {
@@ -2099,6 +2078,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
         'water': waterLog.map((w) => w.toJson()).toList(),
         'goals': nutritionGoals.toJson(),
         'goalsSet': nutritionGoalsSet,
+        if (ownWaterGoal) 'ownWater': true,
+        if (ownFiberGoal) 'ownFiber': true,
         if (restGoals != null) 'rest': restGoals!.toJson(),
         if (addBurned) 'burned': true,
         if (!nutritionBeta) 'betaOff': true,
@@ -2165,6 +2146,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     if (list('supps').isNotEmpty) ProgressReminder.instance.cancelSupplements();
     nutritionGoals = NutritionGoals.fromJson((j?['goals'] as Map?)?.cast<String, dynamic>());
     nutritionGoalsSet = j?['goalsSet'] as bool? ?? false;
+    ownWaterGoal = j?['ownWater'] == true;
+    ownFiberGoal = j?['ownFiber'] == true;
     final rest = j?['rest'];
     restGoals = rest is Map ? NutritionGoals.fromJson(rest.cast<String, dynamic>()) : null;
     addBurned = j?['burned'] as bool? ?? false;

@@ -308,11 +308,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Text(t.addFromList, style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textTertiary)),
-          )
-        else ...[
-          Text(t.setsPlannedHint, style: AppTheme.f(11, weight: FontWeight.w500, color: gc.textTertiary)),
-          const SizedBox(height: 8),
-        ],
+          ),
       ],
     );
   }

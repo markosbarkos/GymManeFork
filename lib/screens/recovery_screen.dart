@@ -59,7 +59,6 @@ class RecoveryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gc = context.gc;
     final wide = DesktopScope.of(context);
     final recent = fit.recoveryRecent;
     return SafeArea(
@@ -95,19 +94,10 @@ class RecoveryScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Rise(index: 3, child: _MobilityRow()),
-              const SizedBox(height: 26),
-              Rise(index: 4, child: SectionLabel(t.recoveryRecent)),
-              const SizedBox(height: 8),
-              if (recent.isEmpty)
-                Rise(
-                  index: 5,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(t.recoveryEmpty,
-                        style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.45)),
-                  ),
-                )
-              else
+              if (recent.isNotEmpty) ...[
+                const SizedBox(height: 26),
+                Rise(index: 4, child: SectionLabel(t.recoveryRecent)),
+                const SizedBox(height: 8),
                 Rise(
                   index: 5,
                   child: SoftCard(
@@ -116,6 +106,7 @@ class RecoveryScreen extends StatelessWidget {
                     child: Column(children: [for (final e in recent.take(30)) _RecentRow(e)]),
                   ),
                 ),
+              ],
             ],
           ),
         ),
@@ -181,10 +172,13 @@ class _NightCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(healthName(m),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary, height: 1.2)),
+                    FitText(
+                        switch (m) {
+                          HealthMetric.hrv => t.readyHrv,
+                          HealthMetric.restingHr => t.readyResting,
+                          _ => healthName(m),
+                        },
+                        style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary)),
                   ]),
                 ),
               ],
@@ -719,7 +713,7 @@ class _RecoverySheetState extends State<_RecoverySheet> {
         ],
         const SizedBox(height: 14),
       ],
-      if (!fit.recoveryTipSeen && !_form) ...[
+      if (!fit.recoveryTipSeen && !_form && widget.kind != 'breath') ...[
         const RecoveryTip(),
         const SizedBox(height: 14),
       ],

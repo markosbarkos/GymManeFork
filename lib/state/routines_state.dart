@@ -57,6 +57,9 @@ mixin RoutinesState on FitCore, LibraryState {
       ..addAll({for (final e in p.extras.entries) e.key: List.of(e.value)});
     multiPlan = p.multi;
     currentPlanId = id;
+    for (final r in archivedRoutines) {
+      _unplanRoutine(r.id);
+    }
     _planChanged();
   }
 
@@ -705,15 +708,13 @@ mixin RoutinesState on FitCore, LibraryState {
     for (final id in [for (final r in routinesInGroup(group)) r.id]) {
       _dropRoutine(id);
     }
-    _persist();
-    notifyListeners();
+    _planChanged();
   }
 
   void deleteRoutine(String id) {
     _syncGroupNames();
     _dropRoutine(id);
-    _persist();
-    notifyListeners();
+    _planChanged();
   }
 
   void _dropRoutine(String id) {

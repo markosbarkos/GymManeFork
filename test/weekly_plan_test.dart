@@ -59,6 +59,33 @@ void main() {
       fit.undoMoves(today);
       expect(fit.routinesOn(today).single.id, a.id);
     });
+
+    test('the workout reminder follows a routine moved to another day', () {
+      final a = routine('A');
+      final today = DateTime.now();
+      expect(fit.remindsOn(today), isTrue, reason: 'no plan yet, every day counts');
+      fit.assignRoutineToDay(today.weekday, a.id);
+      expect([for (var d = 0; d < 7; d++) if (fit.remindsOn(day(d))) d], [0]);
+      final undo = fit.moveRoutineDay(a.id, today, day(2))!;
+      expect([for (var d = 0; d < 8; d++) if (fit.remindsOn(day(d))) d], [2, 7]);
+      undo();
+      expect(fit.remindsOn(day(2)), isFalse);
+      fit.setDayOff(today, 'rest');
+      expect(fit.remindsOn(today), isFalse);
+    });
+
+    test('an archived routine does not come back with another saved week', () {
+      final a = routine('A'), b = routine('B');
+      final other = day(1).weekday;
+      fit.assignRoutineToDay(day(0).weekday, a.id);
+      fit.assignRoutineToDay(other, b.id);
+      fit.savePlanAs('One');
+      fit.savePlanAs('Two');
+      fit.archiveRoutine(a.id, true);
+      fit.switchPlan(fit.savedPlans.first.id);
+      expect(fit.weeklyPlan, {other: b.id});
+      expect(fit.savedPlansLive.first.uses(a.id), isFalse);
+    });
   });
 
   group('mover el día a fondo', () {

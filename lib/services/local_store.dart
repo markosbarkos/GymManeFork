@@ -40,6 +40,18 @@ class Store {
     }
   }
 
+  bool get unreadable {
+    final raw = _prefs?.getString(_key) ?? '';
+    return !ServerLink.instance.available && raw.isNotEmpty && raw != '{}' && decodeState(raw).isEmpty;
+  }
+
+  String? get aside => _prefs?.getString('${_key}_aside');
+
+  void setAside() {
+    final raw = _prefs?.getString(_key) ?? '';
+    if (raw.isNotEmpty) _prefs?.setString('${_key}_aside', raw);
+  }
+
   String? note(String key) => _prefs?.getString('gm_$key');
 
   void setNote(String key, String value) => _prefs?.setString('gm_$key', value);

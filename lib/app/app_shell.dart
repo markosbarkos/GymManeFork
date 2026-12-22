@@ -107,6 +107,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   bool _blurQueued = false;
   bool _changedUnder = false;
   Timer? _bandPoll;
+  Timer? _nextDay;
 
   @override
   void initState() {
@@ -132,6 +133,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     HealthSteps.listen(_showStepsInfo);
     fit.freshen(start: true);
     _watchBand();
+    _watchDay();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       _resumeRecovery();
       final text = await IncomingShare.take();
@@ -139,9 +141,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       final open = await OpenRequests.take();
       if (open != null) _open(open);
       if (await HealthSteps.takeUsage()) _showStepsInfo();
+      _tellLost();
       await fit.readDisplay();
       await _offerLiteMode();
     });
+  }
+
+  void _tellLost() {
+    if (!fit.dataLost || !mounted) return;
+    fit.dataLost = false;
+    showNotchToast(context, t.dataPartLost, icon: PhosphorIconsFill.warningCircle, accent: context.gc.warn);
   }
 
   void _open(String route) {
@@ -378,6 +387,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     _awardWait?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _bandPoll?.cancel();
+    _nextDay?.cancel();
     super.dispose();
   }
 
@@ -423,6 +433,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         state == AppLifecycleState.detached) {
       fit.persistNow();
       _bandPoll?.cancel();
+      _nextDay?.cancel();
     }
     if (state == AppLifecycleState.paused) AutoBackup.instance.onLeave();
     if (state == AppLifecycleState.resumed) {
@@ -432,7 +443,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       fit.syncRest();
       fit.freshen();
       _watchBand();
+      _watchDay();
     }
+  }
+
+  void _watchDay() {
+    _nextDay?.cancel();
+    final next = atClock(shiftDays(todayDate(), 1), dayCutoffHour, 0);
+    _nextDay = Timer(next.difference(DateTime.now()) + const Duration(seconds: 1), () {
+      fit.rollNutritionDay();
+      fit.freshen();
+      _watchDay();
+    });
   }
 
   void _watchBand() {

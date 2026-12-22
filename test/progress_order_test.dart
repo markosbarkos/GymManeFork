@@ -10,7 +10,6 @@ import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/charts.dart';
-import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -86,8 +85,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(t.measures), findsWidgets);
-    expect(find.byIcon(PhosphorIconsFill.checkCircle), findsWidgets,
-        reason: 'lo ya hecho se queda listado, pero con su tic');
+    expect(find.text(t.setupMeasures), findsNothing, reason: 'what is done is not listed again');
+    expect(find.text(t.setupPhoto), findsOneWidget);
+    expect(find.text(t.setupTitle), findsNothing, reason: 'the guide is only for the first workout');
   });
 
   testWidgets('a fresh install leads with what to fill in and still shows the empty grid', (tester) async {

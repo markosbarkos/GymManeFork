@@ -53,18 +53,6 @@ class _AiPlanScreenState extends State<AiPlanScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(children: [
-                    Icon(PhosphorIconsRegular.shieldCheck, size: 18, color: gc.sage),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(t.fullyOffline.toUpperCase(),
-                          style: AppTheme.f(12, weight: FontWeight.w700, color: gc.sage, letterSpacing: 1.4)),
-                    ),
-                  ]),
-                  const SizedBox(height: 10),
-                  Text(t.aiIntro,
-                      style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary, height: 1.5)),
-                  const SizedBox(height: 18),
                   for (var i = 0; i < _steps.length; i++) ...[
                     if (i > 0) const SizedBox(height: 12),
                     _step(gc, i + 1, _steps[i]),
