@@ -257,7 +257,11 @@ class XiaomiCloud {
 
   static final HttpClient _http = HttpClient()..connectionTimeout = const Duration(seconds: 12);
 
-  static Future<XiaomiReply> _web(String method, Uri url, Map<String, String> headers, [String? form]) async {
+  static Future<XiaomiReply> _web(String method, Uri url, Map<String, String> headers, [String? form]) =>
+      _fetch(method, url, headers, form);
+
+  static Future<XiaomiReply> _fetch(String method, Uri url, Map<String, String> headers, String? form,
+      {Duration limit = const Duration(seconds: 25), void Function()? sent}) async {
     HttpClientRequest? request;
     try {
       request = await _http.openUrl(method, url).timeout(const Duration(seconds: 15));
@@ -269,7 +273,9 @@ class XiaomiCloud {
         request.contentLength = bytes.length;
         request.add(bytes);
       }
-      final response = await request.close().timeout(const Duration(seconds: 25));
+      final answer = request.close();
+      sent?.call();
+      final response = await answer.timeout(limit);
       final got = <String, List<String>>{};
       response.headers.forEach((k, v) => got[k.toLowerCase()] = [...v]);
       final body = await response
@@ -288,16 +294,52 @@ class XiaomiCloud {
   static bool _trusted(Uri? url) =>
       url != null && url.scheme == 'https' && (url.host.endsWith('.mi.com') || url.host.endsWith('.xiaomi.com'));
 
+  static String _plainQs(String qs) {
+    final lead = qs.startsWith('?');
+    final kept = [
+      for (final part in (lead ? qs.substring(1) : qs).split('&'))
+        if (part.isNotEmpty && part.split('=').first != '_json') part,
+    ].join('&');
+    return lead ? '?$kept' : kept;
+  }
+
   static Future<XiaomiDoor> door(String device, {XiaomiSend? send, DateTime? now}) async {
     final time = now ?? DateTime.now();
-    final reply = await (send ?? _web)(
-      'GET',
-      Uri.parse('$_account/longPolling/loginUrl?_qrsize=240'
-          '&qs=${Uri.encodeQueryComponent(Uri.encodeQueryComponent('?sid=$sid&_json=true'))}'
-          '&callback=${Uri.encodeQueryComponent(callback)}&_hasLogo=false&sid=$sid&serviceParam=&_locale=en_US'
-          '&_dc=${time.millisecondsSinceEpoch}'),
-      {'user-agent': _browser, 'cookie': 'deviceId=$device'},
-    );
+    final call = send ?? _web;
+    final headers = {'user-agent': _browser, 'cookie': 'deviceId=$device'};
+    final query = <String, String>{
+      'sid': sid,
+      'qs': '?sid=$sid',
+      'callback': callback,
+      'serviceParam': '',
+      '_locale': 'en_US',
+    };
+    try {
+      final start =
+          await call('GET', Uri.parse('$_account/pass/serviceLogin?sid=$sid&_json=true&_locale=en_US'), headers);
+      final told = Uri.tryParse(_text(_json(start.body)?['location']));
+      if (_trusted(told)) query.addAll(told!.queryParameters);
+    } on XiaomiException catch (e) {
+      if (e.trouble == XiaomiTrouble.offline) rethrow;
+    } on FormatException {
+      query['qs'] = '?sid=$sid';
+    }
+    query
+      ..remove('_json')
+      ..['sid'] = sid
+      ..['qs'] = _plainQs(query['qs'] ?? '?sid=$sid')
+      ..putIfAbsent('callback', () => callback)
+      ..addAll({
+        'theme': '',
+        'bizDeviceType': '',
+        '_hasLogo': 'false',
+        '_qrsize': '240',
+        '_dc': '${time.millisecondsSinceEpoch}',
+      });
+    final text = [
+      for (final e in query.entries) '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}',
+    ].join('&');
+    final reply = await call('GET', Uri.parse('$_account/longPolling/loginUrl?$text'), headers);
     final body = _json(reply.body);
     final page = Uri.tryParse(_text(body?['loginUrl'])), wait = Uri.tryParse(_text(body?['lp']));
     if (!_trusted(page) || !_trusted(wait)) throw const XiaomiException(XiaomiTrouble.failed);
@@ -309,25 +351,43 @@ class XiaomiCloud {
     XiaomiDoor door, {
     required Future<void> Function(XiaomiKeys keys) keep,
     required bool Function() waiting,
+    void Function()? sent,
     XiaomiSend? send,
     DateTime Function()? now,
     Duration pause = const Duration(seconds: 1),
+    Duration hold = const Duration(minutes: 2),
   }) async {
     final clock = now ?? DateTime.now;
     var refused = 0;
+    var told = false;
+    void out() {
+      if (told) return;
+      told = true;
+      sent?.call();
+    }
+
     while (waiting() && clock().isBefore(door.until)) {
+      final left = door.until.difference(clock());
+      final limit = left < hold ? left : hold;
+      final headers = {'user-agent': _browser, 'cookie': 'deviceId=${door.device}'};
+      final began = clock();
       final XiaomiReply reply;
       try {
-        reply = await (send ?? _web)('GET', door.wait, {'user-agent': _browser, 'cookie': 'deviceId=${door.device}'});
+        if (send != null) {
+          final answer = send('GET', door.wait, headers);
+          out();
+          reply = await answer;
+        } else {
+          reply = await _fetch('GET', door.wait, headers, null, limit: limit, sent: out);
+        }
       } on XiaomiException {
-        await Future<void>.delayed(pause);
+        if (clock().difference(began) < limit) await Future<void>.delayed(pause);
         continue;
       }
       final body = reply.status == 200 ? _json(reply.body) : null;
       final user = _text(body?['userId']);
       if (body == null || user.isEmpty) {
         if (body != null && _int(body['code']) != 0 || ++refused > 20) throw const XiaomiException(XiaomiTrouble.failed);
-        await Future<void>.delayed(pause);
         continue;
       }
       final pass = _credential(reply, 'passToken') ?? _text(body['passToken']);

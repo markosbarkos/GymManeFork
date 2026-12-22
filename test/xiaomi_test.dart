@@ -33,7 +33,10 @@ class FakeXiaomi {
   bool brokenHandOver = false;
   bool bareHandOver = false;
   bool plainAuthErr = false;
+  bool noLocation = false;
+  bool badLocation = false;
   int handOvers = 0;
+  int doors = 0;
   final Set<String> hidden = {};
   final Map<String, List<Map<String, dynamic>>> rows = {};
   final List<String> asked = [];
@@ -66,10 +69,17 @@ class FakeXiaomi {
       (status: status, headers: headers, body: body);
 
   XiaomiReply _door(Uri url, Map<String, String> sent) {
+    final q = url.queryParameters;
     expect(url.host, 'account.xiaomi.com');
-    expect(url.queryParameters['sid'], 'miothealth');
-    expect(url.queryParameters['qs'], '%3Fsid%3Dmiothealth%26_json%3Dtrue');
-    expect(url.queryParameters['callback'], XiaomiCloud.callback);
+    expect(q['sid'], 'miothealth');
+    expect(q['qs'], '?sid=miothealth', reason: 'the browser gets the page, not JSON');
+    expect(q.containsKey('_json'), isFalse);
+    final plain = noLocation || badLocation;
+    expect(q['_sign'], plain ? isNull : 'sig+1');
+    expect(q['serviceParam'], plain ? '' : '{"checkSafePhone":false}');
+    expect(q['callback'], XiaomiCloud.callback);
+    expect(q['_hasLogo'], 'false');
+    expect(q['_qrsize'], '240');
     expect(sent['deviceId'], device);
     final page = strange ? 'https://xiaomi.com.example.org/login' : 'https://sgp.account.xiaomi.com/longPolling/login?ticket=1';
     return _reply('&&&START&&&${jsonEncode({
@@ -91,10 +101,22 @@ class FakeXiaomi {
   }
 
   XiaomiReply _account(Uri url, Map<String, String> sent) {
-    logins++;
     expect(url.path, '/pass/serviceLogin');
     expect(url.queryParameters['sid'], 'miothealth');
     expect(sent['deviceId'], device);
+    if (!sent.containsKey('passToken')) {
+      doors++;
+      return _reply('&&&START&&&${jsonEncode({
+            'code': 70016,
+            if (badLocation)
+              'location': 'https://account.xiaomi.com/fe/service/login?a=%E0%A4%A'
+            else if (!noLocation)
+              'location': 'https://account.xiaomi.com/fe/service/login?_json=true&sid=miothealth'
+                  '&qs=%3Fsid%3Dmiothealth%26_json%3Dtrue&callback=${Uri.encodeQueryComponent(XiaomiCloud.callback)}'
+                  '&_sign=sig%2B1&serviceParam=%7B%22checkSafePhone%22%3Afalse%7D&_locale=en_US',
+          })}');
+    }
+    logins++;
     if (code != 0) return _reply('&&&START&&&${jsonEncode({'code': code, 'desc': 'no'})}');
     if (sent['passToken'] != pass) return _reply('&&&START&&&{"code":70016,"desc":"wrong"}');
     final headers = <String, List<String>>{
@@ -319,6 +341,41 @@ void main() {
         ..security = 8;
       await expectLater(enter(await door()), throwsA(isA<XiaomiException>()));
       expect(kept, isEmpty);
+    });
+
+    test('the wait is out before the page can open, and says so once', () async {
+      final d = await door();
+      server.waits = 2;
+      final seen = <String>[];
+      Future<XiaomiReply> send(String method, Uri url, Map<String, String> headers, [String? form]) {
+        if (url.path == '/lp/s') seen.add('wait');
+        return server.send(method, url, headers, form);
+      }
+
+      final c = await XiaomiCloud.through(d,
+          keep: (k) async => kept.add(k),
+          waiting: () => true,
+          sent: () => seen.add('sent'),
+          send: send,
+          now: () => server.clock,
+          pause: Duration.zero);
+      expect(c?.keys.open, isTrue);
+      expect(seen, ['wait', 'sent', 'wait', 'wait']);
+    });
+
+    test('the page keeps Xiaomi’s own sign-in details, or works without them', () async {
+      await door();
+      expect(server.doors, 1);
+      server.noLocation = true;
+      final d = await door();
+      expect(server.doors, 2);
+      expect(d.page.host, 'sgp.account.xiaomi.com');
+      server
+        ..noLocation = false
+        ..badLocation = true;
+      await door();
+      expect(server.doors, 3);
+      expect(server.logins, 0);
     });
 
     test('stops when the person closes the browser', () async {

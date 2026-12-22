@@ -15,6 +15,8 @@ mixin XiaomiState on FitCore {
   DateTime? _xiaomiTried;
 
   static const _rest = Duration(seconds: 45);
+  static const _waitStarts = Duration(seconds: 20);
+  static const _pageAfter = Duration(milliseconds: 700);
 
   void loadXiaomi(Map<String, dynamic>? j) {
     xiaomi.load(j);
@@ -63,12 +65,28 @@ mixin XiaomiState on FitCore {
     _xiaomiOpening = xiaomiBusy = true;
     notifyListeners();
     try {
-      door = _xiaomiDoor = await XiaomiCloud.door(before?.deviceId ?? XiaomiCloud.newDeviceId());
-      final opened = await open(door.page);
+      final d = door = _xiaomiDoor = await XiaomiCloud.door(before?.deviceId ?? XiaomiCloud.newDeviceId());
+      final sent = Completer<bool>();
+      void mark(bool live) {
+        if (!sent.isCompleted) sent.complete(live);
+      }
+
+      final wait = XiaomiCloud.through(d,
+          keep: XiaomiAccount.save, waiting: () => identical(d, _xiaomiDoor), sent: () => mark(true));
+      unawaited(wait.then<void>((_) {}, onError: (Object _) {}).whenComplete(() => mark(false)));
+      if (!await sent.future.timeout(_waitStarts, onTimeout: () => false)) {
+        if (identical(d, _xiaomiDoor)) _xiaomiDoor = null;
+        return await wait == null ? XiaomiSignIn.offline : XiaomiSignIn.failed;
+      }
+      await Future<void>.delayed(_pageAfter);
+      final opened = await open(d.page);
       _xiaomiOpening = false;
-      if (!opened) return XiaomiSignIn.failed;
-      final cloud = await XiaomiCloud.through(door,
-          keep: XiaomiAccount.save, waiting: () => identical(door, _xiaomiDoor));
+      if (!opened) {
+        if (identical(d, _xiaomiDoor)) _xiaomiDoor = null;
+        await wait.then<void>((_) {}, onError: (Object _) {});
+        return XiaomiSignIn.failed;
+      }
+      final cloud = await wait;
       if (cloud == null) return XiaomiSignIn.cancelled;
       _xiaomiDoor = null;
       if (!_xiaomiInFront) unawaited(XiaomiAccount.front());
