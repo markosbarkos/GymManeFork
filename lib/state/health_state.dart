@@ -656,6 +656,7 @@ mixin HealthState on FitCore, LibraryState, XiaomiState {
   void xiaomiJoined() {
     healthShown.addAll(HealthMetric.listed);
     super.xiaomiJoined();
+    wakeBand(asked: true);
   }
 
   @override

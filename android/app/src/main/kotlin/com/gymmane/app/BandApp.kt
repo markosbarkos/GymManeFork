@@ -9,7 +9,7 @@ object BandApp {
     private val official = listOf("com.xiaomi.wearable", "com.mi.health")
 
     fun unrestricted(context: Context): Boolean? {
-        val app = HealthBridge.bandApps.firstOrNull { installed(context, it) } ?: return null
+        val app = official.firstOrNull { installed(context, it) } ?: return null
         val power = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return null
         return power.isIgnoringBatteryOptimizations(app)
     }
