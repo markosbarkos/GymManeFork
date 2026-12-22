@@ -85,11 +85,11 @@ class ReadyScore {
     final restBase = days(resting, -ReadyRange.baseDays, -1);
     final night = sleep(0);
     final last = night == null || night <= 0 ? null : night;
-    final hrvNow = hrv(0);
+    double? real(double? v) => v == null || v <= 0 ? null : v;
     return (
       sleep: last,
-      hrv: hrvNow == null || hrvNow <= 0 ? null : hrvNow,
-      resting: [for (final i in const [0, -1]) if (resting(i) case final v? when v > 0) v].firstOrNull,
+      hrv: real(hrv(0)),
+      resting: real(resting(0)) ?? real(resting(-1)),
       score: of(
         age: age,
         sleep: last,

@@ -1119,6 +1119,8 @@ void main() {
       fit.profile.age = 30;
       expect(fit.vitalGoal(Nutrient.vitC, g), 75);
       expect(fit.vitalGoal(Nutrient.iron, g), 18);
+      expect(fit.vitalGoal(Nutrient.magnesium, g), 310);
+      fit.profile.age = 31;
       expect(fit.vitalGoal(Nutrient.magnesium, g), 320);
       fit.profile.age = 12;
       expect(fit.vitalGoal(Nutrient.iron, g), 8);
