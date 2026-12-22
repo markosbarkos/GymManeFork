@@ -131,9 +131,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       ServerLink.instance.start();
     }
     HealthSteps.listen(_showStepsInfo);
-    fit.refreshSteps();
-    fit.refreshHealth().then((_) => fit.wakeBand());
-    fit.startXiaomi();
+    fit.freshen(start: true);
     _watchBand();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       _resumeRecovery();
@@ -449,9 +447,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       fit.refreshAlarmPermission();
       fit.syncRest();
       fit.refreshWidgets();
-      fit.refreshSteps();
-      fit.refreshHealth().then((_) => fit.wakeBand());
-      fit.refreshXiaomi();
+      fit.freshen();
       _watchBand();
     }
   }
@@ -460,6 +456,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     _bandPoll?.cancel();
     if (!onAndroid) return;
     _bandPoll = Timer.periodic(const Duration(seconds: 10), (poll) async {
+      if (poll.tick < 12 && poll.tick.isEven || poll.tick % 12 == 0) fit.freshenAgain();
       if (poll.tick % 12 == 0) {
         fit.refreshXiaomi();
         fit.wakeBand();

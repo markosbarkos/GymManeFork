@@ -1219,6 +1219,56 @@ void main() {
       expect(server.asked.where((a) => a.startsWith('region:')), isEmpty, reason: 'asked once');
     });
 
+    test('one small question tells whether the band has sent anything new', () async {
+      fill();
+      final h = XiaomiHealth();
+      final sync = XiaomiSync(cloud(), h, pause: Duration.zero);
+      await sync.pull(now);
+      server.asked.clear();
+      expect(await sync.moved(now), isFalse);
+      expect(server.asked.length, 1);
+      server.put('heart_rate', at(0, 12, 40), {'bpm': 72});
+      expect(await sync.moved(now), isTrue);
+      await sync.pull(now, force: true);
+      expect(await sync.moved(now), isFalse);
+    });
+
+    test('without a heart rate it goes by the steps, and with nothing yet it reads everything', () async {
+      final h = XiaomiHealth();
+      final sync = XiaomiSync(cloud(), h, pause: Duration.zero);
+      expect(await sync.moved(now), isTrue);
+      expect(server.asked, isEmpty);
+      server.put('steps', at(0, 9), {'steps': 900});
+      await sync.pull(now);
+      expect(await sync.moved(now), isFalse);
+      server.put('steps', at(0, 10), {'steps': 300}, sid: 'hlth.gen_phone');
+      expect(await sync.moved(now), isFalse, reason: 'the phone’s own steps are not the band');
+      server.put('steps', at(0, 11), {'steps': 300});
+      expect(await sync.moved(now), isTrue);
+    });
+
+    test('one past day can be asked for, with its spot checks and nothing from the days around it', () async {
+      server
+        ..put('heart_rate', at(3, 23, 50), {'bpm': 50})
+        ..put('heart_rate', at(2, 0, 10), {'bpm': 61})
+        ..put('heart_rate', at(2, 14), {'bpm': 88})
+        ..put('single_heart_rate', at(2, 14, 30), {'bpm': 90})
+        ..put('heart_rate', at(1, 0, 5), {'bpm': 52});
+      final sync = XiaomiSync(cloud(), XiaomiHealth(), pause: Duration.zero);
+      final got = await sync.readings(HealthMetric.heartRate, at(2, 0), at(1, 0));
+      expect([for (final r in got) r.value], [61, 88, 90]);
+      expect(await sync.readings(HealthMetric.hrv, at(2, 0), at(1, 0)), isEmpty);
+    });
+
+    test('a past day still comes when only its spot checks cannot be read, and fails when the day cannot', () async {
+      server.put('stress', at(2, 9), {'stress': 33});
+      final sync = XiaomiSync(cloud(), XiaomiHealth(), pause: Duration.zero);
+      server.stumbles['single_stress'] = 9;
+      expect((await sync.readings(HealthMetric.stress, at(2, 0), at(1, 0))).single.value, 33);
+      server.stumbles['stress'] = 9;
+      await expectLater(sync.readings(HealthMetric.stress, at(2, 0), at(1, 0)), throwsA(isA<XiaomiException>()));
+    });
+
     test('days away from the app are filled in later', () async {
       fill();
       final h = XiaomiHealth();

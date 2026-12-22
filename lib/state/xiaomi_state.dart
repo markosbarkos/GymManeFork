@@ -18,6 +18,7 @@ mixin XiaomiState on FitCore {
   int xiaomiArrived = 0;
   bool _xiaomiFresh = false;
   int _xiaomiTurn = 0;
+  bool _xiaomiLooking = false;
 
   static const _rest = Duration(seconds: 45);
   static const _upload = Duration(seconds: 20);
@@ -184,6 +185,33 @@ mixin XiaomiState on FitCore {
     final tried = _xiaomiTried;
     if (!force && tried != null && DateTime.now().difference(tried) < _rest) return Future.value();
     return _xiaomiRunning ??= _pullXiaomi(sync, force: force).whenComplete(() => _xiaomiRunning = null);
+  }
+
+  Future<List<VitalReading>?> xiaomiReadings(HealthMetric m, DateTime from, DateTime to) async {
+    if (!xiaomiOn || XiaomiHealth.groupOf(m) == null) return const [];
+    final sync = _xiaomiSync;
+    if (sync == null || xiaomiAgain) return null;
+    try {
+      final got = await sync.readings(m, from, to);
+      return identical(sync, _xiaomiSync) ? got : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> refreshXiaomiIfMoved() async {
+    final sync = _xiaomiSync;
+    if (sync == null || xiaomiAgain || _xiaomiRunning != null || _xiaomiLooking) return;
+    _xiaomiLooking = true;
+    try {
+      if (!await sync.moved(DateTime.now())) return;
+      await _xiaomiRunning?.catchError((Object _) {});
+      if (identical(sync, _xiaomiSync)) await refreshXiaomi(force: true);
+    } catch (_) {
+      return;
+    } finally {
+      _xiaomiLooking = false;
+    }
   }
 
   void refreshXiaomiSoon() {

@@ -57,6 +57,30 @@ typedef BandSource = ({DateTime? at, String app, bool band});
 
 typedef VitalReading = ({DateTime at, double value});
 
+VitalReading? nearestReading(List<VitalReading> sorted, DateTime at, {Duration? within}) {
+  if (sorted.isEmpty) return null;
+  var lo = 0, hi = sorted.length - 1;
+  while (lo < hi) {
+    final mid = (lo + hi) >> 1;
+    sorted[mid].at.isBefore(at) ? lo = mid + 1 : hi = mid;
+  }
+  if (lo > 0 && at.difference(sorted[lo - 1].at).abs() <= sorted[lo].at.difference(at).abs()) lo--;
+  final best = sorted[lo];
+  return within != null && best.at.difference(at).abs() > within ? null : best;
+}
+
+List<List<VitalReading>> readingRuns(List<VitalReading> sorted, Duration gap) {
+  final runs = <List<VitalReading>>[];
+  for (final r in sorted) {
+    if (runs.isEmpty || r.at.difference(runs.last.last.at) > gap) {
+      runs.add([r]);
+    } else {
+      runs.last.add(r);
+    }
+  }
+  return runs;
+}
+
 class HealthMetrics {
   const HealthMetrics._();
 

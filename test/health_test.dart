@@ -6,6 +6,7 @@ import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/heart_rate.dart';
 import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/services/vital_scale.dart';
 import 'package:gymmane/services/xiaomi_cloud.dart';
 import 'package:gymmane/services/xiaomi_entry.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -376,15 +377,15 @@ void main() {
     test('el estrés sigue la escala de Xiaomi y nunca se pide a Health Connect', () {
       expect(HealthMetric.offered, isNot(contains(HealthMetric.stress)));
       expect(vitalUnit(HealthMetric.stress, [34]), t.stressMild);
-      expect([for (final v in [1, 25, 26, 50, 51, 80, 81, 100]) stressLevel(v.toDouble())], [
-        StressLevel.relaxed,
-        StressLevel.relaxed,
-        StressLevel.mild,
-        StressLevel.mild,
-        StressLevel.moderate,
-        StressLevel.moderate,
-        StressLevel.severe,
-        StressLevel.severe,
+      expect([for (final v in [1, 25, 26, 50, 51, 80, 81, 100]) VitalScale.stress.zoneOf(v.toDouble()).word], [
+        ZoneWord.relaxed,
+        ZoneWord.relaxed,
+        ZoneWord.mild,
+        ZoneWord.mild,
+        ZoneWord.moderate,
+        ZoneWord.moderate,
+        ZoneWord.severe,
+        ZoneWord.severe,
       ]);
     });
 

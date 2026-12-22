@@ -10,6 +10,7 @@ import '../services/food_library.dart';
 import '../services/media_store.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'day_graph.dart' show GraphTouch;
 import 'local_image.dart';
 
 extension NutritionColors on GymColors {
@@ -980,6 +981,7 @@ class ValueLineChart extends StatelessWidget {
     this.height = 168,
     this.tone,
     this.tags,
+    this.onPick,
   });
 
   final List<double?> values;
@@ -993,9 +995,21 @@ class ValueLineChart extends StatelessWidget {
   final bool fromZero;
   final double height;
   final Color Function(double)? tone;
+  final ValueChanged<int>? onPick;
+
+  bool _touch(double x, double width) {
+    final i = (x / width * values.length).floor().clamp(0, values.length - 1);
+    if (values[i] == null || i == highlight) return false;
+    onPick!(i);
+    return true;
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => onPick == null || values.isEmpty
+      ? _chart(context)
+      : GraphTouch(onTouch: _touch, child: _chart(context));
+
+  Widget _chart(BuildContext context) {
     final gc = context.gc;
     return SizedBox(
       height: height,

@@ -13,6 +13,7 @@ import 'glass.dart';
 import 'health_cards.dart';
 import 'nutrition_art.dart';
 import 'ui_kit.dart';
+import 'vital_sheet.dart' show BigFigure;
 
 String stepCount(int n) => groupedInt(n);
 
@@ -186,8 +187,15 @@ void showStepsSheet(BuildContext context) => showAppSheet<void>(
       builder: (_) => ListenableBuilder(listenable: fit, builder: (context, _) => _StepsSheet()),
     );
 
-class _StepsSheet extends StatelessWidget {
+class _StepsSheet extends StatefulWidget {
   const _StepsSheet();
+
+  @override
+  State<_StepsSheet> createState() => _StepsSheetState();
+}
+
+class _StepsSheetState extends State<_StepsSheet> {
+  DateTime? _chosen;
 
   Widget _goal(GymColors gc, Color tone, List<int> counts) {
     void change(int by) {
@@ -231,25 +239,12 @@ class _StepsSheet extends StatelessWidget {
     final today = todayDate();
     final week = fit.stepsWeekDays;
     final counts = [for (final d in week) fit.stepsOnDay(d)];
+    final day = _chosen ?? today;
     return AppSheet(children: [
-      SheetTitle(t.homeCardSteps, subtitle: '${healthWhen(today)} · ${stepsSource()}'),
+      SheetTitle(t.homeCardSteps,
+          subtitle: [healthWhen(day), if (day == today) stepsSource()].join(' · ')),
       const SizedBox(height: 14),
-      Ltr(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(stepCount(fit.stepsToday),
-                  style: AppTheme.f(48, weight: FontWeight.w800, color: gc.text, height: 1.05, letterSpacing: -1)),
-              const SizedBox(width: 6),
-              Text(t.stepsOfGoal(stepCount(fit.stepsGoal)),
-                  style: AppTheme.f(16, weight: FontWeight.w600, color: gc.textSecondary)),
-            ],
-          ),
-        ),
-      ),
+      BigFigure(stepCount(fit.stepsOnDay(day)), t.stepsOfGoal(stepCount(fit.stepsGoal))),
       if (counts.where((n) => n > 0).length > 1) ...[
         const SizedBox(height: 20),
         Row(children: [
@@ -266,8 +261,9 @@ class _StepsSheet extends StatelessWidget {
             format: (v) => stepCount(v.round()),
             color: tone,
             goal: fit.stepsGoal.toDouble(),
-            highlight: 6,
+            highlight: week.indexOf(day),
             height: 150,
+            onPick: (i) => setState(() => _chosen = week[i] == today ? null : week[i]),
           ),
         ),
       ],

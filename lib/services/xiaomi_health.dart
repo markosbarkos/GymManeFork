@@ -29,6 +29,20 @@ class XiaomiHealth {
 
   static const _heavy = {'heart', 'oxygen', 'energy'};
 
+  static String? groupOf(HealthMetric m) => switch (m) {
+        HealthMetric.heartRate => 'heart',
+        HealthMetric.spo2 => 'oxygen',
+        HealthMetric.stress => 'stress',
+        _ => null,
+      };
+
+  static List<VitalReading> spots(String group, List<XiaomiRow> rows, DateTime now) => switch (group) {
+        'heart' => points(rows, const ['bpm', 'hr'], 25, 240, now),
+        'oxygen' => points(rows, const ['spo2'], 50, 100, now),
+        'stress' => points(rows, const ['stress'], 1, 100, now),
+        _ => const [],
+      };
+
   bool get isEmpty => days.isEmpty && nights.isEmpty && steps.isEmpty;
 
   void clear() {
@@ -298,18 +312,17 @@ class XiaomiHealth {
           _seen(HealthMetric.restingHr.name, DateTime.parse(key));
         }
       case 'stress':
-        final spots = points(rows, const ['stress'], 1, 100, now);
         final whole = daily(rows, 'stress', 1, 100, now);
         if (from != null) whole.removeWhere((k, _) => k.compareTo(HealthMetrics.dayKey(from)) < 0);
         _put(HealthMetric.stress, whole);
         for (final key in whole.keys) {
           _seen(HealthMetric.stress.name, DateTime.parse(key));
         }
-        _vital(HealthMetric.stress, spots, now);
+        _vital(HealthMetric.stress, spots(group, rows, now), now);
       case 'heart':
-        _vital(HealthMetric.heartRate, points(rows, const ['bpm', 'hr'], 25, 240, now), now);
+        _vital(HealthMetric.heartRate, spots(group, rows, now), now);
       case 'oxygen':
-        _vital(HealthMetric.spo2, points(rows, const ['spo2'], 50, 100, now), now);
+        _vital(HealthMetric.spo2, spots(group, rows, now), now);
       case 'steps':
         for (final e in totals(rows, 'steps', now).entries) {
           steps[e.key] = e.value.round();
@@ -473,6 +486,36 @@ class XiaomiSync {
     if (!fine) throw const XiaomiException(XiaomiTrouble.failed);
     health.at = now;
     return any;
+  }
+
+  static const _bucket = Duration(hours: 3);
+
+  Future<bool> moved(DateTime now) async {
+    for (final (key, name) in const [('heart_rate', 'heartRate'), ('steps', 'steps')]) {
+      final seen = health.last[name];
+      if (seen == null) continue;
+      final rows = await cloud.between(key, seen.subtract(_bucket), now.add(const Duration(minutes: 1)));
+      return rows.any((r) => !r.phone && XiaomiHealth._time(XiaomiHealth._when(r)).isAfter(seen));
+    }
+    return true;
+  }
+
+  Future<List<VitalReading>> readings(HealthMetric m, DateTime from, DateTime to) async {
+    final group = XiaomiHealth.groupOf(m);
+    if (group == null) return const [];
+    await cloud.renew();
+    final rows = <XiaomiRow>[];
+    for (final (i, key) in XiaomiHealth.groups[group]!.indexed) {
+      try {
+        rows.addAll(await _twice(() => cloud.between(key, from.subtract(const Duration(days: 1)), to)));
+      } on XiaomiException catch (e) {
+        if (i == 0 || e.trouble != XiaomiTrouble.failed) rethrow;
+      }
+    }
+    return [
+      for (final r in XiaomiHealth.spots(group, rows, DateTime.now()))
+        if (!r.at.isBefore(from) && r.at.isBefore(to)) r,
+    ];
   }
 
   Future<List<XiaomiRow>> _twice(Future<List<XiaomiRow>> Function() ask) async {

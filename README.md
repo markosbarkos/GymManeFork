@@ -108,6 +108,7 @@ Tap the muscles you want to train, log your sets and watch your numbers go up.
 - **Your month, recapped**, as a story and a card to share
 - **Progress photos** on a timeline
 - Bodyweight, **ten body measurements**, steps, sleep and heart rate
+- **Sleep stages** with heart rate, oxygen and stress on top, and the time of every reading
 - Levels, **medals** and a sticker to share your workout
 
 </td>

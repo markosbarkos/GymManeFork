@@ -125,9 +125,12 @@ String? valueSourceName(HealthMetric m) {
   return fit.bandSources[m.name]?.at == null ? null : health(t.hcSection);
 }
 
+bool get bandBusy => fit.xiaomiStep != XiaomiStep.idle || fit.healthBusy && !fit.xiaomiAgain;
+
 (String, Color) bandStatus(GymColors gc) {
   if (xiaomiStepLine() case final busy?) return (busy, gc.info);
   if (fit.xiaomiAgain) return (t.xiaomiAgain, gc.warn);
+  if (fit.healthBusy) return (t.healthUpdating, gc.info);
   final at = fit.bandLastAt;
   if (at == null) return (t.bandNever, gc.warn);
   return fit.bandQuiet ? (t.bandStale(bandWhen(at)), gc.warn) : (t.bandLast(bandWhen(at)), gc.sage);
@@ -201,7 +204,7 @@ class BandCard extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(t.bandTitle, style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text)),
                   const SizedBox(height: 4),
-                  _StatusLine(line, tone, busy: fit.xiaomiStep != XiaomiStep.idle),
+                  _StatusLine(line, tone, busy: bandBusy),
                 ]),
               ),
             ),
@@ -251,7 +254,7 @@ class _StatusLine extends StatelessWidget {
     return Row(
       mainAxisAlignment: centered ? MainAxisAlignment.center : MainAxisAlignment.start,
       children: [
-        _Dot(tone, busy: busy),
+        PulseDot(tone, busy: busy),
         const SizedBox(width: 7),
         centered ? Flexible(child: words) : Expanded(child: words),
       ],
@@ -259,17 +262,17 @@ class _StatusLine extends StatelessWidget {
   }
 }
 
-class _Dot extends StatefulWidget {
-  const _Dot(this.tone, {this.busy = false});
+class PulseDot extends StatefulWidget {
+  const PulseDot(this.tone, {super.key, this.busy = false});
 
   final Color tone;
   final bool busy;
 
   @override
-  State<_Dot> createState() => _DotState();
+  State<PulseDot> createState() => _PulseDotState();
 }
 
-class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
+class _PulseDotState extends State<PulseDot> with SingleTickerProviderStateMixin {
   late final AnimationController _pulse =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
 
@@ -280,7 +283,7 @@ class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
   }
 
   @override
-  void didUpdateWidget(_Dot old) {
+  void didUpdateWidget(PulseDot old) {
     super.didUpdateWidget(old);
     _sync();
   }

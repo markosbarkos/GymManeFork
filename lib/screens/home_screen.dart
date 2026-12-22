@@ -12,6 +12,7 @@ import '../models/workout.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../widgets/band_sheet.dart' show PulseDot;
 import '../widgets/charts.dart';
 import '../widgets/day_off_sheet.dart';
 import '../widgets/entrance.dart';
@@ -275,9 +276,29 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(_todayLabel().toUpperCase(),
-                  style: AppTheme.f(10.5,
-                      weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                layoutBuilder: (now, before) =>
+                    Stack(alignment: AlignmentDirectional.centerStart, children: [...before, ?now]),
+                child: Row(
+                  key: ValueKey(fit.healthBusy),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (fit.healthBusy) ...[
+                      const SizedBox(width: 1),
+                      PulseDot(gc.info, busy: true),
+                      const SizedBox(width: 8),
+                    ],
+                    Flexible(
+                      child: Text((fit.healthBusy ? t.healthUpdating : _todayLabel()).toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.f(10.5,
+                              weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 3),
               FittedBox(
                 fit: BoxFit.scaleDown,

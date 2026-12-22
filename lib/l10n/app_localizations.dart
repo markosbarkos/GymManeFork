@@ -9901,12 +9901,6 @@ abstract class AppLocalizations {
   /// **'Heart'**
   String get healthGroupHeart;
 
-  /// No description provided for @healthGroupVitals.
-  ///
-  /// In en, this message translates to:
-  /// **'Vitals'**
-  String get healthGroupVitals;
-
   /// No description provided for @healthGroupActivity.
   ///
   /// In en, this message translates to:
@@ -10002,12 +9996,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last 7 days'**
   String get healthLast7;
-
-  /// No description provided for @healthAvg30.
-  ///
-  /// In en, this message translates to:
-  /// **'30-day avg'**
-  String get healthAvg30;
 
   /// No description provided for @healthLow.
   ///
@@ -17383,47 +17371,17 @@ abstract class AppLocalizations {
   /// **'Asleep'**
   String get sleepStageAsleep;
 
-  /// No description provided for @sleepHintRem.
-  ///
-  /// In en, this message translates to:
-  /// **'Dreams, memory and mood. Usually 20 to 25%'**
-  String get sleepHintRem;
-
-  /// No description provided for @sleepHintLight.
-  ///
-  /// In en, this message translates to:
-  /// **'Most of the night. Usually 47 to 60%'**
-  String get sleepHintLight;
-
-  /// No description provided for @sleepHintAwake.
-  ///
-  /// In en, this message translates to:
-  /// **'Short wake-ups are normal. Usually under 5%'**
-  String get sleepHintAwake;
-
   /// No description provided for @sleepInBed.
   ///
   /// In en, this message translates to:
   /// **'In bed'**
   String get sleepInBed;
 
-  /// No description provided for @sleepEfficiency.
-  ///
-  /// In en, this message translates to:
-  /// **'Time asleep'**
-  String get sleepEfficiency;
-
   /// No description provided for @sleepWoke.
   ///
   /// In en, this message translates to:
   /// **'Wake-ups'**
   String get sleepWoke;
-
-  /// No description provided for @sleepNap.
-  ///
-  /// In en, this message translates to:
-  /// **'Naps'**
-  String get sleepNap;
 
   /// No description provided for @sleepMore.
   ///
@@ -17442,12 +17400,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Right on your 7-night average'**
   String get sleepSame;
-
-  /// No description provided for @sleepBedtimeSpread.
-  ///
-  /// In en, this message translates to:
-  /// **'Your bedtime moved by up to {time} over the last {nights} nights'**
-  String sleepBedtimeSpread(String time, int nights);
 
   /// No description provided for @sleepNoStages.
   ///
@@ -17677,12 +17629,6 @@ abstract class AppLocalizations {
   /// **'Follows the US guide (AHA, 2025): normal is under 120/80. Canada’s 2025 guide also counts 130/80 and up as high.'**
   String get bpGuide;
 
-  /// No description provided for @sleepHintDeep.
-  ///
-  /// In en, this message translates to:
-  /// **'Body repair. Usually 10 to 20%'**
-  String get sleepHintDeep;
-
   /// No description provided for @vitalOff.
   ///
   /// In en, this message translates to:
@@ -17748,12 +17694,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every day'**
   String get everyDay;
-
-  /// No description provided for @healthUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'Checked at {time}'**
-  String healthUpdated(String time);
 
   /// No description provided for @healthStress.
   ///
@@ -18462,6 +18402,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get xiaomiClose;
+
+  /// No description provided for @healthUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String healthUpdated(String time);
+
+  /// No description provided for @healthUpdating.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating…'**
+  String get healthUpdating;
+
+  /// No description provided for @healthGroupVitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Body'**
+  String get healthGroupVitals;
+
+  /// No description provided for @sleepHintDeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Body repair'**
+  String get sleepHintDeep;
+
+  /// No description provided for @sleepHintRem.
+  ///
+  /// In en, this message translates to:
+  /// **'Dreams, memory and mood'**
+  String get sleepHintRem;
+
+  /// No description provided for @sleepHintLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Most of the night'**
+  String get sleepHintLight;
+
+  /// No description provided for @sleepHintAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Short wake-ups are normal'**
+  String get sleepHintAwake;
+
+  /// No description provided for @sleepUsualShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual for adults'**
+  String get sleepUsualShare;
+
+  /// No description provided for @sleepNapAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Nap {from} – {to}'**
+  String sleepNapAt(String from, String to);
+
+  /// No description provided for @sleepBedtimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedtime this week: {from} to {to}'**
+  String sleepBedtimes(String from, String to);
+
+  /// No description provided for @sleepAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'avg {value}'**
+  String sleepAvg(String value);
+
+  /// No description provided for @zoneLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get zoneLow;
+
+  /// No description provided for @zoneBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Below normal'**
+  String get zoneBelow;
+
+  /// No description provided for @zoneNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get zoneNormal;
+
+  /// No description provided for @zoneHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get zoneHigh;
+
+  /// No description provided for @zoneSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow'**
+  String get zoneSlow;
+
+  /// No description provided for @zoneFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast'**
+  String get zoneFast;
+
+  /// No description provided for @zoneLower.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower'**
+  String get zoneLower;
+
+  /// No description provided for @zoneUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual'**
+  String get zoneUsual;
+
+  /// No description provided for @zoneHigher.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher'**
+  String get zoneHigher;
+
+  /// No description provided for @zoneShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short'**
+  String get zoneShort;
+
+  /// No description provided for @zoneEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get zoneEnough;
+
+  /// No description provided for @zoneLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Long'**
+  String get zoneLong;
+
+  /// No description provided for @dayNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No readings this day'**
+  String get dayNone;
+
+  /// No description provided for @dayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn't load this day'**
+  String get dayFailed;
+
+  /// No description provided for @healthLast30.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get healthLast30;
+
+  /// No description provided for @healthOxygen.
+  ///
+  /// In en, this message translates to:
+  /// **'Oxygen'**
+  String get healthOxygen;
+
+  /// No description provided for @sleepNapFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Nap {time}'**
+  String sleepNapFor(String time);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -5529,9 +5529,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthGroupHeart => 'Heart';
 
   @override
-  String get healthGroupVitals => 'Vitals';
-
-  @override
   String get healthGroupActivity => 'Activity';
 
   @override
@@ -5578,9 +5575,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get healthLast7 => 'Last 7 days';
-
-  @override
-  String get healthAvg30 => '30-day avg';
 
   @override
   String get healthLow => 'Lowest';
@@ -9791,25 +9785,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sleepStageAsleep => 'Asleep';
 
   @override
-  String get sleepHintRem => 'Dreams, memory and mood. Usually 20 to 25%';
-
-  @override
-  String get sleepHintLight => 'Most of the night. Usually 47 to 60%';
-
-  @override
-  String get sleepHintAwake => 'Short wake-ups are normal. Usually under 5%';
-
-  @override
   String get sleepInBed => 'In bed';
 
   @override
-  String get sleepEfficiency => 'Time asleep';
-
-  @override
   String get sleepWoke => 'Wake-ups';
-
-  @override
-  String get sleepNap => 'Naps';
 
   @override
   String sleepMore(String time) {
@@ -9823,11 +9802,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sleepSame => 'Right on your 7-night average';
-
-  @override
-  String sleepBedtimeSpread(String time, int nights) {
-    return 'Your bedtime moved by up to $time over the last $nights nights';
-  }
 
   @override
   String get sleepNoStages =>
@@ -9971,9 +9945,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Follows the US guide (AHA, 2025): normal is under 120/80. Canada’s 2025 guide also counts 130/80 and up as high.';
 
   @override
-  String get sleepHintDeep => 'Body repair. Usually 10 to 20%';
-
-  @override
   String get vitalOff => 'Turned off in Health Connect';
 
   @override
@@ -10008,11 +9979,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get everyDay => 'Every day';
-
-  @override
-  String healthUpdated(String time) {
-    return 'Checked at $time';
-  }
 
   @override
   String get healthStress => 'Stress';
@@ -10411,4 +10377,98 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get xiaomiClose => 'Close';
+
+  @override
+  String healthUpdated(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get healthUpdating => 'Updating…';
+
+  @override
+  String get healthGroupVitals => 'Body';
+
+  @override
+  String get sleepHintDeep => 'Body repair';
+
+  @override
+  String get sleepHintRem => 'Dreams, memory and mood';
+
+  @override
+  String get sleepHintLight => 'Most of the night';
+
+  @override
+  String get sleepHintAwake => 'Short wake-ups are normal';
+
+  @override
+  String get sleepUsualShare => 'Usual for adults';
+
+  @override
+  String sleepNapAt(String from, String to) {
+    return 'Nap $from – $to';
+  }
+
+  @override
+  String sleepBedtimes(String from, String to) {
+    return 'Bedtime this week: $from to $to';
+  }
+
+  @override
+  String sleepAvg(String value) {
+    return 'avg $value';
+  }
+
+  @override
+  String get zoneLow => 'Low';
+
+  @override
+  String get zoneBelow => 'Below normal';
+
+  @override
+  String get zoneNormal => 'Normal';
+
+  @override
+  String get zoneHigh => 'High';
+
+  @override
+  String get zoneSlow => 'Slow';
+
+  @override
+  String get zoneFast => 'Fast';
+
+  @override
+  String get zoneLower => 'Lower';
+
+  @override
+  String get zoneUsual => 'Usual';
+
+  @override
+  String get zoneHigher => 'Higher';
+
+  @override
+  String get zoneShort => 'Short';
+
+  @override
+  String get zoneEnough => 'Good';
+
+  @override
+  String get zoneLong => 'Long';
+
+  @override
+  String get dayNone => 'No readings this day';
+
+  @override
+  String get dayFailed => 'Couldn\'t load this day';
+
+  @override
+  String get healthLast30 => 'Last 30 days';
+
+  @override
+  String get healthOxygen => 'Oxygen';
+
+  @override
+  String sleepNapFor(String time) {
+    return 'Nap $time';
+  }
 }

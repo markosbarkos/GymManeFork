@@ -59,6 +59,7 @@ void main() {
     final late = [ms(7, 30), ms(8, 0), ms(7, 30), ms(8, 0), 2.0];
     final n = SleepNight.fromRows([...night(), nap, late], HealthMetrics.dayKey)['2026-12-10']!;
     expect(n.napMinutes, 30);
+    expect(n.naps, [(start: DateTime(2026, 12, 10, 15), end: DateTime(2026, 12, 10, 15, 30))]);
     expect(n.end, DateTime(2026, 12, 10, 8));
     expect(n.asleepMinutes, 500);
     expect(n.awakeMinutes, 40);
@@ -86,7 +87,44 @@ void main() {
     expect(fit.nightOn(day)!.minutesOf(SleepStage.rem), 120);
     expect(fit.healthOnDay(HealthMetric.sleep, day), [470]);
     expect(fit.sleepVsUsual(day), 0);
-    expect(fit.bedtimeSpread(day), (minutes: 0, nights: 5));
+    expect(fit.bedtimes(day), isNull, reason: 'the same bedtime every night says nothing');
+  });
+
+  test('a nap keeps its times when it is saved, and older saves without them still open', () {
+    final nap = [ms(15, 0), ms(15, 30), ms(15, 0), ms(15, 30), 2.0];
+    final n = SleepNight.fromRows([...night(), nap], HealthMetrics.dayKey)['2026-12-10']!;
+    final json = n.toJson();
+    expect(SleepNight.fromJson(json)!.naps, n.naps);
+    expect(SleepNight.fromJson({...json}..remove('p'))!.naps, isEmpty);
+    expect(SleepNight.fromJson({...json}..remove('p'))!.totalMinutes, n.totalMinutes);
+    expect(SleepNight.fromJson({...json, 'p': [[1], 'x', null]})!.naps, isEmpty);
+  });
+
+  test('the stage at any minute of the night', () {
+    final n = SleepNight.fromRows(night(), HealthMetrics.dayKey)['2026-12-10']!;
+    expect(n.stageAt(DateTime(2026, 12, 9, 23)), SleepStage.light);
+    expect(n.stageAt(DateTime(2026, 12, 10, 1)), SleepStage.deep);
+    expect(n.stageAt(DateTime(2026, 12, 10, 2, 35)), SleepStage.awake);
+    expect(n.stageAt(DateTime(2026, 12, 10, 4)), SleepStage.rem);
+    expect(n.stageAt(DateTime(2026, 12, 10, 7)), SleepStage.light);
+    expect(n.stageAt(DateTime(2026, 12, 9, 22, 59)), isNull);
+    expect(n.stageAt(DateTime(2026, 12, 10, 7, 1)), isNull);
+  });
+
+  test('the week’s bedtimes run from the earliest to the latest, past midnight too', () {
+    void bed(int ago, int hour, int minute) {
+      final wake = DateTime(2026, 12, 10 - ago, 9);
+      final start = DateTime(2026, 12, 10 - ago - (hour >= 12 ? 1 : 0), hour, minute);
+      fit.healthNights[HealthMetrics.dayKey(wake)] =
+          SleepNight(start: start, end: wake, parts: [(start: start, end: wake, stage: SleepStage.light)]);
+    }
+
+    bed(0, 4, 1);
+    bed(1, 23, 30);
+    expect(fit.bedtimes(day), isNull);
+    bed(2, 21, 28);
+    bed(3, 0, 15);
+    expect(fit.bedtimes(day), (from: DateTime(2026, 12, 7, 21, 28), to: DateTime(2026, 12, 10, 4, 1)));
   });
 
   test('an old resting estimate is dropped, a real reading stays', () {

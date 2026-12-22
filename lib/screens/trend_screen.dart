@@ -621,13 +621,12 @@ class _BigTrend extends StatelessWidget {
 
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (d) => onTouch(nearest(d.localPosition.dx)),
-        onTapUp: (_) => onTouch(null),
-        onTapCancel: () => onTouch(null),
+        onTapUp: (d) {
+          final i = nearest(d.localPosition.dx);
+          onTouch(i == touch ? null : i);
+        },
         onHorizontalDragStart: (d) => onTouch(nearest(d.localPosition.dx)),
         onHorizontalDragUpdate: (d) => onTouch(nearest(d.localPosition.dx)),
-        onHorizontalDragEnd: (_) => onTouch(null),
-        onHorizontalDragCancel: () => onTouch(null),
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
           duration: const Duration(milliseconds: 520),

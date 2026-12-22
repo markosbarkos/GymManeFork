@@ -10,13 +10,22 @@ enum SleepStage {
 
 typedef SleepPart = ({DateTime start, DateTime end, SleepStage stage});
 
+typedef SleepSpan = ({DateTime start, DateTime end});
+
 class SleepNight {
-  SleepNight({required this.start, required this.end, required this.parts, this.napMinutes = 0});
+  SleepNight({
+    required this.start,
+    required this.end,
+    required this.parts,
+    this.napMinutes = 0,
+    this.naps = const [],
+  });
 
   final DateTime start;
   final DateTime end;
   final List<SleepPart> parts;
   final int napMinutes;
+  final List<SleepSpan> naps;
 
   bool get staged => parts.any((p) => p.stage.index >= SleepStage.light.index);
 
@@ -61,10 +70,22 @@ class SleepNight {
 
   int get wakeMinute => end.hour * 60 + end.minute;
 
+  SleepStage? stageAt(DateTime time) {
+    if (time.isBefore(start) || time.isAfter(end)) return null;
+    for (final p in parts) {
+      if (time.isBefore(p.end)) return time.isBefore(p.start) ? null : p.stage;
+    }
+    return parts.lastOrNull?.stage;
+  }
+
   Map<String, dynamic> toJson() => {
         's': start.millisecondsSinceEpoch,
         'e': end.millisecondsSinceEpoch,
         if (napMinutes > 0) 'n': napMinutes,
+        if (naps.isNotEmpty)
+          'p': [
+            for (final n in naps) [n.start.millisecondsSinceEpoch, n.end.millisecondsSinceEpoch],
+          ],
         'g': [
           for (final p in parts) [p.start.millisecondsSinceEpoch, p.end.millisecondsSinceEpoch, p.stage.index],
         ],
@@ -77,6 +98,10 @@ class SleepNight {
       start: at(raw['s']),
       end: at(raw['e']),
       napMinutes: (raw['n'] as num?)?.toInt() ?? 0,
+      naps: [
+        for (final n in (raw['p'] as List?) ?? const [])
+          if (n is List && n.length == 2 && n.every((x) => x is num)) (start: at(n[0]), end: at(n[1])),
+      ],
       parts: [
         for (final g in (raw['g'] as List?) ?? const [])
           if (g is List && g.length == 3 && g.every((x) => x is num))
@@ -152,7 +177,13 @@ class SleepNight {
       );
     }
     final main = groups.reduce((a, b) => b.asleepMinutes > a.asleepMinutes ? b : a);
-    final naps = groups.where((g) => !identical(g, main)).fold(0, (n, g) => n + g.asleepMinutes);
-    return SleepNight(start: main.start, end: main.end, parts: main.parts, napMinutes: naps);
+    final naps = [for (final g in groups) if (!identical(g, main)) g];
+    return SleepNight(
+      start: main.start,
+      end: main.end,
+      parts: main.parts,
+      napMinutes: naps.fold(0, (n, g) => n + g.asleepMinutes),
+      naps: [for (final g in naps) if (g.asleepMinutes > 0) (start: g.start, end: g.end)],
+    );
   }
 }
