@@ -211,15 +211,6 @@ abstract class FitCore extends ChangeNotifier {
   final Map<String, String> modeOverride = {};
 
   final Map<String, List<String>> secondaryOverride = {};
-  VoidCallback? onWidgetsShouldUpdate;
-
-  void refreshWidgets() => _refreshWidgets();
-
-  void _refreshWidgets() {
-    try {
-      onWidgetsShouldUpdate?.call();
-    } catch (_) {}
-  }
 
   void syncTrainReminder() {}
 

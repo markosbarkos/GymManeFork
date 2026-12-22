@@ -12,6 +12,8 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import io.flutter.plugin.common.MethodChannel
 
+const val OPEN_EXTRA = "gymmane_open"
+
 object QuickTiles {
     const val CHANNEL = "gymmane/qs"
     private const val PREFS = "gymmane_qs"

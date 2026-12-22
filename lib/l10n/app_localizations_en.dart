@@ -276,21 +276,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gymPassMember => 'Member';
 
   @override
-  String get widgetHintActivity => 'Your map of trained days';
-
-  @override
-  String get widgetHintStats => 'Streak, volume and sessions this week';
-
-  @override
-  String get widgetHintBody => 'The muscles you have worked';
-
-  @override
-  String get widgetHintToday => 'At a glance: did you train today?';
-
-  @override
-  String get widgetHintWeek => 'Your week\'s plan, day by day';
-
-  @override
   String get supportHintBug => 'Tell me what broke, on GitHub';
 
   @override
@@ -1312,15 +1297,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alarmChangedDefault => 'Back to the default sound';
 
   @override
-  String get addActivityWidget => 'Add activity widget';
-
-  @override
-  String get addStatsWidget => 'Add stats widget';
-
-  @override
-  String get pinUnsupported => 'Add it from your launcher\'s widget menu';
-
-  @override
   String get background => 'Background';
 
   @override
@@ -1873,9 +1849,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The workout goes back to being in progress, with its sets already ticked. Finishing it again saves it on its original day.';
 
   @override
-  String get addBodyWidget => 'Add muscle map widget';
-
-  @override
   String get repsOnly => 'Reps only';
 
   @override
@@ -1889,11 +1862,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get useDefaultArt => 'Back to the default art';
-
-  @override
-  String daysShort(int n) {
-    return '${n}d';
-  }
 
   @override
   String get focusCard => 'Today’s focus';
@@ -2360,9 +2328,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addCover => 'Add a cover';
-
-  @override
-  String get addTodayWidget => 'Today done or not';
 
   @override
   String get photosCard => 'Your photos';
@@ -3200,9 +3165,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rirHint => '0 is nothing left in the tank, 2 is two reps to spare.';
 
   @override
-  String get addWeekWidget => 'Add week widget';
-
-  @override
   String get gamificationSetting => 'Medals and levels';
 
   @override
@@ -3354,9 +3316,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sectionHome => 'Home';
-
-  @override
-  String get sectionWidgets => 'Widgets';
 
   @override
   String get sectionData => 'Data & backup';
@@ -5095,15 +5054,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moveDown => 'Move down';
-
-  @override
-  String get widgetNutritionOff => 'Turn on Nutrition in Settings › Beta to use this widget.';
-
-  @override
-  String get widgetNutritionOffHome => 'Turn on Nutrition in Settings › Home to use this widget.';
-
-  @override
-  String get widgetPickShake => 'Pick your shake';
 
   @override
   String get heatRangeSetting => 'Activity calendar';
@@ -8757,12 +8707,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get addMusclesWidget => 'Add sets per muscle widget';
-
-  @override
-  String get widgetHintMuscles => 'Your sets this week for each muscle, as a list';
-
-  @override
   String get bodyShareSetting => 'Share of body weight';
 
   @override
@@ -8894,16 +8838,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hevyImport => 'Add to history';
-
-  @override
-  String get widgetGlassSetting => 'See-through background';
-
-  @override
-  String get widgetGlassHint =>
-      'Lets your wallpaper show behind the widgets. On Samsung with One UI 7 or later it shows blurred.';
-
-  @override
-  String get widgetOpacity => 'Opacity';
 
   @override
   String get saveToMyFoods => 'Save to My foods';
@@ -10223,9 +10157,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String vitaminsHelps(String meal) {
     return '$meal helps';
   }
-
-  @override
-  String get widgetLastNight => 'Last night';
 
   @override
   String get readyTitle => 'Ready to train';

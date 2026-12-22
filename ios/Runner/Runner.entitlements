@@ -8,9 +8,5 @@
 	<array/>
 	<key>com.apple.developer.usernotifications.time-sensitive</key>
 	<true/>
-	<key>com.apple.security.application-groups</key>
-	<array>
-		<string>group.com.gymmane.app</string>
-	</array>
 </dict>
 </plist>

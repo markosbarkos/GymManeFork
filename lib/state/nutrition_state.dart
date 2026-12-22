@@ -801,36 +801,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     notifyListeners();
   }
 
-  int takeWidgetLog(String pending) {
-    var n = 0;
-    final today = todayDate();
-    for (final item in pending.split(';')) {
-      final p = item.split(',');
-      if (p.length != 3) continue;
-      final ms = int.tryParse(p[1]);
-      if (ms == null) continue;
-      final at = DateTime.fromMillisecondsSinceEpoch(ms);
-      final day = _dayKey(at);
-      if (day.isAfter(today) || daysBetween(day, today) > 7) continue;
-      if (p[0] == 'w') {
-        final ml = int.tryParse(p[2]) ?? 0;
-        if (ml <= 0) continue;
-        waterLog.add(WaterSip(at, ml.clamp(1, 5000)));
-        n++;
-      } else if (p[0] == 's') {
-        final food = foodById(p[2]);
-        if (food == null) continue;
-        foodLog.add(entryFor(food, meal: mealForHour(at.hour, mealSlots)).copyWith(at: at));
-        n++;
-      }
-    }
-    if (n > 0) {
-      _persist();
-      notifyListeners();
-    }
-    return n;
-  }
-
   List<WaterSip> waterSipsOn(DateTime day) {
     final key = _dayKey(day);
     return [for (final w in waterLog) if (_dayKey(w.at) == key) w];

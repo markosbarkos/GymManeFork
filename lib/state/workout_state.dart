@@ -2391,7 +2391,6 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
       summaryLevelUp = null;
     }
     persistNow();
-    _refreshWidgets();
     syncTrainReminder();
     refreshAwards();
     notifyListeners();
@@ -3075,7 +3074,6 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     sessionPaused = false;
     _startTicking();
     persistNow();
-    _refreshWidgets();
     syncTrainReminder();
     notifyListeners();
   }
@@ -3115,7 +3113,6 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     session = s;
     resetRoute('session');
     persistNow();
-    _refreshWidgets();
     notifyListeners();
   }
 

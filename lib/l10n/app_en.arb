@@ -99,11 +99,6 @@
   "gymPassReading": "Reading the code…",
   "gymPassSettingHint": "Your gym card in your profile",
   "gymPassMember": "Member",
-  "widgetHintActivity": "Your map of trained days",
-  "widgetHintStats": "Streak, volume and sessions this week",
-  "widgetHintBody": "The muscles you have worked",
-  "widgetHintToday": "At a glance: did you train today?",
-  "widgetHintWeek": "Your week's plan, day by day",
   "supportHintBug": "Tell me what broke, on GitHub",
   "supportHintFeature": "Suggest an idea for the app",
   "supportHintStar": "Helps more people find it",
@@ -453,9 +448,6 @@
   "alarmChanged": "Alarm sound set to \"{name}\"",
   "@alarmChanged": { "placeholders": { "name": { "type": "String" } } },
   "alarmChangedDefault": "Back to the default sound",
-  "addActivityWidget": "Add activity widget",
-  "addStatsWidget": "Add stats widget",
-  "pinUnsupported": "Add it from your launcher's widget menu",
   "background": "Background",
   "bgNone": "None",
   "bgDots": "Dots",
@@ -646,14 +638,11 @@
   "removeSet": "Remove set",
   "continueWorkout": "CONTINUE",
   "continueWorkoutBody": "The workout goes back to being in progress, with its sets already ticked. Finishing it again saves it on its original day.",
-  "addBodyWidget": "Add muscle map widget",
   "repsOnly": "Reps only",
   "repsOnlyHint": "Log this exercise without weight.",
   "eachSide": "Each side",
   "eachSideHint": "The timer runs once per side and the rest starts after both.",
   "useDefaultArt": "Back to the default art",
-  "daysShort": "{n}d",
-  "@daysShort": { "placeholders": { "n": { "type": "int" } } },
 
   "focusCard": "Today’s focus",
 
@@ -823,7 +812,6 @@
   "snapshots": "Photos",
   "snapNow": "Take one",
   "addCover": "Add a cover",
-  "addTodayWidget": "Today done or not",
   "photosCard": "Your photos",
   "handleLabel": "Username",
   "setupTitle": "Fill these in and the rest of the page fills itself",
@@ -1114,7 +1102,6 @@
   "effortSetting": "Log effort per set",
   "effortHint": "RPE: 10 means nothing left, 8 means two reps to spare. RIR counts the reps you had left. When a set has it, the estimated 1RM uses the RPE chart.",
   "rirHint": "0 is nothing left in the tank, 2 is two reps to spare.",
-  "addWeekWidget": "Add week widget",
 
   "gamificationSetting": "Medals and levels",
 
@@ -1167,7 +1154,6 @@
   "sectionTraining": "Training",
   "sectionAlerts": "Reminders & alarm",
   "sectionHome": "Home",
-  "sectionWidgets": "Widgets",
   "sectionData": "Data & backup",
   "multiPlanSetting": "Several routines a day",
   "multiPlanHint": "Tap every routine for this day. They go in the order you add them.",
@@ -1743,9 +1729,6 @@
   "skipShort": "Skip",
   "moveUp": "Move up",
   "moveDown": "Move down",
-  "widgetNutritionOff": "Turn on Nutrition in Settings › Beta to use this widget.",
-  "widgetNutritionOffHome": "Turn on Nutrition in Settings › Home to use this widget.",
-  "widgetPickShake": "Pick your shake",
   "heatRangeSetting": "Activity calendar",
   "heatRangeWeeks": "12 weeks",
   "heatRangeYear": "12 months",
@@ -3065,8 +3048,6 @@
   "muscleGoalsMet": "{n} of {total} muscles on target",
   "@muscleGoalsMet": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}},
 
-  "addMusclesWidget": "Add sets per muscle widget",
-  "widgetHintMuscles": "Your sets this week for each muscle, as a list",
 
   "bodyShareSetting": "Share of body weight",
   "bodyShareHint": "How much of your weight you move. Push-ups are about 65 %, pull-ups and squats 100 %.",
@@ -3131,10 +3112,7 @@
 
 
 
-  "widgetGlassSetting": "See-through background",
-  "widgetGlassHint": "Lets your wallpaper show behind the widgets. On Samsung with One UI 7 or later it shows blurred.",
 
-  "widgetOpacity": "Opacity",
   "saveToMyFoods": "Save to My foods",
   "savedToMyFoods": "Saved to My foods",
   "feelTitle": "How did it go?",
@@ -3600,7 +3578,6 @@
   "@vitaminsLow": {"placeholders": {"name": {"type": "String"}}},
   "vitaminsHelps": "{meal} helps",
   "@vitaminsHelps": {"placeholders": {"meal": {"type": "String"}}},
-  "widgetLastNight": "Last night",
   "readyTitle": "Ready to train",
   "readyHard": "Train hard",
   "readyEasy": "Go easy",

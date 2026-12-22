@@ -131,8 +131,6 @@ Tocca i muscoli che vuoi allenare, registra le serie e guarda crescere i tuoi nu
 - Un **diario di allenamento** su un calendario, con foto e video
 - **Sei calcolatori**: 1RM, dischi, BMI, calorie e macro, grasso corporeo,
   riscaldamento
-- **Cinque widget**: oggi, questa settimana, attività, statistiche e mappa
-  muscolare
 
 </td>
 <td width="50%" valign="top">
@@ -196,7 +194,7 @@ sincronizzazione con il telefono tramite Syncthing, è in [SELFHOST.md](../../SE
 
 Nessun account, niente pubblicità e niente analisi. GymMane non ha nemmeno il
 permesso internet, quindi i tuoi allenamenti restano sul telefono. I permessi
-che chiede servono per il timer di recupero, la sua notifica e i widget.
+che chiede servono per il timer di recupero e la sua notifica.
 
 ## Contribuire
 

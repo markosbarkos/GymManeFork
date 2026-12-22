@@ -128,20 +128,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
 
   bool typeNumbers = false;
   bool aiOn = true;
-  bool widgetGlass = false;
-  int widgetOpacity = 35;
-
-  void toggleWidgetGlass() {
-    widgetGlass = !widgetGlass;
-    _persist();
-    notifyListeners();
-  }
-
-  void setWidgetOpacity(int percent, {bool save = true}) {
-    widgetOpacity = percent.clamp(0, 100);
-    if (save) _persist();
-    notifyListeners();
-  }
 
   void toggleAi() {
     aiOn = !aiOn;
@@ -171,7 +157,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     if (!const ['system', 'dark', 'amoled', 'light'].contains(pref)) return;
     themePref = pref;
     _persist();
-    _refreshWidgets();
     notifyListeners();
   }
 
@@ -181,7 +166,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
 
   void systemBrightnessChanged() {
     if (themePref != 'system') return;
-    _refreshWidgets();
     notifyListeners();
   }
 
@@ -312,7 +296,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   void setHeatTone(String tone) {
     heatTone = tone;
     _persist();
-    _refreshWidgets();
     notifyListeners();
   }
 
@@ -827,7 +810,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     if (!weekStarts.contains(weekday)) return;
     weekStartDay = weekday;
     _persist();
-    _refreshWidgets();
     notifyListeners();
   }
 
@@ -838,14 +820,12 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     dayCutoffHour = h;
     _dayMoved(was);
     _persist();
-    _refreshWidgets();
     notifyListeners();
   }
 
   void toggleStreakByGoal() {
     streakByGoal = !streakByGoal;
     _persist();
-    _refreshWidgets();
     refreshAwards();
     notifyListeners();
   }

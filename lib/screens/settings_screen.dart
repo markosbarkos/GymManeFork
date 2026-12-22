@@ -8,7 +8,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:home_widget/home_widget.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -28,7 +27,6 @@ import '../services/fitnotes_backup.dart';
 import '../services/flex_backup.dart';
 import '../services/gymkeeper_backup.dart';
 import '../services/heart_rate.dart';
-import '../services/home_widget_bridge.dart';
 import '../services/notif_sound.dart';
 import '../services/rest_alarm.dart';
 import '../services/realm_reader.dart';
@@ -67,7 +65,6 @@ import '../widgets/svg_icon.dart';
 import '../widgets/timer_panel.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/voice_sheet.dart';
-import '../widgets/widget_showcase.dart';
 import 'profile_screen.dart';
 import 'strava_sheet.dart';
 
@@ -92,7 +89,6 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final id = section;
-    WidgetShowcase.warm(context);
     if (id == null && DesktopScope.of(context)) {
       _deskOn = true;
       return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -912,42 +908,6 @@ class SettingsScreen extends StatelessWidget {
             (PhosphorIconsRegular.githubLogo, t.nutritionAboutSuggest, () => _open(context, '$_kRepoUrl/issues')),
           ]),
         ];
-      case 'widgets':
-        return [
-          _linkGroup(gc, [
-              (PhosphorIconsRegular.squaresFour, t.addActivityWidget, () => _addWidget(context, 'HeatmapWidgetProvider')),
-              (PhosphorIconsRegular.chartBar, t.addStatsWidget, () => _addWidget(context, 'StatsWidgetProvider')),
-              (PhosphorIconsRegular.person, t.addBodyWidget, () => _addWidget(context, 'BodyWidgetProvider')),
-              (PhosphorIconsRegular.checkCircle, t.addTodayWidget, () => _addWidget(context, 'TodayWidgetProvider')),
-              (PhosphorIconsRegular.calendarCheck, t.addWeekWidget, () => _addWidget(context, 'WeekWidgetProvider')),
-              if (!kIsWeb && Platform.isAndroid)
-                (PhosphorIconsRegular.listBullets, t.addMusclesWidget, () => _addWidget(context, 'MusclesWidgetProvider')),
-          ], hints: [
-            t.widgetHintActivity,
-            t.widgetHintStats,
-            t.widgetHintBody,
-            t.widgetHintToday,
-            t.widgetHintWeek,
-            if (!kIsWeb && Platform.isAndroid) t.widgetHintMuscles,
-          ]),
-          if (!kIsWeb && Platform.isAndroid) ...[
-            const SizedBox(height: 12),
-            _card(gc, [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  fit.toggleWidgetGlass();
-                  fit.refreshWidgets();
-                },
-                child: _prefRow(gc, PhosphorIconsRegular.drop, t.widgetGlassSetting, TinySwitch(on: fit.widgetGlass),
-                    hint: t.widgetGlassHint),
-              ),
-              if (fit.widgetGlass) _opacityRow(gc),
-            ]),
-          ],
-          const SizedBox(height: 22),
-          const WidgetShowcase(),
-        ];
       case 'data':
         return [
           if (kIsWeb && ServerLink.instance.available) ...[
@@ -1020,7 +980,6 @@ class SettingsScreen extends StatelessWidget {
         'training' => t.sectionTraining,
         'alerts' => t.sectionAlerts,
         'home' => t.sectionHome,
-        'widgets' => t.sectionWidgets,
         'beta' => t.sectionBeta,
         'data' => t.sectionData,
         'about' => t.aboutGymmane,
@@ -1098,15 +1057,6 @@ class SettingsScreen extends StatelessWidget {
         (t.nutritionBeta, PhosphorIconsRegular.forkKnife),
         (t.gymPass, PhosphorIconsRegular.qrCode),
       ]),
-      if (onMobile)
-        _Category('widgets', PhosphorIconsRegular.squaresFour, _sectionTitle('widgets'), [
-          (t.addActivityWidget, PhosphorIconsRegular.squaresFour),
-          (t.addStatsWidget, PhosphorIconsRegular.chartBar),
-          (t.addBodyWidget, PhosphorIconsRegular.person),
-          (t.addTodayWidget, PhosphorIconsRegular.checkCircle),
-          (t.addWeekWidget, PhosphorIconsRegular.calendarCheck),
-          (t.widgetGlassSetting, PhosphorIconsRegular.drop),
-        ]),
       _Category('beta', PhosphorIconsRegular.flask, _sectionTitle('beta'), [
         (t.recoveryTitle, PhosphorIconsRegular.thermometerSimple),
       ]),
@@ -1385,47 +1335,6 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
-
-  Widget _opacityRow(GymColors gc) => _Flash(
-        label: t.widgetOpacity,
-        child: SizedBox(
-          height: 52,
-          child: Row(children: [
-            _rowIcon(gc, PhosphorIconsRegular.circleHalf),
-            Text(t.widgetOpacity, style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
-            Expanded(
-              child: SliderTheme(
-                data: SliderThemeData(
-                  trackHeight: 4,
-                  activeTrackColor: gc.text,
-                  inactiveTrackColor: gc.bgRaised2,
-                  thumbColor: gc.text,
-                  overlayColor: gc.text.withValues(alpha: 0.08),
-                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-                  trackShape: const RoundedRectSliderTrackShape(),
-                ),
-                child: Slider(
-                  value: fit.widgetOpacity.toDouble(),
-                  max: 100,
-                  divisions: 20,
-                  onChanged: (v) => fit.setWidgetOpacity(v.round(), save: false),
-                  onChangeEnd: (v) {
-                    fit.setWidgetOpacity(v.round());
-                    fit.refreshWidgets();
-                  },
-                ),
-              ),
-            ),
-            SizedBox(
-              width: 44,
-              child: Text('${fit.widgetOpacity} %',
-                  textAlign: TextAlign.end,
-                  style: AppTheme.f(13, weight: FontWeight.w600, color: gc.textSecondary)
-                      .copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-            ),
-          ]),
-        ),
-      );
 
   Widget _rowIcon(GymColors gc, IconData icon, {Color? color}) => Padding(
         padding: const EdgeInsetsDirectional.only(end: 14),
@@ -1861,21 +1770,6 @@ class SettingsScreen extends StatelessWidget {
       ok = false;
     }
     if (!ok && context.mounted) _snack(context, t.cantOpenLink);
-  }
-
-  Future<void> _addWidget(BuildContext context, String provider) async {
-    await HomeWidgetBridge.updateNow(provider: provider);
-    try {
-      final supported = await HomeWidget.isRequestPinWidgetSupported() ?? false;
-      if (!supported) {
-        if (context.mounted) _snack(context, t.pinUnsupported);
-        return;
-      }
-      await HomeWidget.requestPinWidget(
-          qualifiedAndroidName: 'com.gymmane.app.$provider');
-    } catch (_) {
-      if (context.mounted) _snack(context, t.pinUnsupported);
-    }
   }
 
   String _clockLabel(BuildContext context, int minuteOfDay) =>
@@ -2975,7 +2869,7 @@ class _SettingsHomeState extends State<_SettingsHome> {
                             ],
                             for (final (g, label) in [
                               (const {'general', 'training', 'alerts'}, t.settingsGroupApp),
-                              (const {'home', 'widgets', 'beta'}, t.settingsGroupHome),
+                              (const {'home', 'beta'}, t.settingsGroupHome),
                               (const {'data', 'support', 'about'}, t.settingsGroupData),
                             ]) ...[
                               Padding(

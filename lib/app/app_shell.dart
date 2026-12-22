@@ -38,12 +38,11 @@ import '../screens/workout_view_screen.dart';
 import '../widgets/timer_panel.dart' show clockLabel;
 import '../services/auto_backup.dart';
 import '../services/device_kind.dart';
-import '../services/health_metrics.dart' show HealthMetric;
 import '../services/health_steps.dart';
 import '../services/host.dart';
 import '../services/incoming_share.dart';
 import '../services/meal_ai.dart';
-import '../services/nutrition_widgets.dart';
+import '../services/open_requests.dart';
 import '../services/local_store.dart';
 import '../services/server/server_link.dart';
 import '../state/fit_state.dart';
@@ -125,7 +124,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     fit.addListener(_xiaomiDone);
     _queueCelebration();
     IncomingShare.listen(_receive);
-    NutritionWidgets.listenOpen(_openFromWidget);
+    OpenRequests.listen(_open);
     if (kIsWeb) {
       ServerLink.instance.onRemote = _remoteChanged;
       ServerLink.instance.start();
@@ -137,16 +136,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       _resumeRecovery();
       final text = await IncomingShare.take();
       if (text != null) _receive(text);
-      await NutritionWidgets.takePending();
-      final open = await NutritionWidgets.takeOpen();
-      if (open != null) _openFromWidget(open);
+      final open = await OpenRequests.take();
+      if (open != null) _open(open);
       if (await HealthSteps.takeUsage()) _showStepsInfo();
       await fit.readDisplay();
       await _offerLiteMode();
     });
   }
 
-  void _openFromWidget(String route) {
+  void _open(String route) {
     if (route == 'nfc/today' || route == 'today') {
       if (mounted) openTodayFromTag(context, tag: route != 'today');
       return;
@@ -161,21 +159,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       }
       return;
     }
-    if (route == 'steps' || route == 'sleep') {
-      if (!mounted || !fit.onboarded) return;
-      if (route == 'steps') {
-        showStepsSheet(context);
-      } else {
-        showHealthDetail(context, HealthMetric.sleep);
-      }
-      return;
-    }
-    if (!mounted || !fit.onboarded || fit.isSessionActive) return;
-    if (route == 'play') {
-      playWorkout(context);
-    } else if (route == 'nutrition' && fit.route != 'nutrition') {
-      fit.goNutrition();
-    }
+    if (route != 'play' || !mounted || !fit.onboarded || fit.isSessionActive) return;
+    playWorkout(context);
   }
 
   void _remoteChanged(String text, {required bool conflict, required bool fromPhone}) {
@@ -443,10 +428,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     if (state == AppLifecycleState.resumed) {
       AutoBackup.instance.onBack();
       fit.rollNutritionDay();
-      NutritionWidgets.takePending();
       fit.refreshAlarmPermission();
       fit.syncRest();
-      fit.refreshWidgets();
       fit.freshen();
       _watchBand();
     }

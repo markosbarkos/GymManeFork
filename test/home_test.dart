@@ -5,8 +5,6 @@ import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
-import 'package:gymmane/theme/app_colors.dart';
-import 'package:gymmane/widgets/home_widget_views.dart';
 import 'package:gymmane/widgets/scroll_away.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -167,57 +165,6 @@ void main() {
         LoggedExercise('x', 'X', 'chest', [LoggedSet(5, 60)]),
       ], routineId: a));
       expect(fit.isDayPartial(fit.todayIndex), isFalse);
-    });
-  });
-
-  group('widgets de inicio', () {
-    setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      await Store.instance.init();
-      fit.resetAllData();
-      fit.setUnits('kg');
-    });
-
-    tearDown(() {
-      if (fit.session != null) fit.saveAndExit();
-    });
-
-    testWidgets('el widget de hoy dice hecho o no sin poner el día', (tester) async {
-      Future<void> show(bool done) => tester.pumpWidget(Directionality(
-            textDirection: TextDirection.ltr,
-            child: Center(child: TodayWidgetView(gc: GymColors.dark, done: done, planned: true, streak: 0)),
-          ));
-      await show(false);
-      expect(find.text('${DateTime.now().day}'), findsNothing);
-      expect(find.byIcon(Icons.fitness_center_rounded), findsOneWidget);
-      await show(true);
-      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-    });
-
-    testWidgets('el widget de la semana cuenta los días hechos', (tester) async {
-      await tester.pumpWidget(Directionality(
-        textDirection: TextDirection.ltr,
-        child: Center(
-          child: WeekWidgetView(
-            gc: GymColors.dark,
-            done: const [true, false, true, false, false, false, false],
-            goal: 4,
-          ),
-        ),
-      ));
-      expect(find.text('2'), findsOneWidget);
-      expect(find.text('/4'), findsOneWidget);
-      expect(find.byIcon(Icons.check_rounded), findsNWidgets(2));
-      final geo = WeekWidgetView.geometry(const Size(320, 150));
-      final origin = tester.getTopLeft(find.byType(WeekWidgetView));
-      final dots = find.byWidgetPredicate(
-          (w) => w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).shape == BoxShape.circle);
-      expect(dots, findsNWidgets(7));
-      for (var i = 0; i < 7; i++) {
-        final c = tester.getCenter(dots.at(i)) - origin;
-        expect(c.dx / 320, closeTo(geo[0] + geo[1] * i, 0.002));
-        expect(c.dy / 150, closeTo(geo[2], 0.002));
-      }
     });
   });
 

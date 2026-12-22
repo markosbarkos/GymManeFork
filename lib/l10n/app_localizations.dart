@@ -601,36 +601,6 @@ abstract class AppLocalizations {
   /// **'Member'**
   String get gymPassMember;
 
-  /// No description provided for @widgetHintActivity.
-  ///
-  /// In en, this message translates to:
-  /// **'Your map of trained days'**
-  String get widgetHintActivity;
-
-  /// No description provided for @widgetHintStats.
-  ///
-  /// In en, this message translates to:
-  /// **'Streak, volume and sessions this week'**
-  String get widgetHintStats;
-
-  /// No description provided for @widgetHintBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The muscles you have worked'**
-  String get widgetHintBody;
-
-  /// No description provided for @widgetHintToday.
-  ///
-  /// In en, this message translates to:
-  /// **'At a glance: did you train today?'**
-  String get widgetHintToday;
-
-  /// No description provided for @widgetHintWeek.
-  ///
-  /// In en, this message translates to:
-  /// **'Your week\'s plan, day by day'**
-  String get widgetHintWeek;
-
   /// No description provided for @supportHintBug.
   ///
   /// In en, this message translates to:
@@ -2377,24 +2347,6 @@ abstract class AppLocalizations {
   /// **'Back to the default sound'**
   String get alarmChangedDefault;
 
-  /// No description provided for @addActivityWidget.
-  ///
-  /// In en, this message translates to:
-  /// **'Add activity widget'**
-  String get addActivityWidget;
-
-  /// No description provided for @addStatsWidget.
-  ///
-  /// In en, this message translates to:
-  /// **'Add stats widget'**
-  String get addStatsWidget;
-
-  /// No description provided for @pinUnsupported.
-  ///
-  /// In en, this message translates to:
-  /// **'Add it from your launcher\'s widget menu'**
-  String get pinUnsupported;
-
   /// No description provided for @background.
   ///
   /// In en, this message translates to:
@@ -3415,12 +3367,6 @@ abstract class AppLocalizations {
   /// **'The workout goes back to being in progress, with its sets already ticked. Finishing it again saves it on its original day.'**
   String get continueWorkoutBody;
 
-  /// No description provided for @addBodyWidget.
-  ///
-  /// In en, this message translates to:
-  /// **'Add muscle map widget'**
-  String get addBodyWidget;
-
   /// No description provided for @repsOnly.
   ///
   /// In en, this message translates to:
@@ -3450,12 +3396,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to the default art'**
   String get useDefaultArt;
-
-  /// No description provided for @daysShort.
-  ///
-  /// In en, this message translates to:
-  /// **'{n}d'**
-  String daysShort(int n);
 
   /// No description provided for @focusCard.
   ///
@@ -4320,12 +4260,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a cover'**
   String get addCover;
-
-  /// No description provided for @addTodayWidget.
-  ///
-  /// In en, this message translates to:
-  /// **'Today done or not'**
-  String get addTodayWidget;
 
   /// No description provided for @photosCard.
   ///
@@ -5809,12 +5743,6 @@ abstract class AppLocalizations {
   /// **'0 is nothing left in the tank, 2 is two reps to spare.'**
   String get rirHint;
 
-  /// No description provided for @addWeekWidget.
-  ///
-  /// In en, this message translates to:
-  /// **'Add week widget'**
-  String get addWeekWidget;
-
   /// No description provided for @gamificationSetting.
   ///
   /// In en, this message translates to:
@@ -6084,12 +6012,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Home'**
   String get sectionHome;
-
-  /// No description provided for @sectionWidgets.
-  ///
-  /// In en, this message translates to:
-  /// **'Widgets'**
-  String get sectionWidgets;
 
   /// No description provided for @sectionData.
   ///
@@ -9114,24 +9036,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move down'**
   String get moveDown;
-
-  /// No description provided for @widgetNutritionOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on Nutrition in Settings › Beta to use this widget.'**
-  String get widgetNutritionOff;
-
-  /// No description provided for @widgetNutritionOffHome.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on Nutrition in Settings › Home to use this widget.'**
-  String get widgetNutritionOffHome;
-
-  /// No description provided for @widgetPickShake.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick your shake'**
-  String get widgetPickShake;
 
   /// No description provided for @heatRangeSetting.
   ///
@@ -15439,18 +15343,6 @@ abstract class AppLocalizations {
   /// **'{n} of {total} muscles on target'**
   String muscleGoalsMet(int n, int total);
 
-  /// No description provided for @addMusclesWidget.
-  ///
-  /// In en, this message translates to:
-  /// **'Add sets per muscle widget'**
-  String get addMusclesWidget;
-
-  /// No description provided for @widgetHintMuscles.
-  ///
-  /// In en, this message translates to:
-  /// **'Your sets this week for each muscle, as a list'**
-  String get widgetHintMuscles;
-
   /// No description provided for @bodyShareSetting.
   ///
   /// In en, this message translates to:
@@ -15696,24 +15588,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to history'**
   String get hevyImport;
-
-  /// No description provided for @widgetGlassSetting.
-  ///
-  /// In en, this message translates to:
-  /// **'See-through background'**
-  String get widgetGlassSetting;
-
-  /// No description provided for @widgetGlassHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Lets your wallpaper show behind the widgets. On Samsung with One UI 7 or later it shows blurred.'**
-  String get widgetGlassHint;
-
-  /// No description provided for @widgetOpacity.
-  ///
-  /// In en, this message translates to:
-  /// **'Opacity'**
-  String get widgetOpacity;
 
   /// No description provided for @saveToMyFoods.
   ///
@@ -18138,12 +18012,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{meal} helps'**
   String vitaminsHelps(String meal);
-
-  /// No description provided for @widgetLastNight.
-  ///
-  /// In en, this message translates to:
-  /// **'Last night'**
-  String get widgetLastNight;
 
   /// No description provided for @readyTitle.
   ///

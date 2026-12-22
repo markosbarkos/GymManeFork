@@ -56,7 +56,7 @@ lib/
 ├── l10n/         app texts (ARB) + generated strings
 ├── models/       plain data classes (exercise, workout, profile…)
 ├── screens/      one file per screen
-├── services/     storage, backup/import, alarms, home-screen widgets
+├── services/     storage, backup/import, alarms
 ├── state/        FitState, split by area (settings, library, stats, workout…)
 ├── theme/        colours and text styles
 └── widgets/      shared UI pieces

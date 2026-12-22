@@ -123,8 +123,6 @@ waterNone
 waterOptions
 waterPerServing
 weightLastLine
-widgetNutritionOff
-widgetPickShake
 foodGroupNew
 foodGroupHint
 foodGroupCount

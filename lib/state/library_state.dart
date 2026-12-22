@@ -383,7 +383,6 @@ mixin LibraryState on FitCore {
       }
     }
     persistNow();
-    _refreshWidgets();
     notifyListeners();
   }
 

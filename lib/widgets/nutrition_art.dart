@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui show Image, Picture, PictureRecorder;
+import 'dart:ui' as ui show Image, PictureRecorder;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -527,69 +527,6 @@ Color shakeColor(FoodItem? shake) {
   if (has(['fresa', 'strawberr', 'berry', 'frutos rojos', 'erdbeer', 'fraise'])) return const Color(0xFFE3A7AE);
   if (has(['platano', 'banana', 'mango'])) return const Color(0xFFE6D08E);
   return const Color(0xFFE2D5BC);
-}
-
-class VesselLook {
-  const VesselLook({
-    required this.asset,
-    required this.top,
-    required this.bottom,
-    required this.curve,
-    required this.liquid,
-    this.texture,
-  });
-
-  final String asset;
-  final double top;
-  final double bottom;
-  final double curve;
-  final Color liquid;
-  final String? texture;
-
-  static const water = VesselLook(
-    asset: 'assets/img/vessel-water.webp',
-    top: 0.269,
-    bottom: 0.989,
-    curve: 0.08,
-    liquid: Color(0xFF4FB4F2),
-  );
-
-  static VesselLook shake(Color liquid) => VesselLook(
-        asset: 'assets/img/vessel-shake.webp',
-        top: 0.407,
-        bottom: 0.975,
-        curve: 0.066,
-        liquid: liquid,
-        texture: 'assets/img/shake-texture.webp',
-      );
-}
-
-ui.Picture paintVesselFrame({
-  required VesselLook look,
-  required ui.Image image,
-  required ui.Image mask,
-  ui.Image? texture,
-  required double level,
-  required double phase,
-  required Size size,
-  double scale = 1,
-}) {
-  final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder)..scale(scale);
-  final spin = ValueNotifier<double>(phase);
-  _VesselPainter(
-    image: image,
-    mask: mask,
-    texture: texture,
-    level: level.clamp(0.0, 1.0),
-    spin: spin,
-    top: look.top,
-    bottom: look.bottom,
-    curve: look.curve,
-    liquid: look.liquid,
-  ).paint(canvas, size);
-  spin.dispose();
-  return recorder.endRecording();
 }
 
 class _VesselPainter extends CustomPainter {

@@ -388,8 +388,6 @@ class FitState extends FitCore
     showMiniBody = data['miniBody'] as bool? ?? true;
     typeNumbers = data['typeNum'] as bool? ?? false;
     aiOn = data['ai'] as bool? ?? true;
-    widgetGlass = data['wGlass'] as bool? ?? false;
-    widgetOpacity = ((data['wOpacity'] as num?) ?? 35).toInt().clamp(0, 100);
     muscleTune = data['mTune'] as bool? ?? true;
     voiceCoach = data['voice'] as bool? ?? false;
     nfcTag = data['nfc'] as bool? ?? false;
@@ -704,8 +702,6 @@ class FitState extends FitCore
         if (!showMiniBody) 'miniBody': false,
         if (typeNumbers) 'typeNum': true,
         if (!aiOn) 'ai': false,
-        if (widgetGlass) 'wGlass': true,
-        if (widgetOpacity != 35) 'wOpacity': widgetOpacity,
         if (!muscleTune) 'mTune': false,
         if (voiceCoach) 'voice': true,
         if (nfcTag) 'nfc': true,
@@ -846,7 +842,6 @@ class FitState extends FitCore
     strengthExerciseId = null;
     _memo.clear();
     persistNow();
-    _refreshWidgets();
     syncTrainReminder();
     refreshAwards(silent: true);
     notifyListeners();
@@ -1014,7 +1009,6 @@ class FitState extends FitCore
     resetRoute('home');
     trainStep = 'select';
     persistNow();
-    _refreshWidgets();
     notifyListeners();
   }
 
@@ -1132,7 +1126,6 @@ class FitState extends FitCore
     syncPhotoReminder();
     syncMeasureReminder();
     syncRecoveryNotice();
-    _refreshWidgets();
     refreshAwards(silent: true);
     notifyListeners();
   }
@@ -1612,7 +1605,6 @@ class FitState extends FitCore
     if (added > 0) {
       sessions.sort((a, b) => a.date.compareTo(b.date));
       _persist();
-      _refreshWidgets();
       refreshAwards(silent: true);
       notifyListeners();
     }

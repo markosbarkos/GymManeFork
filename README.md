@@ -123,7 +123,7 @@ Tap the muscles you want to train, log your sets and watch your numbers go up.
 - Use **your own photo, GIF or video** for any exercise
 - **Places**: tell it your kit and it only suggests what fits
 - A **training journal** with photos and video
-- Twelve **calculators**, five **widgets** and an **NFC sticker** that opens today's workout
+- Twelve **calculators** and an **NFC sticker** that opens today's workout
 
 </td>
 <td width="50%" valign="top">
@@ -192,7 +192,7 @@ Your training and food stay on your phone. GymMane only goes online after you
 sign in with Xiaomi, to read your Mi Band data from Mi Fitness. Your password
 goes to Xiaomi's own page, never to GymMane. That page opens inside the app and
 is wiped when it closes, and the sign-in is kept encrypted on the phone. The
-other permissions are for the rest timer, its notification and the widgets.
+other permissions are for the rest timer and its notification.
 
 ## Contributing
 

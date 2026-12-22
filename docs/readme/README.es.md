@@ -128,7 +128,6 @@ Toca los músculos que quieres entrenar, apunta tus series y mira cómo suben tu
 - Un **diario de entreno** en un calendario, con fotos y vídeo
 - **Seis calculadoras**: 1RM, discos, IMC, calorías y macros, grasa corporal
   y calentamiento
-- **Cinco widgets**: hoy, esta semana, actividad, estadísticas y mapa muscular
 
 </td>
 <td width="50%" valign="top">
@@ -191,7 +190,7 @@ sincronizar con el móvil por Syncthing, está en [SELFHOST.md](../../SELFHOST.m
 
 Sin cuenta, sin anuncios y sin analítica. GymMane ni siquiera tiene permiso de
 internet, así que tus entrenos se quedan en tu móvil. Los permisos que pide son
-para el temporizador de descanso, su notificación y los widgets.
+para el temporizador de descanso y su notificación.
 
 ## Colaborar
 

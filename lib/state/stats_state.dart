@@ -483,7 +483,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     healthForget(s);
     _releaseLevel(s, s.exercises.map((e) => e.id));
     persistNow();
-    _refreshWidgets();
     notifyListeners();
   }
 
@@ -535,7 +534,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       right: r,
     );
     persistNow();
-    _refreshWidgets();
     notifyListeners();
   }
 
@@ -562,7 +560,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       }
     }
     persistNow();
-    _refreshWidgets();
     notifyListeners();
   }
 
@@ -685,7 +682,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     final last = e.sets.isNotEmpty ? e.sets.last : LoggedSet(10, isRepsOnly(e.id) ? 0 : 20);
     e.sets.add(LoggedSet(last.reps, last.weight, sec: last.sec, km: last.km, left: last.left, right: last.right));
     persistNow();
-    _refreshWidgets();
     notifyListeners();
   }
 
@@ -697,7 +693,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       return;
     }
     persistNow();
-    _refreshWidgets();
     notifyListeners();
   }
 
@@ -807,7 +802,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       checkins.remove(id);
     }
     _persist();
-    _refreshWidgets();
     syncTrainReminder();
     refreshAwards();
     notifyListeners();
@@ -823,7 +817,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       checkins.remove(id);
     }
     _persist();
-    _refreshWidgets();
     refreshAwards();
     notifyListeners();
   }
@@ -866,7 +859,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       daysOff.remove(id);
     }
     _persist();
-    _refreshWidgets();
     refreshAwards();
     notifyListeners();
   }
@@ -1112,7 +1104,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     muscleGoalAll = v;
     muscleGoals.removeWhere((_, g) => g == v);
     _persist();
-    _refreshWidgets();
     notifyListeners();
   }
 
@@ -1125,7 +1116,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       muscleGoals[id] = v;
     }
     _persist();
-    _refreshWidgets();
     notifyListeners();
   }
 

@@ -238,7 +238,7 @@ when the app opens, or right away with Auto backup › Sync now.
 ### In the browser
 
 Everything works except what browsers can't do: notifications while the tab is closed (the rest
-timer still beeps while it's open), home screen widgets, and Health Connect or Apple Health.
+timer still beeps while it's open) and Health Connect or Apple Health.
 
 ### Updating
 

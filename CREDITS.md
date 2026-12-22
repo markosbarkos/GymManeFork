@@ -105,14 +105,6 @@ numbers except for fish, where it allows 63 °C (145 °F), so the steps use the
 higher Canadian one. Eggs are cooked until the white and yolk are firm, as
 both advise. Neither agency is linked to GymMane or endorses it.
 
-## Widget icons
-
-The footprints and moon-stars icons drawn by the steps and sleep home screen
-widgets (`android/app/src/main/res/drawable/ic_band_*.xml`) are paths from
-[Phosphor Icons](https://github.com/phosphor-icons/core), MIT License,
-Copyright (c) 2023 Phosphor Icons. The app shows the same icons through the
-`phosphoricons_flutter` package.
-
 ## Xiaomi sign-in and Mi Fitness data
 
 The code that signs in to Xiaomi and reads Mi Fitness data

@@ -49,7 +49,7 @@ object XiaomiBridge {
                 }
                 "forget" -> {
                     changes++
-                    reply(result) { forget(context).also { BandSync.cancelIfUnused(context) } }
+                    reply(result) { forget(context).also { BandSync.cancel(context) } }
                 }
                 "front" -> result.success(front(activity))
                 "open" -> result.success(

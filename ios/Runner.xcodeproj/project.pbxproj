@@ -27,14 +27,12 @@
 		6F1A0000C0DE000000000004 /* GymManeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F1A0000C0DE000000000003 /* GymManeWidgets.swift */; };
 		6F1A0000C0DE00000000000D /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6F1A0000C0DE00000000000B /* WidgetKit.framework */; };
 		6F1A0000C0DE00000000000E /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6F1A0000C0DE00000000000C /* SwiftUI.framework */; };
-		6F1A0000C0DE000000000019 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6F1A0000C0DE000000000018 /* Localizable.strings */; };
 		6F1A0000C0DE000000000010 /* GymManeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6F1A0000C0DE000000000002 /* GymManeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6F1A0000C0DE000000000022 /* rest_over.wav in Resources */ = {isa = PBXBuildFile; fileRef = 6F1A0000C0DE000000000021 /* rest_over.wav */; };
 		6F1A0000C0DE000000000024 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6F1A0000C0DE000000000023 /* InfoPlist.strings */; };
 		6F1A0000C0DE000000000033 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F1A0000C0DE000000000032 /* WorkoutActivityAttributes.swift */; };
 		6F1A0000C0DE000000000034 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F1A0000C0DE000000000032 /* WorkoutActivityAttributes.swift */; };
 		6F1A0000C0DE000000000036 /* WorkoutLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F1A0000C0DE000000000035 /* WorkoutLiveActivity.swift */; };
-		6F1A0000C0DE000000000040 /* NutritionWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F1A0000C0DE00000000003F /* NutritionWidgets.swift */; };
 		6F1A0000C0DE000000000038 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6F1A0000C0DE000000000037 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -107,16 +105,13 @@
 		6F1A0000C0DE000000000002 /* GymManeWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GymManeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		6F1A0000C0DE000000000003 /* GymManeWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymManeWidgets.swift; sourceTree = "<group>"; };
 		6F1A0000C0DE000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		6F1A0000C0DE000000000006 /* GymManeWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GymManeWidgets.entitlements; sourceTree = "<group>"; };
 		6F1A0000C0DE00000000000B /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		6F1A0000C0DE00000000000C /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		6F1A0000C0DE000000000020 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		6F1A0000C0DE000000000021 /* rest_over.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = rest_over.wav; path = ../../assets/audio/rest_over.wav; sourceTree = "<group>"; };
-		6F1A0000C0DE00000000001A /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = "en.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		6F1A0000C0DE000000000025 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = "en.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		6F1A0000C0DE000000000032 /* WorkoutActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityAttributes.swift; sourceTree = "<group>"; };
 		6F1A0000C0DE000000000035 /* WorkoutLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLiveActivity.swift; sourceTree = "<group>"; };
-		6F1A0000C0DE00000000003F /* NutritionWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionWidgets.swift; sourceTree = "<group>"; };
 		6F1A0000C0DE000000000037 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		6F1A0000C0DE000000000220 /* AppIconBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconBridge.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -224,11 +219,8 @@
 			children = (
 				6F1A0000C0DE000000000003 /* GymManeWidgets.swift */,
 				6F1A0000C0DE000000000035 /* WorkoutLiveActivity.swift */,
-				6F1A0000C0DE00000000003F /* NutritionWidgets.swift */,
 				6F1A0000C0DE000000000037 /* Assets.xcassets */,
-				6F1A0000C0DE000000000018 /* Localizable.strings */,
 				6F1A0000C0DE000000000005 /* Info.plist */,
-				6F1A0000C0DE000000000006 /* GymManeWidgets.entitlements */,
 			);
 			path = GymManeWidgets;
 			sourceTree = "<group>";
@@ -377,7 +369,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				6F1A0000C0DE000000000019 /* Localizable.strings in Resources */,
 				6F1A0000C0DE000000000038 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -453,7 +444,6 @@
 			files = (
 				6F1A0000C0DE000000000004 /* GymManeWidgets.swift in Sources */,
 				6F1A0000C0DE000000000036 /* WorkoutLiveActivity.swift in Sources */,
-				6F1A0000C0DE000000000040 /* NutritionWidgets.swift in Sources */,
 				6F1A0000C0DE000000000034 /* WorkoutActivityAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -488,14 +478,6 @@
 				97C147001CF9000F007C117D /* Base */,
 			);
 			name = LaunchScreen.storyboard;
-			sourceTree = "<group>";
-		};
-		6F1A0000C0DE000000000018 /* Localizable.strings */ = {
-			isa = PBXVariantGroup;
-			children = (
-				6F1A0000C0DE00000000001A /* en */,
-			);
-			name = Localizable.strings;
 			sourceTree = "<group>";
 		};
 		6F1A0000C0DE000000000023 /* InfoPlist.strings */ = {
@@ -797,11 +779,10 @@
 			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = GymManeWidgets/GymManeWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				INFOPLIST_FILE = GymManeWidgets/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -824,11 +805,10 @@
 			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = GymManeWidgets/GymManeWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				INFOPLIST_FILE = GymManeWidgets/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -851,11 +831,10 @@
 			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = GymManeWidgets/GymManeWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				INFOPLIST_FILE = GymManeWidgets/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

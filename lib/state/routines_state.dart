@@ -527,7 +527,6 @@ mixin RoutinesState on FitCore, LibraryState {
 
   void _planChanged() {
     _persist();
-    _refreshWidgets();
     syncTrainReminder();
     notifyListeners();
   }
@@ -560,7 +559,6 @@ mixin RoutinesState on FitCore, LibraryState {
   void toggleMultiPlan() {
     multiPlan = !multiPlan;
     _persist();
-    _refreshWidgets();
     syncTrainReminder();
     notifyListeners();
   }
@@ -583,7 +581,6 @@ mixin RoutinesState on FitCore, LibraryState {
     }
     if (extras.isEmpty) planExtras.remove(weekday);
     _persist();
-    _refreshWidgets();
     syncTrainReminder();
     notifyListeners();
   }
