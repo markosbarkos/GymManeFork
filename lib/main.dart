@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -85,6 +86,7 @@ Future<void> main() async {
 @pragma('vm:entry-point')
 Future<void> bandWidgetSync() async {
   WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
   const job = MethodChannel('gymmane/band_job');
   try {
     await Store.instance.init();

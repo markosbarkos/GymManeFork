@@ -459,7 +459,7 @@ class FitState extends FitCore
 
   void _restoreLiveSession(Map<String, dynamic> data) {
     final live = data['live'] as Map?;
-    if (live == null) return;
+    if (live == null || readOnly) return;
     session = WorkoutSession.fromJson(live.cast<String, dynamic>());
     _elapsedBefore = (data['liveElapsed'] as num?)?.toInt() ?? 0;
     sessionPaused = data['livePaused'] as bool? ?? false;

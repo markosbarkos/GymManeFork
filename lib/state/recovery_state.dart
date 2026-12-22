@@ -17,6 +17,7 @@ mixin RecoveryState on FitCore, StatsState {
   }
 
   void finishStaleRecovery() {
+    if (readOnly) return;
     final clock = recoveryLive?.clock;
     if (clock == null || DateTime.now().difference(clock.startedAt) <= FitCore.liveStaleAfter) return;
     finishRecoveryLive(at: clock.end ?? clock.pausedAt);
