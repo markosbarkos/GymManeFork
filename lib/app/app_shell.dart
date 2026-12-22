@@ -52,6 +52,7 @@ import '../theme/app_theme.dart';
 import '../widgets/nfc_sheet.dart';
 import '../widgets/app_background.dart';
 import '../widgets/award_celebration.dart';
+import '../widgets/band_sheet.dart' show showXiaomiArrived;
 import '../widgets/snow.dart';
 import '../widgets/medal.dart' show prepareMedalSpin;
 import '../widgets/dialogs.dart';
@@ -121,6 +122,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     fit.addListener(_queueCelebration);
     fit.addListener(_offerIncoming);
     fit.addListener(_restOver);
+    fit.addListener(_xiaomiDone);
     _queueCelebration();
     IncomingShare.listen(_receive);
     NutritionWidgets.listenOpen(_openFromWidget);
@@ -230,6 +232,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         return;
       }
       showPlanImportSheet(context, text: text);
+    });
+  }
+
+  late int _xiaomiTick = fit.xiaomiArrived;
+
+  void _xiaomiDone() {
+    if (fit.xiaomiArrived == _xiaomiTick) return;
+    _xiaomiTick = fit.xiaomiArrived;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showXiaomiArrived(context);
     });
   }
 
@@ -377,6 +389,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     _snap.dispose();
     _collapse.dispose();
     fit.removeListener(_restOver);
+    fit.removeListener(_xiaomiDone);
     fit.removeListener(_offerIncoming);
     fit.removeListener(_queueCelebration);
     _awardWait?.cancel();
@@ -777,7 +790,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       case 'recovery':
         return RecoveryScreen();
       case 'health':
-        return const HealthScreen();
+        return HealthScreen();
       case 'home':
       default:
         if (fit.route.startsWith('preferences/')) {

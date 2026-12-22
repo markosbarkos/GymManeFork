@@ -31,6 +31,7 @@ class XiaomiKeys {
     this.serviceToken = '',
     this.region = '',
     this.renewed = 0,
+    this.checked = 0,
   });
 
   final String userId;
@@ -41,6 +42,7 @@ class XiaomiKeys {
   final String serviceToken;
   final String region;
   final int renewed;
+  final int checked;
 
   bool get open => ssecurity.isNotEmpty && serviceToken.isNotEmpty;
 
@@ -52,6 +54,7 @@ class XiaomiKeys {
     String? serviceToken,
     String? region,
     int? renewed,
+    int? checked,
   }) =>
       XiaomiKeys(
         userId: userId ?? this.userId,
@@ -62,6 +65,7 @@ class XiaomiKeys {
         serviceToken: serviceToken ?? this.serviceToken,
         region: region ?? this.region,
         renewed: renewed ?? this.renewed,
+        checked: checked ?? this.checked,
       );
 
   Map<String, dynamic> toJson() => {
@@ -73,6 +77,7 @@ class XiaomiKeys {
         if (serviceToken.isNotEmpty) 'service': serviceToken,
         if (region.isNotEmpty) 'region': region,
         if (renewed > 0) 'renewed': renewed,
+        if (checked > 0) 'checked': checked,
       };
 
   static XiaomiKeys? fromJson(Object? raw) {
@@ -89,6 +94,7 @@ class XiaomiKeys {
       serviceToken: of('service'),
       region: of('region'),
       renewed: raw['renewed'] is num ? (raw['renewed'] as num).toInt() : 0,
+      checked: raw['checked'] is num ? (raw['checked'] as num).toInt() : 0,
     );
   }
 
@@ -103,10 +109,10 @@ typedef XiaomiReply = ({int status, Map<String, List<String>> headers, String bo
 typedef XiaomiSend = Future<XiaomiReply> Function(String method, Uri url, Map<String, String> headers, [String? form]);
 
 class XiaomiSeal {
-  const XiaomiSeal._(this.nonce, this.form);
+  const XiaomiSeal._(this.nonce, this.query);
 
   final String nonce;
-  final Map<String, String> form;
+  final Map<String, String> query;
 
   static String newNonce(DateTime now, math.Random random) {
     final minutes = now.millisecondsSinceEpoch ~/ 60000;
@@ -119,50 +125,75 @@ class XiaomiSeal {
   static String signedNonce(String ssecurity, String nonce) =>
       base64.encode(sha256.convert([...base64.decode(ssecurity), ...base64.decode(nonce)]).bytes);
 
-  static Uint8List rc4(String key, List<int> data) {
-    final k = base64.decode(key);
-    final s = [for (var i = 0; i < 256; i++) i];
-    var j = 0;
-    for (var i = 0; i < 256; i++) {
-      j = (j + s[i] + k[i % k.length]) & 0xff;
-      final held = s[i];
-      s[i] = s[j];
-      s[j] = held;
-    }
-    var i = 0;
-    j = 0;
-    int next() {
-      i = (i + 1) & 0xff;
-      j = (j + s[i]) & 0xff;
-      final held = s[i];
-      s[i] = s[j];
-      s[j] = held;
-      return s[(s[i] + s[j]) & 0xff];
-    }
-
-    for (var n = 0; n < 1024; n++) {
-      next();
-    }
-    return Uint8List.fromList([for (final b in data) b ^ next()]);
-  }
+  static Uint8List rc4(String key, List<int> data) => _Rc4(base64.decode(key)).apply(data);
 
   static String _sha1(String text) => base64.encode(sha1.convert(utf8.encode(text)).bytes);
 
   static String clientSign(String nonce, String ssecurity) => _sha1('nonce=$nonce&$ssecurity');
 
-  static XiaomiSeal of(String path, String ssecurity, String plain, String nonce) {
+  static String sign(String method, String path, Map<String, String> fields, String signed) => _sha1([
+        method.toUpperCase(),
+        path,
+        for (final k in fields.keys.toList()..sort()) '$k=${fields[k]}',
+        signed,
+      ].join('&'));
+
+  static XiaomiSeal of(String method, String path, String ssecurity, String? plain, String nonce) {
     final signed = signedNonce(ssecurity, nonce);
-    final hash = base64.encode(rc4(signed, utf8.encode(_sha1('POST&$path&data=$plain&$signed'))));
+    final open = {if (plain != null && plain.isNotEmpty) 'data': plain};
+    open['rc4_hash__'] = sign(method, path, open, signed);
+    final stream = _Rc4(base64.decode(signed));
+    final shut = {
+      for (final k in open.keys.toList()..sort()) k: base64.encode(stream.apply(utf8.encode(open[k]!))),
+    };
+    return XiaomiSeal._(signed, {...shut, 'signature': sign(method, path, shut, signed), '_nonce': nonce});
+  }
+
+  static XiaomiSeal posted(String path, String ssecurity, String plain, String nonce) {
+    final signed = signedNonce(ssecurity, nonce);
+    final hash = base64.encode(rc4(signed, utf8.encode(sign('POST', path, {'data': plain}, signed))));
     final data = base64.encode(rc4(signed, utf8.encode(plain)));
     return XiaomiSeal._(signed, {
       '_nonce': nonce,
       'data': data,
       'rc4_hash__': hash,
-      'signature': _sha1('POST&$path&data=$data&rc4_hash__=$hash&$signed'),
+      'signature': sign('POST', path, {'data': data, 'rc4_hash__': hash}, signed),
     });
   }
 
   String open(String body) => utf8.decode(rc4(nonce, base64.decode(body.trim())));
+}
+
+class _Rc4 {
+  _Rc4(List<int> key) {
+    var j = 0;
+    for (var i = 0; i < 256; i++) {
+      j = (j + _s[i] + key[i % key.length]) & 0xff;
+      _swap(i, j);
+    }
+    apply(Uint8List(1024));
+  }
+
+  final List<int> _s = [for (var i = 0; i < 256; i++) i];
+  var _i = 0;
+  var _j = 0;
+
+  void _swap(int a, int b) {
+    final held = _s[a];
+    _s[a] = _s[b];
+    _s[b] = held;
+  }
+
+  Uint8List apply(List<int> data) {
+    final out = Uint8List(data.length);
+    for (var n = 0; n < data.length; n++) {
+      _i = (_i + 1) & 0xff;
+      _j = (_j + _s[_i]) & 0xff;
+      _swap(_i, _j);
+      out[n] = data[n] ^ _s[(_s[_i] + _s[_j]) & 0xff];
+    }
+    return out;
+  }
 }
 
 class XiaomiRow {
@@ -196,18 +227,22 @@ class XiaomiRow {
 }
 
 class XiaomiCloud {
-  XiaomiCloud(this._keys, {required this.keep, XiaomiSend? send, DateTime Function()? now, math.Random? random})
+  XiaomiCloud(this._keys,
+      {required this.keep, XiaomiSend? send, DateTime Function()? now, math.Random? random, String Function()? country})
       : _send = send ?? _web,
         _now = now ?? DateTime.now,
-        _random = random ?? math.Random.secure();
+        _random = random ?? math.Random.secure(),
+        _country = country ?? _phoneCountry;
 
   XiaomiKeys _keys;
   final Future<void> Function(XiaomiKeys keys) keep;
   final XiaomiSend _send;
   final DateTime Function() _now;
   final math.Random _random;
+  final String Function() _country;
   Future<void>? _refreshing;
   DateTime? _renewTried;
+  DateTime? _kicked;
 
   XiaomiKeys get keys => _keys;
 
@@ -216,9 +251,9 @@ class XiaomiCloud {
   static const _account = 'https://account.xiaomi.com';
   static const _agent = 'APP/com.xiaomi.miwatch.pro APPV/3.49.1 iosPassportSDK/4.2.64 iOS/18.7.8 '
       'MK/aVBob25lMTQsMw== DEVT/aVBob25l DEVS/aU9T BRA/QXBwbGU= L/en_US miHSTS';
+  static const _app = 'rwelJuWBFJxmbMKD';
   static const _browser = 'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) '
       'Chrome/140.0.0.0 Mobile Safari/537.36';
-  static const _app = 'rwelJuWBFJxmbMKD';
   static const regions = ['cn', 'sg', 'us', 'de', 'ru', 'i2'];
 
   static String newDeviceId([math.Random? random]) {
@@ -228,16 +263,34 @@ class XiaomiCloud {
 
   static String ownerOf(String userId) => sha1.convert(utf8.encode('gymmane:$userId')).toString().substring(0, 16);
 
-  static String regionOf(String country) => switch (country.toUpperCase()) {
-        '' => '',
-        'CN' => 'cn',
-        'IN' => 'i2',
-        'RU' => 'ru',
-        'US' || 'BR' || 'CA' || 'MX' => 'us',
-        'DE' || 'GB' || 'FR' || 'IT' || 'ES' || 'NL' || 'PL' || 'SE' || 'NO' || 'DK' || 'FI' || 'AT' || 'CH' || 'BE' =>
-          'de',
-        _ => 'sg',
-      };
+  static const _inDe =
+      'AD AL AT AX BA BE BG BY CH CY CZ DE DK EA EE ES FI FO FR GB GF GG GI GR HR HU IE IM IS IT JE LI LT '
+      'LU LV MC MD ME MF MK MT NL NO PL PT RO RS SE SI SJ SK SM UA VA XK';
+
+  static const _inUs =
+      'AG AI AR AW BB BL BM BO BQ BR BS BZ CA CL CO CR CW DM DO EC FK GD GL GP GS GT GY HN HT JM KN KY LC '
+      'MQ MS MX NI PA PE PM PR PY SR SV TC TT UM US UY VC VG VI';
+
+  static const _inSg =
+      'AC AE AF AM AO AQ AS AU AZ BD BF BH BI BJ BN BT BV BW CC CD CF CG CI CK CM CV CX DG DJ DZ EG EH ER '
+      'ET FJ FM GA GE GH GM GN GQ GU GW HK IC ID IL IO IQ JO JP KE KG KH KI KM KR KW KZ LA LB LK LR LS LY '
+      'MA MG MH ML MM MN MO MP MR MU MV MW MY MZ NA NC NE NF NG NP NR NU NZ OM PF PG PH PK PN PS PW QA RE '
+      'RW SA SB SC SG SH SL SN SO SS ST SZ TA TD TF TG TH TJ TK TL TM TN TO TR TV TW TZ UG UZ VN VU WF WS '
+      'YE YT ZA ZM ZW';
+
+  static String regionOf(String country) {
+    final code = switch (country.trim().toUpperCase()) { 'UK' => 'GB', final c => c };
+    if (!RegExp(r'^[A-Z]{2}$').hasMatch(code)) return '';
+    return switch (code) {
+      'CN' => 'cn',
+      'IN' => 'i2',
+      'RU' => 'ru',
+      _ when _inDe.contains(code) => 'de',
+      _ when _inUs.contains(code) => 'us',
+      _ when _inSg.contains(code) => 'sg',
+      _ => '',
+    };
+  }
 
   static String hostOf(String region) => region == 'cn' ? 'hlth.io.mi.com' : '${region.isEmpty ? 'sg' : region}.hlth.io.mi.com';
 
@@ -611,24 +664,44 @@ class XiaomiCloud {
     return _expiredCodes.contains(code) || code != 0 && _expiredWords.any(said.contains);
   }
 
-  Future<Map<String, dynamic>> _ask(String path, Map<String, dynamic> payload, {String? region}) async {
+  Future<Map<String, dynamic>> _ask(String path, Map<String, dynamic>? payload,
+      {String? region, String? signPath, bool post = false}) async {
     final held = _keys;
-    final sealed = XiaomiSeal.of(path, held.ssecurity, jsonEncode(payload), XiaomiSeal.newNonce(_now(), _random));
-    final reply = await _send(
-      'POST',
-      Uri.https(hostOf(region ?? held.region), path),
-      {
+    final where = region ?? (held.region.isEmpty ? 'sg' : held.region);
+    final plain = payload == null ? null : jsonEncode(payload);
+    final nonce = XiaomiSeal.newNonce(_now(), _random);
+    final XiaomiReply reply;
+    final XiaomiSeal sealed;
+    if (post) {
+      sealed = XiaomiSeal.posted(signPath ?? path, held.ssecurity, plain ?? '{}', nonce);
+      reply = await _send(
+        'POST',
+        Uri.https(hostOf(where), path),
+        {
+          'user-agent': _agent,
+          'cookie': _cookies({
+            'serviceToken': held.serviceToken,
+            if (held.cUserId.isNotEmpty) 'cUserId': held.cUserId else 'userId': held.userId,
+            'PassportDeviceId': held.deviceId,
+            'locale': 'en',
+            'auth_key': _app,
+          }),
+        },
+        sealed.query.entries.map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}').join('&'),
+      );
+    } else {
+      sealed = XiaomiSeal.of('GET', signPath ?? path, held.ssecurity, plain, nonce);
+      reply = await _send('GET', Uri.https(hostOf(where), path, sealed.query), {
         'user-agent': _agent,
         'cookie': _cookies({
           'serviceToken': held.serviceToken,
-          if (held.cUserId.isNotEmpty) 'cUserId': held.cUserId else 'userId': held.userId,
-          'PassportDeviceId': held.deviceId,
-          'locale': 'en',
-          'auth_key': _app,
+          if (held.cUserId.isNotEmpty) 'cUserId': held.cUserId,
+          if (held.userId.isNotEmpty) 'userId': held.userId,
+          'locale': 'en_US',
         }),
-      },
-      sealed.form.entries.map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}').join('&'),
-    );
+        'region_tag': where,
+      });
+    }
     if (reply.status == 401 || reply.status == 403) throw const _Expired();
     if (reply.status == 429) throw const XiaomiException(XiaomiTrouble.busy);
     if (reply.status < 200 || reply.status > 299) throw const XiaomiException(XiaomiTrouble.failed);
@@ -643,15 +716,44 @@ class XiaomiCloud {
     return body;
   }
 
-  Future<Map<String, dynamic>> _call(String path, Map<String, dynamic> payload) async {
+  static const _kickGap = Duration(minutes: 10);
+
+  bool? _posts;
+
+  bool get posts => _posts ?? false;
+
+  Future<Map<String, dynamic>> _either(String path, Map<String, dynamic>? payload) async {
+    final first = _posts ?? false;
+    try {
+      final body = await _ask(path, payload, post: first);
+      _posts = first;
+      return body;
+    } on _Expired {
+      if (_posts != null) rethrow;
+    } on XiaomiException catch (e) {
+      if (_posts != null || e.trouble != XiaomiTrouble.failed) rethrow;
+    }
+    final body = await _ask(path, payload, post: !first);
+    _posts = !first;
+    return body;
+  }
+
+  Future<Map<String, dynamic>> _call(String path, Map<String, dynamic>? payload) async {
     if (!_keys.open) await refresh();
     final held = _keys;
     try {
-      return await _ask(path, payload);
+      return await _either(path, payload);
     } on _Expired {
-      if (_keys.serviceToken == held.serviceToken) await refresh();
+      if (_keys.serviceToken == held.serviceToken) {
+        final now = _now(), last = _kicked;
+        if (last != null && !last.isAfter(now) && now.difference(last) < _kickGap) {
+          throw const XiaomiException(XiaomiTrouble.failed);
+        }
+        _kicked = now;
+        await refresh();
+      }
       try {
-        return await _ask(path, payload);
+        return await _either(path, payload);
       } on _Expired {
         throw const XiaomiException(XiaomiTrouble.failed);
       }
@@ -661,23 +763,25 @@ class XiaomiCloud {
   static List<XiaomiRow> _rows(Map<String, dynamic> body) {
     final result = body['result'];
     final list = result is Map ? result['data_list'] : null;
-    return list is List ? [for (final r in list) ?XiaomiRow.from(r)] : const [];
+    bool dropped(Object? v) => v == true || v == 1 || v == '1' || v == 'true';
+    if (list is! List) return const [];
+    return [for (final r in list) if (r is! Map || !dropped(r['deleted'])) ?XiaomiRow.from(r)];
   }
 
   static const _byTime = '/app/v1/data/get_fitness_data_by_time';
   static const _latest = '/app/v1/data/get_latest_fitness_data';
+  static const _daily = '/app/v1/data/get_aggregated_fitness_data_by_time';
+  static const _userRegion = '/healthapp/region/user_region';
+  static const _userRegionSigned = '/region/user_region';
+  static const regionCheck = 2;
 
-  Future<List<XiaomiRow>> between(String key, DateTime from, DateTime to, {int pages = 200}) async {
+  static int _seconds(DateTime t) => t.millisecondsSinceEpoch ~/ 1000;
+
+  Future<List<XiaomiRow>> _paged(String path, Map<String, dynamic> ask, {int pages = 200}) async {
     final rows = <XiaomiRow>[];
     var next = '';
     for (var page = 0; page < pages; page++) {
-      final body = await _call(_byTime, {
-        'key': key,
-        'start_time': from.millisecondsSinceEpoch ~/ 1000,
-        'end_time': to.millisecondsSinceEpoch ~/ 1000,
-        'reverse': true,
-        if (next.isNotEmpty) 'next_key': next,
-      });
+      final body = await _call(path, {...ask, if (next.isNotEmpty) 'next_key': next});
       rows.addAll(_rows(body));
       final result = body['result'];
       final more = result is Map && '${result['has_more']}' == 'true' ? _text(result['next_key']) : '';
@@ -687,33 +791,93 @@ class XiaomiCloud {
     return rows;
   }
 
-  Future<List<XiaomiRow>> latest(List<String> keys, int limit) async => _rows(await _call(_latest, {
-        'params': [
-          for (final k in keys) {'key': k, 'limit': limit},
-        ],
-      }));
+  Future<List<XiaomiRow>> between(String key, DateTime from, DateTime to) => _paged(_byTime, {
+        'key': key,
+        'start_time': _seconds(from),
+        'end_time': _seconds(to),
+        'reverse': true,
+      });
 
-  Future<String> findRegion() async {
-    if (!_keys.open) await refresh();
-    final hint = _keys.region;
-    final probes = [
+  Future<List<XiaomiRow>> daily(String key, DateTime from, DateTime to) => _paged(_daily, {
+        'tag': 'daily_report',
+        'key': key,
+        'reverse': true,
+        'limit': 50,
+        'start_time': _seconds(from),
+        'end_time': _seconds(to),
+      });
+
+  static String _phoneCountry() {
+    try {
+      final parts = Platform.localeName.split(RegExp(r'[_\-.@]'));
+      return parts.length > 1 && RegExp(r'^[A-Za-z]{2}$').hasMatch(parts[1]) ? parts[1].toUpperCase() : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<bool> _registered(String region) => _ask(_userRegion, null, region: region, signPath: _userRegionSigned)
+      .timeout(const Duration(seconds: 12))
+      .then((body) => switch (body['result']) {
+            final Map<dynamic, dynamic> m => _text(m['region']) == region,
+            _ => false,
+          })
+      .catchError((Object _) => false);
+
+  Future<String?> _newest(List<String> among) async {
+    final now = _now();
+    final newest = await Future.wait([
+      for (final r in among)
+        _ask(_daily, {
+          'tag': 'daily_report',
+          'key': 'steps',
+          'reverse': true,
+          'limit': 1,
+          'start_time': _seconds(now.subtract(const Duration(days: 92))),
+          'end_time': _seconds(now.add(const Duration(days: 1))),
+        }, region: r)
+            .timeout(const Duration(seconds: 12))
+            .then((body) => _rows(body).fold<int>(0, (n, row) => math.max(n, row.time)))
+            .catchError((Object _) => -1),
+    ]);
+    final best = newest.reduce(math.max);
+    final top = [for (final (i, r) in among.indexed) if (newest[i] == best) r];
+    return best > 0 && top.length == 1 ? top.single : null;
+  }
+
+  Future<String?> _probed() async {
+    final seen = await Future.wait([
       for (final r in regions)
         _ask(_latest, {
           'params': [
             for (final k in const ['heart_rate', 'steps', 'sleep']) {'key': k, 'limit': 1},
           ],
-        }, region: r)
+        }, region: r, post: true)
             .timeout(const Duration(seconds: 12))
             .then((body) => _rows(body).fold<int>(0, (n, row) => math.max(n, row.time)))
             .catchError((Object _) => -1),
-    ];
-    final mine = regions.indexOf(hint);
-    if (mine >= 0 && await probes[mine] > 0) return hint;
-    final seen = await Future.wait(probes);
-    final newest = seen.reduce(math.max);
-    final best = [for (final (i, r) in regions.indexed) if (seen[i] == newest) r];
-    final region = best.contains(hint) ? hint : (newest < 0 ? 'sg' : best.first);
-    if (region != _keys.region) await _store(_keys.copyWith(region: region));
+    ]);
+    final best = seen.reduce(math.max);
+    final top = [for (final (i, r) in regions.indexed) if (seen[i] == best) r];
+    return best > 0 && top.length == 1 ? top.single : null;
+  }
+
+  Future<String> findRegion() async {
+    if (!_keys.open) await refresh();
+    final hint = _keys.region, phone = regionOf(_country());
+    final told = await Future.wait([for (final r in regions) _registered(r)]);
+    final mine = [for (final (i, r) in regions.indexed) if (told[i]) r];
+    var region = switch (mine) {
+      [final only] => only,
+      [] => null,
+      _ => await _newest(mine) ?? (mine.contains(hint) ? hint : (mine.contains(phone) ? phone : mine.first)),
+    };
+    region ??= await _probed();
+    region ??= hint.isNotEmpty ? hint : phone;
+    if (region.isEmpty) region = 'sg';
+    if (region != _keys.region || _keys.checked < regionCheck) {
+      await _store(_keys.copyWith(region: region, checked: regionCheck));
+    }
     return region;
   }
 }

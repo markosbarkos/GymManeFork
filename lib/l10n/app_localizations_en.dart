@@ -10132,9 +10132,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xiaomiOffline => 'No internet connection';
 
   @override
-  String get xiaomiAdds => 'Adds HRV, stress and breathing';
-
-  @override
   String get healthUseConnect => 'Use Health Connect';
 
   @override
@@ -10359,4 +10356,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String amountTbsp(String amount) {
     return '$amount tbsp';
   }
+
+  @override
+  String get xiaomiOpening => 'Opening Xiaomi…';
+
+  @override
+  String get xiaomiWaiting => 'Finish on Xiaomi’s page';
+
+  @override
+  String xiaomiFirstSync(int days) {
+    return 'Getting your last $days days…';
+  }
+
+  @override
+  String xiaomiSynced(String when) {
+    return 'Synced $when';
+  }
+
+  @override
+  String get xiaomiSyncTrouble => 'Couldn’t sync with Xiaomi';
+
+  @override
+  String get xiaomiSee => 'See';
+
+  @override
+  String get xiaomiStages => 'Sleep stages';
+
+  @override
+  String get xiaomiBreathing => 'Breathing';
+
+  @override
+  String get xiaomiRestingShort => 'Resting HR';
+
+  @override
+  String get xiaomiAddsThese => 'Adds these from your Mi Band';
+
+  @override
+  String get xiaomiGot => 'Got your Xiaomi data';
+
+  @override
+  String get xiaomiNone => 'No data on Xiaomi yet';
+
+  @override
+  String get xiaomiNoneHint => 'Open Mi Fitness to sync your band';
+
+  @override
+  String get xiaomiBusyNow => 'Xiaomi is busy. Trying again soon.';
 }

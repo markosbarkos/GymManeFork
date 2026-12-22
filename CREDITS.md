@@ -128,6 +128,13 @@ written for GymMane by following these MIT-licensed projects:
 - [Xiaomi Health Connect Bridge](https://github.com/OhiyoX/xiaomi-health-connect-bridge):
   reading stress and steps.
   Copyright (c) 2026 OhiyoX
+- [mifit](https://github.com/Jenwein/mifit): sealing each request with one RC4
+  stream, asking with GET, finding the account's region, the daily sleep report,
+  the sleep stage codes, and the test vectors checked against the Mi Fitness app.
+  Copyright (c) 2026 Jenwein
+- [Mi-Fitness-Sync](https://github.com/kevinkwee/Mi-Fitness-Sync): the Mi Fitness
+  country to region table.
+  Copyright (c) 2026 Michael Elian Kevin
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy
 > of this software and associated documentation files (the "Software"), to deal

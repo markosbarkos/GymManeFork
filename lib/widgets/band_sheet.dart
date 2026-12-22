@@ -7,6 +7,8 @@ import '../l10n/l10n.dart';
 import '../services/health_metrics.dart';
 import '../services/health_steps.dart';
 import '../services/host.dart';
+import '../services/xiaomi_cloud.dart' show XiaomiTrouble;
+import '../services/xiaomi_health.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -27,8 +29,90 @@ String bandWhen(DateTime at) {
 
 bool get xiaomiWanted => onAndroid && (!fit.xiaomiOn || fit.xiaomiAgain);
 
+bool get _xiaomiSpinning => fit.xiaomiStep == XiaomiStep.opening || fit.xiaomiStep == XiaomiStep.finishing;
+
+String? xiaomiStepLine() => switch (fit.xiaomiStep) {
+      XiaomiStep.opening => t.xiaomiOpening,
+      XiaomiStep.waiting => t.xiaomiWaiting,
+      XiaomiStep.finishing => t.xiaomiSigning,
+      XiaomiStep.firstSync => t.xiaomiFirstSync(XiaomiHealth.keptDays),
+      XiaomiStep.syncing => t.xiaomiSyncing,
+      XiaomiStep.idle => null,
+    };
+
+bool _nightFromXiaomi(DateTime day) {
+  final night = fit.nightOn(day);
+  final cloud = fit.xiaomiOn ? fit.xiaomi.nights[HealthMetrics.dayKey(day)] : null;
+  return night != null && cloud != null && cloud.start == night.start && cloud.end == night.end;
+}
+
+bool fromXiaomiAccount(String key) {
+  if (key == HealthMetric.sleep.name) {
+    if (fit.lastNight case final last?) return _nightFromXiaomi(last.day);
+  }
+  return fit.bandSources[key]?.app == t.xiaomiAccount;
+}
+
+bool _xiaomiHas(HealthMetric m) =>
+    (fit.xiaomi.days[m]?.isNotEmpty ?? false) || (fit.xiaomi.readings[m]?.isNotEmpty ?? false);
+
+List<(HealthMetric, String, bool)> get xiaomiAdds => [
+      (HealthMetric.hrv, t.readyHrv, _xiaomiHas(HealthMetric.hrv)),
+      (HealthMetric.stress, healthName(HealthMetric.stress), _xiaomiHas(HealthMetric.stress)),
+      (HealthMetric.respiration, t.xiaomiBreathing, _xiaomiHas(HealthMetric.respiration)),
+      (HealthMetric.restingHr, t.xiaomiRestingShort, _xiaomiHas(HealthMetric.restingHr)),
+      (HealthMetric.sleep, t.xiaomiStages, fit.xiaomi.nights.values.any((n) => n.staged)),
+    ];
+
+var _bandOpen = 0;
+
+bool get _xiaomiHasData => !fit.xiaomi.isEmpty || fit.xiaomi.readings.values.any((r) => r.isNotEmpty);
+
+String? get _xiaomiTrouble => switch (fit.xiaomiProblem) {
+      null || XiaomiTrouble.signIn => null,
+      XiaomiTrouble.offline => t.xiaomiOffline,
+      XiaomiTrouble.busy => t.xiaomiBusyNow,
+      XiaomiTrouble.failed => t.xiaomiSyncTrouble,
+    };
+
+void _seeBand(BuildContext context) {
+  if (context.mounted) showBandSheet(context);
+}
+
+void showXiaomiArrived(BuildContext context) {
+  final gc = context.gc;
+  final got = [for (final (_, name, has) in xiaomiAdds) if (has) name];
+  final (String title, String? subtitle, bool good) = fit.xiaomiAgain
+      ? (t.xiaomiAgain, null, false)
+      : _xiaomiTrouble != null
+          ? (_xiaomiTrouble!, null, false)
+          : !_xiaomiHasData
+              ? (t.xiaomiNone, t.xiaomiNoneHint, false)
+              : (t.xiaomiGot, got.isEmpty ? null : got.join(', '), true);
+  final see = _bandOpen == 0;
+  showNotchToast(
+    context,
+    title,
+    subtitle: subtitle,
+    icon: good ? PhosphorIconsFill.checkCircle : PhosphorIconsFill.warningCircle,
+    accent: good ? gc.sage : gc.warn,
+    action: see ? t.xiaomiSee : null,
+    onTap: see ? () => _seeBand(context) : null,
+  );
+}
+
+String? nightSourceName(DateTime day) {
+  if (fit.nightOn(day) == null) return null;
+  return _nightFromXiaomi(day) ? t.xiaomiAccount : health(t.hcSection);
+}
+
+String? dataSourceName(String key) {
+  if (fit.bandSources[key]?.at == null) return null;
+  return fromXiaomiAccount(key) ? t.xiaomiAccount : health(t.hcSection);
+}
+
 (String, Color) bandStatus(GymColors gc) {
-  if (fit.xiaomiBusy) return (fit.xiaomiSigning ? t.xiaomiSigning : t.xiaomiSyncing, gc.info);
+  if (xiaomiStepLine() case final busy?) return (busy, gc.info);
   if (fit.xiaomiAgain) return (t.xiaomiAgain, gc.warn);
   final at = fit.bandLastAt;
   if (at == null) return (t.bandNever, gc.warn);
@@ -54,8 +138,11 @@ Future<void> signInXiaomi(BuildContext context) async {
       XiaomiSignIn.offline => t.xiaomiOffline,
       _ => t.xiaomiFailed,
     },
+    subtitle: done ? t.xiaomiFirstSync(XiaomiHealth.keptDays) : null,
     icon: done ? PhosphorIconsFill.checkCircle : PhosphorIconsFill.warningCircle,
     accent: done ? gc.sage : gc.warn,
+    action: done && _bandOpen == 0 ? t.xiaomiSee : null,
+    onTap: done && _bandOpen == 0 ? () => _seeBand(context) : null,
   );
 }
 
@@ -63,7 +150,9 @@ class BandCard extends StatelessWidget {
   const BandCard({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: fit, builder: (context, _) => _card(context));
+
+  Widget _card(BuildContext context) {
     final gc = context.gc;
     final (line, tone) = bandStatus(gc);
     return Pressable(
@@ -83,13 +172,15 @@ class BandCard extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(t.bandTitle, style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text)),
                   const SizedBox(height: 4),
-                  _StatusLine(line, tone),
+                  _StatusLine(line, tone, busy: fit.xiaomiStep != XiaomiStep.idle),
                 ]),
               ),
             ),
           ),
           const SizedBox(width: 10),
-          if (xiaomiWanted && (!fit.xiaomiBusy || fit.xiaomiWaiting))
+          if (xiaomiWanted && _xiaomiSpinning)
+            const _Spinner()
+          else if (xiaomiWanted && (!fit.xiaomiBusy || fit.xiaomiWaiting))
             Semantics(
               button: true,
               label: t.xiaomiSignIn,
@@ -117,24 +208,115 @@ class BandCard extends StatelessWidget {
 }
 
 class _StatusLine extends StatelessWidget {
-  const _StatusLine(this.line, this.tone, {this.centered = false});
+  const _StatusLine(this.line, this.tone, {this.centered = false, this.busy = false, this.size = 12.5});
 
   final String line;
   final Color tone;
   final bool centered;
+  final bool busy;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final words = FitText(line, style: AppTheme.f(12.5, weight: FontWeight.w500, color: context.gc.textSecondary));
+    final words = FitText(line, style: AppTheme.f(size, weight: FontWeight.w500, color: context.gc.textSecondary));
     return Row(
       mainAxisAlignment: centered ? MainAxisAlignment.center : MainAxisAlignment.start,
       children: [
-        Container(width: 7, height: 7, decoration: BoxDecoration(color: tone, shape: BoxShape.circle)),
+        _Dot(tone, busy: busy),
         const SizedBox(width: 7),
         centered ? Flexible(child: words) : Expanded(child: words),
       ],
     );
   }
+}
+
+class _Dot extends StatefulWidget {
+  const _Dot(this.tone, {this.busy = false});
+
+  final Color tone;
+  final bool busy;
+
+  @override
+  State<_Dot> createState() => _DotState();
+}
+
+class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_Dot old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    final calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (widget.busy && !calm) {
+      if (!_pulse.isAnimating) _pulse.repeat();
+    } else if (_pulse.isAnimating || _pulse.value != 0) {
+      _pulse
+        ..stop()
+        ..value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dot = Container(width: 7, height: 7, decoration: BoxDecoration(color: widget.tone, shape: BoxShape.circle));
+    if (!widget.busy) return dot;
+    return SizedBox(
+      width: 7,
+      height: 7,
+      child: AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, child) => Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+          Transform.scale(
+            scale: 1 + _pulse.value * 1.8,
+            child: Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: widget.tone.withValues(alpha: (1 - _pulse.value) * 0.45),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          child!,
+        ]),
+        child: dot,
+      ),
+    );
+  }
+}
+
+class _Spinner extends StatelessWidget {
+  const _Spinner();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 38,
+        height: 38,
+        child: Center(
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2.4, color: context.gc.accent),
+          ),
+        ),
+      );
 }
 
 List<String> get _bandKeys => [
@@ -147,6 +329,7 @@ List<String> get _bandKeys => [
 void showBandSheet(BuildContext context) {
   final gc = context.gc;
   fit.refreshBand();
+  _bandOpen++;
   showAppSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -171,7 +354,7 @@ void showBandSheet(BuildContext context) {
                 const SizedBox(height: 12),
                 Text(t.bandTitle, textAlign: TextAlign.center, style: AppTheme.f(19, color: gc.text)),
                 const SizedBox(height: 6),
-                _StatusLine(line, tone, centered: true),
+                _StatusLine(line, tone, centered: true, busy: fit.xiaomiStep != XiaomiStep.idle),
                 const SizedBox(height: 16),
                 Flexible(
                   child: FloatingActions(
@@ -225,7 +408,7 @@ void showBandSheet(BuildContext context) {
         );
       },
     ),
-  );
+  ).whenComplete(() => _bandOpen--);
 }
 
 class _XiaomiRow extends StatelessWidget {
@@ -238,46 +421,125 @@ class _XiaomiRow extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: fit, builder: (context, _) => _row(context));
+
+  Widget _row(BuildContext context) {
     final gc = context.gc;
     final wanted = xiaomiWanted;
-    final action = wanted ? t.xiaomiSignInShort : t.xiaomiSignOut;
+    final signedIn = fit.xiaomiOn && !fit.xiaomiAgain;
+    final step = xiaomiStepLine();
     final off = fit.xiaomiBusy && !(wanted && fit.xiaomiWaiting);
+    final trouble = _xiaomiTrouble;
+    final (String line, Color? tone) = step != null
+        ? (step, gc.info)
+        : fit.xiaomiAgain
+            ? (t.xiaomiAgain, gc.warn)
+            : !signedIn
+                ? (t.xiaomiAddsThese, null)
+                : trouble != null
+                    ? (trouble, gc.warn)
+                    : fit.xiaomi.at == null
+                        ? (t.xiaomiSignedIn, gc.sage)
+                        : !_xiaomiHasData
+                            ? (t.xiaomiNone, gc.warn)
+                            : (t.xiaomiSynced(bandWhen(fit.xiaomi.at!)), gc.sage);
+    final adds = xiaomiAdds;
+    final syncing = fit.xiaomiStep == XiaomiStep.firstSync;
     return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 14),
       decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
-      child: Row(children: [
-        Icon(PhosphorIconsFill.userCircle, size: 26, color: wanted ? gc.textTertiary : gc.sage),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t.xiaomiAccount, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
-            const SizedBox(height: 1),
-            Text(wanted ? t.xiaomiAdds : t.xiaomiSignedIn,
-                style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
-          ]),
-        ),
-        const SizedBox(width: 10),
-        Pressable(
-          scale: 0.95,
-          onTap: off ? null : () => wanted ? signInXiaomi(context) : _leave(context),
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 180),
-            opacity: off ? 0.45 : 1,
-            child: Container(
-              height: 38,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: wanted ? gc.ember : gc.bgRaised,
-                borderRadius: BorderRadius.circular(100),
-              ),
-              child: Text(action,
-                  style: AppTheme.f(13.5, weight: FontWeight.w800, color: wanted ? gc.onEmber : gc.text)),
-            ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(PhosphorIconsFill.userCircle, size: 26, color: signedIn ? gc.sage : gc.textTertiary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t.xiaomiAccount, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
+              const SizedBox(height: 2),
+              if (tone == null)
+                Text(line, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3))
+              else
+                _StatusLine(line, tone, busy: step != null, size: 11.5),
+            ]),
           ),
-        ),
+          const SizedBox(width: 10),
+          if (wanted && _xiaomiSpinning)
+            const _Spinner()
+          else
+            Pressable(
+              scale: 0.95,
+              onTap: off ? null : () => wanted ? signInXiaomi(context) : _leave(context),
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 180),
+                opacity: off ? 0.45 : 1,
+                child: Container(
+                  height: 38,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: wanted ? gc.ember : gc.bgRaised,
+                    borderRadius: BorderRadius.circular(100),
+                  ),
+                  child: Text(wanted ? t.xiaomiSignInShort : t.xiaomiSignOut,
+                      style: AppTheme.f(13.5, weight: FontWeight.w800, color: wanted ? gc.onEmber : gc.text)),
+                ),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 12),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final (m, name, has) in adds)
+            _AddChip(
+              icon: healthIcon(m),
+              tone: healthTone(gc, m.group),
+              label: name,
+              state: !signedIn
+                  ? _Add.offer
+                  : has
+                      ? _Add.got
+                      : syncing
+                          ? _Add.coming
+                          : _Add.none,
+            ),
+        ]),
       ]),
+    );
+  }
+}
+
+enum _Add { offer, coming, got, none }
+
+class _AddChip extends StatelessWidget {
+  const _AddChip({required this.icon, required this.tone, required this.label, required this.state});
+
+  final IconData icon;
+  final Color tone;
+  final String label;
+  final _Add state;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 220),
+      opacity: state == _Add.none ? 0.45 : 1,
+      child: Container(
+        height: 30,
+        padding: const EdgeInsetsDirectional.fromSTEB(9, 0, 10, 0),
+        decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(100)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 13, color: tone),
+          const SizedBox(width: 5),
+          Text(label, style: AppTheme.f(12, weight: FontWeight.w700, color: gc.text)),
+          if (state == _Add.got) ...[
+            const SizedBox(width: 5),
+            Icon(PhosphorIconsBold.check, size: 11, color: gc.sage),
+          ] else if (state == _Add.coming) ...[
+            const SizedBox(width: 6),
+            SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.6, color: gc.textTertiary)),
+          ],
+        ]),
+      ),
     );
   }
 }
@@ -317,8 +579,24 @@ class _BandRow extends StatelessWidget {
               size: 17, color: healthTone(gc, metric?.group ?? HealthGroup.activity)),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(metric == null ? t.homeCardSteps : healthName(metric),
-                style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(metric == null ? t.homeCardSteps : healthName(metric),
+                  style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
+              if (dataSourceName(name) case final from?) ...[
+                const SizedBox(height: 2),
+                Row(children: [
+                  Icon(fromXiaomiAccount(name) ? PhosphorIconsFill.userCircle : PhosphorIconsFill.heartbeat,
+                      size: 12, color: fromXiaomiAccount(name) ? gc.accent : gc.info),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(from,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary)),
+                  ),
+                ]),
+              ],
+            ]),
           ),
           const SizedBox(width: 10),
           Text(

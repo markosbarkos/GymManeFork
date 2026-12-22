@@ -7,6 +7,7 @@ import '../models/sleep_night.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'band_sheet.dart' show nightSourceName;
 import 'glass.dart';
 import 'health_cards.dart' show healthWhen, openSleepTrend;
 import 'ui_kit.dart';
@@ -77,7 +78,7 @@ void showSleepSheet(BuildContext context) => showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const _SleepSheet(),
+      builder: (_) => ListenableBuilder(listenable: fit, builder: (context, _) => _SleepSheet()),
     );
 
 class _SleepSheet extends StatefulWidget {
@@ -95,7 +96,7 @@ class _SleepSheetState extends State<_SleepSheet> {
     final gc = context.gc;
     final night = fit.nightOn(_day);
     return AppSheet(children: [
-      SheetTitle(t.healthSleep, subtitle: healthWhen(_day)),
+      SheetTitle(t.healthSleep, subtitle: [healthWhen(_day), ?nightSourceName(_day)].join(' · ')),
       const SizedBox(height: 14),
       if (night != null) ..._night(gc, night),
       const SizedBox(height: 18),

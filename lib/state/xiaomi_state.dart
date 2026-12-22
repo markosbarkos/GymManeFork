@@ -2,6 +2,8 @@ part of 'fit_state.dart';
 
 enum XiaomiSignIn { done, cancelled, offline, failed }
 
+enum XiaomiStep { idle, opening, waiting, finishing, firstSync, syncing }
+
 mixin XiaomiState on FitCore {
   final XiaomiHealth xiaomi = XiaomiHealth();
   bool xiaomiOn = false;
@@ -14,6 +16,10 @@ mixin XiaomiState on FitCore {
   Future<void>? _xiaomiRunning;
   DateTime? _xiaomiTried;
   String _xiaomiDevice = '';
+  bool _xiaomiFinishing = false;
+  XiaomiTrouble? xiaomiProblem;
+  int xiaomiArrived = 0;
+  bool _xiaomiFresh = false;
 
   static const _rest = Duration(seconds: 45);
   static const _waitStarts = Duration(seconds: 20);
@@ -106,6 +112,8 @@ mixin XiaomiState on FitCore {
       final cloud = await wait;
       if (cloud == null) return XiaomiSignIn.cancelled;
       _xiaomiDoor = null;
+      _xiaomiFinishing = true;
+      notifyListeners();
       if (!_xiaomiInFront) unawaited(XiaomiAccount.front());
       await cloud.findRegion();
       _xiaomiSync?.stopped = true;
@@ -120,13 +128,17 @@ mixin XiaomiState on FitCore {
       xiaomiAgain = false;
       xiaomiJoined();
       _persist();
+      _xiaomiFresh = true;
       unawaited(refreshXiaomi(force: true));
       return XiaomiSignIn.done;
     } on XiaomiException catch (e) {
       return e.trouble == XiaomiTrouble.offline ? XiaomiSignIn.offline : XiaomiSignIn.failed;
+    } catch (_) {
+      return XiaomiSignIn.failed;
     } finally {
       if (identical(attempt, _xiaomiAttempt)) {
         _xiaomiOpening = false;
+        _xiaomiFinishing = false;
         if (identical(door, _xiaomiDoor)) _xiaomiDoor = null;
         if (_xiaomiRunning == null && _xiaomiDoor == null) xiaomiBusy = false;
       }
@@ -138,6 +150,14 @@ mixin XiaomiState on FitCore {
 
   bool get xiaomiWaiting => !_xiaomiOpening && _xiaomiDoor != null;
 
+  XiaomiStep get xiaomiStep {
+    if (_xiaomiOpening) return XiaomiStep.opening;
+    if (_xiaomiDoor != null) return XiaomiStep.waiting;
+    if (_xiaomiFinishing) return XiaomiStep.finishing;
+    if (xiaomiBusy) return xiaomi.at == null ? XiaomiStep.firstSync : XiaomiStep.syncing;
+    return XiaomiStep.idle;
+  }
+
   bool get _xiaomiInFront => WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
   Future<void> signOutXiaomi() async {
@@ -146,6 +166,8 @@ mixin XiaomiState on FitCore {
     _xiaomiDoor = null;
     xiaomiOn = false;
     xiaomiAgain = false;
+    xiaomiProblem = null;
+    _xiaomiFresh = false;
     xiaomi.clear();
     _persist();
     notifyListeners();
@@ -157,27 +179,33 @@ mixin XiaomiState on FitCore {
     if (sync == null || xiaomiAgain) return Future.value();
     final tried = _xiaomiTried;
     if (!force && tried != null && DateTime.now().difference(tried) < _rest) return Future.value();
-    return _xiaomiRunning ??= _pullXiaomi(sync).whenComplete(() => _xiaomiRunning = null);
+    return _xiaomiRunning ??= _pullXiaomi(sync, force: force).whenComplete(() => _xiaomiRunning = null);
   }
 
-  Future<void> _pullXiaomi(XiaomiSync sync) async {
+  Future<void> _pullXiaomi(XiaomiSync sync, {bool force = false}) async {
     _xiaomiTried = DateTime.now();
     if (xiaomi.at == null) {
       xiaomiBusy = true;
       notifyListeners();
     }
     try {
-      final fresh = await sync.pull(DateTime.now(), landed: () {
+      final fresh = await sync.pull(DateTime.now(), force: force, landed: () {
         if (identical(sync, _xiaomiSync)) xiaomiLanded();
       });
+      if (identical(sync, _xiaomiSync)) xiaomiProblem = null;
       if (fresh && identical(sync, _xiaomiSync)) _persist();
     } on XiaomiException catch (e) {
+      if (identical(sync, _xiaomiSync)) xiaomiProblem = e.trouble;
       if (e.trouble == XiaomiTrouble.signIn && identical(sync, _xiaomiSync)) {
         xiaomiAgain = true;
         _persist();
       }
     } finally {
       xiaomiBusy = false;
+      if (_xiaomiFresh && identical(sync, _xiaomiSync)) {
+        _xiaomiFresh = false;
+        xiaomiArrived++;
+      }
       notifyListeners();
     }
   }

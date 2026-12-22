@@ -123,7 +123,9 @@ class HealthCard extends StatelessWidget {
   const HealthCard({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: fit, builder: (context, _) => _card(context));
+
+  Widget _card(BuildContext context) {
     final gc = context.gc;
     final top = fit.healthTop;
     return Pressable(
@@ -309,7 +311,7 @@ class HealthScreen extends StatelessWidget {
                             style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
                       ),
                       ..._rows([
-                        if (g == HealthGroup.activity && fit.stepsOn) const _StepsTile(),
+                        if (g == HealthGroup.activity && fit.stepsOn) _StepsTile(),
                         for (final m in shown) if (m.group == g) HealthTile(m),
                       ]),
                     ],
@@ -693,7 +695,7 @@ void showHealthPicker(BuildContext context) {
                           ]),
                         ),
                       ],
-                      const _HealthLinks(),
+                      _HealthLinks(),
                     ],
                   ),
                 ),
@@ -847,7 +849,10 @@ void showHealthDetail(BuildContext context, HealthMetric metric) {
             ],
           )),
           const SizedBox(height: 4),
-          Text(latest == null ? vitalEmpty(metric) : healthWhen(latest.day),
+          Text(
+              latest == null
+                  ? vitalEmpty(metric)
+                  : [healthWhen(latest.day), ?dataSourceName(metric.name)].join(' · '),
               textAlign: TextAlign.center,
               style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textTertiary)),
           const SizedBox(height: 20),

@@ -17965,12 +17965,6 @@ abstract class AppLocalizations {
   /// **'No internet connection'**
   String get xiaomiOffline;
 
-  /// No description provided for @xiaomiAdds.
-  ///
-  /// In en, this message translates to:
-  /// **'Adds HRV, stress and breathing'**
-  String get xiaomiAdds;
-
   /// No description provided for @healthUseConnect.
   ///
   /// In en, this message translates to:
@@ -18366,6 +18360,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{amount} tbsp'**
   String amountTbsp(String amount);
+
+  /// No description provided for @xiaomiOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening Xiaomi…'**
+  String get xiaomiOpening;
+
+  /// No description provided for @xiaomiWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish on Xiaomi’s page'**
+  String get xiaomiWaiting;
+
+  /// No description provided for @xiaomiFirstSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting your last {days} days…'**
+  String xiaomiFirstSync(int days);
+
+  /// No description provided for @xiaomiSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced {when}'**
+  String xiaomiSynced(String when);
+
+  /// No description provided for @xiaomiSyncTrouble.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t sync with Xiaomi'**
+  String get xiaomiSyncTrouble;
+
+  /// No description provided for @xiaomiSee.
+  ///
+  /// In en, this message translates to:
+  /// **'See'**
+  String get xiaomiSee;
+
+  /// No description provided for @xiaomiStages.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep stages'**
+  String get xiaomiStages;
+
+  /// No description provided for @xiaomiBreathing.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathing'**
+  String get xiaomiBreathing;
+
+  /// No description provided for @xiaomiRestingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Resting HR'**
+  String get xiaomiRestingShort;
+
+  /// No description provided for @xiaomiAddsThese.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds these from your Mi Band'**
+  String get xiaomiAddsThese;
+
+  /// No description provided for @xiaomiGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Got your Xiaomi data'**
+  String get xiaomiGot;
+
+  /// No description provided for @xiaomiNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No data on Xiaomi yet'**
+  String get xiaomiNone;
+
+  /// No description provided for @xiaomiNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Mi Fitness to sync your band'**
+  String get xiaomiNoneHint;
+
+  /// No description provided for @xiaomiBusyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Xiaomi is busy. Trying again soon.'**
+  String get xiaomiBusyNow;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

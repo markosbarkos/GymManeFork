@@ -197,7 +197,9 @@ class _VitalSheet extends StatelessWidget {
     final range = vitalRange(metric);
     return AppSheet(children: [
       SheetTitle(healthName(metric),
-          subtitle: now == null ? vitalEmpty(metric) : vitalWhen(metric, now)),
+          subtitle: now == null
+              ? vitalEmpty(metric)
+              : [vitalWhen(metric, now), ?dataSourceName(metric.name)].join(' · ')),
       const SizedBox(height: 14),
       Ltr(
         child: Row(

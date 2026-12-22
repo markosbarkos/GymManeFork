@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
 import '../models/sleep_night.dart';
@@ -19,9 +18,9 @@ class XiaomiHealth {
   static const heavyDays = 7;
 
   static const groups = <String, List<String>>{
-    'sleep': ['sleep', 'watch_night_sleep', 'watch_daytime_sleep'],
+    'sleep': ['sleep'],
     'resting': ['resting_heart_rate'],
-    'stress': ['stress'],
+    'stress': ['stress', 'single_stress'],
     'steps': ['steps'],
     'heart': ['heart_rate', 'single_heart_rate'],
     'oxygen': ['spo2', 'single_spo2'],
@@ -135,7 +134,7 @@ class XiaomiHealth {
     Map<String, List<double>> breaths,
     Map<String, DateTime> woke,
   }) sleep(List<XiaomiRow> rows) {
-    final found = <({int bed, int wake, bool phone, Map<String, dynamic> value})>[];
+    final byTimes = <(int, int), ({bool phone, Map<String, dynamic> value})>{};
     for (final r in rows) {
       final parts = r.value['segment_details'];
       final segments = parts is List && parts.isNotEmpty ? parts : [r.value];
@@ -149,9 +148,14 @@ class XiaomiHealth {
         ].firstOrNull;
         if (bed <= 0 || wake == null || wake <= bed || wake - bed > 86400) continue;
         final phone = r.phone || '${value['sid'] ?? ''}'.startsWith('hlth.gen_');
-        found.add((bed: bed, wake: wake, phone: phone, value: value));
+        final old = byTimes[(bed, wake)];
+        byTimes[(bed, wake)] =
+            old == null ? (phone: phone, value: value) : (phone: old.phone || phone, value: _joined(old.value, value));
       }
     }
+    final found = [
+      for (final e in byTimes.entries) (bed: e.key.$1, wake: e.key.$2, phone: e.value.phone, value: e.value.value),
+    ];
     final worn = found.any((s) => !s.phone);
     final used = [for (final s in found) if (!worn || !s.phone) s]
       ..sort((a, b) => (b.wake - b.bed).compareTo(a.wake - a.bed));
@@ -176,8 +180,19 @@ class XiaomiHealth {
     return (nights: SleepNight.fromRows(sessions, HealthMetrics.dayKey), hrv: hrv, breaths: breaths, woke: woke);
   }
 
+  static bool _staged(Map<String, dynamic> value) => value['items'] is List && (value['items'] as List).isNotEmpty;
+
+  static Map<String, dynamic> _joined(Map<String, dynamic> a, Map<String, dynamic> b) {
+    final (main, extra) = _staged(b) && !_staged(a) ? (b, a) : (a, b);
+    return {
+      ...extra,
+      for (final e in main.entries)
+        if (e.value != null) e.key: e.value,
+    };
+  }
+
   static SleepStage _stage(int state) => switch (state) {
-        1 || 5 => SleepStage.awake,
+        0 || 5 => SleepStage.awake,
         2 => SleepStage.deep,
         3 => SleepStage.light,
         4 => SleepStage.rem,
@@ -360,41 +375,28 @@ class XiaomiSync {
 
   final XiaomiCloud cloud;
   final XiaomiHealth health;
-  final Map<String, int> _seen = {};
-  DateTime? _blind;
   bool stopped = false;
 
   static const _together = 3;
-  static const _perAsk = 4;
+  static const _again = Duration(minutes: 10);
 
-  Future<bool> pull(DateTime now, {void Function()? landed}) async {
+  Future<bool> pull(DateTime now, {bool force = false, void Function()? landed}) async {
     await cloud.renew();
-    final keys = [for (final all in XiaomiHealth.groups.values) ...all];
-    final tips = <String, int>{};
-    final changed = <String>{};
-    String groupOf(String key) => XiaomiHealth.groups.entries.firstWhere((e) => e.value.contains(key)).key;
-    for (var i = 0; i < keys.length; i += _perAsk) {
-      final some = keys.sublist(i, math.min(keys.length, i + _perAsk));
-      try {
-        for (final r in await cloud.latest(some, 1)) {
-          if (!some.contains(r.key)) continue;
-          tips[r.key] = Object.hash(tips[r.key], r.time, jsonEncode(r.value));
-        }
-      } on XiaomiException catch (e) {
-        if (e.trouble != XiaomiTrouble.failed) rethrow;
-        changed.addAll(some.map(groupOf).where((g) => now.difference(health.done[g] ?? DateTime(2000)).inMinutes >= 10));
-      }
+    if (cloud.keys.checked < XiaomiCloud.regionCheck) {
+      final before = cloud.keys.region;
+      final region = await cloud.findRegion();
+      if (stopped) return false;
+      if (region != before) health.done.clear();
     }
-    changed.addAll([for (final e in tips.entries) if (_seen[e.key] != e.value) groupOf(e.key)]);
-    if (tips.isEmpty && (_blind == null || now.difference(_blind!).inMinutes >= 30)) {
-      _blind = now;
-      changed.addAll(XiaomiHealth.groups.keys);
-    }
-    final waiting = [for (final g in XiaomiHealth.groups.keys) if (changed.contains(g)) g];
+    final waiting = [
+      for (final g in XiaomiHealth.groups.keys)
+        if (force || health.done[g] == null || now.difference(health.done[g]!) >= _again) g,
+    ];
+    if (waiting.isEmpty) return false;
     final since = {for (final g in waiting) g: health.since(g, now)};
     XiaomiException? trouble;
     var any = false;
-    var fine = changed.isEmpty;
+    var fine = false;
     Future<void> worker() async {
       while (waiting.isNotEmpty && trouble == null && !stopped) {
         final group = waiting.removeAt(0);
@@ -404,9 +406,6 @@ class XiaomiSync {
           health
             ..add(group, rows, now, from: since[group])
             ..done[group] = now;
-          for (final k in XiaomiHealth.groups[group]!) {
-            if (tips[k] case final tip?) _seen[k] = tip;
-          }
           fine = true;
           any |= rows.isNotEmpty;
           if (rows.isNotEmpty) landed?.call();
@@ -425,19 +424,22 @@ class XiaomiSync {
   }
 
   Future<List<XiaomiRow>> _rows(String group, DateTime from, DateTime now) async {
-    final keys = XiaomiHealth.groups[group]!;
     final to = now.add(const Duration(minutes: 1));
-    if (group == 'resting') return cloud.latest(keys, XiaomiHealth.keptDays);
-    final rows = await cloud.between(keys.first, group == 'sleep' ? from.subtract(const Duration(days: 1)) : from, to);
+    final early = from.subtract(const Duration(days: 1));
     final edge = from.millisecondsSinceEpoch ~/ 1000;
-    for (final k in keys.skip(1)) {
+    final whole = group == 'sleep' || group == 'resting';
+    final rows = <XiaomiRow>[];
+    for (final (i, key) in XiaomiHealth.groups[group]!.indexed) {
       try {
-        if (group == 'sleep') {
-          rows.addAll(await cloud.latest([k], 10));
-          continue;
-        }
-        rows.addAll(await cloud.between(k, from, to));
-        rows.addAll([for (final r in await cloud.latest([k], 30)) if (XiaomiHealth._when(r) >= edge) r]);
+        final got = await cloud.between(key, early, to);
+        rows.addAll(whole ? got : [for (final r in got) if (XiaomiHealth._when(r) >= edge) r]);
+      } on XiaomiException catch (e) {
+        if (i == 0 || e.trouble != XiaomiTrouble.failed) rethrow;
+      }
+    }
+    if (group == 'sleep') {
+      try {
+        rows.addAll(await cloud.daily('sleep', early, to));
       } on XiaomiException catch (e) {
         if (e.trouble != XiaomiTrouble.failed) rethrow;
       }

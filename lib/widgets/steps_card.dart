@@ -183,7 +183,7 @@ void showStepsSheet(BuildContext context) => showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => ListenableBuilder(listenable: fit, builder: (context, _) => const _StepsSheet()),
+      builder: (_) => ListenableBuilder(listenable: fit, builder: (context, _) => _StepsSheet()),
     );
 
 class _StepsSheet extends StatelessWidget {

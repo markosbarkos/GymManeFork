@@ -23,6 +23,7 @@ class FakeXiaomi {
   bool secretOnlyInHeader = false;
   bool rotates = false;
   int page = 1000;
+  int bucket = 7200;
   int logins = 0;
   int status = 200;
   late DateTime clock = now;
@@ -40,6 +41,13 @@ class FakeXiaomi {
   int doors = 0;
   final Set<String> hidden = {};
   final Map<String, List<Map<String, dynamic>>> rows = {};
+  final Map<String, List<Map<String, dynamic>>> daily = {};
+  late final Set<String> registered = {home};
+  final Set<String> silent = {};
+  bool refusesGet = false;
+  bool refusesPost = false;
+  int gets = 0;
+  int posts = 0;
   final List<String> asked = [];
 
   XiaomiKeys get keys => XiaomiKeys(userId: '42', passToken: pass, deviceId: device);
@@ -48,6 +56,13 @@ class FakeXiaomi {
     final seconds = time ?? at.millisecondsSinceEpoch ~/ 1000;
     (rows[key] ??= []).add({'key': key, 'time': seconds, 'sid': sid, 'value': jsonEncode(value)});
   }
+
+  void putDaily(String key, DateTime day, Map<String, dynamic> value) {
+    final seconds = DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/ 1000;
+    (daily[key] ??= []).add({'tag': 'daily_report', 'key': key, 'time': seconds, 'value': jsonEncode(value)});
+  }
+
+  static String regionOfHost(String host) => host == 'hlth.io.mi.com' ? 'cn' : host.split('.').first;
 
   static Map<String, String> cookies(Map<String, String> headers) => {
         for (final pair in (headers['cookie'] ?? '').split('; '))
@@ -63,7 +78,7 @@ class FakeXiaomi {
     if (url.host == 'account.xiaomi.com') return _account(url, sent);
     expect(sent.containsKey('passToken'), isFalse, reason: 'the sign-in secret only ever goes to the account page');
     if (url.host == 'sts-hlth.io.mi.com') return _sts(url);
-    return _data(url, sent, form!);
+    return _data(method, url, headers, sent, form);
   }
 
   XiaomiReply _reply(String body, {int status = 200, Map<String, List<String>> headers = const {}}) =>
@@ -160,17 +175,46 @@ class FakeXiaomi {
     });
   }
 
-  XiaomiReply _data(Uri url, Map<String, String> sent, String form) {
+  XiaomiReply _data(String method, Uri url, Map<String, String> headers, Map<String, String> sent, String? form) {
     if (status != 200) return _reply('busy', status: status);
-    final fields = Uri.splitQueryString(form);
-    final signed = XiaomiSeal.signedNonce(secret, fields['_nonce']!);
+    final region = regionOfHost(url.host);
     String sign(String text) => base64.encode(sha1.convert(utf8.encode(text)).bytes);
-    final plain = utf8.decode(XiaomiSeal.rc4(signed, base64.decode(fields['data']!)));
-    expect(utf8.decode(XiaomiSeal.rc4(signed, base64.decode(fields['rc4_hash__']!))),
-        sign('POST&${url.path}&data=$plain&$signed'));
-    expect(fields['signature'],
-        sign('POST&${url.path}&data=${fields['data']}&rc4_hash__=${fields['rc4_hash__']}&$signed'));
-    expect(sent['PassportDeviceId'], device);
+    final asks = url.path == '/healthapp/region/user_region';
+    final path = asks ? '/region/user_region' : url.path;
+    final String signed, plain;
+    if (method == 'POST') {
+      posts++;
+      if (refusesPost) return _reply('', status: 401);
+      final f = Uri.splitQueryString(form!);
+      signed = XiaomiSeal.signedNonce(secret, f['_nonce']!);
+      plain = utf8.decode(XiaomiSeal.rc4(signed, base64.decode(f['data']!)));
+      expect(utf8.decode(XiaomiSeal.rc4(signed, base64.decode(f['rc4_hash__']!))),
+          sign('POST&$path&data=$plain&$signed'));
+      expect(f['signature'], sign('POST&$path&data=${f['data']}&rc4_hash__=${f['rc4_hash__']}&$signed'));
+      expect(sent['PassportDeviceId'], device);
+    } else {
+      expect(method, 'GET');
+      expect(form, isNull);
+      gets++;
+      if (refusesGet) return _reply('', status: 401);
+      expect(headers['region_tag'], region);
+      final q = url.queryParameters;
+      signed = XiaomiSeal.signedNonce(secret, q['_nonce']!);
+      final data = q['data'] == null ? <int>[] : base64.decode(q['data']!);
+      final stream = XiaomiSeal.rc4(signed, [...data, ...base64.decode(q['rc4_hash__']!)]);
+      plain = utf8.decode(stream.sublist(0, data.length));
+      final hash = utf8.decode(stream.sublist(data.length));
+      if (asks) {
+        expect(q.containsKey('data'), isFalse);
+        expect(hash, sign('GET&$path&$signed'));
+        expect(q['signature'], sign('GET&$path&rc4_hash__=${q['rc4_hash__']}&$signed'));
+      } else {
+        expect(hash, sign('GET&$path&data=$plain&$signed'), reason: 'one RC4 stream runs through every field');
+        expect(q['signature'], sign('GET&$path&data=${q['data']}&rc4_hash__=${q['rc4_hash__']}&$signed'));
+      }
+      expect(sent.containsKey('PassportDeviceId'), isFalse);
+      expect(sent['userId'], '42');
+    }
     XiaomiReply seal(Object body) =>
         _reply(base64.encode(XiaomiSeal.rc4(signed, utf8.encode(jsonEncode(body)))));
     if (sent['serviceToken'] != service) {
@@ -178,16 +222,30 @@ class FakeXiaomi {
       return seal({'code': 3, 'message': 'please login'});
     }
     expect(sent['cUserId'], 'c42');
+    if (asks) {
+      asked.add('region:$region');
+      if (silent.contains(region)) return _reply('', status: 503);
+      return seal({
+        'code': 0,
+        'result': registered.contains(region)
+            ? {'country': 'CA', 'region': region}
+            : {'advise_country': 'CA', 'advise_region': 'us'},
+      });
+    }
     final payload = jsonDecode(plain) as Map<String, dynamic>;
-    final here = url.host == XiaomiCloud.hostOf(home);
+    final here = region == home;
     if (url.path.endsWith('get_latest_fitness_data')) {
       asked.add('latest');
+      final params = payload['params'] as List;
+      if (method == 'GET' && params.any((p) => !(p as Map).containsKey('time'))) {
+        return seal({'code': -8, 'message': 'invalid params'});
+      }
       return seal({
         'code': 0,
         'result': {
           'data_list': [
             if (here)
-              for (final p in payload['params'] as List)
+              for (final p in params)
                 ...([...?rows[p['key']]]..sort((a, b) => (b['time'] as int).compareTo(a['time'] as int)))
                     .take(p['limit'] as int),
           ],
@@ -195,14 +253,23 @@ class FakeXiaomi {
       });
     }
     final key = payload['key'] as String;
-    asked.add(key);
+    final summary = url.path.endsWith('get_aggregated_fitness_data_by_time');
+    if (summary) {
+      expect(payload['tag'], 'daily_report');
+    } else {
+      expect(url.path, '/app/v1/data/get_fitness_data_by_time');
+    }
+    asked.add(summary ? 'daily:$key' : key);
     final all = [
       if (here && !hidden.contains(key))
-        for (final r in rows[key] ?? const <Map<String, dynamic>>[])
-          if (r['time'] as int case final at when at >= (payload['start_time'] as int) && at <= (payload['end_time'] as int)) r,
+        for (final r in (summary ? daily : rows)[key] ?? const <Map<String, dynamic>>[])
+          if (r['time'] as int case final at
+              when at >= (payload['start_time'] as int) + (summary ? 0 : bucket) && at <= (payload['end_time'] as int))
+            r,
     ]..sort((a, b) => (b['time'] as int).compareTo(a['time'] as int));
     final from = int.parse(payload['next_key'] as String? ?? '0');
-    final to = math.min(all.length, from + page);
+    final size = math.min(page, (payload['limit'] as int?) ?? page);
+    final to = math.min(all.length, from + size);
     return seal({
       'code': 0,
       'result': {
@@ -222,6 +289,9 @@ void main() {
 
   late FakeXiaomi server;
   late List<XiaomiKeys> kept;
+
+  XiaomiKeys open({String region = ''}) =>
+      server.keys.copyWith(ssecurity: server.secret, serviceToken: server.service, cUserId: 'c42', region: region);
 
   XiaomiCloud cloud([XiaomiKeys? keys]) => XiaomiCloud(keys ?? server.keys,
       keep: (k) async => kept.add(k), send: server.send, now: () => now, random: math.Random(7));
@@ -255,18 +325,67 @@ void main() {
     };
   }
 
+  Map<String, dynamic> stages(int back) {
+    final full = (night(back)['segment_details'] as List).single as Map<String, dynamic>;
+    return {'bedtime': full['bedtime'], 'wake_up_time': full['wake_up_time'], 'duration': 450, 'items': full['items']};
+  }
+
+  Map<String, dynamic> summary(int back, {int hrv = 48, double? breath = 14.6}) {
+    final full = (night(back, hrv: hrv, breath: breath)['segment_details'] as List).single as Map<String, dynamic>;
+    return {
+      'total_duration': 450,
+      'segment_details': [
+        {for (final e in full.entries) if (e.key != 'items') e.key: e.value},
+      ],
+    };
+  }
+
   group('signing', () {
-    test('matches what the original sync app sends', () {
+    test('matches the Mi Fitness app byte for byte', () {
+      final secret = base64.encode([for (var i = 0; i < 16; i++) i]);
+      final nonce = base64.encode([for (var i = 16; i < 28; i++) i]);
+      expect(XiaomiSeal.signedNonce(secret, nonce), '3Cf46O4tCKK8y7Lb1sjgf/uhlBAfw0WMNN7VX3LAlxo=');
+      const plains = ['{}', '{"key":"heart_rate","start_time":1,"end_time":2}', '{"note":"测试 UTF-8 & + /"}'];
+      for (final (path, i, data, hash, signature) in const [
+        ('/app/v1/data/get_fitness_data_by_time', 0, 'JIk=', 'uj7OPdQ5cto0Yd9yLM0Km196V70rWnzxGSWnbQ==',
+            'gZqrYajW49IewkFgVNCLrkdHeww='),
+        ('/app/v1/data/get_fitness_data_by_time', 1,
+            'JNbpDfhqoS9Q8TRB73kM6RC6LmQwlBRTP/x+foM9crV+W+RaET9RAo0FHKJtKHo0',
+            'xbc6kZEzkKLoaJ6cbsaNn1xsSD4gjh+5Kzd5Bg==', 'kXIza1GUipdZ4CCRF2ZrEWeDREc='),
+        ('/app/v1/data/get_fitness_data_by_time', 2, 'JNbsB/UtuTcacuC4c4nrqDGLSmUqx0YSZqgOKJc=',
+            'f2/afEWdQVslYmWBBTqAPCN+Cvi6IK64Sd3KuA==', 'kxEnN9zSh55APDfudFRYTWJh5GI='),
+        ('/service/gen_download_url', 1, 'JNbpDfhqoS9Q8TRB73kM6RC6LmQwlBRTP/x+foM9crV+W+RaET9RAo0FHKJtKHo0',
+            'wechtvVBkbC3cJuAcZa5sEgPXyF0o3GaHEt1Bg==', '0O3ai9OgPjq/Y92lIKER9p1bOUY='),
+      ]) {
+        final seal = XiaomiSeal.of('GET', path, secret, plains[i], nonce);
+        expect(seal.query, {'data': data, 'rc4_hash__': hash, 'signature': signature, '_nonce': nonce});
+        expect(seal.open(data), plains[i]);
+      }
+      final other = base64.encode(utf8.encode('0123456789abcdef0123456789abcdef'));
+      final zero = base64.encode(List.filled(12, 0));
+      const steps = '{"key":"steps","start_time":1,"end_time":2}';
+      expect(XiaomiSeal.of('GET', '/app/v1/data/get_fitness_data_by_time', other, steps, zero).query, {
+        '_nonce': zero,
+        'data': 'LhV6GC/cdzfsukkktc8Ze7tM69kjSwYLxAth3zzKkyDsno+zuNNhmiXTOQ==',
+        'rc4_hash__': 'raAnUDjtsiF4TdkYZSWhXfXSfNw3D0vW8Lq3DQ==',
+        'signature': 'ia5lpFuRcw4FmKEUoFqstrHsCAc=',
+      });
+      final reply = XiaomiSeal.of('GET', '/x', other, null, zero);
+      expect(reply.query.keys.toSet(), {'rc4_hash__', 'signature', '_nonce'});
+      expect(reply.open('LhVyEjKbby+v4g4mo55ANbwasNB1exlAkxoxkGibzA=='), '{"code":0,"result":{"ok":true}}');
+      expect(XiaomiSeal.clientSign('7823495872345987072', 'AwoRGB8mLTQ7QklQV15lbA=='), 'YA+3H4GK732/+F6IN5FtpLWcFus=');
+    });
+
+    test('the older way of asking still seals the same as before', () {
       const secret = 'AwoRGB8mLTQ7QklQV15lbA==';
       const plain = '{"key":"stress","start_time":1765774800,"end_time":1765900000,"reverse":true,"note":"é✓"}';
-      final seal = XiaomiSeal.of('/app/v1/data/get_fitness_data_by_time', secret, plain, 'BRAbJjE8R1JdaHN+');
+      final seal = XiaomiSeal.posted('/app/v1/data/get_fitness_data_by_time', secret, plain, 'BRAbJjE8R1JdaHN+');
       expect(seal.nonce, '+ZRx0vpm/oKGBblv2jBk0xljI0GrpuGzACSSK5Etmpw=');
-      expect(seal.form['data'],
+      expect(seal.query['data'],
           'T0Zf/G9SFWmYlsxg+Ax+Tm8RbylLOq46VrncjB95RZvS6PqFI147EWOQN7ITfHGEcr0Un+uix8+CBTWqOoCBfqYFe5WjaYxfnlHtxLejz5ES94sa61E1kkA0g5U=');
-      expect(seal.form['rc4_hash__'], 'ZQt4w0Ebdx+ZhfRWxDk+NH5UXwZ2Cr1+Z6eNkw==');
-      expect(seal.form['signature'], 'ebaGRRCqxB7p3tZCcGiwXOPSXPA=');
-      expect(seal.open(seal.form['data']!), plain);
-      expect(XiaomiSeal.clientSign('7823495872345987072', secret), 'YA+3H4GK732/+F6IN5FtpLWcFus=');
+      expect(seal.query['rc4_hash__'], 'ZQt4w0Ebdx+ZhfRWxDk+NH5UXwZ2Cr1+Z6eNkw==');
+      expect(seal.query['signature'], 'ebaGRRCqxB7p3tZCcGiwXOPSXPA=');
+      expect(seal.open(seal.query['data']!), plain);
     });
 
     test('a nonce carries the minute it was made in', () {
@@ -291,7 +410,7 @@ void main() {
     });
 
     test('keys survive saving and never show up in text', () {
-      final keys = server.keys.copyWith(ssecurity: 's', serviceToken: 't', region: 'us');
+      final keys = server.keys.copyWith(ssecurity: 's', serviceToken: 't', region: 'us', checked: 2);
       expect(XiaomiKeys.fromJson(jsonDecode(jsonEncode(keys.toJson())))!.toJson(), keys.toJson());
       expect('$keys', isNot(contains(server.pass)));
       expect(XiaomiKeys.fromJson({'user': '1'}), isNull);
@@ -467,12 +586,50 @@ void main() {
       }
     });
 
-    test('goes to the region with the newest data', () async {
+    test('asks every region which one holds the account', () async {
       server.home = 'sg';
-      server.put('heart_rate', at(0, 9), {'time': sec(at(0, 9)), 'bpm': 60});
+      server.registered
+        ..clear()
+        ..add('sg');
       final c = cloud();
       expect(await c.findRegion(), 'sg');
       expect(kept.last.region, 'sg');
+      expect(kept.last.checked, XiaomiCloud.regionCheck);
+      expect(server.asked.where((a) => a.startsWith('region:')).length, XiaomiCloud.regions.length);
+    });
+
+    test('two regions: the one with the newest steps wins', () async {
+      server.registered.addAll(['sg', 'us']);
+      server.putDaily('steps', at(0, 0), {'steps': 900});
+      expect(await cloud().findRegion(), 'us');
+    });
+
+    test('without an answer, the region with the newest data wins', () async {
+      server
+        ..silent.addAll(XiaomiCloud.regions)
+        ..put('heart_rate', at(0, 9), {'time': sec(at(0, 9)), 'bpm': 60});
+      final c = cloud(open(region: 'de'));
+      expect(await c.findRegion(), 'us');
+    });
+
+    test('no answer at all keeps Xiaomi’s own country, then the phone’s', () async {
+      server
+        ..silent.addAll(XiaomiCloud.regions)
+        ..refusesPost = true;
+      final c = cloud(open(region: 'de'));
+      expect(await c.findRegion(), 'de');
+      final phone = XiaomiCloud(open(),
+          keep: (k) async => kept.add(k),
+          send: server.send,
+          now: () => now,
+          random: math.Random(7),
+          country: () => 'CA');
+      expect(await phone.findRegion(), 'us');
+      expect(XiaomiCloud.regionOf('ca'), 'us');
+      expect(XiaomiCloud.regionOf('UK'), 'de');
+      expect(XiaomiCloud.regionOf('JP'), 'sg');
+      expect(XiaomiCloud.regionOf('IN'), 'i2');
+      expect(XiaomiCloud.regionOf('ZZ'), '');
     });
 
     test('an old session is renewed once and the question asked again', () async {
@@ -526,9 +683,32 @@ void main() {
       expect(server.logins, 2);
     });
 
+    test('falls back to the older way of asking when Xiaomi refuses the first, and keeps it', () async {
+      server
+        ..refusesGet = true
+        ..put('stress', at(0, 9), {'stress': 30});
+      final c = cloud();
+      await c.refresh();
+      expect((await c.between('stress', at(0, 0), now)).single.value['stress'], 30);
+      expect(c.posts, isTrue);
+      final before = server.gets;
+      expect((await c.between('stress', at(0, 0), now)).single.value['stress'], 30);
+      expect(server.gets, before, reason: 'it remembers what worked');
+      expect(server.logins, 1, reason: 'a refused way of asking is not an expired session');
+    });
+
+    test('the new way is kept when it works', () async {
+      server.put('stress', at(0, 9), {'stress': 30});
+      final c = cloud();
+      await c.refresh();
+      await c.between('stress', at(0, 0), now);
+      expect(c.posts, isFalse);
+      expect(server.posts, 0);
+    });
+
     test('reads every page', () async {
       for (var m = 0; m < 250; m++) {
-        server.put('heart_rate', at(0, 1).add(Duration(minutes: m)), {'bpm': 60 + m % 5});
+        server.put('heart_rate', at(0, 3).add(Duration(minutes: m)), {'bpm': 60 + m % 5});
       }
       server.page = 100;
       final rows = await cloud().between('heart_rate', at(0, 0), now);
@@ -539,7 +719,7 @@ void main() {
     test('tells offline, busy and broken apart', () async {
       final c = cloud();
       await c.refresh();
-      Future<void> ask(XiaomiTrouble trouble) => expectLater(c.latest(const ['sleep'], 1),
+      Future<void> ask(XiaomiTrouble trouble) => expectLater(c.between('sleep', at(1, 0), now),
           throwsA(isA<XiaomiException>().having((e) => e.trouble, 'trouble', trouble)));
       server.status = 429;
       await ask(XiaomiTrouble.busy);
@@ -565,6 +745,43 @@ void main() {
       expect(got.hrv, {key(0): [48.0, 30.0, 70.0]});
       expect(got.breaths, {key(0): [14.6]});
       expect(got.woke[key(0)], at(0, 6, 30));
+    });
+
+    test('the daily summary adds HRV and breathing to the night with stages', () {
+      final got = XiaomiHealth.sleep([
+        row('sleep', at(0, 6, 30), stages(0)),
+        row('sleep', at(0, 0), summary(0, hrv: 52)),
+      ]);
+      final n = got.nights[key(0)]!;
+      expect(n.minutesOf(SleepStage.deep), 60);
+      expect(n.asleepMinutes, 440, reason: 'the same night is counted once');
+      expect(got.hrv[key(0)]!.first, 52.0);
+      expect(got.breaths, {key(0): [14.6]});
+      final alone = XiaomiHealth.sleep([row('sleep', at(0, 0), summary(0))]).nights[key(0)]!;
+      expect(alone.staged, isFalse);
+      expect(alone.asleepMinutes, 450);
+    });
+
+    test('stage codes follow the Mi Fitness app', () {
+      final bed = sec(at(1, 23)), wake = bed + 4 * 3600;
+      final value = {
+        'bedtime': bed,
+        'wake_up_time': wake,
+        'items': [
+          {'start_time': bed, 'end_time': bed + 600, 'state': 0},
+          {'start_time': bed + 600, 'end_time': bed + 3600, 'state': 3},
+          {'start_time': bed + 3600, 'end_time': bed + 7200, 'state': 2},
+          {'start_time': bed + 7200, 'end_time': bed + 10800, 'state': 4},
+          {'start_time': bed + 10800, 'end_time': bed + 12600, 'state': 1},
+          {'start_time': bed + 12600, 'end_time': wake, 'state': 5},
+        ],
+      };
+      final n = XiaomiHealth.sleep([row('sleep', at(0, 3), value)]).nights.values.single;
+      expect(n.minutesOf(SleepStage.awake), 40);
+      expect(n.minutesOf(SleepStage.light), 50);
+      expect(n.minutesOf(SleepStage.deep), 60);
+      expect(n.minutesOf(SleepStage.rem), 60);
+      expect(n.minutesOf(SleepStage.asleep), 30);
     });
 
     test('a flat record and one in milliseconds read the same', () {
@@ -643,7 +860,8 @@ void main() {
     void fill() {
       for (var d = 0; d < 20; d++) {
         server
-          ..put('sleep', at(d, 6, 30), night(d, hrv: 40 + d))
+          ..put('sleep', at(d, 6, 30), stages(d))
+          ..putDaily('sleep', at(d, 0), summary(d, hrv: 40 + d))
           ..put('resting_heart_rate', at(d, 9), {'date_time': sec(at(d, 0)), 'bpm': 55 + d % 4})
           ..put('stress', at(d, 12), {'stress': 20 + d})
           ..put('steps', at(d, 12), {'steps': 5000 + d, 'distance': 3500})
@@ -666,23 +884,44 @@ void main() {
       expect(h.days[HealthMetric.stress]!.length, 20);
       expect(h.steps.length, 20);
       expect(h.days[HealthMetric.heartRate]!.length, XiaomiHealth.heavyDays);
+      expect(h.nights[key(3)]!.minutesOf(SleepStage.deep), 60);
+      expect(h.days[HealthMetric.hrv]![key(3)]!.first, 43.0);
       expect(h.at, now);
+      expect(server.asked, isNot(contains('latest')), reason: 'that call needs a time nobody has pinned down');
     });
 
-    test('after that it only asks for what changed', () async {
+    test('reads again after ten minutes, or at once when asked', () async {
       fill();
       final h = XiaomiHealth();
       final sync = XiaomiSync(cloud(), h);
       await sync.pull(now);
       server.asked.clear();
       expect(await sync.pull(now.add(const Duration(minutes: 2))), isFalse);
-      expect(server.asked.toSet(), {'latest'});
+      expect(server.asked, isEmpty);
       server.put('steps', at(0, 15), {'steps': 640});
-      server.asked.clear();
-      expect(await sync.pull(now.add(const Duration(minutes: 4))), isTrue);
-      expect(server.asked.where((k) => k != 'latest'), ['steps']);
+      expect(await sync.pull(now.add(const Duration(minutes: 4)), force: true), isTrue);
       expect(h.steps[key(0)], 5640);
       expect(h.steps[key(1)], 5001);
+      server.put('steps', at(1, 0, 30), {'steps': 7});
+      server.asked.clear();
+      await sync.pull(now.add(const Duration(minutes: 15)));
+      expect(h.steps[key(1)], 5008, reason: 'yesterday is read whole, its first hours too');
+      expect(server.asked.toSet(),
+          containsAll(['sleep', 'daily:sleep', 'resting_heart_rate', 'stress', 'single_stress', 'steps', 'calories']));
+      expect(server.asked, isNot(contains('latest')));
+    });
+
+    test('an account saved in the wrong region is moved and read again in full', () async {
+      fill();
+      final h = XiaomiHealth()..done['stress'] = now.subtract(const Duration(minutes: 30));
+      final c = cloud(open(region: 'sg'));
+      await XiaomiSync(c, h).pull(now);
+      expect(c.keys.region, 'us');
+      expect(c.keys.checked, XiaomiCloud.regionCheck);
+      expect(h.days[HealthMetric.stress]!.length, 20, reason: 'the whole month, not just since the last read');
+      server.asked.clear();
+      await XiaomiSync(c, h).pull(now.add(const Duration(minutes: 20)));
+      expect(server.asked.where((a) => a.startsWith('region:')), isEmpty, reason: 'asked once');
     });
 
     test('days away from the app are filled in later', () async {
@@ -701,7 +940,7 @@ void main() {
       server.put('sleep', at(2, 6, 30), night(2), time: sec(at(3, 23)));
       final nap = {'bedtime': sec(at(2, 14)), 'wake_up_time': sec(at(2, 14, 30)), 'items': <Object>[]};
       server.put('sleep', at(2, 14, 30), nap);
-      final h = XiaomiHealth()..done['sleep'] = now;
+      final h = XiaomiHealth()..done['sleep'] = now.subtract(const Duration(minutes: 11));
       await XiaomiSync(cloud(), h).pull(now);
       expect(h.nights[key(2)]!.asleepMinutes, 440);
       expect(h.nights[key(2)]!.napMinutes, 30);
@@ -714,13 +953,12 @@ void main() {
       await sync.pull(now);
       final before = jsonEncode(h.toJson());
       server.offline = true;
-      await expectLater(sync.pull(now), throwsA(isA<XiaomiException>()));
+      await expectLater(sync.pull(now, force: true), throwsA(isA<XiaomiException>()));
       expect(jsonEncode(h.toJson()), before);
     });
 
-    test('spot checks count even when the time list leaves them out, older ones stay out', () async {
+    test('spot checks count, older ones stay out', () async {
       server
-        ..hidden.add('single_heart_rate')
         ..put('heart_rate', at(0, 9), {'time': sec(at(0, 9)), 'bpm': 70})
         ..put('single_heart_rate', at(0, 10), {'time': sec(at(0, 10)), 'bpm': 88})
         ..put('single_heart_rate', at(9, 10), {'time': sec(at(9, 10)), 'bpm': 120});

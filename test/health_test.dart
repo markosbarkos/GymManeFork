@@ -6,6 +6,7 @@ import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/heart_rate.dart';
 import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/services/xiaomi_cloud.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/health_cards.dart';
 import 'package:gymmane/widgets/vital_sheet.dart';
@@ -238,6 +239,19 @@ void main() {
       expect(fit.xiaomiOn, isFalse);
       expect(fit.xiaomi.isEmpty, isTrue);
       expect(fit.vital(HealthMetric.stress)!.values.first, 34);
+    });
+
+    test('the Xiaomi steps say what is happening, and signing out clears a sync problem', () async {
+      expect(fit.xiaomiStep, XiaomiStep.idle);
+      fit.xiaomiBusy = true;
+      expect(fit.xiaomiStep, XiaomiStep.firstSync);
+      fit.xiaomi.at = when(0, 0);
+      expect(fit.xiaomiStep, XiaomiStep.syncing);
+      fit.xiaomiBusy = false;
+      expect(fit.xiaomiStep, XiaomiStep.idle);
+      fit.xiaomiProblem = XiaomiTrouble.offline;
+      await fit.signOutXiaomi();
+      expect(fit.xiaomiProblem, isNull);
     });
 
     test('the Xiaomi device id is kept between sign-in tries, and only a real one', () {
