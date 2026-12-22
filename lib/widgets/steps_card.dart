@@ -13,7 +13,7 @@ import 'glass.dart';
 import 'health_cards.dart';
 import 'nutrition_art.dart';
 import 'ui_kit.dart';
-import 'vital_sheet.dart' show BigFigure;
+import 'vital_sheet.dart' show BigFigure, WeekHead;
 
 String stepCount(int n) => groupedInt(n);
 
@@ -239,18 +239,19 @@ class _StepsSheetState extends State<_StepsSheet> {
     final today = todayDate();
     final week = fit.stepsWeekDays;
     final counts = [for (final d in week) fit.stepsOnDay(d)];
+    final walked = counts.where((n) => n > 0);
     final day = _chosen ?? today;
     return AppSheet(children: [
       SheetTitle(t.homeCardSteps,
           subtitle: [healthWhen(day), if (day == today) stepsSource()].join(' · ')),
       const SizedBox(height: 14),
       BigFigure(stepCount(fit.stepsOnDay(day)), t.stepsOfGoal(stepCount(fit.stepsGoal))),
-      if (counts.where((n) => n > 0).length > 1) ...[
+      if (walked.length > 1) ...[
         const SizedBox(height: 20),
-        Row(children: [
-          Expanded(child: SectionLabel(t.healthLast7)),
-          FullViewChip(onTap: () => openStepsTrend(context)),
-        ]),
+        WeekHead(
+          average: stepCount((walked.reduce((a, b) => a + b) / walked.length).round()),
+          onFull: () => openStepsTrend(context),
+        ),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),

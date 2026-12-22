@@ -3252,7 +3252,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get stepsGoal => 'Daily step goal';
+  String get stepsGoal => 'Step goal';
 
   @override
   String get stepsNoAccess => 'No access to your steps';
@@ -5916,22 +5916,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthLinkHeart => 'Heart rate from your watch';
 
   @override
-  String get healthLinkHeartHint =>
-      'Average and peak heart rate of each workout, from whatever watch recorded it';
+  String get healthLinkHeartHint => 'Average and highest for each workout';
 
   @override
   String get healthLinkWorkouts => 'Workouts from your watch';
 
   @override
-  String get healthLinkWorkoutsHint =>
-      'Runs, rides, swims and sports from the last 30 days. Never doubles one you logged here.';
+  String get healthLinkWorkoutsHint => 'Runs, rides and sports, last 30 days';
 
   @override
   String get healthLinkWeight => 'Weigh-ins from other apps';
 
   @override
-  String get healthLinkWeightHint =>
-      'Your scale\'s weigh-ins from the last 30 days. Never overwrites one you typed.';
+  String get healthLinkWeightHint => 'From your scale, last 30 days';
 
   @override
   String get healthLinkDenied => 'Health Connect did not give permission';
@@ -6040,8 +6037,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthLinkWrite => 'Save your workouts';
 
   @override
-  String get healthLinkWriteHint =>
-      'Each finished workout goes to Health Connect with its time and type, so other apps count it too. Also sends the last 30 days.';
+  String get healthLinkWriteHint => 'To Health Connect, with the last 30 days';
 
   @override
   String get healthWorkoutTitle => 'Workout';
@@ -8189,8 +8185,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recoveryRecent => 'Latest';
 
   @override
-  String get recoveryEmpty =>
-      'Nothing yet. Log a sauna, a cold plunge or a few minutes of breathing: it stays apart from your workouts.';
+  String get recoveryEmpty => 'Nothing yet';
 
   @override
   String get recoveryMinutes => 'Minutes';
@@ -8652,9 +8647,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String trendPerWeek(String v) {
     return '$v/wk';
   }
-
-  @override
-  String get trendLineHint => 'The dashed line is your trend. Drag across the chart to see each day.';
 
   @override
   String get trendNeedMore => 'Log it a couple more times in this period to see a trend.';
@@ -9719,33 +9711,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sleepStageAsleep => 'Asleep';
 
   @override
-  String get sleepInBed => 'In bed';
-
-  @override
-  String get sleepWoke => 'Wake-ups';
-
-  @override
-  String sleepMore(String time) {
-    return '$time more than your 7-night average';
-  }
-
-  @override
-  String sleepLess(String time) {
-    return '$time less than your 7-night average';
-  }
-
-  @override
-  String get sleepSame => 'Right on your 7-night average';
-
-  @override
-  String get sleepNoStages =>
-      'Your band only sent the total for this night, without stages.';
-
-  @override
-  String get sleepEstimate =>
-      'Stages are an estimate from your band, not a medical test.';
-
-  @override
   String get homeShortcuts => 'Shortcuts';
 
   @override
@@ -9800,11 +9765,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sleepGoal => 'Sleep goal';
-
-  @override
-  String sleepGoalHit(int hit, int nights) {
-    return 'Hit $hit of the last $nights nights';
-  }
 
   @override
   String get stepsPhoneForNow => 'Phone for now';
@@ -9893,9 +9853,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vitalWeekAverage => 'Last 7 days, daily average';
-
-  @override
   String get foodNameHint => 'Chicken, oats, bread…';
 
   @override
@@ -9931,14 +9888,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stressSevere => 'Severe';
-
-  @override
-  String stepsGoalHit(int hit, int days) {
-    return 'Hit $hit of the last $days days';
-  }
-
-  @override
-  String get trendOpenDay => 'Today isn’t over, so it’s left out of the trend.';
 
   @override
   String get trendWeekly => 'Each point is the average of one week.';
@@ -10321,36 +10270,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthGroupVitals => 'Body';
 
   @override
-  String get sleepHintDeep => 'Body repair';
-
-  @override
-  String get sleepHintRem => 'Dreams, memory and mood';
-
-  @override
-  String get sleepHintLight => 'Most of the night';
-
-  @override
-  String get sleepHintAwake => 'Short wake-ups are normal';
-
-  @override
-  String get sleepUsualShare => 'Usual for adults';
-
-  @override
-  String sleepNapAt(String from, String to) {
-    return 'Nap $from – $to';
-  }
-
-  @override
-  String sleepBedtimes(String from, String to) {
-    return 'Bedtime this week: $from to $to';
-  }
-
-  @override
-  String sleepAvg(String value) {
-    return 'avg $value';
-  }
-
-  @override
   String get zoneLow => 'Low';
 
   @override
@@ -10402,4 +10321,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String sleepNapFor(String time) {
     return 'Nap $time';
   }
+
+  @override
+  String get sleepNoStages => 'No stages for this night';
+
+  @override
+  String sleepShareUsual(int share, int from, int to) {
+    return '$share% · usual $from to $to%';
+  }
+
+  @override
+  String sleepShareUpTo(int share, int to) {
+    return '$share% · usual up to $to%';
+  }
+
+  @override
+  String weekAvg(String value) {
+    return 'avg $value';
+  }
+
+  @override
+  String sleepWakeUps(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n wake-ups',
+      one: '1 wake-up',
+      zero: 'No wake-ups',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sleepGoalHit(int hit, int nights) {
+    String _temp0 = intl.Intl.pluralLogic(
+      nights,
+      locale: localeName,
+      other: '$nights nights',
+      one: '1 night',
+    );
+    return '$hit of $_temp0';
+  }
+
+  @override
+  String stepsGoalHit(int hit, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$hit of $_temp0';
+  }
+
+  @override
+  String get vitalAbout => 'What’s normal';
 }

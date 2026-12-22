@@ -27,6 +27,7 @@ class TrendSeries {
     this.judged = true,
     this.daily = false,
     this.running = false,
+    this.averaged = false,
     this.color,
   });
 
@@ -38,6 +39,7 @@ class TrendSeries {
   final bool judged;
   final bool daily;
   final bool running;
+  final bool averaged;
   final Color? color;
 }
 
@@ -310,7 +312,11 @@ class _TrendScreenState extends State<TrendScreen> {
                   style: AppTheme.f(13, weight: FontWeight.w700, color: tone(delta)),
                 ),
               TextSpan(
-                text: touch == null && !open ? _rangeLabel(_range) : (focus == null ? '' : _day(focus.date, weekly)),
+                text: touch == null && !open
+                    ? _rangeLabel(_range)
+                    : focus == null
+                        ? ''
+                        : [if (s.averaged) t.vitalAverage, _day(focus.date, weekly)].join(' · '),
                 style: AppTheme.f(13, weight: FontWeight.w600, color: touch == null ? gc.textTertiary : gc.text),
               ),
             ]),
@@ -378,11 +384,11 @@ class _TrendScreenState extends State<TrendScreen> {
         _row(gc, t.recapAvgLabel, avg == null ? '—' : _withUnit(s, s.format(avg))),
         _row(gc, t.trendCount, groupedInt(all.length)),
       ]),
-      if (enough) ...[
+      if (enough && weekly) ...[
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 4),
-          child: Text([if (known) t.trendLineHint, if (weekly) t.trendWeekly, if (running) t.trendOpenDay].join(' '),
+          child: Text(t.trendWeekly,
               style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary, height: 1.35)),
         ),
       ],

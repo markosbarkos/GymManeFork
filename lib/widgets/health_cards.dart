@@ -381,7 +381,7 @@ class _Row extends StatelessWidget {
   final String name;
   final String value;
   final String unit;
-  final Widget under;
+  final Widget? under;
   final VoidCallback onTap;
   final Widget? picture;
   final Widget? below;
@@ -406,8 +406,7 @@ class _Row extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 FitText(name, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
-                const SizedBox(height: 4),
-                under,
+                if (under != null) ...[const SizedBox(height: 4), under!],
               ]),
             ),
             const SizedBox(width: 12),
@@ -573,7 +572,8 @@ class HealthRow extends StatelessWidget {
             ? '${t.clockTime(night.start)} – ${t.clockTime(night.end)}'
             : scale != null && latest.kind == VitalKind.daily && dayOf(latest.at) == todayDate()
                 ? null
-                : vitalWhen(metric, latest);
+                : switch (vitalWhen(metric, latest)) { final w when w != t.noteToday => w, _ => null };
+    final zone = value == null ? null : scale?.zoneOf(value);
     return _Row(
       icon: healthIcon(metric),
       tone: tone,
@@ -585,7 +585,9 @@ class HealthRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.f(12, weight: FontWeight.w600, color: granted ? gc.textTertiary : tone))
-          : ZoneWordLine(zone: value == null ? null : scale?.zoneOf(value), note: when),
+          : zone == null && when == null
+              ? null
+              : ZoneWordLine(zone: zone, note: when),
       picture: night != null || latest == null
           ? null
           : scale != null
@@ -871,7 +873,8 @@ void openHealthTrend(BuildContext context, HealthMetric metric) {
     series: [
       for (final m in metrics)
         TrendSeries(
-          name: vitalAverageName(m),
+          name: healthName(m),
+          averaged: averagedByDay(m),
           unit: healthUnit(m),
           points: [
             for (final d in days)
@@ -948,10 +951,7 @@ class _DailySheetState extends State<_DailySheet> {
       const SizedBox(height: 14),
       BigFigure(values == null ? '—' : healthValue(metric, values), values == null ? '' : unit),
       const SizedBox(height: 20),
-      Row(children: [
-        Expanded(child: SectionLabel(t.healthLast7)),
-        if (month.length > 1) FullViewChip(onTap: () => openHealthTrend(context, metric)),
-      ]),
+      WeekHead(onFull: month.length > 1 ? () => openHealthTrend(context, metric) : null),
       const SizedBox(height: 10),
       Container(
         padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -13,28 +15,10 @@ import 'glass.dart';
 import 'health_cards.dart' show healthWhen, openSleepTrend;
 import 'sleep_graph.dart';
 import 'ui_kit.dart';
-import 'vital_sheet.dart' show BigFigure, FactTile;
+import 'vital_sheet.dart' show BigFigure, WeekHead;
 import 'vital_zones.dart';
 
-export 'sleep_graph.dart' show kSleepOrder, sleepStageColor, sleepStageName;
-
-String _stageHint(SleepStage s) => switch (s) {
-      SleepStage.awake => t.sleepHintAwake,
-      SleepStage.rem => t.sleepHintRem,
-      SleepStage.light => t.sleepHintLight,
-      SleepStage.deep => t.sleepHintDeep,
-      SleepStage.asleep => '',
-    };
-
-(int, int) sleepUsualShare(SleepStage s) => switch (s) {
-      SleepStage.awake => (0, 5),
-      SleepStage.rem => (20, 25),
-      SleepStage.light => (47, 60),
-      SleepStage.deep => (10, 20),
-      SleepStage.asleep => (0, 100),
-    };
-
-String sleepTime(int minutes) => '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')}';
+export 'sleep_graph.dart' show kSleepOrder, sleepStageColor, sleepStageName, sleepTime;
 
 String _length(int minutes) =>
     minutes < 60 ? t.recipeMinutes(minutes) : '${sleepTime(minutes)} ${t.unitHours}';
@@ -86,6 +70,7 @@ class _SleepSheet extends StatefulWidget {
 
 class _SleepSheetState extends State<_SleepSheet> {
   late DateTime _day = fit.lastNight?.day ?? todayDate();
+  SleepStage? _only;
 
   @override
   void initState() {
@@ -103,177 +88,50 @@ class _SleepSheetState extends State<_SleepSheet> {
     _load();
   }
 
+  int _minutes(SleepNight night) => _only == null ? night.totalMinutes : night.minutesOf(_only!);
+
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
     final night = fit.nightOn(_day);
+    final days = fit.healthLastDays(7);
+    final nights = [for (final d in days) fit.nightOn(d)];
+    final kept = [for (final n in nights) if (n != null) _minutes(n)];
     return AppSheet(children: [
       SheetTitle(t.healthSleep, subtitle: [healthWhen(_day), ?nightSourceName(_day)].join(' · ')),
       const SizedBox(height: 14),
-      if (night != null) ..._night(gc, night),
-      const SizedBox(height: 18),
-      Row(children: [
-        Expanded(child: SectionLabel(t.healthLast7)),
-        FullViewChip(onTap: () => openSleepTrend(context)),
-      ]),
-      const SizedBox(height: 10),
-      _week(gc),
-      const SizedBox(height: 14),
-      _goal(gc),
-      const SizedBox(height: 14),
-      Text(t.sleepEstimate,
-          textAlign: TextAlign.center,
-          style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.35)),
-      const SizedBox(height: 14),
-      PrimaryButton(label: t.done, onTap: () => Navigator.of(context).pop()),
-    ]);
-  }
-
-  List<Widget> _night(GymColors gc, SleepNight night) {
-    final usual = fit.sleepVsUsual(_day);
-    final beds = fit.bedtimes(_day);
-    final minor = AppTheme.f(13, weight: FontWeight.w600, color: gc.textSecondary, height: 1.4);
-    return [
-      BigFigure(sleepTime(night.totalMinutes), t.unitHours),
-      const SizedBox(height: 4),
-      ZoneWordLine(
-        zone: VitalScale.sleep.zoneOf(night.totalMinutes.toDouble()),
-        note: '${t.clockTime(night.start)} – ${t.clockTime(night.end)}',
-        size: 13,
-        centered: true,
-      ),
-      for (final nap in night.naps)
-        Text(t.sleepNapAt(t.clockTime(nap.start), t.clockTime(nap.end)), textAlign: TextAlign.center, style: minor),
-      if (night.naps.isEmpty && night.napMinutes > 0)
-        Text(t.sleepNapFor(_length(night.napMinutes)), textAlign: TextAlign.center, style: minor),
-      if (usual != null)
-        Text(
-          usual.abs() < 10 ? t.sleepSame : (usual > 0 ? t.sleepMore(_length(usual)) : t.sleepLess(_length(-usual))),
-          textAlign: TextAlign.center,
-          style: minor,
-        ),
-      const SizedBox(height: 18),
-      if (night.staged) ...[
-        Semantics(
-          label: [
-            for (final s in kSleepOrder) '${sleepStageName(s)} ${_length(night.minutesOf(s))}',
-          ].join(', '),
-          child: SleepGraph(night: night),
+      if (night != null) ...[
+        BigFigure(sleepTime(night.totalMinutes), t.unitHours),
+        const SizedBox(height: 4),
+        ZoneWordLine(
+          zone: VitalScale.sleep.zoneOf(night.totalMinutes.toDouble()),
+          note: [
+            '${t.clockTime(night.start)} – ${t.clockTime(night.end)}',
+            if (night.napMinutes > 0) t.sleepNapFor(_length(night.napMinutes)),
+          ].join(' · '),
+          size: 13,
+          centered: true,
         ),
         const SizedBox(height: 18),
-        for (final s in kSleepOrder) _stageRow(gc, night, s),
-        Row(children: [
-          _usualBox(gc, 18),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(t.sleepUsualShare,
-                style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary)),
-          ),
-        ]),
-        const SizedBox(height: 14),
-      ] else ...[
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
-          child: Text(t.sleepNoStages,
+        if (night.staged)
+          SleepGraph(night: night, only: _only, onOnly: (s) => setState(() => _only = s))
+        else
+          Text(t.sleepNoStages,
               textAlign: TextAlign.center,
-              style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
-        ),
-        const SizedBox(height: 10),
+              style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
       ],
-      Row(children: [
-        Expanded(child: FactTile(t.sleepInBed, sleepTime(night.inBed))),
-        const SizedBox(width: 8),
-        Expanded(child: FactTile(t.sleepStageAsleep, sleepTime(night.asleepMinutes))),
-        const SizedBox(width: 8),
-        Expanded(child: FactTile(t.sleepWoke, night.staged ? '${night.awakenings}' : '—')),
-      ]),
-      if (beds != null) ...[
-        const SizedBox(height: 14),
-        Row(children: [
-          Icon(PhosphorIconsRegular.bed, size: 16, color: gc.textTertiary),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(t.sleepBedtimes(t.clockTime(beds.from), t.clockTime(beds.to)),
-                style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.35)),
-          ),
-        ]),
-      ],
-    ];
-  }
-
-  Widget _usualBox(GymColors gc, double width) => Container(
-        width: width,
-        height: 12,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: gc.textSecondary.withValues(alpha: 0.8), width: 1.3),
-        ),
-      );
-
-  Widget _stageRow(GymColors gc, SleepNight night, SleepStage s) {
-    final minutes = night.minutesOf(s);
-    final share = s == SleepStage.awake
-        ? (night.inBed <= 0 ? 0 : (minutes / night.inBed * 100).round())
-        : night.shareOf(s);
-    final (low, high) = sleepUsualShare(s);
-    final color = sleepStageColor(gc, s);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 96),
-            child: FitText(sleepStageName(s), style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(_stageHint(s),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
-          ),
-          const SizedBox(width: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 88),
-            child: FitText(_length(minutes), style: AppTheme.f(14.5, weight: FontWeight.w800, color: gc.text)),
-          ),
-          SizedBox(
-            width: 40,
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              heightFactor: 1,
-              child: FitText('$share%', style: AppTheme.f(12, weight: FontWeight.w700, color: gc.textSecondary)),
-            ),
-          ),
-        ]),
-        const SizedBox(height: 7),
-        Ltr(
-          child: SizedBox(
-            height: 12,
-            child: LayoutBuilder(
-              builder: (context, box) => Stack(alignment: Alignment.centerLeft, children: [
-                Container(
-                  height: 6,
-                  decoration: BoxDecoration(color: gc.mutedFill, borderRadius: BorderRadius.circular(6)),
-                ),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeOutCubic,
-                  width: share <= 0 ? 0 : (box.maxWidth * share / 100).clamp(6.0, box.maxWidth),
-                  height: 6,
-                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(6)),
-                ),
-                Positioned(
-                  left: box.maxWidth * low / 100,
-                  child: _usualBox(gc, box.maxWidth * (high - low) / 100),
-                ),
-              ]),
-            ),
-          ),
-        ),
-      ]),
-    );
+      const SizedBox(height: 22),
+      WeekHead(
+        average: kept.length < 2 ? null : sleepTime((kept.fold(0, (a, b) => a + b) / kept.length).round()),
+        onFull: () => openSleepTrend(context),
+      ),
+      const SizedBox(height: 10),
+      _week(gc, days, nights),
+      const SizedBox(height: 16),
+      _goal(gc),
+      const SizedBox(height: 18),
+      PrimaryButton(label: t.done, onTap: () => Navigator.of(context).pop()),
+    ]);
   }
 
   Widget _goal(GymColors gc) {
@@ -309,11 +167,9 @@ class _SleepSheetState extends State<_SleepSheet> {
     );
   }
 
-  Widget _week(GymColors gc) {
+  Widget _week(GymColors gc, List<DateTime> days, List<SleepNight?> nights) {
     const tall = 84.0;
-    final days = fit.healthLastDays(7);
-    final nights = [for (final d in days) fit.nightOn(d)];
-    final top = nights.fold(fit.sleepGoal, (n, x) => x != null && x.totalMinutes > n ? x.totalMinutes : n);
+    final top = nights.fold(_only == null ? fit.sleepGoal : 1, (n, x) => x == null ? n : math.max(n, _minutes(x)));
     return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
       for (var i = 0; i < days.length; i++)
         Expanded(
@@ -332,24 +188,28 @@ class _SleepSheetState extends State<_SleepSheet> {
                     Positioned(
                       left: 0,
                       right: 0,
-                      bottom: tall * fit.sleepGoal / top,
-                      child: Row(children: [
-                        for (var k = 0; k < 5; k++)
-                          Expanded(
-                            child: Container(
-                              height: 1.5,
-                              margin: const EdgeInsets.symmetric(horizontal: 2),
-                              color: gc.warn.withValues(alpha: 0.55),
+                      bottom: tall * math.min(1, fit.sleepGoal / top),
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 180),
+                        opacity: _only == null ? 1 : 0,
+                        child: Row(children: [
+                          for (var k = 0; k < 5; k++)
+                            Expanded(
+                              child: Container(
+                                height: 1.5,
+                                margin: const EdgeInsets.symmetric(horizontal: 2),
+                                color: gc.warn.withValues(alpha: 0.55),
+                              ),
                             ),
-                          ),
-                      ]),
+                        ]),
+                      ),
                     ),
                     Column(mainAxisSize: MainAxisSize.min, children: [
                       Container(
                         height: 13,
                         color: gc.bgRaised,
                         padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: FitText(nights[i] == null ? '' : sleepTime(nights[i]!.totalMinutes),
+                        child: FitText(nights[i] == null ? '' : sleepTime(_minutes(nights[i]!)),
                             style: AppTheme.f(10,
                                 weight: FontWeight.w700,
                                 height: 1.2,
@@ -383,20 +243,24 @@ class _SleepSheetState extends State<_SleepSheet> {
         decoration: BoxDecoration(color: gc.mutedFill, borderRadius: BorderRadius.circular(4)),
       );
     }
-    final parts = [
-      for (final s in [SleepStage.rem, SleepStage.light, SleepStage.asleep, SleepStage.deep])
-        if (night.minutesOf(s) case final m when m > 0) (s, m),
-    ];
+    bool shown(SleepStage s) => _only == null ? s != SleepStage.awake : s == _only;
+    final nap = _only == null ? night.napMinutes : 0;
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
-      child: SizedBox(
-        width: 18,
-        height: (tall * night.totalMinutes / top).clamp(8.0, tall),
-        child: Column(children: [
-          for (final (s, m) in parts)
-            Expanded(flex: m, child: ColoredBox(color: sleepStageColor(gc, s), child: const SizedBox.expand())),
-        ]),
-      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (final (s, minutes) in [
+          (SleepStage.light, nap),
+          for (final s in const [SleepStage.awake, SleepStage.rem, SleepStage.light, SleepStage.asleep, SleepStage.deep])
+            (s, shown(s) ? night.minutesOf(s) : 0),
+        ])
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            width: 18,
+            height: tall * minutes / top,
+            color: sleepStageColor(gc, s),
+          ),
+      ]),
     );
   }
 }

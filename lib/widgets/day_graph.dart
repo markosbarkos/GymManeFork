@@ -9,6 +9,7 @@ import '../services/vital_scale.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'charts.dart' show smoothPath;
 import 'vital_zones.dart';
 
 class GraphTouch extends StatefulWidget {
@@ -93,6 +94,71 @@ void paintGraphDot(Canvas canvas, Offset at, Color color, Color back, {double si
         ..style = PaintingStyle.stroke
         ..strokeWidth = size * 0.55,
     );
+}
+
+Shader levelShader(Rect box, GymColors gc, Color color, VitalScale? scale, double lo, double hi) {
+  if (scale == null) return LinearGradient(colors: [color, color]).createShader(box);
+  final soft = (box.height * 0.02).clamp(0.6, 2.0) / box.height;
+  double edge(VitalZone z) {
+    final at = (hi - z.to) / (hi - lo), off = soft + 1 / box.height;
+    return (z.through ? at - off : at + off).clamp(0.0, 1.0);
+  }
+
+  final colors = <Color>[], stops = <double>[];
+  for (var i = scale.zones.length - 1; i >= 0; i--) {
+    final from = i == scale.zones.length - 1 ? 0.0 : edge(scale.zones[i]);
+    final to = i == 0 ? 1.0 : edge(scale.zones[i - 1]);
+    if (to <= from) continue;
+    final blend = math.min(soft, (to - from) / 3);
+    final c = zoneColor(gc, scale.zones[i].tone);
+    colors.addAll([c, c]);
+    stops.addAll([from <= 0 ? 0 : from + blend, to >= 1 ? 1 : to - blend]);
+  }
+  return LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors, stops: stops)
+      .createShader(box);
+}
+
+void paintReadings(Canvas canvas, List<List<Offset>> runs, Rect box, Shader shader,
+    {double fill = 0.26, double stroke = 2.2}) {
+  final lines = [
+    for (final pts in runs)
+      if (pts.length > 1) (pts, pts.length > 240 ? (Path()..addPolygon(pts, false)) : smoothPath(pts)),
+  ];
+  canvas.saveLayer(box, Paint());
+  for (final (pts, line) in lines) {
+    canvas.drawPath(
+      Path.from(line)
+        ..lineTo(pts.last.dx, box.bottom)
+        ..lineTo(pts.first.dx, box.bottom)
+        ..close(),
+      Paint()..shader = shader,
+    );
+  }
+  canvas.drawRect(
+    box.inflate(2),
+    Paint()
+      ..blendMode = BlendMode.dstIn
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Colors.black.withValues(alpha: fill), Colors.black.withValues(alpha: 0)],
+      ).createShader(box),
+  );
+  canvas.restore();
+  for (final pts in runs) {
+    if (pts.length == 1) canvas.drawCircle(pts.single, stroke * 1.2, Paint()..shader = shader);
+  }
+  for (final (_, line) in lines) {
+    canvas.drawPath(
+      line,
+      Paint()
+        ..shader = shader
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
 }
 
 class DayGraph extends StatelessWidget {
@@ -202,24 +268,6 @@ class _DayPainter extends CustomPainter {
 
   Color _tone(double v) => scale == null ? color : zoneColor(gc, scale!.zoneOf(v).tone);
 
-  Shader _line(Rect box, double lo, double hi) {
-    final s = scale;
-    if (s == null) return LinearGradient(colors: [color, color]).createShader(box);
-    final colors = <Color>[], stops = <double>[];
-    double at(double v) => ((hi - v) / (hi - lo)).clamp(0.0, 1.0);
-    for (var i = s.zones.length - 1; i >= 0; i--) {
-      final from = i == s.zones.length - 1 ? 0.0 : at(s.zones[i].to);
-      final to = i == 0 ? 1.0 : at(s.startOf(i));
-      if (to <= from) continue;
-      final blend = math.min(0.03, (to - from) / 3);
-      final c = zoneColor(gc, s.zones[i].tone);
-      colors.addAll([c, c]);
-      stops.addAll([from <= 0 ? 0 : from + blend, to >= 1 ? 1 : to - blend]);
-    }
-    return LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors, stops: stops)
-        .createShader(box);
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
     if (readings.isEmpty) return;
@@ -270,50 +318,16 @@ class _DayPainter extends CustomPainter {
     }
 
     final box = Rect.fromLTRB(0, _top, size.width, floor);
-    final shader = _line(box, lo, hi);
     canvas.save();
     canvas.clipRect(Rect.fromLTRB(0, 0, progress >= 1 ? size.width : _side + wide * progress, size.height));
-    final drawn = [
-      for (final run in readingRuns(readings, _gap)) [for (final r in run) Offset(xOf(r.at), yOf(r.value))],
-    ];
-    canvas.saveLayer(box, Paint());
-    for (final pts in drawn) {
-      if (pts.length == 1) continue;
-      canvas.drawPath(
-        Path()
-          ..addPolygon(pts, false)
-          ..lineTo(pts.last.dx, floor)
-          ..lineTo(pts.first.dx, floor)
-          ..close(),
-        Paint()..shader = shader,
-      );
-    }
-    canvas.drawRect(
+    paintReadings(
+      canvas,
+      [
+        for (final run in readingRuns(readings, _gap)) [for (final r in run) Offset(xOf(r.at), yOf(r.value))],
+      ],
       box,
-      Paint()
-        ..blendMode = BlendMode.dstIn
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.black.withValues(alpha: 0.26), Colors.black.withValues(alpha: 0)],
-        ).createShader(box),
+      levelShader(box, gc, color, scale, lo, hi),
     );
-    canvas.restore();
-    for (final pts in drawn) {
-      if (pts.length == 1) {
-        canvas.drawCircle(pts.single, 2.6, Paint()..shader = shader);
-        continue;
-      }
-      canvas.drawPath(
-        Path()..addPolygon(pts, false),
-        Paint()
-          ..shader = shader
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.2
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round,
-      );
-    }
     canvas.restore();
 
     final shown = picked ?? readings.last;

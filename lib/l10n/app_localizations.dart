@@ -5902,7 +5902,7 @@ abstract class AppLocalizations {
   /// No description provided for @stepsGoal.
   ///
   /// In en, this message translates to:
-  /// **'Daily step goal'**
+  /// **'Step goal'**
   String get stepsGoal;
 
   /// No description provided for @stepsNoAccess.
@@ -10636,7 +10636,7 @@ abstract class AppLocalizations {
   /// No description provided for @healthLinkHeartHint.
   ///
   /// In en, this message translates to:
-  /// **'Average and peak heart rate of each workout, from whatever watch recorded it'**
+  /// **'Average and highest for each workout'**
   String get healthLinkHeartHint;
 
   /// No description provided for @healthLinkWorkouts.
@@ -10648,7 +10648,7 @@ abstract class AppLocalizations {
   /// No description provided for @healthLinkWorkoutsHint.
   ///
   /// In en, this message translates to:
-  /// **'Runs, rides, swims and sports from the last 30 days. Never doubles one you logged here.'**
+  /// **'Runs, rides and sports, last 30 days'**
   String get healthLinkWorkoutsHint;
 
   /// No description provided for @healthLinkWeight.
@@ -10660,7 +10660,7 @@ abstract class AppLocalizations {
   /// No description provided for @healthLinkWeightHint.
   ///
   /// In en, this message translates to:
-  /// **'Your scale\'s weigh-ins from the last 30 days. Never overwrites one you typed.'**
+  /// **'From your scale, last 30 days'**
   String get healthLinkWeightHint;
 
   /// No description provided for @healthLinkDenied.
@@ -10840,7 +10840,7 @@ abstract class AppLocalizations {
   /// No description provided for @healthLinkWriteHint.
   ///
   /// In en, this message translates to:
-  /// **'Each finished workout goes to Health Connect with its time and type, so other apps count it too. Also sends the last 30 days.'**
+  /// **'To Health Connect, with the last 30 days'**
   String get healthLinkWriteHint;
 
   /// No description provided for @healthWorkoutTitle.
@@ -14428,7 +14428,7 @@ abstract class AppLocalizations {
   /// No description provided for @recoveryEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Nothing yet. Log a sauna, a cold plunge or a few minutes of breathing: it stays apart from your workouts.'**
+  /// **'Nothing yet'**
   String get recoveryEmpty;
 
   /// No description provided for @recoveryMinutes.
@@ -15246,12 +15246,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{v}/wk'**
   String trendPerWeek(String v);
-
-  /// No description provided for @trendLineHint.
-  ///
-  /// In en, this message translates to:
-  /// **'The dashed line is your trend. Drag across the chart to see each day.'**
-  String get trendLineHint;
 
   /// No description provided for @trendNeedMore.
   ///
@@ -17245,48 +17239,6 @@ abstract class AppLocalizations {
   /// **'Asleep'**
   String get sleepStageAsleep;
 
-  /// No description provided for @sleepInBed.
-  ///
-  /// In en, this message translates to:
-  /// **'In bed'**
-  String get sleepInBed;
-
-  /// No description provided for @sleepWoke.
-  ///
-  /// In en, this message translates to:
-  /// **'Wake-ups'**
-  String get sleepWoke;
-
-  /// No description provided for @sleepMore.
-  ///
-  /// In en, this message translates to:
-  /// **'{time} more than your 7-night average'**
-  String sleepMore(String time);
-
-  /// No description provided for @sleepLess.
-  ///
-  /// In en, this message translates to:
-  /// **'{time} less than your 7-night average'**
-  String sleepLess(String time);
-
-  /// No description provided for @sleepSame.
-  ///
-  /// In en, this message translates to:
-  /// **'Right on your 7-night average'**
-  String get sleepSame;
-
-  /// No description provided for @sleepNoStages.
-  ///
-  /// In en, this message translates to:
-  /// **'Your band only sent the total for this night, without stages.'**
-  String get sleepNoStages;
-
-  /// No description provided for @sleepEstimate.
-  ///
-  /// In en, this message translates to:
-  /// **'Stages are an estimate from your band, not a medical test.'**
-  String get sleepEstimate;
-
   /// No description provided for @homeShortcuts.
   ///
   /// In en, this message translates to:
@@ -17382,12 +17334,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sleep goal'**
   String get sleepGoal;
-
-  /// No description provided for @sleepGoalHit.
-  ///
-  /// In en, this message translates to:
-  /// **'Hit {hit} of the last {nights} nights'**
-  String sleepGoalHit(int hit, int nights);
 
   /// No description provided for @stepsPhoneForNow.
   ///
@@ -17527,12 +17473,6 @@ abstract class AppLocalizations {
   /// **'{name}, daily average'**
   String vitalDailyAverage(Object name);
 
-  /// No description provided for @vitalWeekAverage.
-  ///
-  /// In en, this message translates to:
-  /// **'Last 7 days, daily average'**
-  String get vitalWeekAverage;
-
   /// No description provided for @foodNameHint.
   ///
   /// In en, this message translates to:
@@ -17604,18 +17544,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Severe'**
   String get stressSevere;
-
-  /// No description provided for @stepsGoalHit.
-  ///
-  /// In en, this message translates to:
-  /// **'Hit {hit} of the last {days} days'**
-  String stepsGoalHit(int hit, int days);
-
-  /// No description provided for @trendOpenDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Today isn’t over, so it’s left out of the trend.'**
-  String get trendOpenDay;
 
   /// No description provided for @trendWeekly.
   ///
@@ -18289,54 +18217,6 @@ abstract class AppLocalizations {
   /// **'Body'**
   String get healthGroupVitals;
 
-  /// No description provided for @sleepHintDeep.
-  ///
-  /// In en, this message translates to:
-  /// **'Body repair'**
-  String get sleepHintDeep;
-
-  /// No description provided for @sleepHintRem.
-  ///
-  /// In en, this message translates to:
-  /// **'Dreams, memory and mood'**
-  String get sleepHintRem;
-
-  /// No description provided for @sleepHintLight.
-  ///
-  /// In en, this message translates to:
-  /// **'Most of the night'**
-  String get sleepHintLight;
-
-  /// No description provided for @sleepHintAwake.
-  ///
-  /// In en, this message translates to:
-  /// **'Short wake-ups are normal'**
-  String get sleepHintAwake;
-
-  /// No description provided for @sleepUsualShare.
-  ///
-  /// In en, this message translates to:
-  /// **'Usual for adults'**
-  String get sleepUsualShare;
-
-  /// No description provided for @sleepNapAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Nap {from} – {to}'**
-  String sleepNapAt(String from, String to);
-
-  /// No description provided for @sleepBedtimes.
-  ///
-  /// In en, this message translates to:
-  /// **'Bedtime this week: {from} to {to}'**
-  String sleepBedtimes(String from, String to);
-
-  /// No description provided for @sleepAvg.
-  ///
-  /// In en, this message translates to:
-  /// **'avg {value}'**
-  String sleepAvg(String value);
-
   /// No description provided for @zoneLow.
   ///
   /// In en, this message translates to:
@@ -18438,6 +18318,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nap {time}'**
   String sleepNapFor(String time);
+
+  /// No description provided for @sleepNoStages.
+  ///
+  /// In en, this message translates to:
+  /// **'No stages for this night'**
+  String get sleepNoStages;
+
+  /// No description provided for @sleepShareUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'{share}% · usual {from} to {to}%'**
+  String sleepShareUsual(int share, int from, int to);
+
+  /// No description provided for @sleepShareUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{share}% · usual up to {to}%'**
+  String sleepShareUpTo(int share, int to);
+
+  /// No description provided for @weekAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'avg {value}'**
+  String weekAvg(String value);
+
+  /// No description provided for @sleepWakeUps.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{No wake-ups} =1{1 wake-up} other{{n} wake-ups}}'**
+  String sleepWakeUps(int n);
+
+  /// No description provided for @sleepGoalHit.
+  ///
+  /// In en, this message translates to:
+  /// **'{hit} of {nights, plural, =1{1 night} other{{nights} nights}}'**
+  String sleepGoalHit(int hit, int nights);
+
+  /// No description provided for @stepsGoalHit.
+  ///
+  /// In en, this message translates to:
+  /// **'{hit} of {days, plural, =1{1 day} other{{days} days}}'**
+  String stepsGoalHit(int hit, int days);
+
+  /// No description provided for @vitalAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s normal'**
+  String get vitalAbout;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

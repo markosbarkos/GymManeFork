@@ -20,7 +20,7 @@ import 'vital_zones.dart';
 
 String vitalWhen(HealthMetric m, Vital v) => switch (v.kind) {
       VitalKind.reading => capitalize(bandWhen(v.at)),
-      VitalKind.daily => _byDay(m) ? '${t.vitalAverage} · ${healthWhen(v.at)}' : healthWhen(v.at),
+      VitalKind.daily => averagedByDay(m) ? '${t.vitalAverage} · ${healthWhen(v.at)}' : healthWhen(v.at),
     };
 
 String vitalEmpty(HealthMetric m) {
@@ -28,10 +28,10 @@ String vitalEmpty(HealthMetric m) {
   return fit.bandSharing[m.name] == BandShare.off && !fit.xiaomiOn ? t.vitalOff : t.healthNoData;
 }
 
-bool _byDay(HealthMetric m) =>
+bool averagedByDay(HealthMetric m) =>
     m.averaged && !(fit.xiaomiHeld && (m == HealthMetric.hrv || m == HealthMetric.respiration));
 
-String vitalAverageName(HealthMetric m) => _byDay(m) ? t.vitalDailyAverage(healthName(m)) : healthName(m);
+String vitalAverageName(HealthMetric m) => averagedByDay(m) ? t.vitalDailyAverage(healthName(m)) : healthName(m);
 
 String? vitalRange(HealthMetric m) => switch (m) {
       HealthMetric.spo2 => t.vitalRangeSpo2,
@@ -116,6 +116,34 @@ class FactTile extends StatelessWidget {
   }
 }
 
+class WeekHead extends StatelessWidget {
+  const WeekHead({super.key, this.average, this.onFull});
+
+  final String? average;
+  final VoidCallback? onFull;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return Row(children: [
+      Expanded(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            SectionLabel(t.healthLast7),
+            if (average != null) ...[
+              const SizedBox(width: 9),
+              Text(t.weekAvg(average!), style: AppTheme.f(12, weight: FontWeight.w700, color: gc.textSecondary)),
+            ],
+          ]),
+        ),
+      ),
+      if (onFull != null) ...[const SizedBox(width: 8), FullViewChip(onTap: onFull!)],
+    ]);
+  }
+}
+
 void showVitalSheet(BuildContext context, HealthMetric metric) => showAppSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -135,6 +163,7 @@ class _VitalSheet extends StatefulWidget {
 class _VitalSheetState extends State<_VitalSheet> {
   DateTime? _chosen;
   VitalReading? _picked;
+  bool _about = false;
 
   HealthMetric get metric => widget.metric;
 
@@ -156,7 +185,7 @@ class _VitalSheetState extends State<_VitalSheet> {
     final whole = fit.healthOnDay(metric, day);
     final past = _chosen != null;
     final shown = past ? whole : now?.values;
-    final unit = shown == null ? '' : vitalUnit(metric, shown);
+    final unit = shown == null ? '' : healthUnit(metric);
     final week = fit.healthLastDays(7);
     final weekly = [
       for (final d in week)
@@ -164,31 +193,46 @@ class _VitalSheetState extends State<_VitalSheet> {
     ];
     final range = vitalRange(metric);
     final scale = vitalScale(metric, day);
-    final zone = shown == null ? null : scale?.zoneOf(zoneValue(metric, shown.first));
+    final kept = weekly.whereType<double>();
     return AppSheet(children: [
-      SheetTitle(healthName(metric),
-          subtitle: past
-              ? [if (_byDay(metric)) t.vitalAverage, healthWhen(day)].join(' · ')
-              : now == null
-                  ? vitalEmpty(metric)
-                  : [vitalWhen(metric, now), ?valueSourceName(metric)].join(' · ')),
+      Stack(children: [
+        SizedBox(
+          width: double.infinity,
+          child: SheetTitle(healthName(metric),
+              subtitle: past
+                  ? [if (averagedByDay(metric)) t.vitalAverage, healthWhen(day)].join(' · ')
+                  : now == null
+                      ? vitalEmpty(metric)
+                      : [vitalWhen(metric, now), ?valueSourceName(metric)].join(' · ')),
+        ),
+        if (range != null) PositionedDirectional(top: -9, end: -8, child: _aboutButton(gc)),
+      ]),
       const SizedBox(height: 14),
       BigFigure(shown == null ? '—' : healthValue(metric, shown), unit),
       if (scale != null && shown != null) ...[
-        if (metric != HealthMetric.stress) ...[
-          const SizedBox(height: 4),
-          ZoneWordLine(zone: zone, size: 13, centered: true),
-        ],
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         ZoneBar(scale, zoneValue(metric, shown.first)),
       ],
+      AnimatedSize(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: _about && range != null
+            ? Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Text(range,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
+              )
+            : const SizedBox(width: double.infinity),
+      ),
       ..._readings(gc, tone, day, whole),
-      if (weekly.whereType<double>().length > 1) ...[
+      if (kept.length > 1) ...[
         const SizedBox(height: 20),
-        Row(children: [
-          Expanded(child: SectionLabel(_byDay(metric) ? t.vitalWeekAverage : t.healthLast7)),
-          FullViewChip(onTap: () => openHealthTrend(context, metric)),
-        ]),
+        WeekHead(
+          average: trendNumber(metric, kept.reduce((a, b) => a + b) / kept.length),
+          onFull: () => openHealthTrend(context, metric),
+        ),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
@@ -206,22 +250,30 @@ class _VitalSheetState extends State<_VitalSheet> {
         ),
       ],
       const SizedBox(height: 18),
-      if (range != null) ...[
-        Row(children: [
-          Icon(PhosphorIconsFill.info, size: 17, color: tone),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Text(range, style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
-          ),
-        ]),
-        const SizedBox(height: 18),
-      ],
       if (now == null && !fit.xiaomiOn && fit.bandSharing[metric.name] == BandShare.off)
         PrimaryButton(label: t.healthOpenSettings, onTap: HealthSteps.openSharing)
       else
         PrimaryButton(label: t.done, onTap: () => Navigator.of(context).pop()),
     ]);
   }
+
+  Widget _aboutButton(GymColors gc) => Semantics(
+        button: true,
+        expanded: _about,
+        label: t.vitalAbout,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _about = !_about);
+          },
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(_about ? PhosphorIconsFill.info : PhosphorIconsRegular.info, size: 20, color: gc.textSecondary),
+          ),
+        ),
+      );
 
   List<Widget> _readings(GymColors gc, Color tone, DateTime day, List<double>? whole) {
     final read = fit.dayRead(metric, day);
@@ -252,8 +304,6 @@ class _VitalSheetState extends State<_VitalSheet> {
         );
     return [
       const SizedBox(height: 18),
-      SectionLabel(healthWhen(day)),
-      const SizedBox(height: 10),
       Container(
         height: 182,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
@@ -298,11 +348,7 @@ class _VitalSheetState extends State<_VitalSheet> {
             fact(t.healthLow, readings.length > 1 ? least : null, whole?.elementAtOrNull(1)),
             const SizedBox(width: 8),
             Expanded(
-              child: FactTile(
-                t.vitalAverage,
-                whole == null ? '—' : healthNumber(metric, whole.first),
-                note: readings.length > 1 ? t.bpReadings(readings.length) : null,
-              ),
+              child: FactTile(t.vitalAverage, whole == null ? '—' : healthNumber(metric, whole.first)),
             ),
             const SizedBox(width: 8),
             fact(t.healthHigh, readings.length > 1 ? most : null, whole?.elementAtOrNull(2)),

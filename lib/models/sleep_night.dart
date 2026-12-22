@@ -61,15 +61,6 @@ class SleepNight {
 
   int shareOf(SleepStage stage) => asleepMinutes <= 0 ? 0 : (minutesOf(stage) / asleepMinutes * 100).round();
 
-  int get efficiency => inBed <= 0 ? 0 : (asleepMinutes / inBed * 100).round().clamp(0, 100);
-
-  int get bedMinute {
-    final m = start.hour * 60 + start.minute;
-    return m < 12 * 60 ? m + 24 * 60 : m;
-  }
-
-  int get wakeMinute => end.hour * 60 + end.minute;
-
   SleepStage? stageAt(DateTime time) {
     if (time.isBefore(start) || time.isAfter(end)) return null;
     for (final p in parts) {

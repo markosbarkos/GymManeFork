@@ -40,7 +40,6 @@ void main() {
     expect(n.awakeMinutes, 10);
     expect(n.asleepMinutes, 470);
     expect(n.awakenings, 1);
-    expect(n.efficiency, 98);
     expect(n.shareOf(SleepStage.deep), 19);
   });
 
@@ -74,7 +73,7 @@ void main() {
     expect(n.totalMinutes, 360);
   });
 
-  test('nights are saved, loaded and compared with the usual', () {
+  test('nights are saved and loaded', () {
     for (var i = 0; i < 5; i++) {
       fit.healthNights.addAll(SleepNight.fromRows(night(add: -i), HealthMetrics.dayKey));
     }
@@ -86,8 +85,6 @@ void main() {
     expect(fit.healthNights.length, 5);
     expect(fit.nightOn(day)!.minutesOf(SleepStage.rem), 120);
     expect(fit.healthOnDay(HealthMetric.sleep, day), [470]);
-    expect(fit.sleepVsUsual(day), 0);
-    expect(fit.bedtimes(day), isNull, reason: 'the same bedtime every night says nothing');
   });
 
   test('a nap keeps its times when it is saved, and older saves without them still open', () {
@@ -109,22 +106,6 @@ void main() {
     expect(n.stageAt(DateTime(2026, 12, 10, 7)), SleepStage.light);
     expect(n.stageAt(DateTime(2026, 12, 9, 22, 59)), isNull);
     expect(n.stageAt(DateTime(2026, 12, 10, 7, 1)), isNull);
-  });
-
-  test('the week’s bedtimes run from the earliest to the latest, past midnight too', () {
-    void bed(int ago, int hour, int minute) {
-      final wake = DateTime(2026, 12, 10 - ago, 9);
-      final start = DateTime(2026, 12, 10 - ago - (hour >= 12 ? 1 : 0), hour, minute);
-      fit.healthNights[HealthMetrics.dayKey(wake)] =
-          SleepNight(start: start, end: wake, parts: [(start: start, end: wake, stage: SleepStage.light)]);
-    }
-
-    bed(0, 4, 1);
-    bed(1, 23, 30);
-    expect(fit.bedtimes(day), isNull);
-    bed(2, 21, 28);
-    bed(3, 0, 15);
-    expect(fit.bedtimes(day), (from: DateTime(2026, 12, 7, 21, 28), to: DateTime(2026, 12, 10, 4, 1)));
   });
 
   test('an old resting estimate is dropped, a real reading stays', () {

@@ -377,7 +377,7 @@ mixin HealthState on FitCore, LibraryState, XiaomiState, StepsState {
 
   static const nightLines = [HealthMetric.heartRate, HealthMetric.spo2, HealthMetric.stress];
 
-  final Set<HealthMetric> nightLinesOff = {};
+  final Set<HealthMetric> nightLinesOn = {};
   final Map<(HealthMetric, String), List<VitalReading>> _past = {};
   final Map<(HealthMetric, String), Future<void>> _pastRunning = {};
   final Set<(HealthMetric, String)> _pastFailed = {};
@@ -477,7 +477,7 @@ mixin HealthState on FitCore, LibraryState, XiaomiState, StepsState {
       ]);
 
   void toggleNightLine(HealthMetric m) {
-    if (!nightLinesOff.remove(m)) nightLinesOff.add(m);
+    if (!nightLinesOn.remove(m)) nightLinesOn.add(m);
     _persist();
     notifyListeners();
   }
@@ -582,9 +582,9 @@ mixin HealthState on FitCore, LibraryState, XiaomiState, StepsState {
       final r = reading(v);
       if (m != null && m.pointwise && r != null) healthReadings[m] = [r];
     });
-    nightLinesOff
+    nightLinesOn
       ..clear()
-      ..addAll([for (final k in (j?['linesOff'] as List?) ?? const []) ?byName[k]].where(nightLines.contains));
+      ..addAll([for (final k in (j?['lines'] as List?) ?? const []) ?byName[k]].where(nightLines.contains));
     _dropPast();
     loadXiaomi((j?['xiaomi'] as Map?)?.cast<String, dynamic>());
     healthSyncedAt = null;
@@ -605,7 +605,7 @@ mixin HealthState on FitCore, LibraryState, XiaomiState, StepsState {
               if (e.value.lastOrNull case final r?) e.key.name: [r.at.millisecondsSinceEpoch, r.value],
           },
         'xiaomi': ?xiaomiJson,
-        if (nightLinesOff.isNotEmpty) 'linesOff': [for (final m in nightLines) if (nightLinesOff.contains(m)) m.name],
+        if (nightLinesOn.isNotEmpty) 'lines': [for (final m in nightLines) if (nightLinesOn.contains(m)) m.name],
         if (sleepGoal != 8 * 60) 'sleepGoal': sleepGoal,
         if (hcWeights) 'w': true,
         if (hcHeart) 'hr': true,
@@ -655,9 +655,6 @@ mixin HealthState on FitCore, LibraryState, XiaomiState, StepsState {
     return night == null ? null : (day: latest!.day, night: night);
   }
 
-  List<SleepNight> _nightsUpTo(DateTime day, int n) =>
-      [for (var i = n - 1; i >= 0; i--) ?nightOn(shiftDays(day, -i))];
-
   int sleepGoal = 8 * 60;
 
   void setSleepGoal(int minutes) {
@@ -669,21 +666,6 @@ mixin HealthState on FitCore, LibraryState, XiaomiState, StepsState {
   ({int hit, int nights}) get sleepGoalWeek {
     final week = [for (final d in healthLastDays(7)) ?nightOn(d)];
     return (hit: week.where((n) => n.totalMinutes >= sleepGoal).length, nights: week.length);
-  }
-
-  int? sleepVsUsual(DateTime day) {
-    final night = nightOn(day);
-    final before = _nightsUpTo(shiftDays(day, -1), 7);
-    if (night == null || before.length < 3) return null;
-    return night.totalMinutes - before.fold(0, (n, x) => n + x.totalMinutes) ~/ before.length;
-  }
-
-  ({DateTime from, DateTime to})? bedtimes(DateTime day) {
-    final nights = _nightsUpTo(day, 7);
-    if (nights.length < 3) return null;
-    nights.sort((a, b) => a.bedMinute.compareTo(b.bedMinute));
-    if (nights.last.bedMinute - nights.first.bedMinute < 5) return null;
-    return (from: nights.first.start, to: nights.last.start);
   }
 
   bool get bandDataStale {
