@@ -527,12 +527,15 @@ class _WeekRow extends StatelessWidget {
               child: Column(children: [
                 SizedBox(
                   height: 17,
-                  child: Text(
-                    d == today ? t.nutritionToday : t.weekdayInitial(d.weekday),
-                    maxLines: 1,
-                    style: d == today
-                        ? AppTheme.f(12.5, weight: FontWeight.w800, color: gc.text)
-                        : AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 0.6),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      d == today ? t.nutritionToday : t.weekdayInitial(d.weekday),
+                      maxLines: 1,
+                      style: d == today
+                          ? AppTheme.f(12.5, weight: FontWeight.w800, color: gc.text)
+                          : AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 0.6),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 7),

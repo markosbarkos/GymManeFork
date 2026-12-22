@@ -981,7 +981,7 @@ class _NavBar extends StatefulWidget {
 
 class _NavBarState extends State<_NavBar> {
   static const height = 68.0;
-  static const _iw = 58.0;
+  static const _itemMax = 58.0;
   static const _fabW = 48.0;
   static const _routes = ['home', 'progress', 'exercises', 'settings'];
 
@@ -990,6 +990,7 @@ class _NavBarState extends State<_NavBar> {
   int? _pressed;
   double _slotW = 0;
   double _gap = 0;
+  double _iw = _itemMax;
 
   int get _selectedIndex {
     if (_hover != null) return _hover!;
@@ -1043,6 +1044,7 @@ class _NavBarState extends State<_NavBar> {
     return LayoutBuilder(
         builder: (context, c) {
           _slotW = c.maxWidth - 28;
+          _iw = ((_slotW - _fabW) / 4).clamp(0.0, _itemMax);
           _gap = ((_slotW - 4 * _iw - _fabW) / 4).clamp(0.0, 40.0);
           final drag = _dragX;
 

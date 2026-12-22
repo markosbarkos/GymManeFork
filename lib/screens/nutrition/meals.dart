@@ -429,12 +429,16 @@ class _MealCard extends StatelessWidget {
           SizedBox(width: compact ? 12 : 16),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Ltr(child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                RollingText('${fit.energyOf(total.kcal)}',
-                    style: AppTheme.f(compact ? 24 : 30, weight: FontWeight.w800, color: gc.text, height: 1.2)),
-                const SizedBox(width: 5),
-                Text(fit.energyUnit, style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary)),
-              ])),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Ltr(child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  RollingText('${fit.energyOf(total.kcal)}',
+                      style: AppTheme.f(compact ? 24 : 30, weight: FontWeight.w800, color: gc.text, height: 1.2)),
+                  const SizedBox(width: 5),
+                  Text(fit.energyUnit, style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary)),
+                ])),
+              ),
               const SizedBox(height: 4),
               Text(
                 shown.isEmpty ? t.nothingLogged : t.recipeItems(shown.length),

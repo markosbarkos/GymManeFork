@@ -18094,55 +18094,55 @@ abstract class AppLocalizations {
   /// No description provided for @vitaminA.
   ///
   /// In en, this message translates to:
-  /// **'Vitamin A'**
+  /// **'Vitamin A'**
   String get vitaminA;
 
   /// No description provided for @vitaminC.
   ///
   /// In en, this message translates to:
-  /// **'Vitamin C'**
+  /// **'Vitamin C'**
   String get vitaminC;
 
   /// No description provided for @vitaminD.
   ///
   /// In en, this message translates to:
-  /// **'Vitamin D'**
+  /// **'Vitamin D'**
   String get vitaminD;
 
   /// No description provided for @vitaminE.
   ///
   /// In en, this message translates to:
-  /// **'Vitamin E'**
+  /// **'Vitamin E'**
   String get vitaminE;
 
   /// No description provided for @vitaminK.
   ///
   /// In en, this message translates to:
-  /// **'Vitamin K'**
+  /// **'Vitamin K'**
   String get vitaminK;
 
   /// No description provided for @vitaminB1.
   ///
   /// In en, this message translates to:
-  /// **'Vitamin B1'**
+  /// **'Vitamin B1'**
   String get vitaminB1;
 
   /// No description provided for @vitaminB2.
   ///
   /// In en, this message translates to:
-  /// **'Vitamin B2'**
+  /// **'Vitamin B2'**
   String get vitaminB2;
 
   /// No description provided for @vitaminB3.
   ///
   /// In en, this message translates to:
-  /// **'Vitamin B3'**
+  /// **'Vitamin B3'**
   String get vitaminB3;
 
   /// No description provided for @vitaminB6.
   ///
   /// In en, this message translates to:
-  /// **'Vitamin B6'**
+  /// **'Vitamin B6'**
   String get vitaminB6;
 
   /// No description provided for @folateLabel.
@@ -18154,7 +18154,7 @@ abstract class AppLocalizations {
   /// No description provided for @vitaminB12.
   ///
   /// In en, this message translates to:
-  /// **'Vitamin B12'**
+  /// **'Vitamin B12'**
   String get vitaminB12;
 
   /// No description provided for @calciumLabel.

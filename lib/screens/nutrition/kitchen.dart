@@ -73,7 +73,7 @@ class _PickRow extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title ?? r.name,
-                  maxLines: 1,
+                  maxLines: title == null ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.f(14.5, weight: FontWeight.w800, color: gc.text)),
               const SizedBox(height: 3),

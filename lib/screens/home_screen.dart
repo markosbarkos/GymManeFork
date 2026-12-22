@@ -540,7 +540,7 @@ class HomeScreen extends StatelessWidget {
     final old = _blockMap(context, gc, routines, recommended);
     final blocks = <String, List<Widget>>{
       'weekdays': [_away(_weekGoal(context, gc))],
-      'ready': _ready(),
+      'ready': old['ready']!,
       'steps': _glance(context, gc),
       'week': old['week']!,
       'routines': [if (fit.showRoutineRow && routines.isNotEmpty) _away(_routineList(context, gc, routines))],

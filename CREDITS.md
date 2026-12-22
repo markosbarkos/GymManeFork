@@ -54,8 +54,13 @@ national food composition databases:
   foods whose calories and macros match a USDA entry better.
 
 A value neither database has is left blank and the app treats it as unknown.
-GymMane is not made by or linked to Health Canada or the USDA, and neither
-endorses it.
+The calories and macros of lamb, turkey breast, bacon and marinated artichokes
+also come from the Canadian Nutrient File, 2026, replacing values that belonged
+to other foods (lamb heart, sliced deli turkey, turkey bacon and plain boiled
+artichokes). Gnocchi uses the average of 12 cooked potato gnocchi products on
+[Open Food Facts](https://world.openfoodfacts.org) (Open Database License),
+marked as approximate. GymMane is not made by or linked to Health Canada, the
+USDA or Open Food Facts, and none of them endorses it.
 
 ## Fonts
 

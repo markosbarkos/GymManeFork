@@ -21,7 +21,7 @@ Color readyColor(GymColors gc, ReadyCall? c) => switch (c) {
       ReadyCall.hard => gc.sage,
       ReadyCall.easy => gc.warn,
       ReadyCall.rest => gc.danger,
-      null => gc.textSecondary,
+      null => gc.textTertiary,
     };
 
 String _note(ReadyNote n, int age) => switch (n) {
@@ -88,34 +88,37 @@ class ReadyCard extends StatelessWidget {
           Text(t.noteToday, style: AppTheme.f(13, weight: FontWeight.w800, color: gc.text)),
         ]),
         const SizedBox(height: 16),
-        Row(children: [
-          Semantics(
-            label: r == null ? title : '${r.score}',
-            child: CalorieRing(
-              pct: r != null ? r.score / 100 : (learning && of > 0 ? have / of : 0),
-              size: 104,
-              stroke: 10,
-              color: color,
-              child: ExcludeSemantics(child: center),
+        LayoutBuilder(builder: (context, box) {
+          final ring = (box.maxWidth * 0.34).clamp(84.0, 104.0);
+          return Row(children: [
+            Semantics(
+              label: r == null ? title : '${r.score}',
+              child: CalorieRing(
+                pct: r != null ? r.score / 100 : (learning && of > 0 ? have / of : 0),
+                size: ring,
+                stroke: ring / 10.4,
+                color: color,
+                child: ExcludeSemantics(child: center),
+              ),
             ),
-          ),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.5, height: 1.1)),
-              if (line != null) ...[
-                const SizedBox(height: 6),
-                Text(line,
-                    maxLines: 3,
+            SizedBox(width: ring < 100 ? 14 : 18),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
-              ],
-            ]),
-          ),
-        ]),
+                    style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.5, height: 1.1)),
+                if (line != null) ...[
+                  const SizedBox(height: 6),
+                  Text(line,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
+                ],
+              ]),
+            ),
+          ]);
+        }),
         const SizedBox(height: 16),
         IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

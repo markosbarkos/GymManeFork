@@ -50,7 +50,7 @@ List<String> _lowToday() {
   final gaps = fit.vitalGapsOn(day);
   return [
     for (final (v, share) in fit.lowVitals(day, count: Nutrient.values.length))
-      if (share < 0.5 && !vitalGapIn(gaps, v)) _lowerFirst(nutrientName(v)),
+      if (share < 0.5 && !vitalGapIn(gaps, v)) _lowerFirst(nutrientName(v)).replaceAll('\u00a0', ' '),
   ].take(4).toList();
 }
 
@@ -102,17 +102,33 @@ class _VitalRow extends StatelessWidget {
         ],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-              Expanded(
-                child: Text(name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text)),
-              ),
-              const SizedBox(width: 8),
-              RollingText(amount ?? _share(share, more: more),
-                  style: AppTheme.f(13, weight: FontWeight.w600, color: gc.textSecondary)),
-            ]),
+            LayoutBuilder(builder: (context, box) {
+              final tight = box.maxWidth < 200 * MediaQuery.textScalerOf(context).scale(1);
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Flexible(
+                    flex: 3,
+                    child: Text(name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.f(tight ? 14 : 15, weight: FontWeight.w800, color: gc.text)),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    flex: 2,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: RollingText(amount ?? _share(share, more: more),
+                          style: AppTheme.f(tight ? 11.5 : 13, weight: FontWeight.w600, color: gc.textSecondary)),
+                    ),
+                  ),
+                ],
+              );
+            }),
             const SizedBox(height: 7),
             _VitalBar(share: share, color: color),
           ]),

@@ -10201,37 +10201,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shakeEmpty => 'Tap to build your shake';
 
   @override
-  String get vitaminA => 'Vitamin A';
+  String get vitaminA => 'Vitamin A';
 
   @override
-  String get vitaminC => 'Vitamin C';
+  String get vitaminC => 'Vitamin C';
 
   @override
-  String get vitaminD => 'Vitamin D';
+  String get vitaminD => 'Vitamin D';
 
   @override
-  String get vitaminE => 'Vitamin E';
+  String get vitaminE => 'Vitamin E';
 
   @override
-  String get vitaminK => 'Vitamin K';
+  String get vitaminK => 'Vitamin K';
 
   @override
-  String get vitaminB1 => 'Vitamin B1';
+  String get vitaminB1 => 'Vitamin B1';
 
   @override
-  String get vitaminB2 => 'Vitamin B2';
+  String get vitaminB2 => 'Vitamin B2';
 
   @override
-  String get vitaminB3 => 'Vitamin B3';
+  String get vitaminB3 => 'Vitamin B3';
 
   @override
-  String get vitaminB6 => 'Vitamin B6';
+  String get vitaminB6 => 'Vitamin B6';
 
   @override
   String get folateLabel => 'Folate';
 
   @override
-  String get vitaminB12 => 'Vitamin B12';
+  String get vitaminB12 => 'Vitamin B12';
 
   @override
   String get calciumLabel => 'Calcium';
