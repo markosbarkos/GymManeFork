@@ -1,22 +1,24 @@
 import 'dart:math' as math;
-import 'dart:ui' show lerpDouble;
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
 import '../models/sleep_night.dart';
 import '../services/health_metrics.dart';
-import '../services/vital_scale.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'day_graph.dart';
-import 'health_cards.dart' show healthIcon, healthName, healthNumber, healthUnit;
+import 'health_cards.dart' show healthName, healthNumber, healthUnit;
 import 'ui_kit.dart';
-import 'vital_zones.dart' show zoneColor;
 
 const kSleepOrder = [SleepStage.deep, SleepStage.light, SleepStage.rem, SleepStage.awake];
+
+const _lanes = [NightLayer.awake, NightLayer.rem, NightLayer.light, NightLayer.deep];
 
 String sleepTime(int minutes) => '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')}';
 
@@ -28,12 +30,29 @@ String sleepStageName(SleepStage s) => switch (s) {
       SleepStage.asleep => t.sleepStageAsleep,
     };
 
+bool _dark(GymColors gc) => gc.bg.computeLuminance() < 0.5;
+
+const sleepNapColor = Color(0xFF7D6FDB);
+
 Color sleepStageColor(GymColors gc, SleepStage s) => switch (s) {
-      SleepStage.deep => gc.info,
-      SleepStage.light => gc.info.withValues(alpha: 0.5),
-      SleepStage.rem => gc.accent,
-      SleepStage.awake => gc.warn,
-      SleepStage.asleep => gc.info.withValues(alpha: 0.5),
+      SleepStage.deep => Color(_dark(gc) ? 0xFF2F36D6 : 0xFF2228B6),
+      SleepStage.light || SleepStage.asleep => const Color(0xFF3986F6),
+      SleepStage.rem => const Color(0xFF61C7FF),
+      SleepStage.awake => const Color(0xFFFF763B),
+    };
+
+Color nightLineColor(GymColors gc, HealthMetric m) => switch (m) {
+      HealthMetric.heartRate => Color(_dark(gc) ? 0xFFFF5959 : 0xFFE5383B),
+      HealthMetric.spo2 => Color(_dark(gc) ? 0xFF09D2DF : 0xFF00A3B4),
+      _ => Color(_dark(gc) ? 0xFFFFD24A : 0xFFDB9400),
+    };
+
+Color nightLayerColor(GymColors gc, NightLayer l) =>
+    l.stage == null ? nightLineColor(gc, l.metric!) : sleepStageColor(gc, l.stage!);
+
+String nightLayerName(NightLayer l) => switch (l) {
+      NightLayer.spo2 => t.healthOxygen,
+      _ => l.stage == null ? healthName(l.metric!) : sleepStageName(l.stage!),
     };
 
 (int, int) sleepUsualShare(SleepStage s) => switch (s) {
@@ -54,70 +73,94 @@ String sleepShareText(SleepNight night, SleepStage s) {
   return low == 0 ? t.sleepShareUpTo(share, high) : t.sleepShareUsual(share, low, high);
 }
 
-Color nightLineColor(GymColors gc, HealthMetric m) => switch (m) {
-      HealthMetric.heartRate => gc.danger,
-      HealthMetric.spo2 => gc.sage,
-      _ => gc.info,
-    };
-
-String nightLineName(HealthMetric m) => m == HealthMetric.spo2 ? t.healthOxygen : healthName(m);
-
-String nightLineValue(HealthMetric m, double v) => _withUnit(m, healthNumber(m, v));
-
-String _withUnit(HealthMetric m, String number) {
+String nightLineValue(HealthMetric m, double v) {
   final unit = healthUnit(m);
-  return unit.isEmpty ? number : '$number${unit == '%' ? '' : ' '}$unit';
+  return unit.isEmpty ? healthNumber(m, v) : '${healthNumber(m, v)}${unit == '%' ? '' : ' '}$unit';
 }
 
-Duration nightLineReach(HealthMetric m) => Duration(minutes: m == HealthMetric.heartRate ? 15 : 30);
-
-(double, double) nightLineBounds(HealthMetric m, List<VitalReading> all) {
-  final least = all.map((r) => r.value).reduce(math.min);
-  final most = all.map((r) => r.value).reduce(math.max);
-  switch (m) {
-    case HealthMetric.heartRate:
-      final lo = ((least - 2) / 10).floor() * 10.0;
-      return (lo, math.max(lo + 20, ((most + 2) / 10).ceil() * 10));
-    case HealthMetric.spo2:
-      return (math.min(90, ((least - 1) / 5).floor() * 5), 100);
-    default:
-      return (0, most <= 50 ? 50 : 100);
-  }
+(double, double) nightScale(HealthMetric m, List<VitalReading> all) {
+  final values = all.map((r) => r.value);
+  return switch (m) {
+    HealthMetric.heartRate => (0, math.max(160, (values.reduce(math.max) / 40).ceil() * 40)),
+    HealthMetric.spo2 => (switch (values.reduce(math.min)) { >= 80 => 80, >= 60 => 60, _ => 0 }, 100),
+    _ => (0, 100),
+  };
 }
 
 double _mean(Iterable<VitalReading> all) => all.fold(0.0, (s, r) => s + r.value) / all.length;
 
-typedef _Look = ({List<double> lines, List<double> lit, List<double> alone});
+VitalReading? _near(HealthMetric m, List<VitalReading> all, DateTime at) =>
+    nearestReading(all, at, within: Duration(minutes: m == HealthMetric.heartRate ? 15 : 30));
+
+typedef NightStretch = ({DateTime start, DateTime end, double from, double to, bool nap});
+
+class NightAxis {
+  NightAxis(SleepNight night, double width) {
+    final spans = [
+      for (final n in night.naps) (n.start, n.end, true),
+      (night.start, night.end, false),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    final gaps = spans.length - 1;
+    final gap = gaps == 0 ? 0.0 : math.min((width * 0.07).clamp(12.0, 48.0), width * 0.3 / gaps);
+    final total = spans.fold(0, (sum, s) => sum + s.$2.difference(s.$1).inMilliseconds);
+    var at = 0.0;
+    for (final (start, end, nap) in spans) {
+      final wide = total <= 0 ? 0.0 : (width - gap * gaps) * end.difference(start).inMilliseconds / total;
+      stretches.add((start: start, end: end, from: at, to: at + wide, nap: nap));
+      at += wide + gap;
+    }
+  }
+
+  final stretches = <NightStretch>[];
+
+  late final NightStretch main = stretches.firstWhere((s) => !s.nap);
+
+  double x(DateTime time) {
+    final long = main.end.difference(main.start).inMilliseconds;
+    if (long <= 0) return main.from;
+    return main.from + (main.to - main.from) * (time.difference(main.start).inMilliseconds / long).clamp(0.0, 1.0);
+  }
+
+  (NightStretch, DateTime) at(double x) {
+    double off(NightStretch s) => x < s.from ? s.from - x : math.max(0, x - s.to);
+    final part = stretches.reduce((a, b) => off(b) < off(a) ? b : a);
+    final share = part.to <= part.from ? 0.0 : ((x - part.from) / (part.to - part.from)).clamp(0.0, 1.0);
+    final time = part.start.add(Duration(minutes: (part.end.difference(part.start).inSeconds * share / 60).round()));
+    return (part, time.isAfter(part.end) ? part.end : time);
+  }
+}
+
+typedef _Line = (NightLayer, List<VitalReading>);
+typedef _Spot = ({DateTime at, SleepSpan? nap});
 
 class SleepGraph extends StatefulWidget {
-  const SleepGraph({super.key, required this.night, required this.only, required this.onOnly});
+  const SleepGraph({super.key, required this.night, required this.back, this.lead});
 
   final SleepNight night;
-  final SleepStage? only;
-  final ValueChanged<SleepStage?> onOnly;
-
-  static const lanes = [SleepStage.awake, SleepStage.rem, SleepStage.light, SleepStage.deep];
+  final Color back;
+  final Widget? lead;
 
   @override
   State<SleepGraph> createState() => _SleepGraphState();
 }
 
 class _SleepGraphState extends State<SleepGraph> with SingleTickerProviderStateMixin {
-  static const _top = 26.0, _axis = 20.0, _gutter = 44.0;
+  static const _left = 28.0, _right = 36.0, _top = 28.0;
 
-  late final _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 460), value: 1);
-  late _Look _to = _goal;
-  late _Look _from = _to;
-  DateTime? _at;
+  late final _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 320), value: 1);
+  late List<double> _to = _goal;
+  late List<double> _from = _to;
+  final _shapes = _Shapes();
+  _Spot? _spot;
 
   SleepNight get _night => widget.night;
 
   @override
   void didUpdateWidget(SleepGraph old) {
     super.didUpdateWidget(old);
-    if (old.night.start != _night.start || old.night.end != _night.end) _at = null;
+    if (old.night.start != _night.start || old.night.end != _night.end) _spot = null;
     final goal = _goal;
-    if (_same(goal, _to)) return;
+    if (listEquals(goal, _to)) return;
     _from = _look;
     _to = goal;
     if (MediaQuery.disableAnimationsOf(context)) {
@@ -133,146 +176,179 @@ class _SleepGraphState extends State<SleepGraph> with SingleTickerProviderStateM
     super.dispose();
   }
 
-  List<(HealthMetric, List<VitalReading>)> get _lines => [
-        for (final m in HealthState.nightLines)
-          if (fit.healthShown.contains(m)) (m, fit.readingsDuring(m, _night.start, _night.end)),
+  List<_Line> get _lines => [
+        for (final l in NightLayer.lines)
+          if (fit.healthShown.contains(l.metric))
+            if (fit.readingsDuring(l.metric!, _night.start, _night.end) case final all
+                when all.isNotEmpty || fit.dayRead(l.metric!, _night.end) == DayRead.loading)
+              (l, all),
       ];
 
-  List<(HealthMetric, List<VitalReading>)> get _drawn => [
-        for (final l in _lines)
-          if (fit.nightLinesOn.contains(l.$1) && l.$2.isNotEmpty) l,
-      ];
-
-  _Look get _goal {
-    final on = {for (final l in _drawn) l.$1};
-    return (
-      lines: [for (final m in HealthState.nightLines) on.contains(m) ? 1 : 0],
-      lit: [for (final s in SleepGraph.lanes) widget.only == null || widget.only == s ? 1 : 0],
-      alone: [for (final s in SleepGraph.lanes) widget.only == s ? 1 : 0],
-    );
+  List<double> get _goal {
+    final drawn = {for (final (l, all) in _lines) if (all.isNotEmpty) l};
+    return [
+      for (final l in NightLayer.values) fit.nightShown.contains(l) && (l.stage != null || drawn.contains(l)) ? 1 : 0,
+    ];
   }
 
-  _Look get _look {
-    final p = Curves.easeInOutCubic.transform(_move.value);
-    List<double> mix(List<double> a, List<double> b) =>
-        [for (var i = 0; i < a.length; i++) lerpDouble(a[i], b[i], p)!];
-    return (
-      lines: mix(_from.lines, _to.lines),
-      lit: mix(_from.lit, _to.lit),
-      alone: mix(_from.alone, _to.alone),
-    );
+  List<double> get _look {
+    final p = Curves.easeInOut.transform(_move.value);
+    return [for (var i = 0; i < _to.length; i++) ui.lerpDouble(_from[i], _to[i], p)!];
   }
-
-  static bool _same(_Look a, _Look b) {
-    bool eq(List<double> x, List<double> y) => [for (var i = 0; i < x.length; i++) x[i] == y[i]].every((e) => e);
-    return eq(a.lines, b.lines) && eq(a.lit, b.lit) && eq(a.alone, b.alone);
-  }
-
-  VitalReading? _near(HealthMetric m, List<VitalReading> all, DateTime? at) =>
-      at == null ? null : nearestReading(all, at, within: nightLineReach(m));
 
   bool _again(double x, double width) {
-    final at = _at;
-    if (at == null) return false;
-    final here = width * at.difference(_night.start).inSeconds / _night.end.difference(_night.start).inSeconds;
-    if ((here - x).abs() > 12) return false;
-    setState(() => _at = null);
-    return true;
+    final spot = _spot;
+    if (spot == null) return false;
+    final axis = NightAxis(_night, width);
+    final here = spot.nap == null ? (axis.x(spot.at) - x).abs() <= 12 : axis.at(x).$1.start == spot.nap!.start;
+    if (here) setState(() => _spot = null);
+    return here;
   }
 
   bool _touch(double x, double width) {
-    final total = _night.end.difference(_night.start).inSeconds;
-    final minutes = (total * x / width / 60).round();
-    final near = _night.start.add(Duration(minutes: minutes));
-    final at = near.isAfter(_night.end) ? _night.end : near;
-    final before = _at;
-    if (at == before) return false;
-    setState(() => _at = at);
-    if (before == null || _night.stageAt(before) != _night.stageAt(at)) return true;
-    return _drawn.any((l) => _near(l.$1, l.$2, before) != _near(l.$1, l.$2, at));
+    final (part, at) = NightAxis(_night, width).at(x);
+    final before = _spot;
+    final spot = part.nap ? (at: part.start, nap: (start: part.start, end: part.end)) : (at: at, nap: null);
+    if (spot == before) return false;
+    setState(() => _spot = spot);
+    if (before == null || before.nap != spot.nap || _night.stageAt(before.at) != _night.stageAt(spot.at)) return true;
+    return _lines.any((l) =>
+        fit.nightShown.contains(l.$1) && _near(l.$1.metric!, l.$2, before.at) != _near(l.$1.metric!, l.$2, spot.at));
   }
 
   @override
   Widget build(BuildContext context) {
-    final gc = context.gc;
-    final tiles = [
-      for (final (m, readings) in _lines)
-        if (readings.isNotEmpty || fit.dayRead(m, _night.end) == DayRead.loading) (m, readings),
-    ];
-    final drawn = _drawn;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SoftCard(
-        radius: 22,
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        child: SizedBox(
-          height: _top + _NightPainter.body + _axis,
-          child: Ltr(
-            child: Stack(children: [
-              Positioned.fill(
-                child: AnimatedBuilder(
-                  animation: _move,
-                  builder: (context, _) => CustomPaint(
-                    painter: _NightPainter(
-                      night: _night,
-                      lines: tiles,
-                      look: _look,
-                      at: _at,
-                      gc: gc,
-                      top: _top,
-                      gutter: _gutter,
-                    ),
-                  ),
-                ),
+    final lines = _lines;
+    final lead = widget.lead;
+    if (lead == null) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _grid(lines),
+        const SizedBox(height: 14),
+        SizedBox(height: 236, child: _plot(lines, false)),
+      ]);
+    }
+    return LayoutBuilder(builder: (context, box) {
+      final wide = box.maxWidth >= 560;
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (wide)
+          Row(children: [
+            lead,
+            const SizedBox(width: 24),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerEnd,
+                child: Row(children: [
+                  for (final (i, l) in [...NightLayer.stages, for (final l in lines) l.$1].indexed) ...[
+                    if (i > 0) const SizedBox(width: 20),
+                    _pick(l, lines),
+                  ],
+                ]),
               ),
-              Positioned(
-                left: _gutter,
-                top: 0,
-                right: 0,
-                bottom: 0,
-                child: GraphTouch(onTouch: _touch, onAgain: _again, child: const SizedBox.expand()),
-              ),
-              Positioned(top: 0, left: 0, right: 0, height: 20, child: IgnorePointer(child: _caption(gc, drawn))),
-            ]),
+            ),
+          ])
+        else ...[
+          Align(alignment: AlignmentDirectional.centerStart, child: lead),
+          const SizedBox(height: 18),
+          _grid(lines),
+        ],
+        const SizedBox(height: 12),
+        Flexible(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: wide ? double.infinity : box.maxWidth * 1.15),
+            child: _plot(lines, wide),
           ),
         ),
-      ),
-      const SizedBox(height: 10),
-      _StagePick(night: _night, only: widget.only, onOnly: widget.onOnly),
-      if (tiles.isNotEmpty) ...[
-        const SizedBox(height: 8),
-        Row(children: [
-          for (final (i, (m, readings)) in tiles.indexed) ...[
+      ]);
+    });
+  }
+
+  Widget _grid(List<_Line> lines) {
+    Widget row(List<NightLayer> layers) => Row(children: [
+          for (var i = 0; i < NightLayer.stages.length; i++) ...[
             if (i > 0) const SizedBox(width: 8),
-            Expanded(child: _linePick(gc, m, readings)),
+            Expanded(flex: i == 0 ? 5 : 4, child: i < layers.length ? _pick(layers[i], lines) : const SizedBox()),
           ],
-        ]),
-      ],
+        ]);
+    return Column(children: [
+      row(NightLayer.stages),
+      if (lines.isNotEmpty) ...[const SizedBox(height: 4), row([for (final l in lines) l.$1])],
     ]);
   }
 
-  (String, Color)? _note(GymColors gc, List<(HealthMetric, List<VitalReading>)> drawn) {
-    if (_at != null) return null;
-    final only = widget.only;
-    if (only != null) {
-      if (drawn.length == 1) {
-        final (m, readings) = drawn.single;
-        final during = readings.where((r) => _night.stageAt(r.at) == only);
-        if (during.isNotEmpty) {
-          return ('${sleepStageName(only)} · ${nightLineValue(m, _mean(during).roundToDouble())}', nightLineColor(gc, m));
-        }
-      }
-      return (sleepShareText(_night, only), sleepStageColor(gc, only));
-    }
-    if (drawn.isEmpty) return (t.sleepWakeUps(_night.awakenings), sleepStageColor(gc, SleepStage.awake));
-    if (drawn.length > 1) return null;
-    final (m, readings) = drawn.single;
-    final values = readings.map((r) => r.value);
-    final low = healthNumber(m, values.reduce(math.min));
-    return ('$low – ${nightLineValue(m, values.reduce(math.max))}', nightLineColor(gc, m));
+  Widget _pick(NightLayer layer, List<_Line> lines) => _Pick(layer: layer, value: _value(layer, lines));
+
+  String _value(NightLayer layer, List<_Line> lines) {
+    if (layer.stage case final s?) return sleepTime(_night.minutesOf(s));
+    final m = layer.metric!;
+    final all = lines.firstWhere((l) => l.$1 == layer).$2;
+    if (all.isEmpty) return '…';
+    final spot = _spot;
+    if (spot == null || spot.nap != null) return nightLineValue(m, _mean(all).roundToDouble());
+    final near = _near(m, all, spot.at);
+    return near == null ? '–' : nightLineValue(m, near.value);
   }
 
-  Widget _caption(GymColors gc, List<(HealthMetric, List<VitalReading>)> drawn) {
-    final note = _note(gc, drawn);
+  Widget _plot(List<_Line> lines, bool wide) {
+    final gc = context.gc;
+    return Ltr(
+      child: Stack(children: [
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _move,
+              builder: (context, _) => CustomPaint(
+                painter: _NightPainter(
+                  night: _night,
+                  lines: lines,
+                  look: _look,
+                  spot: _spot,
+                  shapes: _shapes,
+                  gc: gc,
+                  back: widget.back,
+                  wide: wide,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: _left,
+          right: _right,
+          top: 0,
+          bottom: 0,
+          child: GraphTouch(onTouch: _touch, onAgain: _again, child: const SizedBox.expand()),
+        ),
+        Positioned(left: _left, right: _right, top: 0, height: 18, child: IgnorePointer(child: _caption(gc, lines))),
+      ]),
+    );
+  }
+
+  (String, Color)? _note(GymColors gc, List<_Line> lines) {
+    if (_spot != null) return null;
+    final only = fit.nightStage;
+    final drawn = [for (final l in lines) if (fit.nightShown.contains(l.$1) && l.$2.isNotEmpty) l];
+    final (layer, all) = drawn.length == 1 ? drawn.single : (null, const <VitalReading>[]);
+    if (only != null) {
+      final during = all.where((r) => _night.stageAt(r.at) == only);
+      if (layer != null && during.isNotEmpty) {
+        final value = nightLineValue(layer.metric!, _mean(during).roundToDouble());
+        return ('${sleepStageName(only)} · $value', nightLayerColor(gc, layer));
+      }
+      final share = sleepShareText(_night, only);
+      return (
+        only == SleepStage.awake ? '${t.sleepWakeUps(_night.awakenings)} · $share' : share,
+        sleepStageColor(gc, only),
+      );
+    }
+    if (layer == null) return null;
+    final values = all.map((r) => r.value);
+    final low = healthNumber(layer.metric!, values.reduce(math.min));
+    return ('$low – ${nightLineValue(layer.metric!, values.reduce(math.max))}', nightLayerColor(gc, layer));
+  }
+
+  Widget _caption(GymColors gc, List<_Line> lines) {
+    final note = _note(gc, lines);
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 280),
       switchInCurve: const Interval(0.5, 1),
@@ -283,172 +359,195 @@ class _SleepGraphState extends State<SleepGraph> with SingleTickerProviderStateM
               key: ValueKey(note.$1),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  _Dot(note.$2),
-                  const SizedBox(width: 6),
-                  Text(note.$1, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
-                ]),
+                child: Text(note.$1, style: AppTheme.f(12, weight: FontWeight.w700, color: gc.textSecondary)),
               ),
             ),
     );
   }
+}
 
-  String _value(HealthMetric m, List<VitalReading> readings) {
-    if (readings.isEmpty) return '…';
-    if (_at == null) return nightLineValue(m, _mean(readings).roundToDouble());
-    final near = _near(m, readings, _at);
-    return near == null ? '–' : nightLineValue(m, near.value);
-  }
+class _Pick extends StatelessWidget {
+  const _Pick({required this.layer, required this.value});
 
-  Widget _linePick(GymColors gc, HealthMetric m, List<VitalReading> readings) {
-    final on = fit.nightLinesOn.contains(m);
-    final value = _value(m, readings);
+  final NightLayer layer;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final on = fit.nightShown.contains(layer);
+    final color = nightLayerColor(gc, layer);
+    const motion = Duration(milliseconds: 220);
+    Widget line(String text, double size, FontWeight weight, Color color) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: AnimatedDefaultTextStyle(
+            duration: motion,
+            style: AppTheme.f(size, weight: weight, color: color, height: 1.2),
+            child: Text(text, maxLines: 1),
+          ),
+        );
     return Semantics(
-      button: true,
-      toggled: on,
-      label: '${nightLineName(m)} $value',
+      checked: on,
+      label: '${nightLayerName(layer)} $value',
       child: Pressable(
-        scale: 0.96,
+        scale: 0.95,
         onTap: () {
           HapticFeedback.selectionClick();
-          fit.toggleNightLine(m);
+          fit.toggleNight(layer);
+        },
+        onLongPress: () {
+          HapticFeedback.mediumImpact();
+          fit.soloNight(layer);
         },
         child: ExcludeSemantics(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-            decoration: BoxDecoration(
-              color: on ? gc.ember : gc.ember.withValues(alpha: 0),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: on ? gc.ember : gc.border),
-            ),
-            child: _PickText(
-              mark: Icon(healthIcon(m), size: 14, color: nightLineColor(gc, m)),
-              name: nightLineName(m),
-              value: value,
-              on: on,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Dot extends StatelessWidget {
-  const _Dot(this.color);
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) =>
-      Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
-}
-
-class _PickText extends StatelessWidget {
-  const _PickText({required this.name, required this.value, required this.on, this.mark});
-
-  final Widget? mark;
-  final String name;
-  final String value;
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    const motion = Duration(milliseconds: 240);
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (mark != null) ...[mark!, const SizedBox(width: 5)],
-          AnimatedDefaultTextStyle(
-            duration: motion,
-            style: AppTheme.f(11.5,
-                weight: FontWeight.w600,
-                color: on ? gc.onEmber.withValues(alpha: 0.7) : gc.textSecondary,
-                height: 1.2),
-            child: Text(name, maxLines: 1),
-          ),
-        ]),
-      ),
-      const SizedBox(height: 3),
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        child: AnimatedDefaultTextStyle(
-          duration: motion,
-          style: AppTheme.f(14, weight: FontWeight.w800, color: on ? gc.onEmber : gc.text, height: 1.2),
-          child: Text(value, maxLines: 1),
-        ),
-      ),
-    ]);
-  }
-}
-
-class _StagePick extends StatelessWidget {
-  const _StagePick({required this.night, required this.only, required this.onOnly});
-
-  final SleepNight night;
-  final SleepStage? only;
-  final ValueChanged<SleepStage?> onOnly;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    const options = <SleepStage?>[null, ...kSleepOrder];
-    final picked = options.indexOf(only);
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
-      child: Stack(children: [
-        Positioned.fill(
-          child: AnimatedAlign(
-            duration: const Duration(milliseconds: 320),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment(-1 + 2 * picked / (options.length - 1), 0),
-            child: FractionallySizedBox(
-              widthFactor: 1 / options.length,
-              heightFactor: 1,
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: gc.ember, borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
-          ),
-        ),
-        Row(children: [for (final s in options) Expanded(child: _option(gc, s))]),
-      ]),
-    );
-  }
-
-  Widget _option(GymColors gc, SleepStage? s) {
-    final on = s == only;
-    final name = s == null ? t.daysAll : sleepStageName(s);
-    final value = sleepTime(s == null ? night.asleepMinutes : night.minutesOf(s));
-    return Semantics(
-      button: true,
-      selected: on,
-      label: '$name $value',
-      child: ExcludeSemantics(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            if (on && s == null) return;
-            HapticFeedback.selectionClick();
-            onOnly(on ? null : s);
-          },
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            child: _PickText(
-              mark: s == null ? null : _Dot(sleepStageColor(gc, s)),
-              name: name,
-              value: value,
-              on: on,
-            ),
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              AnimatedContainer(
+                duration: motion,
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: on ? color : color.withValues(alpha: 0),
+                  borderRadius: BorderRadius.circular(4.5),
+                  border: Border.all(color: on ? color : gc.textTertiary, width: 1.5),
+                ),
+                child: AnimatedOpacity(
+                  duration: motion,
+                  opacity: on ? 1 : 0,
+                  child: Icon(
+                    PhosphorIconsBold.check,
+                    size: 10.5,
+                    color: color.computeLuminance() > 0.6 ? const Color(0xFF141414) : Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  line(nightLayerName(layer), 12.5, FontWeight.w600, on ? gc.textSecondary : gc.textTertiary),
+                  const SizedBox(height: 1),
+                  line(value, 14.5, FontWeight.w800, on ? gc.text : gc.textSecondary),
+                ]),
+              ),
+            ]),
           ),
         ),
       ),
     );
+  }
+}
+
+class _Shapes {
+  (SleepNight, Size)? _of;
+  List<_Ribbon> _all = const [];
+
+  List<_Ribbon> at(SleepNight night, Size size, List<_Ribbon> Function() make) {
+    if (_of != (night, size)) {
+      _of = (night, size);
+      _all = make();
+    }
+    return _all;
+  }
+}
+
+typedef _Part = ({double from, double to, int lane});
+
+class _Ribbon {
+  _Ribbon(List<_Part> parts, double height) {
+    final pitch = height / _lanes.length;
+    final tall = math.min(pitch * 0.5, 26.0);
+    double top(int lane) => pitch * (lane + 0.5) - tall / 2;
+    final start = parts.first.from, end = math.max(parts.last.to, start + 2);
+    final left = [for (final p in parts.skip(1)) math.max(start, p.from - _half)];
+    final right = [for (final p in parts.skip(1)) math.min(end, p.from + _half)];
+    for (var i = 1; i < left.length; i++) {
+      final open = left[i] - right[i - 1];
+      if (open > 0 && open < 1.4) left[i] = right[i - 1] = left[i] - open / 2;
+    }
+    for (var i = 0; i < left.length; i++) {
+      final a = parts[i].lane, b = parts[i + 1].lane;
+      final high = math.min(a, b), low = math.max(a, b);
+      joins.add((
+        box: Rect.fromLTRB(left[i], top(high), right[i], top(low) + tall),
+        high: high,
+        low: low,
+        from: top(high) + tall,
+        to: top(low),
+      ));
+    }
+    for (final (i, p) in parts.indexed) {
+      blocks.add((
+        box: Rect.fromLTRB(
+            i == 0 ? start : left[i - 1], top(p.lane), i == left.length ? end : right[i], top(p.lane) + tall),
+        lane: p.lane,
+      ));
+    }
+    outline = _outline([for (final j in joins) j.box, for (final b in blocks) b.box]);
+  }
+
+  static const _half = 1.0, round = 4.0;
+
+  final joins = <({Rect box, int high, int low, double from, double to})>[];
+  final blocks = <({Rect box, int lane})>[];
+  late final Path outline;
+
+  static List<_Ribbon> of(SleepNight night, NightAxis axis, double height) {
+    final runs = <List<_Part>>[];
+    DateTime? last;
+    for (final p in night.parts) {
+      final lane = _lanes.indexWhere((l) => l.stage == (p.stage == SleepStage.asleep ? SleepStage.light : p.stage));
+      final from = axis.x(p.start), to = axis.x(p.end);
+      final joined = last != null && p.start.difference(last).inSeconds <= 60;
+      last = p.end;
+      if (!joined) {
+        runs.add([(from: from, to: to, lane: lane)]);
+        continue;
+      }
+      final run = runs.last, before = run.removeLast();
+      final same = before.lane == lane;
+      run.add((from: before.from, to: same ? to : from, lane: before.lane));
+      if (!same) run.add((from: from, to: to, lane: lane));
+    }
+    return [for (final run in runs) _Ribbon(run, height)];
+  }
+
+  static Path _outline(List<Rect> pieces) {
+    final edges = {for (final p in pieces) ...[p.left, p.right]}.toList()..sort();
+    final up = <Offset>[], down = <Offset>[];
+    void step(List<Offset> line, double x, double y) {
+      if (line.isNotEmpty && line.last.dy == y) return;
+      if (line.isNotEmpty) line.add(Offset(x, line.last.dy));
+      line.add(Offset(x, y));
+    }
+
+    for (var i = 1; i < edges.length; i++) {
+      final middle = (edges[i - 1] + edges[i]) / 2;
+      final over = pieces.where((p) => p.left <= middle && middle <= p.right);
+      if (over.isEmpty) continue;
+      step(up, edges[i - 1], over.map((p) => p.top).reduce(math.min));
+      step(down, edges[i - 1], over.map((p) => p.bottom).reduce(math.max));
+    }
+    if (up.isEmpty) return Path();
+    up.add(Offset(edges.last, up.last.dy));
+    down.add(Offset(edges.last, down.last.dy));
+    return _rounded([...up, ...down.reversed]);
+  }
+
+  static Path _rounded(List<Offset> points) {
+    final path = Path();
+    for (var i = 0; i < points.length; i++) {
+      final at = points[i];
+      final before = points[(i - 1 + points.length) % points.length] - at;
+      final after = points[(i + 1) % points.length] - at;
+      final r = math.min(round, math.min(before.distance, after.distance) / 2);
+      final into = r <= 0 ? at : at + before / before.distance * r;
+      final out = r <= 0 ? at : at + after / after.distance * r;
+      i == 0 ? path.moveTo(into.dx, into.dy) : path.lineTo(into.dx, into.dy);
+      path.conicTo(at.dx, at.dy, out.dx, out.dy, math.sqrt1_2);
+    }
+    return path..close();
   }
 }
 
@@ -457,214 +556,222 @@ class _NightPainter extends CustomPainter {
     required this.night,
     required this.lines,
     required this.look,
-    required this.at,
+    required this.spot,
+    required this.shapes,
     required this.gc,
-    required this.top,
-    required this.gutter,
+    required this.back,
+    required this.wide,
   });
 
   final SleepNight night;
-  final List<(HealthMetric, List<VitalReading>)> lines;
-  final _Look look;
-  final DateTime? at;
+  final List<_Line> lines;
+  final List<double> look;
+  final _Spot? spot;
+  final _Shapes shapes;
   final GymColors gc;
-  final double top;
-  final double gutter;
+  final Color back;
+  final bool wide;
 
-  static const lane = 37.0;
-  static final body = lane * SleepGraph.lanes.length;
+  static const _rows = 4, _faint = 0.2;
   static const _gap = Duration(minutes: 75);
-  static const _strip = 9.0, _between = 16.0;
+
+  Color _tone(Color color, double lit) => Color.lerp(back, color, ui.lerpDouble(_faint, 1, lit)!)!;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final total = night.end.difference(night.start).inMilliseconds;
-    if (total <= 0) return;
-    final wide = size.width - gutter;
-    final floor = top + body;
-    final mix = look.lines.reduce(math.max);
-    double x(DateTime d) => gutter + wide * (d.difference(night.start).inMilliseconds / total).clamp(0.0, 1.0);
+    final plot = Rect.fromLTRB(_SleepGraphState._left, _SleepGraphState._top, size.width - _SleepGraphState._right,
+        size.height - (wide ? 38 : 22));
+    if (plot.width <= 0 || plot.height <= 0 || !night.end.isAfter(night.start)) return;
+    final axis = NightAxis(night, plot.width);
+    _frame(canvas, plot);
+    _naps(canvas, plot, axis);
+    _stages(canvas, plot, axis);
+    final dots = _curves(canvas, plot, axis);
+    _scales(canvas, size, plot);
+    _times(canvas, plot, axis);
+    if (spot case final spot?) _mark(canvas, size, plot, axis, spot, dots);
+  }
 
-    _hours(canvas, size, floor, x, wide / (total / 3600000));
-    if (mix < 1) _lanes(canvas, size, x, 1 - mix);
-    if (mix > 0) _columns(canvas, floor, x, mix);
-    _stages(canvas, floor, x, mix);
-    final dots = mix > 0 ? _bands(canvas, size, floor, x) : const <(Offset, Color)>[];
+  void _frame(Canvas canvas, Rect plot) {
+    final dashes = <Offset>[
+      for (var i = 0; i <= _rows; i++)
+        for (var x = plot.left; x < plot.right; x += 7.6) ...[
+          Offset(x, plot.top + plot.height * i / _rows),
+          Offset(math.min(x + 5, plot.right), plot.top + plot.height * i / _rows),
+        ],
+    ];
+    final pen = Paint()
+      ..color = gc.border
+      ..strokeWidth = 0.9;
+    canvas
+      ..drawPoints(ui.PointMode.lines, dashes, pen)
+      ..drawLine(plot.topLeft, plot.bottomLeft, pen)
+      ..drawLine(plot.topRight, plot.bottomRight, pen);
+  }
 
-    if (at case final time?) {
-      final here = x(time);
-      final stage = night.stageAt(time);
-      canvas.drawLine(
-        Offset(here, 18),
-        Offset(here, floor),
-        Paint()
-          ..color = gc.text.withValues(alpha: 0.5)
-          ..strokeWidth = 1.5,
+  Rect _napBox(Rect plot, NightStretch s) => Rect.fromLTRB(plot.left + s.from, plot.top + plot.height * 0.33,
+      plot.left + math.max(s.to, s.from + 3), plot.top + plot.height * 0.925);
+
+  void _naps(Canvas canvas, Rect plot, NightAxis axis) {
+    final lit = (look[NightLayer.deep.index] + look[NightLayer.light.index] + look[NightLayer.rem.index]) / 3;
+    for (final s in axis.stretches.where((s) => s.nap)) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(_napBox(plot, s), const Radius.circular(6)),
+        Paint()..color = _tone(Color.lerp(back, sleepNapColor, 0.5)!, lit),
       );
-      for (final (spot, color) in dots) {
-        paintGraphDot(canvas, spot, color, gc.bgRaised, size: 4.5);
-      }
+    }
+  }
+
+  void _stages(Canvas canvas, Rect plot, NightAxis axis) {
+    final tones = [for (final l in _lanes) _tone(sleepStageColor(gc, l.stage!), look[l.index])];
+    canvas
+      ..save()
+      ..translate(plot.left, plot.top);
+    for (final r in shapes.at(night, plot.size, () => _Ribbon.of(night, axis, plot.height))) {
       canvas
         ..save()
-        ..translate(gutter, 0);
-      paintGraphBubble(canvas, Size(wide, size.height), gc,
-          x: here - gutter,
-          y: 0,
-          value: stage == null ? '' : sleepStageName(stage),
-          time: t.clockTime(time),
-          color: stage == null ? gc.textSecondary : sleepStageColor(gc, stage).withValues(alpha: 1));
+        ..clipPath(r.outline);
+      final pens = [
+        for (final j in r.joins)
+          Paint()..shader = ui.Gradient.linear(Offset(0, j.from), Offset(0, j.to), [tones[j.high], tones[j.low]]),
+      ];
+      for (final (i, j) in r.joins.indexed) {
+        canvas.drawRect(
+            Rect.fromLTRB(j.box.left - _Ribbon.round, j.from, j.box.right + _Ribbon.round, j.to), pens[i]);
+      }
+      for (final (i, j) in r.joins.indexed) {
+        canvas.drawRect(j.box.inflate(0.3), pens[i]);
+      }
+      for (final b in r.blocks) {
+        canvas.drawRect(b.box.inflate(0.3), Paint()..color = tones[b.lane]);
+      }
       canvas.restore();
     }
+    canvas.restore();
   }
 
-  double _laneY(int i) => top + lane * (i + 0.5);
-
-  int _laneOf(SleepPart p) =>
-      SleepGraph.lanes.indexOf(p.stage == SleepStage.asleep ? SleepStage.light : p.stage);
-
-  void _lanes(Canvas canvas, Size size, double Function(DateTime) x, double alpha) {
-    for (final (i, s) in SleepGraph.lanes.indexed) {
-      canvas.drawLine(
-        Offset(gutter, _laneY(i)),
-        Offset(size.width, _laneY(i)),
-        Paint()
-          ..color = gc.border.withValues(alpha: 0.6 * alpha)
-          ..strokeWidth = 1,
-      );
-      final tone = Color.lerp(gc.textTertiary, gc.text, look.alone[i])!;
-      final tag = graphText(
-        sleepStageName(s),
-        AppTheme.f(10.5,
-            weight: FontWeight.w600, color: tone.withValues(alpha: alpha * lerpDouble(0.4, 1, look.lit[i])!)),
-      );
-      tag.paint(canvas, Offset(0, _laneY(i) - tag.height / 2));
-    }
-    int? before;
-    for (final p in night.parts) {
-      final i = _laneOf(p);
-      if (before != null && before != i) {
-        canvas.drawLine(
-          Offset(x(p.start), _laneY(before)),
-          Offset(x(p.start), _laneY(i)),
+  List<(Offset, Color)> _curves(Canvas canvas, Rect plot, NightAxis axis) {
+    final dots = <(Offset, Color)>[];
+    for (final (layer, all) in lines) {
+      final show = look[layer.index];
+      if (show <= 0 || all.isEmpty) continue;
+      final m = layer.metric!;
+      final (lo, hi) = nightScale(m, all);
+      final color = nightLineColor(gc, m).withValues(alpha: show);
+      Offset place(VitalReading r) => Offset(
+          plot.left + axis.x(r.at), plot.bottom - (r.value.clamp(lo, hi) - lo) / (hi - lo) * plot.height);
+      final path = Path();
+      for (final run in readingRuns(all, _gap)) {
+        final points = [for (final r in run) place(r)];
+        points.length > 1 ? path.addPolygon(points, false) : canvas.drawCircle(points.single, 2, Paint()..color = color);
+      }
+      for (final (tone, thick) in [if (_dark(gc)) (back.withValues(alpha: 0.28 * show), 3.2), (color, 1.6)]) {
+        canvas.drawPath(
+          path,
           Paint()
-            ..color = gc.textTertiary.withValues(alpha: 0.35 * alpha * math.min(look.lit[before], look.lit[i]))
-            ..strokeWidth = 1,
+            ..color = tone
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = thick
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round,
         );
       }
-      before = i;
-    }
-  }
-
-  void _columns(Canvas canvas, double floor, double Function(DateTime) x, double mix) {
-    for (final p in night.parts) {
-      final i = _laneOf(p);
-      if (look.alone[i] <= 0) continue;
-      final from = x(p.start);
-      canvas.drawRRect(
-        RRect.fromLTRBR(from, top - 2, math.max(from + 2, x(p.end)), floor - _strip - 4, const Radius.circular(5)),
-        Paint()..color = sleepStageColor(gc, SleepGraph.lanes[i]).withValues(alpha: 0.2 * mix * look.alone[i]),
-      );
-    }
-  }
-
-  void _stages(Canvas canvas, double floor, double Function(DateTime) x, double mix) {
-    final tall = lerpDouble(16, _strip, mix)!;
-    for (final p in night.parts) {
-      final i = _laneOf(p);
-      final from = x(p.start);
-      final color = sleepStageColor(gc, SleepGraph.lanes[i]);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(from, lerpDouble(_laneY(i), floor - _strip / 2, mix)! - tall / 2,
-              math.max(2, x(p.end) - from - mix), tall),
-          Radius.circular(lerpDouble(5, 2.5, mix)!),
-        ),
-        Paint()..color = color.withValues(alpha: color.a * lerpDouble(0.16, 1, look.lit[i])!),
-      );
-    }
-  }
-
-  List<(Offset, Color)> _bands(Canvas canvas, Size size, double floor, double Function(DateTime) x) {
-    final shown = [
-      for (final (i, m) in HealthState.nightLines.indexed)
-        if (look.lines[i] > 0)
-          for (final (metric, readings) in lines)
-            if (metric == m && readings.isNotEmpty) (m, readings, look.lines[i]),
-    ];
-    if (shown.isEmpty) return const [];
-    double after(int i) => i + 1 < shown.length ? _between * math.min(shown[i].$3, shown[i + 1].$3) : 0;
-    final gaps = [for (var i = 0; i < shown.length; i++) after(i)];
-    final sum = shown.fold(0.0, (s, l) => s + l.$3);
-    final room = floor - _strip - 9 - top - 5 - gaps.reduce((a, b) => a + b);
-    final dots = <(Offset, Color)>[];
-    var y = top + 5;
-    for (final (i, (m, readings, share)) in shown.indexed) {
-      final box = Rect.fromLTRB(gutter, y, size.width, y + room * share / sum);
-      y = box.bottom + gaps[i];
-      if (_band(canvas, box, m, readings, x, share, sum) case final dot?) dots.add(dot);
+      if (spot != null && spot!.nap == null) {
+        if (_near(m, all, spot!.at) case final near?) dots.add((place(near), color));
+      }
     }
     return dots;
   }
 
-  (Offset, Color)? _band(Canvas canvas, Rect box, HealthMetric m, List<VitalReading> readings,
-      double Function(DateTime) x, double share, double sum) {
-    final (lo, hi) = nightLineBounds(m, readings);
-    final color = nightLineColor(gc, m);
-    final scale = m == HealthMetric.heartRate ? null : VitalScale.of(m);
-    Offset spot(VitalReading r) => Offset(x(r.at), box.bottom - (r.value - lo) / (hi - lo) * box.height);
-    if (share < 1) {
-      canvas.saveLayer(null, Paint()..color = Colors.black.withValues(alpha: share.clamp(0.0, 1.0)));
-    } else {
-      canvas.save();
-    }
-    final packed = (sum - 1).clamp(0.0, 1.0);
-    for (final v in [hi, if (box.height > 84) m == HealthMetric.spo2 ? 95.0 : (lo + hi) / 2, lo]) {
-      final part = (v - lo) / (hi - lo);
-      final here = box.bottom - part * box.height;
-      canvas.drawLine(
-        Offset(box.left, here),
-        Offset(box.right, here),
-        Paint()
-          ..color = gc.border.withValues(alpha: 0.5)
-          ..strokeWidth = 1,
+  void _scales(Canvas canvas, Size size, Rect plot) {
+    final oxygen = look[NightLayer.spo2.index], stress = look[NightLayer.stress.index];
+    for (final (layer, all) in lines) {
+      final show = look[layer.index];
+      if (show <= 0 || all.isEmpty) continue;
+      final m = layer.metric!;
+      final (lo, hi) = nightScale(m, all);
+      final onLeft = layer == NightLayer.heartRate;
+      final shift = switch (layer) { NightLayer.spo2 => -6 * stress, NightLayer.stress => 6 * oxygen, _ => 0.0 };
+      void write(String text, double y, double show) {
+        final tag = graphText(
+            text, AppTheme.f(10.5, weight: FontWeight.w700, color: nightLineColor(gc, m).withValues(alpha: show)));
+        final x = onLeft ? math.max(0.0, plot.left - 6 - tag.width) : math.min(plot.right + 6, size.width - tag.width);
+        tag.paint(canvas, Offset(x, y - tag.height / 2));
+      }
+
+      for (var i = 0; i <= _rows; i++) {
+        write('${(hi - (hi - lo) * i / _rows).round()}${layer == NightLayer.spo2 ? '%' : ''}',
+            plot.top + plot.height * i / _rows + shift, show);
+      }
+      write(
+        switch (layer) {
+          NightLayer.heartRate => t.healthBpm.toUpperCase(),
+          NightLayer.spo2 => t.healthSpo2Short,
+          _ => t.healthStress,
+        },
+        8,
+        layer == NightLayer.stress ? show * (1 - oxygen) : show,
       );
-      final tag = graphText(
-        healthNumber(m, v),
-        AppTheme.f(10.5, weight: FontWeight.w700, color: Color.lerp(gc.textTertiary, color, packed)!),
-      );
-      tag.paint(canvas, Offset(0, here - tag.height * lerpDouble(0.5, 1 - part, packed)!));
     }
-    paintReadings(
-      canvas,
-      [for (final run in readingRuns(readings, _gap)) [for (final r in run) spot(r)]],
-      box.inflate(1.5),
-      levelShader(box, gc, color, scale, lo, hi),
-      fill: lerpDouble(0.3, 0.2, packed)!,
-      stroke: readings.length > 150 ? 1.7 : 2.2,
-    );
-    canvas.restore();
-    final near = at == null ? null : nearestReading(readings, at!, within: nightLineReach(m));
-    if (near == null) return null;
-    return (spot(near), scale == null ? color : zoneColor(gc, scale.zoneOf(near.value).tone));
   }
 
-  void _hours(Canvas canvas, Size size, double floor, double Function(DateTime) x, double perHour) {
-    final step = const [1, 2, 3, 4, 6].firstWhere((s) => s * perHour >= 52, orElse: () => 6);
-    final first = DateTime(night.start.year, night.start.month, night.start.day, night.start.hour + 1);
-    for (var at = first; !at.isAfter(night.end); at = DateTime(at.year, at.month, at.day, at.hour + 1)) {
-      if (at.hour % step != 0) continue;
-      final here = x(at);
-      final tag = graphText(t.hourTime(at), AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary));
-      if (here - tag.width / 2 < gutter || here + tag.width / 2 > size.width) continue;
-      canvas.drawLine(
-        Offset(here, top),
-        Offset(here, floor),
-        Paint()
-          ..color = gc.border.withValues(alpha: 0.45)
-          ..strokeWidth = 1,
-      );
-      tag.paint(canvas, Offset(here - tag.width / 2, size.height - tag.height - 1));
+  void _times(Canvas canvas, Rect plot, NightAxis axis) {
+    final style = AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary);
+    final taken = <(double, double)>[];
+    double? put(String text, double Function(double width) x, {String? under}) {
+      final tag = graphText(text, style);
+      final note = under == null || !wide ? null : graphText(under, style);
+      final width = math.max(tag.width, note?.width ?? 0);
+      final from = x(width);
+      if (taken.any((s) => from < s.$2 + 6 && from + width > s.$1 - 6)) return null;
+      taken.add((from, from + width));
+      final end = under == t.sleepWoke;
+      tag.paint(canvas, Offset(end ? from + width - tag.width : from, plot.bottom + 7));
+      note?.paint(canvas, Offset(end ? from + width - note.width : from, plot.bottom + 7 + tag.height));
+      return from + tag.width;
     }
+
+    final main = axis.main;
+    put(t.clockTime(main.start), (_) => plot.left + main.from, under: t.sleepFell);
+    put(t.clockTime(main.end), (w) => plot.left + main.to - w, under: t.sleepWoke);
+    for (final s in axis.stretches.where((s) => s.nap)) {
+      final after = wide ? put(t.clockTime(s.start), (_) => plot.left + s.from, under: t.sleepNap) : null;
+      if (after == null) {
+        put(t.sleepNap, (w) => plot.left + (s.from + s.to - w) / 2);
+      } else {
+        put(t.clockTime(s.end), (w) => math.max(plot.left + s.to - w, after + 10));
+      }
+    }
+  }
+
+  void _mark(Canvas canvas, Size size, Rect plot, NightAxis axis, _Spot spot, List<(Offset, Color)> dots) {
+    final nap = spot.nap == null ? null : axis.stretches.firstWhere((s) => s.nap && s.start == spot.nap!.start);
+    final x = plot.left + (nap == null ? axis.x(spot.at) : (nap.from + nap.to) / 2);
+    canvas.drawLine(
+      Offset(x, 16),
+      Offset(x, nap == null ? plot.bottom : _napBox(plot, nap).top),
+      Paint()
+        ..color = gc.text.withValues(alpha: 0.6)
+        ..strokeWidth = 1.3,
+    );
+    for (final (at, color) in dots) {
+      paintGraphDot(canvas, at, color, back, size: 4.5);
+    }
+    final stage = night.stageAt(spot.at);
+    canvas
+      ..save()
+      ..translate(plot.left, 0);
+    paintGraphBubble(
+      canvas,
+      Size(plot.width, size.height),
+      gc,
+      x: x - plot.left,
+      y: 0,
+      value: nap != null ? t.sleepNap : (stage == null ? '' : sleepStageName(stage)),
+      time: nap == null ? t.clockTime(spot.at) : '${t.clockTime(nap.start)} – ${t.clockTime(nap.end)}',
+      color: nap != null ? sleepNapColor : (stage == null ? gc.textSecondary : sleepStageColor(gc, stage)),
+    );
+    canvas.restore();
   }
 
   @override

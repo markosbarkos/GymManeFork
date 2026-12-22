@@ -18366,6 +18366,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What’s normal'**
   String get vitalAbout;
+
+  /// No description provided for @sleepNap.
+  ///
+  /// In en, this message translates to:
+  /// **'Nap'**
+  String get sleepNap;
+
+  /// No description provided for @sleepFell.
+  ///
+  /// In en, this message translates to:
+  /// **'Fell asleep'**
+  String get sleepFell;
+
+  /// No description provided for @sleepWoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Woke up'**
+  String get sleepWoke;
+
+  /// No description provided for @healthSpo2Short.
+  ///
+  /// In en, this message translates to:
+  /// **'SpO₂'**
+  String get healthSpo2Short;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

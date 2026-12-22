@@ -6,6 +6,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
 import '../models/sleep_night.dart';
+import '../screens/night_screen.dart';
 import '../services/vital_scale.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
@@ -70,7 +71,8 @@ class _SleepSheet extends StatefulWidget {
 
 class _SleepSheetState extends State<_SleepSheet> {
   late DateTime _day = fit.lastNight?.day ?? todayDate();
-  SleepStage? _only;
+
+  SleepStage? get _only => fit.nightStage;
 
   @override
   void initState() {
@@ -98,7 +100,13 @@ class _SleepSheetState extends State<_SleepSheet> {
     final nights = [for (final d in days) fit.nightOn(d)];
     final kept = [for (final n in nights) if (n != null) _minutes(n)];
     return AppSheet(children: [
-      SheetTitle(t.healthSleep, subtitle: [healthWhen(_day), ?nightSourceName(_day)].join(' · ')),
+      Stack(children: [
+        SizedBox(
+          width: double.infinity,
+          child: SheetTitle(t.healthSleep, subtitle: [healthWhen(_day), ?nightSourceName(_day)].join(' · ')),
+        ),
+        if (night != null && night.staged) PositionedDirectional(top: -9, end: -8, child: _fullButton(gc)),
+      ]),
       const SizedBox(height: 14),
       if (night != null) ...[
         BigFigure(sleepTime(night.totalMinutes), t.unitHours),
@@ -106,7 +114,7 @@ class _SleepSheetState extends State<_SleepSheet> {
         ZoneWordLine(
           zone: VitalScale.sleep.zoneOf(night.totalMinutes.toDouble()),
           note: [
-            '${t.clockTime(night.start)} – ${t.clockTime(night.end)}',
+            if (!night.staged) '${t.clockTime(night.start)} – ${t.clockTime(night.end)}',
             if (night.napMinutes > 0) t.sleepNapFor(_length(night.napMinutes)),
           ].join(' · '),
           size: 13,
@@ -114,7 +122,7 @@ class _SleepSheetState extends State<_SleepSheet> {
         ),
         const SizedBox(height: 18),
         if (night.staged)
-          SleepGraph(night: night, only: _only, onOnly: (s) => setState(() => _only = s))
+          SleepGraph(night: night, back: gc.bgRaised)
         else
           Text(t.sleepNoStages,
               textAlign: TextAlign.center,
@@ -133,6 +141,20 @@ class _SleepSheetState extends State<_SleepSheet> {
       PrimaryButton(label: t.done, onTap: () => Navigator.of(context).pop()),
     ]);
   }
+
+  Widget _fullButton(GymColors gc) => Semantics(
+        button: true,
+        label: t.trendFullView,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => openNight(context, _day),
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(PhosphorIconsRegular.arrowsOutSimple, size: 20, color: gc.textSecondary),
+          ),
+        ),
+      );
 
   Widget _goal(GymColors gc) {
     final week = fit.sleepGoalWeek;
@@ -244,21 +266,21 @@ class _SleepSheetState extends State<_SleepSheet> {
       );
     }
     bool shown(SleepStage s) => _only == null ? s != SleepStage.awake : s == _only;
-    final nap = _only == null ? night.napMinutes : 0;
+    final parts = [
+      (sleepNapColor, _only == null ? night.napMinutes : 0),
+      for (final s in const [SleepStage.awake, SleepStage.rem, SleepStage.light, SleepStage.asleep, SleepStage.deep])
+        (sleepStageColor(gc, s), shown(s) ? night.minutesOf(s) : 0),
+    ];
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        for (final (s, minutes) in [
-          (SleepStage.light, nap),
-          for (final s in const [SleepStage.awake, SleepStage.rem, SleepStage.light, SleepStage.asleep, SleepStage.deep])
-            (s, shown(s) ? night.minutesOf(s) : 0),
-        ])
+        for (final (color, minutes) in parts)
           AnimatedContainer(
             duration: const Duration(milliseconds: 320),
             curve: Curves.easeOutCubic,
             width: 18,
             height: tall * minutes / top,
-            color: sleepStageColor(gc, s),
+            color: color,
           ),
       ]),
     );

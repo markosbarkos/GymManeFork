@@ -1,9 +1,12 @@
 import 'dart:math' as math;
+import 'dart:ui' show CheckedState;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/sleep_night.dart';
+import 'package:gymmane/screens/night_screen.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/vital_scale.dart';
@@ -14,8 +17,10 @@ import 'package:gymmane/widgets/health_cards.dart';
 import 'package:gymmane/widgets/sleep_graph.dart';
 import 'package:gymmane/widgets/sleep_sheet.dart';
 import 'package:gymmane/widgets/steps_card.dart';
+import 'package:gymmane/widgets/ui_kit.dart';
 import 'package:gymmane/widgets/vital_sheet.dart';
 import 'package:gymmane/widgets/vital_zones.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Phone extends FitState {
@@ -39,9 +44,10 @@ DateTime _at(int ago, int hour, [int minute = 0]) {
 
 String _key(int ago) => HealthMetrics.dayKey(_at(ago, 0));
 
-SleepNight _night(int ago) {
+SleepNight _night(int ago, {List<SleepSpan> naps = const []}) {
   final start = _at(ago, 0, 30), end = _at(ago, 6, 30);
-  return SleepNight(start: start, end: end, parts: [
+  final asleep = naps.fold(0, (n, s) => n + s.end.difference(s.start).inMinutes);
+  return SleepNight(start: start, end: end, naps: naps, napMinutes: asleep, parts: [
     (start: start, end: _at(ago, 2), stage: SleepStage.light),
     (start: _at(ago, 2), end: _at(ago, 3), stage: SleepStage.deep),
     (start: _at(ago, 3), end: _at(ago, 3, 20), stage: SleepStage.awake),
@@ -86,18 +92,10 @@ Future<void> _sheet(WidgetTester tester, HealthMetric metric) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-class _NightHost extends StatefulWidget {
-  const _NightHost(this.night, {this.only});
+class _NightHost extends StatelessWidget {
+  const _NightHost(this.night);
 
   final SleepNight night;
-  final SleepStage? only;
-
-  @override
-  State<_NightHost> createState() => _NightHostState();
-}
-
-class _NightHostState extends State<_NightHost> {
-  late SleepStage? only = widget.only;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -105,11 +103,16 @@ class _NightHostState extends State<_NightHost> {
           width: 344,
           child: ListenableBuilder(
             listenable: fit,
-            builder: (context, _) =>
-                SleepGraph(night: widget.night, only: only, onOnly: (s) => setState(() => only = s)),
+            builder: (context, _) => SleepGraph(night: night, back: Colors.black),
           ),
         ),
       );
+}
+
+Future<void> _choose(WidgetTester tester, String name, {bool only = false}) async {
+  await (only ? tester.longPress(find.text(name)) : tester.tap(find.text(name)));
+  await tester.pump(const Duration(milliseconds: 600));
+  await tester.pump(const Duration(milliseconds: 600));
 }
 
 Future<void> _tapDay(WidgetTester tester, int ago) async {
@@ -257,7 +260,7 @@ void main() {
       phone.answer = [..._every(60, 5, (_) => 70), ..._every(60, 4, (_) => 55)];
       final night = SleepNight(start: _at(5, 23), end: _at(4, 7), parts: const []);
       await phone.loadNight(night);
-      expect(phone.asked, [for (final m in HealthState.nightLines) (m, _at(5, 0), _at(3, 0))]);
+      expect(phone.asked, [for (final l in NightLayer.lines) (l.metric, _at(5, 0), _at(3, 0))]);
       final during = phone.readingsDuring(HealthMetric.heartRate, night.start, night.end);
       expect(during.first.at, _at(5, 23));
       expect(during.last.at, _at(4, 7));
@@ -273,15 +276,87 @@ void main() {
       expect(phone.dayRead(HealthMetric.stress, _at(4, 0)), DayRead.empty);
     });
 
-    test('the lines picked on the sleep graph are still picked next time', () {
-      expect(fit.nightLinesOn, isEmpty);
-      fit.toggleNightLine(HealthMetric.stress);
+    test('what is checked on the sleep graph is still checked next time', () {
+      expect(fit.nightShown, NightLayer.usual);
+      expect(fit.healthJson().containsKey('night'), isFalse);
+      fit.toggleNight(NightLayer.stress);
+      fit.toggleNight(NightLayer.rem);
       fit.persistNow();
-      fit.nightLinesOn.clear();
+      fit.nightShown.clear();
       fit.loadFromStore();
-      expect(fit.nightLinesOn, {HealthMetric.stress});
-      fit.toggleNightLine(HealthMetric.stress);
-      expect(fit.healthJson().containsKey('lines'), isFalse);
+      expect(fit.nightShown, {...NightLayer.usual, NightLayer.stress}..remove(NightLayer.rem));
+      for (final l in fit.nightShown.toList()) {
+        fit.toggleNight(l);
+      }
+      fit.persistNow();
+      fit.loadFromStore();
+      expect(fit.nightShown, isEmpty, reason: 'nothing checked is a choice too');
+      fit.loadHealth({'night': ['rem', 'gone', 7]});
+      expect(fit.nightShown, {NightLayer.rem});
+      fit.loadHealth(null);
+      expect(fit.nightShown, NightLayer.usual);
+    });
+
+    test('only one of them, and all of them again', () {
+      fit.soloNight(NightLayer.rem);
+      expect(fit.nightShown, {NightLayer.rem});
+      expect(fit.nightStage, SleepStage.rem);
+      fit.toggleNight(NightLayer.heartRate);
+      expect(fit.nightStage, SleepStage.rem, reason: 'a line does not change which stage it is about');
+      fit.toggleNight(NightLayer.deep);
+      expect(fit.nightStage, isNull);
+      fit.soloNight(NightLayer.heartRate);
+      expect(fit.nightShown, {NightLayer.heartRate});
+      expect(fit.nightStage, isNull);
+      fit.soloNight(NightLayer.heartRate);
+      expect(fit.nightShown, NightLayer.usual);
+    });
+  });
+
+  group('the time under the night', () {
+    test('runs from falling asleep to waking up, and back from a place to its time', () {
+      final axis = NightAxis(_night(0), 360);
+      expect(axis.stretches.length, 1);
+      expect(axis.x(_at(0, 0, 30)), 0);
+      expect(axis.x(_at(0, 3, 30)), 180);
+      expect(axis.x(_at(0, 6, 30)), 360);
+      expect(axis.x(_at(0, 9)), 360);
+      for (final x in [0.0, 90.0, 201.0, 360.0]) {
+        expect(axis.x(axis.at(x).$2), closeTo(x, 0.6));
+      }
+      expect(axis.at(-40).$2, _at(0, 0, 30));
+      expect(axis.at(900).$2, _at(0, 6, 30));
+    });
+
+    test('keeps a nap to scale and closes up the hours in between', () {
+      final early = (start: _at(1, 21), end: _at(1, 21, 36)), late = (start: _at(0, 15), end: _at(0, 16, 12));
+      final axis = NightAxis(_night(0, naps: [late, early]), 360);
+      expect([for (final s in axis.stretches) s.nap], [true, false, true]);
+      final [a, b, c] = axis.stretches;
+      double each(NightStretch s) => (s.to - s.from) / s.end.difference(s.start).inMinutes;
+      expect(each(a), closeTo(each(b), 1e-9));
+      expect(each(c), closeTo(each(b), 1e-9));
+      expect(b.from - a.to, closeTo(360 * 0.07, 1e-9));
+      expect(c.from - b.to, closeTo(360 * 0.07, 1e-9));
+      expect(c.to, closeTo(360, 1e-9));
+      expect(axis.at(a.to - 1).$1, a);
+      expect(axis.at(a.to + 3).$1, a);
+      expect(axis.at(b.from - 3).$1, b);
+      expect(axis.x(_at(0, 0, 30)), b.from);
+    });
+  });
+
+  group('the numbers beside the night', () {
+    List<VitalReading> of(List<double> v) => [for (final (i, x) in v.indexed) (at: _at(0, 1, i), value: x)];
+
+    test('go up to where the readings are', () {
+      expect(nightScale(HealthMetric.heartRate, of([50, 99])), (0, 160));
+      expect(nightScale(HealthMetric.heartRate, of([50, 160])), (0, 160));
+      expect(nightScale(HealthMetric.heartRate, of([50, 171])), (0, 200));
+      expect(nightScale(HealthMetric.spo2, of([90, 99])), (80, 100));
+      expect(nightScale(HealthMetric.spo2, of([79, 99])), (60, 100));
+      expect(nightScale(HealthMetric.spo2, of([12, 99])), (0, 100));
+      expect(nightScale(HealthMetric.stress, of([3, 38])), (0, 100));
     });
   });
 
@@ -420,68 +495,92 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the night starts with the stages alone, and one tap shows only what was picked', (tester) async {
+    testWidgets('the night starts with everything on it, a tap takes one off, a long press leaves only that one',
+        (tester) async {
       final night = _night(0);
-      fit.healthNights[_key(0)] = night;
       _keep(HealthMetric.heartRate, _every(10, 0, (i) => i * 10 >= 200 && i * 10 < 300 ? 70 : 60, to: 400));
       _keep(HealthMetric.spo2, _every(30, 0, (i) => i.isEven ? 98 : 96, to: 400));
       _keep(HealthMetric.stress, _every(30, 0, (_) => 18, to: 400));
       await _open(tester, _NightHost(night));
-      Future<void> pick(String name) async {
-        await tester.tap(find.text(name));
-        await tester.pump(const Duration(milliseconds: 600));
-        await tester.pump(const Duration(milliseconds: 600));
-      }
+      bool checked(String name) =>
+          tester.getSemantics(find.text(name)).flagsCollection.isChecked == CheckedState.isTrue;
 
-      expect(find.text(t.sleepWakeUps(1)), findsOneWidget);
-      expect(find.text('5:40'), findsOneWidget, reason: 'all of the sleep');
       expect(find.text('1:40'), findsOneWidget, reason: 'the REM sleep');
-      await pick(t.sleepStageRem);
+      expect([for (final l in NightLayer.values) checked(nightLayerName(l))],
+          [true, true, true, true, true, true, false]);
+      await _choose(tester, t.sleepStageRem);
+      expect(checked(t.sleepStageRem), isFalse);
+      expect(fit.nightShown, {...NightLayer.usual}..remove(NightLayer.rem));
+      expect(find.textContaining('usual'), findsNothing);
+      await _choose(tester, t.sleepStageRem);
+      expect(fit.nightShown, NightLayer.usual);
+
+      await _choose(tester, t.sleepStageRem, only: true);
+      expect(fit.nightShown, {NightLayer.rem});
       expect(find.text(t.sleepShareUsual(29, 20, 25)), findsOneWidget);
-      expect(find.text(t.sleepWakeUps(1)), findsNothing);
-      await pick(t.healthHeartRate);
-      expect(fit.nightLinesOn, {HealthMetric.heartRate});
+      await _choose(tester, t.healthHeartRate);
       expect(find.text('${t.sleepStageRem} · 70 ${t.healthBpm}'), findsOneWidget, reason: 'the heart rate in REM');
-      await pick(t.sleepStageRem);
-      expect(find.text('60 – 70 ${t.healthBpm}'), findsOneWidget, reason: 'a second tap goes back to all of it');
-      await pick(t.healthOxygen);
+      await _choose(tester, t.healthHeartRate, only: true);
+      expect(fit.nightShown, {NightLayer.heartRate});
+      expect(find.text('60 – 70 ${t.healthBpm}'), findsOneWidget);
+      await _choose(tester, t.healthOxygen);
       expect(find.text('60 – 70 ${t.healthBpm}'), findsNothing);
-      await pick(t.healthHeartRate);
+      await _choose(tester, t.healthHeartRate);
       expect(find.text('96 – 98%'), findsOneWidget);
-      await pick(t.sleepStageAwake);
-      expect(find.textContaining(t.sleepStageAwake), findsWidgets);
-      await pick(t.healthOxygen);
-      expect(fit.nightLinesOn, isEmpty);
-      expect(find.text(t.sleepShareUpTo(6, 5)), findsOneWidget);
-      await pick(t.daysAll);
-      expect(find.text(t.sleepWakeUps(1)), findsOneWidget);
+      await _choose(tester, t.sleepStageAwake, only: true);
+      expect(find.text('${t.sleepWakeUps(1)} · ${t.sleepShareUpTo(6, 5)}'), findsOneWidget);
+      await _choose(tester, t.sleepStageAwake, only: true);
+      expect(fit.nightShown, NightLayer.usual, reason: 'the same one again brings the rest back');
+      await _choose(tester, t.healthStress);
+      expect(checked(t.healthStress), isTrue);
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('a tap on the night reads out that moment, the same spot again brings the averages back',
         (tester) async {
       final night = _night(0);
-      fit.healthNights[_key(0)] = night;
       _keep(HealthMetric.heartRate, _every(10, 0, (i) => i == 15 ? 88 : 60, to: 400));
       _keep(HealthMetric.spo2, _every(30, 0, (i) => i == 5 ? 93 : 97, to: 400));
       await _open(tester, _NightHost(night));
       final plot = tester.getRect(find.byType(GraphTouch));
       final spot = Offset(plot.left + plot.width * 2 / 6, plot.center.dy);
+      Future<void> tap(Offset at) async {
+        await tester.tapAt(at);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
       expect(find.text('61 ${t.healthBpm}'), findsOneWidget);
-      await tester.tapAt(spot);
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 400));
+      await tap(spot);
       expect(find.text('88 ${t.healthBpm}'), findsOneWidget, reason: 'half past two');
       expect(find.text('93%'), findsOneWidget);
-      expect(find.text(t.sleepWakeUps(1)), findsNothing);
-      await tester.tapAt(spot + const Offset(4, 0));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 400));
+      await tap(spot + const Offset(4, 0));
       expect(find.text('61 ${t.healthBpm}'), findsOneWidget);
-      expect(find.text(t.sleepWakeUps(1)), findsOneWidget);
-      await tester.tapAt(Offset(plot.right - 0.5, plot.center.dy));
-      await tester.pump(const Duration(milliseconds: 400));
+      await tap(Offset(plot.right - 0.5, plot.center.dy));
       expect(find.text('61 ${t.healthBpm}'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a nap has its own block, and a tap on it leaves the averages alone', (tester) async {
+      final nap = (start: _at(1, 21), end: _at(1, 22, 10));
+      _keep(HealthMetric.heartRate, _every(10, 0, (i) => i == 3 ? 90 : 60, to: 400));
+      await _open(tester, _NightHost(_night(0, naps: [nap])));
+      final plot = tester.getRect(find.byType(GraphTouch));
+      final axis = NightAxis(_night(0, naps: [nap]), plot.width);
+      final average = find.text('61 ${t.healthBpm}');
+      Future<void> tap(double x) async {
+        await tester.tapAt(Offset(plot.left + x, plot.center.dy));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
+      expect(average, findsOneWidget);
+      await tap(axis.main.from + 1);
+      expect(find.text('90 ${t.healthBpm}'), findsOneWidget);
+      await tap(5);
+      expect(average, findsOneWidget);
+      await tap(5);
+      await tap(axis.main.from + 1);
+      expect(find.text('90 ${t.healthBpm}'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -500,10 +599,10 @@ void main() {
       await tester.tap(find.text(t.healthHeartRate));
       await tester.pump(const Duration(milliseconds: 500));
       expect(tester.takeException(), isNull);
-      expect(fit.nightLinesOn, {HealthMetric.heartRate});
+      expect(fit.nightShown.contains(NightLayer.heartRate), isFalse);
     });
 
-    testWidgets('a stage picked on the sleep page is the one in the week too', (tester) async {
+    Future<BuildContext> openSleep(WidgetTester tester, {Size size = const Size(384, 1200)}) async {
       for (var i = 0; i < 4; i++) {
         fit.healthNights[_key(i)] = _night(i);
       }
@@ -513,16 +612,103 @@ void main() {
       await _open(tester, Builder(builder: (c) {
         ctx = c;
         return const SizedBox();
-      }), size: const Size(384, 1200));
+      }), size: size);
       showSleepSheet(ctx);
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
+      return ctx;
+    }
+
+    testWidgets('one stage left on the sleep page is the one in the week too', (tester) async {
+      await openSleep(tester);
       expect(find.text(t.weekAvg('5:40')), findsOneWidget);
-      expect(find.text('5:40'), findsNWidgets(6), reason: 'the big number, All and the four nights');
-      await tester.tap(find.text(t.sleepStageRem));
-      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('5:40'), findsNWidgets(5), reason: 'the big number and the four nights');
+      await _choose(tester, t.sleepStageAwake);
+      expect(find.text(t.weekAvg('5:40')), findsOneWidget, reason: 'taking one off changes only the graph');
+      await _choose(tester, t.sleepStageRem, only: true);
       expect(find.text(t.weekAvg('1:40')), findsOneWidget);
       expect(find.text('1:40'), findsNWidgets(5), reason: 'the button and the four nights');
+      await _choose(tester, t.sleepStageRem);
+      expect(find.text(t.weekAvg('5:40')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the full view turns the phone on its side, and back when it is closed', (tester) async {
+      final asked = <List<Object?>>[];
+      final messages = tester.binding.defaultBinaryMessenger;
+      messages.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'SystemChrome.setPreferredOrientations') asked.add([...call.arguments as List]);
+        return null;
+      });
+      addTearDown(() => messages.setMockMethodCallHandler(SystemChannels.platform, null));
+      const tall = Size(384 * 3, 1200 * 3), flat = Size(1200 * 3, 384 * 3);
+      final page = find.byType(NightScreen);
+      double seen() => tester
+          .widget<AnimatedOpacity>(find.descendant(of: page, matching: find.byType(AnimatedOpacity)).first)
+          .opacity;
+      Future<void> turn(Size size) async {
+        tester.view.physicalSize = size;
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+      }
+
+      await openSleep(tester);
+      for (final turns in [true, false]) {
+        asked.clear();
+        await tester.tap(find.byIcon(PhosphorIconsRegular.arrowsOutSimple));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(asked, [
+          ['DeviceOrientation.landscapeLeft', 'DeviceOrientation.landscapeRight'],
+        ]);
+        expect(page, findsOneWidget);
+        expect(seen(), 0, reason: 'nothing jumps around while the phone is turning');
+        if (turns) {
+          await turn(flat);
+        } else {
+          await tester.pump(const Duration(milliseconds: 700));
+        }
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(seen(), 1);
+        expect(find.descendant(of: page, matching: find.byType(SleepGraph)), findsOneWidget);
+        await tester.tap(find.descendant(of: page, matching: find.byType(RoundBtn)));
+        await tester.pump();
+        if (turns) {
+          expect(asked.last, ['DeviceOrientation.portraitUp']);
+          expect(page, findsOneWidget);
+          await turn(tall);
+        }
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(page, findsNothing);
+        expect(asked.last, isEmpty, reason: 'the phone decides again');
+        expect(find.byType(SleepGraph), findsOneWidget, reason: 'the page it came from is still there');
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets('the back button of the phone closes the full view once, even if the phone never turns back',
+        (tester) async {
+      await openSleep(tester);
+      await tester.tap(find.byIcon(PhosphorIconsRegular.arrowsOutSimple));
+      await tester.pump();
+      tester.view.physicalSize = const Size(1200 * 3, 384 * 3);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.binding.handlePopRoute();
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(NightScreen), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.binding.delayed(const Duration(milliseconds: 400));
+      expect(tester.binding.hasScheduledFrame, isTrue, reason: 'it closes by itself, without a touch');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(NightScreen), findsNothing);
+      expect(find.byType(SleepGraph), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -537,9 +723,18 @@ void main() {
           parts.add((start: at, end: next, stage: SleepStage.values[luck.nextInt(SleepStage.values.length)]));
           at = next.add(Duration(seconds: luck.nextInt(3) == 0 ? luck.nextInt(900) : 0));
         }
-        final night = SleepNight(start: start, end: parts.last.end, parts: parts);
+        final naps = <SleepSpan>[
+          for (var i = luck.nextInt(4); i > 0; i--)
+            (
+              start: start.subtract(Duration(hours: i * 4)),
+              end: start.subtract(Duration(minutes: i * 240 - 1 - luck.nextInt(170))),
+            ),
+          if (luck.nextInt(3) == 0)
+            (start: parts.last.end.add(const Duration(hours: 5)), end: parts.last.end.add(const Duration(hours: 6))),
+        ];
+        final night = SleepNight(start: start, end: parts.last.end, parts: parts, naps: naps);
         fit.healthReadings.clear();
-        for (final m in HealthState.nightLines) {
+        for (final m in [for (final l in NightLayer.lines) l.metric!]) {
           final all = <VitalReading>[
             for (var at = start.subtract(const Duration(minutes: 5));
                 at.isBefore(night.end) && luck.nextInt(60) != 0;
@@ -548,19 +743,19 @@ void main() {
           ];
           if (all.isNotEmpty) _keep(m, all);
         }
-        fit.nightLinesOn
+        fit.nightShown
           ..clear()
-          ..addAll([for (final m in HealthState.nightLines) if (luck.nextBool()) m]);
-        final only = const [null, ...kSleepOrder][luck.nextInt(5)];
-        await _open(tester, _NightHost(night, only: only));
+          ..addAll([for (final l in NightLayer.values) if (luck.nextBool()) l]);
+        await _open(tester, _NightHost(night));
         final plot = tester.getRect(find.byType(GraphTouch));
-        for (var i = 0; i < 4; i++) {
-          fit.toggleNightLine(HealthState.nightLines[luck.nextInt(3)]);
+        for (var i = 0; i < 6; i++) {
+          final layer = NightLayer.values[luck.nextInt(NightLayer.values.length)];
+          i == 3 ? fit.soloNight(layer) : fit.toggleNight(layer);
           await tester.pump(Duration(milliseconds: 40 + luck.nextInt(300)));
           await tester.tapAt(Offset(plot.left + plot.width * luck.nextDouble(), plot.center.dy));
           await tester.pump(const Duration(milliseconds: 350));
         }
-        for (final m in HealthState.nightLines) {
+        for (final m in [for (final l in NightLayer.lines) l.metric!]) {
           final readings = fit.readingsOn(m, night.end);
           if (readings.isEmpty) continue;
           await _open(
@@ -588,7 +783,7 @@ void main() {
 
     testWidgets('a night without readings shows the stages alone', (tester) async {
       fit.healthShown.addAll(HealthMetric.listed);
-      fit.nightLinesOn.add(HealthMetric.stress);
+      fit.nightShown.add(NightLayer.stress);
       await _open(tester, _NightHost(_night(0)));
       expect(find.text(t.healthOxygen), findsNothing);
       expect(find.text(t.sleepStageRem), findsOneWidget);
@@ -622,6 +817,7 @@ void main() {
         expect(find.byType(HealthRow), findsNWidgets(HealthMetric.listed.length));
         for (final open in [
           () => showSleepSheet(ctx),
+          () => openNight(ctx, todayDate()),
           () => showStepsSheet(ctx),
           for (final m in HealthMetric.listed) () => showHealthDetail(ctx, m),
         ]) {

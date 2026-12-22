@@ -375,9 +375,7 @@ mixin HealthState on FitCore, LibraryState, XiaomiState, StepsState {
     return daily == null ? null : (at: daily.day, values: daily.values, kind: VitalKind.daily);
   }
 
-  static const nightLines = [HealthMetric.heartRate, HealthMetric.spo2, HealthMetric.stress];
-
-  final Set<HealthMetric> nightLinesOn = {};
+  final Set<NightLayer> nightShown = {...NightLayer.usual};
   final Map<(HealthMetric, String), List<VitalReading>> _past = {};
   final Map<(HealthMetric, String), Future<void>> _pastRunning = {};
   final Set<(HealthMetric, String)> _pastFailed = {};
@@ -472,12 +470,26 @@ mixin HealthState on FitCore, LibraryState, XiaomiState, StepsState {
   }
 
   Future<void> loadNight(SleepNight night) => Future.wait([
-        for (final m in nightLines)
-          if (healthShown.contains(m)) loadReadings(m, night.start, night.end),
+        for (final l in NightLayer.lines)
+          if (healthShown.contains(l.metric)) loadReadings(l.metric!, night.start, night.end),
       ]);
 
-  void toggleNightLine(HealthMetric m) {
-    if (!nightLinesOn.remove(m)) nightLinesOn.add(m);
+  SleepStage? get nightStage {
+    final on = NightLayer.stages.where(nightShown.contains);
+    return on.length == 1 ? on.single.stage : null;
+  }
+
+  void toggleNight(NightLayer layer) {
+    if (!nightShown.remove(layer)) nightShown.add(layer);
+    _persist();
+    notifyListeners();
+  }
+
+  void soloNight(NightLayer layer) {
+    final alone = nightShown.length == 1 && nightShown.contains(layer);
+    nightShown
+      ..clear()
+      ..addAll(alone ? NightLayer.usual : {layer});
     _persist();
     notifyListeners();
   }
@@ -582,9 +594,10 @@ mixin HealthState on FitCore, LibraryState, XiaomiState, StepsState {
       final r = reading(v);
       if (m != null && m.pointwise && r != null) healthReadings[m] = [r];
     });
-    nightLinesOn
+    final layers = NightLayer.values.asNameMap();
+    nightShown
       ..clear()
-      ..addAll([for (final k in (j?['lines'] as List?) ?? const []) ?byName[k]].where(nightLines.contains));
+      ..addAll(j?['night'] is List ? [for (final k in j!['night'] as List) ?layers[k]] : NightLayer.usual);
     _dropPast();
     loadXiaomi((j?['xiaomi'] as Map?)?.cast<String, dynamic>());
     healthSyncedAt = null;
@@ -605,7 +618,8 @@ mixin HealthState on FitCore, LibraryState, XiaomiState, StepsState {
               if (e.value.lastOrNull case final r?) e.key.name: [r.at.millisecondsSinceEpoch, r.value],
           },
         'xiaomi': ?xiaomiJson,
-        if (nightLinesOn.isNotEmpty) 'lines': [for (final m in nightLines) if (nightLinesOn.contains(m)) m.name],
+        if (!setEquals(nightShown, NightLayer.usual))
+          'night': [for (final l in NightLayer.values) if (nightShown.contains(l)) l.name],
         if (sleepGoal != 8 * 60) 'sleepGoal': sleepGoal,
         if (hcWeights) 'w': true,
         if (hcHeart) 'hr': true,

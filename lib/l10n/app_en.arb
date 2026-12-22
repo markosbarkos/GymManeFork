@@ -3651,5 +3651,9 @@
   "@sleepGoalHit": {"placeholders": {"hit": {"type": "int"}, "nights": {"type": "int"}}},
   "stepsGoalHit": "{hit} of {days, plural, =1{1 day} other{{days} days}}",
   "@stepsGoalHit": {"placeholders": {"hit": {"type": "int"}, "days": {"type": "int"}}},
-  "vitalAbout": "What’s normal"
+  "vitalAbout": "What’s normal",
+  "sleepNap": "Nap",
+  "sleepFell": "Fell asleep",
+  "sleepWoke": "Woke up",
+  "healthSpo2Short": "SpO₂"
 }

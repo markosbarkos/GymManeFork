@@ -10376,4 +10376,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vitalAbout => 'What’s normal';
+
+  @override
+  String get sleepNap => 'Nap';
+
+  @override
+  String get sleepFell => 'Fell asleep';
+
+  @override
+  String get sleepWoke => 'Woke up';
+
+  @override
+  String get healthSpo2Short => 'SpO₂';
 }
