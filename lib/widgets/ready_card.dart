@@ -1,0 +1,180 @@
+import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+
+import '../l10n/l10n.dart';
+import '../services/health_metrics.dart';
+import '../state/fit_state.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
+import 'entrance.dart';
+import 'health_cards.dart';
+import 'nutrition_art.dart' show CalorieRing;
+import 'ui_kit.dart';
+
+String readyCallName(ReadyCall c) => switch (c) {
+      ReadyCall.hard => t.readyHard,
+      ReadyCall.easy => t.readyEasy,
+      ReadyCall.rest => t.readyRest,
+    };
+
+Color readyColor(GymColors gc, ReadyCall? c) => switch (c) {
+      ReadyCall.hard => gc.sage,
+      ReadyCall.easy => gc.warn,
+      ReadyCall.rest => gc.danger,
+      null => gc.textSecondary,
+    };
+
+String _note(ReadyNote n, int age) => switch (n) {
+      ReadyNote.sleptWell => t.readySleptWell,
+      ReadyNote.sleptShort => t.readySleptShort(ReadyScore.need(age).low ~/ 60),
+      ReadyNote.hrvUp => t.readyHrvUp,
+      ReadyNote.hrvNormal => t.readyHrvNormal,
+      ReadyNote.hrvLow => t.readyHrvLow,
+      ReadyNote.restingDown => t.readyRestingDown,
+      ReadyNote.restingNormal => t.readyRestingNormal,
+      ReadyNote.restingUp => t.readyRestingUp,
+      ReadyNote.tired => t.readyTired,
+    };
+
+String readyWhy(ReadyScore r, int age) {
+  final parts = [for (final n in r.notes) _note(n, age)];
+  final first = capitalize(parts.first);
+  if (parts.length < 2) return t.readyOne(first);
+  return r.mixed ? t.readyBut(first, parts[1]) : t.readyAnd(first, parts[1]);
+}
+
+class ReadyCard extends StatelessWidget {
+  const ReadyCard({super.key, required this.today});
+
+  final ReadyToday today;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final r = today.score;
+    final color = readyColor(gc, r?.call);
+    final learning = r == null && today.sleep != null;
+    final need = today.base < ReadyRange.minBase;
+    final (have, of) = need ? (today.base, ReadyRange.minBase) : (today.week, ReadyRange.minWeek);
+    final title = r != null
+        ? readyCallName(r.call)
+        : learning
+            ? t.readyLearning
+            : t.readyNoSleep;
+    final line = r != null
+        ? readyWhy(r, fit.profile.age)
+        : learning
+            ? (need ? t.readyNights(have, of) : t.readyWeek(have, of))
+            : null;
+    final center = r != null
+        ? RollIn('${r.score}', style: AppTheme.f(30, weight: FontWeight.w800, color: gc.text, height: 1))
+        : learning
+            ? Text('$have', style: AppTheme.f(26, weight: FontWeight.w800, color: gc.text, height: 1))
+            : Icon(healthIcon(HealthMetric.sleep), size: 26, color: gc.textTertiary);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(PhosphorIconsFill.lightning, size: 15, color: gc.sage),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(t.readyTitle.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
+          ),
+          const SizedBox(width: 8),
+          Text(t.noteToday, style: AppTheme.f(13, weight: FontWeight.w800, color: gc.text)),
+        ]),
+        const SizedBox(height: 16),
+        Row(children: [
+          Semantics(
+            label: r == null ? title : '${r.score}',
+            child: CalorieRing(
+              pct: r != null ? r.score / 100 : (learning && of > 0 ? have / of : 0),
+              size: 104,
+              stroke: 10,
+              color: color,
+              child: ExcludeSemantics(child: center),
+            ),
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.5, height: 1.1)),
+              if (line != null) ...[
+                const SizedBox(height: 6),
+                Text(line,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
+              ],
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: _ReadyTile(metric: HealthMetric.sleep, label: t.healthSleep, value: today.sleep?.toDouble()),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: _ReadyTile(metric: HealthMetric.hrv, label: t.readyHrv, value: today.hrv)),
+            const SizedBox(width: 10),
+            Expanded(child: _ReadyTile(metric: HealthMetric.restingHr, label: t.readyResting, value: today.resting)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _ReadyTile extends StatelessWidget {
+  const _ReadyTile({required this.metric, required this.label, required this.value});
+
+  final HealthMetric metric;
+  final String label;
+  final double? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final v = value;
+    return Pressable(
+      scale: 0.96,
+      onTap: () => showHealthDetail(context, metric),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(healthIcon(metric), size: 16, color: healthTone(gc, metric.group)),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Ltr(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  RollIn(v == null ? '—' : healthNumber(metric, v),
+                      style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text, height: 1.15)),
+                  if (v != null) ...[
+                    const SizedBox(width: 3),
+                    Text(healthUnit(metric), style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary)),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          FitText(label, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
+        ]),
+      ),
+    );
+  }
+}

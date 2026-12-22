@@ -18216,6 +18216,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last night'**
   String get widgetLastNight;
+
+  /// No description provided for @readyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to train'**
+  String get readyTitle;
+
+  /// No description provided for @readyHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Train hard'**
+  String get readyHard;
+
+  /// No description provided for @readyEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Go easy'**
+  String get readyEasy;
+
+  /// No description provided for @readyRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest today'**
+  String get readyRest;
+
+  /// No description provided for @readyLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning your normal'**
+  String get readyLearning;
+
+  /// No description provided for @readyNoSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'No sleep data yet'**
+  String get readyNoSleep;
+
+  /// No description provided for @readyNights.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} nights'**
+  String readyNights(int count, int total);
+
+  /// No description provided for @readyWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} nights this week'**
+  String readyWeek(int count, int total);
+
+  /// No description provided for @readySleptWell.
+  ///
+  /// In en, this message translates to:
+  /// **'you slept well'**
+  String get readySleptWell;
+
+  /// No description provided for @readySleptShort.
+  ///
+  /// In en, this message translates to:
+  /// **'you slept under {hours} hours'**
+  String readySleptShort(int hours);
+
+  /// No description provided for @readyHrvUp.
+  ///
+  /// In en, this message translates to:
+  /// **'your HRV is up'**
+  String get readyHrvUp;
+
+  /// No description provided for @readyHrvNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'your HRV is normal'**
+  String get readyHrvNormal;
+
+  /// No description provided for @readyHrvLow.
+  ///
+  /// In en, this message translates to:
+  /// **'your HRV is low'**
+  String get readyHrvLow;
+
+  /// No description provided for @readyRestingDown.
+  ///
+  /// In en, this message translates to:
+  /// **'your resting heart rate is down'**
+  String get readyRestingDown;
+
+  /// No description provided for @readyRestingNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'your resting heart rate is normal'**
+  String get readyRestingNormal;
+
+  /// No description provided for @readyRestingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'your resting heart rate is up'**
+  String get readyRestingUp;
+
+  /// No description provided for @readyTired.
+  ///
+  /// In en, this message translates to:
+  /// **'your muscles are still recovering'**
+  String get readyTired;
+
+  /// No description provided for @readyOne.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}.'**
+  String readyOne(String first);
+
+  /// No description provided for @readyAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}.'**
+  String readyAnd(String first, String second);
+
+  /// No description provided for @readyBut.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, but {second}.'**
+  String readyBut(String first, String second);
+
+  /// No description provided for @readyHrv.
+  ///
+  /// In en, this message translates to:
+  /// **'HRV'**
+  String get readyHrv;
+
+  /// No description provided for @readyResting.
+  ///
+  /// In en, this message translates to:
+  /// **'Resting'**
+  String get readyResting;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

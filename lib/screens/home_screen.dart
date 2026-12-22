@@ -18,6 +18,7 @@ import '../widgets/entrance.dart';
 import '../widgets/exercise_media.dart';
 import '../widgets/glass.dart';
 import '../widgets/home_folder.dart';
+import '../widgets/ready_card.dart';
 import '../widgets/recovery_art.dart';
 import '../widgets/routine_folder.dart';
 import '../widgets/scroll_away.dart';
@@ -75,7 +76,16 @@ class HomeScreen extends StatelessWidget {
     Widget one(List<Widget> b) =>
         b.length == 1 ? b.single : Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: b);
     final year = fit.heatmapYear;
-    const slots = {'weekdays': 1, 'routines': 1, 'folders': 0, 'week': 2, 'nutrition': 2, 'steps': 2, 'activity': 2};
+    const slots = {
+      'weekdays': 1,
+      'ready': 1,
+      'routines': 1,
+      'folders': 0,
+      'week': 2,
+      'nutrition': 2,
+      'steps': 2,
+      'activity': 2,
+    };
     final hero = fit.showFocus || fit.todayRoutine?.exerciseIds.isNotEmpty == true;
     bool shown(String id) => blocks[id]?.isNotEmpty ?? false;
     final fixed = hero &&
@@ -157,6 +167,7 @@ class HomeScreen extends StatelessWidget {
       BuildContext context, GymColors gc, List<Routine> routines, List<Exercise> recommended) {
     return <String, List<Widget>>{
       'weekdays': [_away(_weekCard(context, gc))],
+      'ready': _ready(),
       'steps': [
             if (fit.stepsOn && fit.stepsAvailable) _away(StepsCard()),
       ],
@@ -238,6 +249,11 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _away(Widget child, {double dim = 0.45}) => ScrollAway(radius: 22, dim: dim, child: child);
+
+  List<Widget> _ready() => [
+        if (fit.showReady)
+          if (fit.readyToday case final today?) _away(ReadyCard(today: today)),
+      ];
 
   Widget _section(GymColors gc, String title, VoidCallback? onMore, Widget child) => _away(
         Column(
@@ -524,6 +540,7 @@ class HomeScreen extends StatelessWidget {
     final old = _blockMap(context, gc, routines, recommended);
     final blocks = <String, List<Widget>>{
       'weekdays': [_away(_weekGoal(context, gc))],
+      'ready': _ready(),
       'steps': _glance(context, gc),
       'week': old['week']!,
       'routines': [if (fit.showRoutineRow && routines.isNotEmpty) _away(_routineList(context, gc, routines))],

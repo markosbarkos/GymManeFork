@@ -20,6 +20,7 @@ class HomeCardsPanel extends StatelessWidget {
     final gc = context.gc;
     final rows = <(String, bool, VoidCallback)>[
       (t.homeCardFocus, fit.showFocus, fit.toggleFocusCard),
+      if (fit.readyToday != null) (t.readyTitle, fit.showReady, fit.toggleReady),
       if (fit.stepsAvailable) (t.homeCardSteps, fit.stepsOn, onSteps),
       (t.homeCardWeek, fit.showWeekStats, fit.toggleWeekStats),
       (t.homeCardRoutines, fit.showRoutineRow, fit.toggleRoutineRow),
@@ -106,6 +107,7 @@ class HomeCardsPanel extends StatelessWidget {
 
 String _blockLabel(String id) => switch (id) {
       'weekdays' => t.homeOrderWeekdays,
+      'ready' => t.readyTitle,
       'steps' => t.homeGlance,
       'week' => t.homeCardWeek,
       'routines' => t.homeCardRoutines,
@@ -347,6 +349,26 @@ class _HomeSketch extends StatelessWidget {
             ])),
       ),
     };
+    extra['ready'] = (
+      fit.showReady && fit.readyToday != null,
+      _box(30,
+          pad: const EdgeInsets.fromLTRB(9, 6, 9, 6),
+          child: Row(children: [
+            Container(
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: gc.sage, width: 2.5)),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [_bar(34, 6, gc.text.withValues(alpha: 0.75)), const SizedBox(height: 4), _bar(22, 4, soft)],
+              ),
+            ),
+          ])),
+    );
     extra['recovery'] = (
       wide && fit.recoveryOn,
       _box(30,

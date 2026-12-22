@@ -43,6 +43,7 @@ import '../services/media_store.dart';
 import '../services/merged_ids.dart';
 import '../services/notif_sound.dart';
 import '../services/progress_reminder.dart';
+import '../services/ready_score.dart';
 import '../services/plan_share.dart';
 import '../services/rest_alarm.dart';
 import '../services/train_reminder.dart';
@@ -55,6 +56,7 @@ import '../services/xiaomi_cloud.dart';
 import '../services/xiaomi_health.dart';
 
 export '../models/day_clock.dart';
+export '../services/ready_score.dart';
 export '../services/vitamins.dart';
 
 part 'awards_state.dart';
@@ -85,6 +87,19 @@ class FitState extends FitCore
   FitState() {
     setLoad = loadOf;
   }
+
+  ReadyToday? get readyToday {
+    final today = todayDate();
+    DateTime on(int day) => shiftDays(today, day);
+    return ReadyScore.today(
+      age: profile.age,
+      sleep: (day) => nightOn(on(day))?.totalMinutes,
+      hrv: (day) => healthOnDay(HealthMetric.hrv, on(day))?.first,
+      resting: (day) => healthOnDay(HealthMetric.restingHr, on(day))?.first,
+      muscles: overallRecovery(),
+    );
+  }
+
 
   final Map<SoundGroup, String> notifSoundNames = {};
 
@@ -328,6 +343,7 @@ class FitState extends FitCore
     showRecommended = !simpler && (data['showRecs'] as bool? ?? false);
     showWeekStats = !simpler && (data['showWeek'] as bool? ?? false);
     showHomeActivity = data['showActivity'] as bool? ?? false;
+    showReady = data['showReady'] as bool? ?? true;
     showRoutineRow = data['showRoutineRow'] as bool? ?? true;
     homeOrder = simpler ? [] : [...((data['homeOrder'] as List?) ?? const []).whereType<String>()];
     customGear = [...((data['customGear'] as List?) ?? const []).whereType<String>()];
@@ -655,6 +671,7 @@ class FitState extends FitCore
         'showRecs': showRecommended,
         'showWeek': showWeekStats,
         if (showHomeActivity) 'showActivity': true,
+        if (!showReady) 'showReady': false,
         'homeV': SettingsState.homeLook,
         'showRoutineRow': showRoutineRow,
         if (homeOrder.isNotEmpty) 'homeOrder': homeOrder,
@@ -946,6 +963,7 @@ class FitState extends FitCore
     showFocus = true;
     showRecommended = false;
     showHomeActivity = false;
+    showReady = true;
     textSize = 'normal';
     calmMotion = false;
     fineOn = false;

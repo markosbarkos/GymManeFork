@@ -10266,4 +10266,82 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetLastNight => 'Last night';
+
+  @override
+  String get readyTitle => 'Ready to train';
+
+  @override
+  String get readyHard => 'Train hard';
+
+  @override
+  String get readyEasy => 'Go easy';
+
+  @override
+  String get readyRest => 'Rest today';
+
+  @override
+  String get readyLearning => 'Learning your normal';
+
+  @override
+  String get readyNoSleep => 'No sleep data yet';
+
+  @override
+  String readyNights(int count, int total) {
+    return '$count of $total nights';
+  }
+
+  @override
+  String readyWeek(int count, int total) {
+    return '$count of $total nights this week';
+  }
+
+  @override
+  String get readySleptWell => 'you slept well';
+
+  @override
+  String readySleptShort(int hours) {
+    return 'you slept under $hours hours';
+  }
+
+  @override
+  String get readyHrvUp => 'your HRV is up';
+
+  @override
+  String get readyHrvNormal => 'your HRV is normal';
+
+  @override
+  String get readyHrvLow => 'your HRV is low';
+
+  @override
+  String get readyRestingDown => 'your resting heart rate is down';
+
+  @override
+  String get readyRestingNormal => 'your resting heart rate is normal';
+
+  @override
+  String get readyRestingUp => 'your resting heart rate is up';
+
+  @override
+  String get readyTired => 'your muscles are still recovering';
+
+  @override
+  String readyOne(String first) {
+    return '$first.';
+  }
+
+  @override
+  String readyAnd(String first, String second) {
+    return '$first and $second.';
+  }
+
+  @override
+  String readyBut(String first, String second) {
+    return '$first, but $second.';
+  }
+
+  @override
+  String get readyHrv => 'HRV';
+
+  @override
+  String get readyResting => 'Resting';
 }

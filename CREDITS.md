@@ -62,6 +62,34 @@ endorses it.
 Nunito, by the Nunito Project Authors, under the SIL Open Font License
 (`assets/fonts/Nunito-OFL.txt`).
 
+## Readiness score
+
+The Ready to train card on Home only uses readings that arrive by themselves.
+
+- **Sleep**: last night against the Canadian 24-Hour Movement Guidelines
+  (CSEP): 9 to 11 hours at ages 5 to 13, 8 to 10 at 14 to 17, 7 to 9 at
+  18 to 64 and 7 to 8 at 65 and over. For adults this matches the American
+  Academy of Sleep Medicine and Sleep Research Society advice of 7 hours or
+  more (Watson et al., 2015).
+- **HRV and resting heart rate**: the average of the last 7 days (at least 3
+  readings) against your own normal range from the 60 days before (at least
+  14 readings). The normal range is that average plus or minus half a
+  standard deviation, the smallest worthwhile change, with HRV on its natural
+  log. This follows the Australian Institute of Sport best practice
+  guidelines for resting heart rate and HRV in athletes (Bellenger et al.,
+  2023) and the HRV-guided training studies (Kiviniemi et al., 2007;
+  Vesterinen et al., 2016; Javaloyes et al., 2019), which lower the intensity
+  when readings fall outside the normal range.
+- **Training**: the same muscle recovery the Progress screen shows.
+
+Each part scores 0 to 100 and the card shows the lowest: 67 and up is Train
+hard, 34 to 66 Go easy and under 34 Rest today. Meeting the sleep guideline,
+or staying inside your normal range, scores 80 to 100. Up to two hours under
+the guideline, or up to half a standard deviation past the range, is Go easy.
+More than that is Rest today. With fewer readings the card says how many
+nights it still needs instead of a number. It is a training guide, not a
+medical test.
+
 ## Widget icons
 
 The footprints and moon-stars icons drawn by the steps and sleep home screen
