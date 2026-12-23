@@ -53,10 +53,11 @@ List<double> thinReadings(List<VitalReading> all, int most) {
 }
 
 class BigFigure extends StatelessWidget {
-  const BigFigure(this.value, this.unit, {super.key});
+  const BigFigure(this.value, this.unit, {super.key, this.large = false});
 
   final String value;
   final String unit;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -70,10 +71,16 @@ class BigFigure extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           children: [
             Text(value,
-                style: AppTheme.f(48, weight: FontWeight.w800, color: gc.text, height: 1.05, letterSpacing: -1)),
+                style: AppTheme.f(large ? 58 : 48,
+                    weight: large ? FontWeight.w900 : FontWeight.w800,
+                    color: gc.text,
+                    height: 1.05,
+                    letterSpacing: large ? 0 : -1)),
             if (unit.isNotEmpty) ...[
               const SizedBox(width: 6),
-              Text(unit, style: AppTheme.f(16, weight: FontWeight.w600, color: gc.textSecondary)),
+              Text(unit,
+                  style: AppTheme.f(large ? 18 : 16,
+                      weight: large ? FontWeight.w700 : FontWeight.w600, color: gc.textSecondary)),
             ],
           ],
         ),

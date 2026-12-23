@@ -39,8 +39,9 @@ void main() {
     expect(n.minutesOf(SleepStage.rem), 120);
     expect(n.awakeMinutes, 10);
     expect(n.asleepMinutes, 470);
-    expect(n.awakenings, 1);
-    expect(n.shareOf(SleepStage.deep), 19);
+    expect(n.shareIn({SleepStage.deep}), 19);
+    expect(n.shareIn({SleepStage.deep, SleepStage.light, SleepStage.rem}), 100);
+    expect(n.shareIn({SleepStage.awake}), 2, reason: 'of the whole night, not only the sleep');
   });
 
   test('the same night from two apps counts once and keeps the one with stages', () {
@@ -129,29 +130,13 @@ void main() {
     expect(fit.healthMetrics, [HealthMetric.hrv, HealthMetric.sleep]);
   });
 
-  test('the sleep goal counts the nights the band recorded', () {
-    final today = todayDate();
-    void sleep(int ago, int minutes) {
-      final end = DateTime(today.year, today.month, today.day - ago, 7);
-      fit.healthNights[HealthMetrics.dayKey(end)] = SleepNight.fromRows([
-        [
-          for (final d in [end.subtract(Duration(minutes: minutes)), end, end.subtract(Duration(minutes: minutes)), end])
-            d.millisecondsSinceEpoch.toDouble(),
-          2,
-        ],
-      ], HealthMetrics.dayKey).values.single;
-    }
-
-    sleep(0, 480);
-    sleep(1, 420);
-    sleep(3, 500);
-    sleep(9, 600);
-    expect(fit.sleepGoalWeek, (hit: 2, nights: 3));
+  test('the sleep goal is kept, and stays within what makes sense', () {
     fit.setSleepGoal(420);
-    expect(fit.sleepGoalWeek, (hit: 3, nights: 3));
     expect(fit.healthJson()['sleepGoal'], 420);
     fit.setSleepGoal(60);
     expect(fit.sleepGoal, 300);
+    fit.setSleepGoal(900);
+    expect(fit.sleepGoal, 660);
   });
 
   test('metrics the band never sends leave the list', () {

@@ -53,24 +53,7 @@ enum HealthMetric {
       };
 }
 
-enum NightLayer {
-  deep(SleepStage.deep),
-  light(SleepStage.light),
-  rem(SleepStage.rem),
-  awake(SleepStage.awake),
-  heartRate(null, HealthMetric.heartRate),
-  spo2(null, HealthMetric.spo2),
-  stress(null, HealthMetric.stress);
-
-  const NightLayer(this.stage, [this.metric]);
-
-  final SleepStage? stage;
-  final HealthMetric? metric;
-
-  static const stages = [deep, light, rem, awake];
-  static const lines = [heartRate, spo2, stress];
-  static const usual = {deep, light, rem, awake, heartRate, spo2};
-}
+const kNightLines = [HealthMetric.heartRate, HealthMetric.spo2, HealthMetric.stress];
 
 typedef BandSource = ({DateTime? at, String app, bool band});
 

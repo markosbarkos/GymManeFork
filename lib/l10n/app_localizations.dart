@@ -17131,47 +17131,17 @@ abstract class AppLocalizations {
   /// **'Oxygen'**
   String get healthOxygen;
 
-  /// No description provided for @sleepNapFor.
-  ///
-  /// In en, this message translates to:
-  /// **'Nap {time}'**
-  String sleepNapFor(String time);
-
   /// No description provided for @sleepNoStages.
   ///
   /// In en, this message translates to:
   /// **'No stages for this night'**
   String get sleepNoStages;
 
-  /// No description provided for @sleepShareUsual.
-  ///
-  /// In en, this message translates to:
-  /// **'{share}% · usual {from} to {to}%'**
-  String sleepShareUsual(int share, int from, int to);
-
-  /// No description provided for @sleepShareUpTo.
-  ///
-  /// In en, this message translates to:
-  /// **'{share}% · usual up to {to}%'**
-  String sleepShareUpTo(int share, int to);
-
   /// No description provided for @weekAvg.
   ///
   /// In en, this message translates to:
   /// **'avg {value}'**
   String weekAvg(String value);
-
-  /// No description provided for @sleepWakeUps.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, =0{No wake-ups} =1{1 wake-up} other{{n} wake-ups}}'**
-  String sleepWakeUps(int n);
-
-  /// No description provided for @sleepGoalHit.
-  ///
-  /// In en, this message translates to:
-  /// **'{hit} of {nights, plural, =1{1 night} other{{nights} nights}}'**
-  String sleepGoalHit(int hit, int nights);
 
   /// No description provided for @stepsGoalHit.
   ///
@@ -17190,24 +17160,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nap'**
   String get sleepNap;
-
-  /// No description provided for @sleepFell.
-  ///
-  /// In en, this message translates to:
-  /// **'Fell asleep'**
-  String get sleepFell;
-
-  /// No description provided for @sleepWoke.
-  ///
-  /// In en, this message translates to:
-  /// **'Woke up'**
-  String get sleepWoke;
-
-  /// No description provided for @healthSpo2Short.
-  ///
-  /// In en, this message translates to:
-  /// **'SpO₂'**
-  String get healthSpo2Short;
 
   /// No description provided for @goalsAuto.
   ///
@@ -17316,6 +17268,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn on Bluetooth'**
   String get bandLiveOff;
+
+  /// No description provided for @sleepAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} avg'**
+  String sleepAverage(String time);
+
+  /// No description provided for @sleepWithNap.
+  ///
+  /// In en, this message translates to:
+  /// **'with a {time} nap'**
+  String sleepWithNap(String time);
+
+  /// No description provided for @sleepWithNapAn.
+  ///
+  /// In en, this message translates to:
+  /// **'with an {time} nap'**
+  String sleepWithNapAn(String time);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

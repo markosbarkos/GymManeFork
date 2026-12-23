@@ -9662,49 +9662,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthOxygen => 'Oxygen';
 
   @override
-  String sleepNapFor(String time) {
-    return 'Nap $time';
-  }
-
-  @override
   String get sleepNoStages => 'No stages for this night';
-
-  @override
-  String sleepShareUsual(int share, int from, int to) {
-    return '$share% · usual $from to $to%';
-  }
-
-  @override
-  String sleepShareUpTo(int share, int to) {
-    return '$share% · usual up to $to%';
-  }
 
   @override
   String weekAvg(String value) {
     return 'avg $value';
-  }
-
-  @override
-  String sleepWakeUps(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n wake-ups',
-      one: '1 wake-up',
-      zero: 'No wake-ups',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String sleepGoalHit(int hit, int nights) {
-    String _temp0 = intl.Intl.pluralLogic(
-      nights,
-      locale: localeName,
-      other: '$nights nights',
-      one: '1 night',
-    );
-    return '$hit of $_temp0';
   }
 
   @override
@@ -9723,15 +9685,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sleepNap => 'Nap';
-
-  @override
-  String get sleepFell => 'Fell asleep';
-
-  @override
-  String get sleepWoke => 'Woke up';
-
-  @override
-  String get healthSpo2Short => 'SpO₂';
 
   @override
   String get goalsAuto => 'From your weight, height and age';
@@ -9790,4 +9743,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bandLiveOff => 'Turn on Bluetooth';
+
+  @override
+  String sleepAverage(String time) {
+    return '$time avg';
+  }
+
+  @override
+  String sleepWithNap(String time) {
+    return 'with a $time nap';
+  }
+
+  @override
+  String sleepWithNapAn(String time) {
+    return 'with an $time nap';
+  }
 }

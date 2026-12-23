@@ -31,10 +31,12 @@ class SleepNight {
 
   int get inBed => end.difference(start).inMinutes;
 
-  int minutesOf(SleepStage stage) {
+  int minutesOf(SleepStage stage) => minutesIn({stage});
+
+  int minutesIn(Set<SleepStage> stages) {
     var ms = 0;
     for (final p in parts) {
-      if (p.stage == stage) ms += p.end.difference(p.start).inMilliseconds;
+      if (stages.contains(p.stage)) ms += p.end.difference(p.start).inMilliseconds;
     }
     return (ms / 60000).round();
   }
@@ -51,15 +53,10 @@ class SleepNight {
 
   int get totalMinutes => asleepMinutes + napMinutes;
 
-  int get awakenings {
-    var n = 0;
-    for (var i = 1; i < parts.length - 1; i++) {
-      if (parts[i].stage == SleepStage.awake && parts[i - 1].stage != SleepStage.awake) n++;
-    }
-    return n;
+  int shareIn(Set<SleepStage> stages) {
+    final whole = asleepMinutes + (stages.contains(SleepStage.awake) ? awakeMinutes : 0);
+    return whole <= 0 ? 0 : (minutesIn(stages) / whole * 100).round();
   }
-
-  int shareOf(SleepStage stage) => asleepMinutes <= 0 ? 0 : (minutesOf(stage) / asleepMinutes * 100).round();
 
   SleepStage? stageAt(DateTime time) {
     if (time.isBefore(start) || time.isAfter(end)) return null;

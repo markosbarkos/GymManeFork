@@ -25,11 +25,19 @@ ShapeBorder sheetShape(GymColors gc) => RoundedRectangleBorder(
     );
 
 class AppSheet extends StatelessWidget {
-  const AppSheet({super.key, required this.children, this.maxHeight = 0.88, this.bottom = 28, this.scroll = true});
+  const AppSheet({
+    super.key,
+    required this.children,
+    this.maxHeight = 0.88,
+    this.bottom = 28,
+    this.side = 20,
+    this.scroll = true,
+  });
 
   final List<Widget> children;
   final double maxHeight;
   final double bottom;
+  final double side;
   final bool scroll;
 
   @override
@@ -44,7 +52,7 @@ class AppSheet extends StatelessWidget {
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: Container(
         constraints: BoxConstraints(maxHeight: media.size.height * maxHeight),
-        padding: sheetPad(context, bottom: bottom),
+        padding: sheetPad(context, bottom: bottom, side: side),
         decoration: sheetDecoration(context.gc),
         child: scroll ? SheetScroll(child: column) : column,
       ),
@@ -279,8 +287,8 @@ class SoftCard extends StatelessWidget {
   }
 }
 
-EdgeInsets sheetPad(BuildContext context, {double bottom = 28}) =>
-    EdgeInsets.fromLTRB(20, 12, 20, bottom + MediaQuery.paddingOf(context).bottom);
+EdgeInsets sheetPad(BuildContext context, {double bottom = 28, double side = 20}) =>
+    EdgeInsets.fromLTRB(side, 12, side, bottom + MediaQuery.paddingOf(context).bottom);
 
 class SearchField extends StatelessWidget {
   const SearchField({

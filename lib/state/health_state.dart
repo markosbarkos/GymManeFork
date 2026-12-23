@@ -537,7 +537,8 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     return daily == null ? null : (at: daily.day, values: daily.values, kind: VitalKind.daily);
   }
 
-  final Set<NightLayer> nightShown = {...NightLayer.usual};
+  final Set<SleepStage> nightStages = {};
+  HealthMetric? nightLine = HealthMetric.heartRate;
   final Map<(HealthMetric, String), List<VitalReading>> _past = {};
   final Map<(HealthMetric, String), Future<void>> _pastRunning = {};
   final Set<(HealthMetric, String)> _pastFailed = {};
@@ -632,26 +633,18 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   }
 
   Future<void> loadNight(SleepNight night) => Future.wait([
-        for (final l in NightLayer.lines)
-          if (healthShown.contains(l.metric)) loadReadings(l.metric!, night.start, night.end),
+        for (final m in kNightLines)
+          if (healthShown.contains(m)) loadReadings(m, night.start, night.end),
       ]);
 
-  SleepStage? get nightStage {
-    final on = NightLayer.stages.where(nightShown.contains);
-    return on.length == 1 ? on.single.stage : null;
-  }
-
-  void toggleNight(NightLayer layer) {
-    if (!nightShown.remove(layer)) nightShown.add(layer);
-    _persist();
+  void pickNightStage(SleepStage stage) {
+    if (!nightStages.remove(stage)) nightStages.add(stage);
+    if (nightStages.length == 4) nightStages.clear();
     notifyListeners();
   }
 
-  void soloNight(NightLayer layer) {
-    final alone = nightShown.length == 1 && nightShown.contains(layer);
-    nightShown
-      ..clear()
-      ..addAll(alone ? NightLayer.usual : {layer});
+  void pickNightLine(HealthMetric metric) {
+    nightLine = nightLine == metric ? null : metric;
     _persist();
     notifyListeners();
   }
@@ -759,10 +752,11 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       final r = reading(v);
       if (m != null && m.pointwise && r != null) healthReadings[m] = [r];
     });
-    final layers = NightLayer.values.asNameMap();
-    nightShown
-      ..clear()
-      ..addAll(j?['night'] is List ? [for (final k in j!['night'] as List) ?layers[k]] : NightLayer.usual);
+    nightStages.clear();
+    final line = j?['nightLine'];
+    nightLine = line == 'none'
+        ? null
+        : kNightLines.firstWhere((m) => m.name == line, orElse: () => HealthMetric.heartRate);
     _dropPast();
     loadXiaomi((j?['xiaomi'] as Map?)?.cast<String, dynamic>());
     healthSyncedAt = null;
@@ -783,8 +777,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
               if (e.value.lastOrNull case final r?) e.key.name: [r.at.millisecondsSinceEpoch, r.value],
           },
         'xiaomi': ?xiaomiJson,
-        if (!setEquals(nightShown, NightLayer.usual))
-          'night': [for (final l in NightLayer.values) if (nightShown.contains(l)) l.name],
+        if (nightLine != HealthMetric.heartRate) 'nightLine': nightLine?.name ?? 'none',
         if (sleepGoal != 8 * 60) 'sleepGoal': sleepGoal,
         if (hcWeights) 'w': true,
         if (hcWrite) 'wo': true,
@@ -841,11 +834,6 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     sleepGoal = minutes.clamp(5 * 60, 11 * 60);
     _persist();
     notifyListeners();
-  }
-
-  ({int hit, int nights}) get sleepGoalWeek {
-    final week = [for (final d in healthLastDays(7)) ?nightOn(d)];
-    return (hit: week.where((n) => n.totalMinutes >= sleepGoal).length, nights: week.length);
   }
 
   bool get bandDataStale {

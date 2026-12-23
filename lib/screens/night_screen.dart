@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
+import '../models/sleep_night.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -86,6 +87,34 @@ class _NightScreenState extends State<NightScreen> {
       ..ensureVisualUpdate();
   }
 
+  Widget _lead(GymColors gc, SleepNight night) => Row(mainAxisSize: MainAxisSize.min, spacing: 14, children: [
+        RoundBtn(icon: Ic.chevronLeft, onTap: _leave),
+        SizedBox(
+          width: 140,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Ltr(
+                child: Text.rich(TextSpan(children: [
+                  TextSpan(
+                      text: sleepTime(nightMinutes(night) ?? night.totalMinutes),
+                      style: AppTheme.f(26, weight: FontWeight.w800, color: gc.text, height: 1.1)),
+                  TextSpan(
+                      text: ' ${t.unitHours}',
+                      style: AppTheme.f(13, weight: FontWeight.w600, color: gc.textSecondary)),
+                ])),
+              ),
+            ),
+            FitText(
+              fit.nightStages.isEmpty
+                  ? '${t.healthSleep} · ${healthWhen(widget.day)}'
+                  : '${nightStageNames()} · ${night.shareIn(fit.nightStages)}%',
+              style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary),
+            ),
+          ]),
+        ),
+      ]);
+
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
@@ -106,32 +135,35 @@ class _NightScreenState extends State<NightScreen> {
               builder: (context, _) {
                 final night = fit.nightOn(widget.day);
                 if (night == null) return const SizedBox.expand();
-                return SleepGraph(
-                  night: night,
-                  back: gc.bgRaised,
-                  lead: Row(mainAxisSize: MainAxisSize.min, children: [
-                    RoundBtn(icon: Ic.chevronLeft, onTap: _leave),
-                    const SizedBox(width: 14),
-                    Flexible(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Ltr(
-                            child: Text.rich(TextSpan(children: [
-                              TextSpan(
-                                  text: sleepTime(night.totalMinutes),
-                                  style: AppTheme.f(26, weight: FontWeight.w800, color: gc.text, height: 1.1)),
-                              TextSpan(
-                                  text: ' ${t.unitHours}',
-                                  style: AppTheme.f(13, weight: FontWeight.w600, color: gc.textSecondary)),
-                            ])),
+                final graph = SleepGraph(night: night, back: gc.bgRaised, full: true);
+                return LayoutBuilder(
+                  builder: (context, box) => box.maxWidth >= 560
+                      ? Column(children: [
+                          Row(children: [
+                            _lead(gc, night),
+                            const SizedBox(width: 20),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: NightPicks(night: night, inOne: true),
+                              ),
+                            ),
+                          ]),
+                          const SizedBox(height: 4),
+                          Expanded(child: graph),
+                        ])
+                      : Column(children: [
+                          Align(alignment: AlignmentDirectional.centerStart, child: _lead(gc, night)),
+                          Flexible(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(maxHeight: box.maxWidth * 1.15),
+                              child: graph,
+                            ),
                           ),
-                        ),
-                        FitText('${t.healthSleep} · ${healthWhen(widget.day)}',
-                            style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
-                      ]),
-                    ),
-                  ]),
+                          const SizedBox(height: 18),
+                          NightPicks(night: night),
+                        ]),
                 );
               },
             ),
