@@ -11,6 +11,20 @@ tint() {
   case "$seen" in "$3 "*) right "$1 ($seen)" ;; *) wrong "$1" "it is $seen" ;; esac
 }
 
+hold() {
+  local x y
+  read -r x y _ <<< "$(ask "$1")"
+  [ -n "$y" ] || { wrong "there is no \"$1\" on the screen"; return 1; }
+  shell input swipe "$x" "$y" "$x" "$y" 900 > /dev/null
+  sleep "$2"
+}
+
+keyboard() {
+  local shown
+  shown=$(shell dumpsys input_method | grep -oE 'mInputShown=(true|false)' | head -1 | cut -d= -f2)
+  [ "$shown" = "$2" ] && right "$1" || wrong "$1" "shown: ${shown:-unknown}"
+}
+
 no_errors() {
   local many
   many=$(grep -a -cE 'check error|Unhandled Exception' "$work/log.txt")
@@ -105,12 +119,21 @@ back 2
 is "back closes only the achievement" '.route == "nutrition"'
 medals
 says "the meal shows it" Egg kcal
+shell settings put secure show_ime_with_hard_keyboard 1
 press "What did you eat?" 3
+hold Egg 2.5
+ask words
+back
+says "holding a food opens it, back closes it" Favourites Done
+press "What did you eat?" 3
+keyboard "the keyboard opens" true
 shell input text banana > /dev/null
 sleep 2.5
 ask words
-press Banana 2
+case "$(ask words)" in *"Greek Yogurt"*) wrong "the search shows only what fits" ;; *Banana*) right "the search shows only what fits" ;; *) wrong "the search finds it" ;; esac
+press Banana 2.5
 is "search and one tap add a banana" '.eaten | length == 2 and any(.[]; test("Banana 120 g$"))'
+keyboard "the keyboard closes after that" false
 press Done 2
 is "and the page is back" '.route == "nutrition"'
 reach Water 1.5
