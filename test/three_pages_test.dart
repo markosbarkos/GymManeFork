@@ -138,6 +138,33 @@ void main() {
     await leave(tester);
   });
 
+  testWidgets('back closes the achievement screen and nothing behind it', (tester) async {
+    fit.toggleGamification();
+    await show(tester, 'nutrition');
+    fit.addPortion(fit.foodById('${kLibraryPrefix}egg')!, (servings: 1, cooked: false), Meal.breakfast);
+    fit.refreshAwards();
+    expect(fit.nextCelebration, isNotNull);
+    for (var i = 0; i < 6; i++) {
+      await settle(tester);
+    }
+    var many = fit.pendingAwards.length;
+    while (many > 0) {
+      expect(find.text(t.awardNice), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(fit.route, 'nutrition', reason: 'the page behind it stays');
+      expect(fit.pendingAwards, hasLength(--many));
+      for (var i = 0; i < 6; i++) {
+        await settle(tester);
+      }
+    }
+    expect(find.text(t.awardNice), findsNothing);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(fit.route, 'home');
+    await leave(tester);
+  });
+
   testWidgets('recovery tells when each muscle is ready and why', (tester) async {
     fit.sessions.add(LoggedSession(DateTime.now().subtract(const Duration(hours: 1)), 1500,
         [LoggedExercise(bench.id, bench.name, bench.primary, [LoggedSet(10, 60), LoggedSet(10, 60), LoggedSet(10, 60)])],

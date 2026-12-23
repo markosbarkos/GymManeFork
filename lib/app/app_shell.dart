@@ -476,6 +476,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
           canPop: false,
           onPopInvokedWithResult: (didPop, _) async {
             if (didPop) return;
+            if (_celebrating != null && fit.route != 'session') {
+              _closeCelebration();
+              return;
+            }
             if (fit.isSessionActive) {
               if (fit.guiding) {
                 fit.parkSession();

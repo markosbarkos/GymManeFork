@@ -345,6 +345,15 @@ Map<String, dynamic> _sample() {
                 for (var set = 0; set < 3; set++) {'r': 8, 'w': 60 - day * 0.5},
               ],
             },
+            if (day.isEven)
+              {
+                'id': 'qXTaZnJ',
+                'n': 'Barbell Full Squat',
+                'p': 'quads',
+                's': [
+                  for (var set = 0; set < 3; set++) {'r': 8, 'w': 80 - day * 0.5},
+                ],
+              },
           ],
         },
       {

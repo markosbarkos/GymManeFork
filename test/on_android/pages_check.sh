@@ -2,36 +2,6 @@ chest=0.245,0.21
 thigh=0.165,0.5
 belly=0.2,0.33
 
-swipe() {
-  shell input swipe 240 "$1" 240 "$2" 350 > /dev/null
-  sleep 1.2
-}
-to_top() { for _ in 1 2 3 4; do swipe 330 950; done; }
-
-reach() {
-  for _ in 1 2 3 4 5 6 7 8; do
-    [ "$(ask "$1")" != none ] && break
-    swipe 720 380
-  done
-  press "$1" "${2:-2}"
-}
-
-says() {
-  local now word name=$1
-  now=$(ask words)
-  shift
-  for word in "$@"; do
-    case "$now" in
-      *"$word"*) ;;
-      *)
-        wrong "$name" "there is no \"$word\" in: $now"
-        return 1
-        ;;
-    esac
-  done
-  right "$name"
-}
-
 tint() {
   local x y seen
   read -r x y _ <<< "$(ask "BodyTintMap@$2")"
@@ -40,8 +10,6 @@ tint() {
   seen=$(look hue "$work/map.raw" "$x" "$y")
   case "$seen" in "$3 "*) right "$1 ($seen)" ;; *) wrong "$1" "it is $seen" ;; esac
 }
-
-back() { shell input keyevent BACK > /dev/null; sleep "${1:-1.5}"; }
 
 no_errors() {
   local many
@@ -131,7 +99,11 @@ press Egg 1
 is "two taps are two eggs" '.eaten == ["lunch Egg 100 g"]'
 press "One less" 1
 is "the badge takes one back" '.eaten == ["lunch Egg 50 g"]'
-press Done 2
+press Done 1
+until_says "the first meal is an achievement" 15 "First bite" "Awesome!"
+back 2
+is "back closes only the achievement" '.route == "nutrition"'
+medals
 says "the meal shows it" Egg kcal
 press "What did you eat?" 3
 shell input text banana > /dev/null

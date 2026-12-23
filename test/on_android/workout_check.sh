@@ -180,7 +180,7 @@ press "End workout" 2
 is "ending saves what was done" ".over and .saved == $((saved + 1))"
 medals
 ask words
-press Done 2
+reach Done 2
 saved=$(value .saved)
 
 say "A whole workout by itself"
@@ -209,7 +209,7 @@ is "it ended by itself with every set done" ".over and .done == $many and .saved
 ask state | jq -c .last
 medals
 ask words
-press Done 2
+reach Done 2
 is "and it is in the history" ".saved == $((saved + 1)) and .route == \"home\""
 if [ "$(shell dumpsys notification | grep -cE "NotificationRecord.*pkg=$app .*id=1003")" = 0 ]; then
   right "the notification is gone"

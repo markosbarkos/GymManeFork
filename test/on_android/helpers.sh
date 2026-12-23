@@ -222,3 +222,48 @@ medals() {
 home() { shell input keyevent HOME > /dev/null; }
 back_in() { shell am start -n "$app/.MainActivity" > /dev/null; sleep "${1:-3}"; }
 fine() { must still_open "$1"; }
+back() { shell input keyevent BACK > /dev/null; sleep "${1:-1.5}"; }
+
+swipe() {
+  shell input swipe 240 "$1" 240 "$2" 350 > /dev/null
+  sleep 1.2
+}
+to_top() { for _ in 1 2 3 4; do swipe 330 950; done; }
+
+reach() {
+  for _ in 1 2 3 4 5 6 7 8; do
+    [ "$(ask "$1")" != none ] && break
+    swipe 720 380
+  done
+  press "$1" "${2:-2}"
+}
+
+says() {
+  local now word name=$1
+  now=$(ask words)
+  shift
+  for word in "$@"; do
+    case "$now" in
+      *"$word"*) ;;
+      *)
+        wrong "$name" "there is no \"$word\" in: $now"
+        return 1
+        ;;
+    esac
+  done
+  right "$name"
+}
+
+until_says() {
+  local name=$1 most=$2 now word all
+  shift 2
+  for _ in $(seq "$most"); do
+    now=$(ask words)
+    all=yes
+    for word in "$@"; do case "$now" in *"$word"*) ;; *) all=no ;; esac; done
+    [ "$all" = yes ] && { right "$name"; return 0; }
+    sleep 1
+  done
+  wrong "$name" "$now"
+  return 1
+}
