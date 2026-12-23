@@ -15,7 +15,7 @@ Your data stays in one folder on your machine. No account, no cloud.
 2. **Open the address** it gives you, like `http://192.168.1.20:8080`, from any browser at home.
 3. **Optional:** share data with the GymMane phone app through Syncthing ([how](#phone-app)).
 
-The phone app stays exactly as it is, with no internet permission at all.
+The phone app stays exactly as it is and never talks to this server by itself.
 
 ## Pick your setup
 

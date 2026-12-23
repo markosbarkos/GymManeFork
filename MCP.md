@@ -6,7 +6,7 @@ enough?"*.
 
 It is a small program that speaks the [Model Context Protocol](https://modelcontextprotocol.io)
 over stdio. Any app that supports MCP servers can use it. It is **read-only**:
-it never changes your data, and the GymMane app itself stays offline as always.
+it never changes your data, and the app on your phone has nothing to do with it.
 
 ## Where it reads from
 

@@ -31,11 +31,11 @@ GymMane is made by a student, so reviews can take a while. Thanks for your patie
 
 ## Two rules that never bend
 
-1. **No accounts, no logins, no remote user data.** Ever.
-2. **No network.** The app has no `INTERNET` permission and no analytics, and it
-   stays that way. A feature that needs a server is a feature GymMane won't have.
+1. **No GymMane account and no tracking.** Ever.
+2. **Online only for Xiaomi.** After the sign-in the app asks Xiaomi for the Mi
+   Band data, and it talks to nobody else.
 
-Anything that keeps working on a phone in flight mode is fair game.
+Everything else has to work on a phone in flight mode.
 
 ## Getting set up
 
