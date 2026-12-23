@@ -1,10 +1,9 @@
 package com.gymmane.app
 
 import android.content.Context
-import androidx.work.Constraints
+import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -13,6 +12,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -60,9 +60,7 @@ object BandSync {
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 HOURLY,
                 ExistingPeriodicWorkPolicy.UPDATE,
-                PeriodicWorkRequestBuilder<BandSyncWorker>(1, TimeUnit.HOURS)
-                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                    .build()
+                PeriodicWorkRequestBuilder<BandSyncWorker>(1, TimeUnit.HOURS).build()
             )
         } catch (_: RuntimeException) {
             return
@@ -80,17 +78,23 @@ object BandSync {
 
 class BandSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val app = applicationContext
-        if (!XiaomiBridge.signedIn(app)) {
-            BandSync.cancel(app)
-            return Result.success()
+        try {
+            sync(applicationContext)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Log.w("GymMane", "Background sync failed", e)
         }
+        return Result.success()
+    }
+
+    private suspend fun sync(app: Context) {
+        if (!XiaomiBridge.signedIn(app)) return BandSync.cancel(app)
         if (withContext(Dispatchers.IO) { BandApp.wake(app) }) delay(UPLOAD)
         withContext(Dispatchers.Main) {
             val main = BandSync.main
             if (main != null) askMain(main) else runHeadless(app)
         }
-        return Result.success()
     }
 
     private suspend fun askMain(main: FlutterEngine) {

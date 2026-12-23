@@ -1,11 +1,26 @@
 package com.gymmane.app
 
 import android.app.Application
+import android.util.Log
+import androidx.work.Configuration
 import io.flutter.FlutterInjector
 import java.io.File
+import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
-class GymManeApplication : Application() {
+class GymManeApplication : Application(), Configuration.Provider {
+    override val workManagerConfiguration: Configuration by lazy {
+        Configuration.Builder()
+            .setTaskExecutor(
+                Executors.newFixedThreadPool(4) { work ->
+                    Thread(work, "band-work").apply { setUncaughtExceptionHandler { _, e -> noted(e) } }
+                }
+            )
+            .setInitializationExceptionHandler { noted(it) }
+            .setSchedulingExceptionHandler { noted(it) }
+            .build()
+    }
+
     override fun onCreate() {
         super.onCreate()
         thread { runCatching { dropOldFiles() } }
@@ -17,6 +32,10 @@ class GymManeApplication : Application() {
             loader.ensureInitializationComplete(this, arrayOf(GraphicsMode.DISABLE_IMPELLER))
         } catch (e: Throwable) {
         }
+    }
+
+    private fun noted(problem: Throwable) {
+        Log.w("GymMane", "Background work failed", problem)
     }
 
     private fun dropOldFiles() {

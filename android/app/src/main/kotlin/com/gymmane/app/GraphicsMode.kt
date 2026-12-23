@@ -20,17 +20,25 @@ object GraphicsMode {
     private const val KEY_REACHED = "reached"
     private const val KEY_STRIKES = "strikes"
     private const val KEY_STUCK = "stuck"
+    private const val KEY_FRESH = "fresh"
     private const val EARLY_MS = 20_000L
     private val badGpus = Regex("Mali-G(31|51|52|71|72|76)\\b|PowerVR Rogue GE8\\d{3}")
 
     fun judgeLastLaunch(context: Context) {
         val p = prefs(context)
+        if (!p.getBoolean(KEY_FRESH, false)) {
+            p.edit().putBoolean(KEY_FRESH, true).remove(KEY_STUCK).remove(KEY_STRIKES).remove(KEY_LAUNCH).commit()
+            return
+        }
         val launchAt = p.getLong(KEY_LAUNCH, 0L)
         if (launchAt == 0L) return
-        val failed = !p.getBoolean(KEY_REACHED, false) || diedEarly(context, launchAt)
-        val strikes = if (failed) p.getInt(KEY_STRIKES, 0) + 1 else 0
-        val edit = p.edit().putLong(KEY_LAUNCH, 0L).putInt(KEY_STRIKES, strikes)
-        if (strikes >= 2) edit.putBoolean(KEY_STUCK, true)
+        val edit = p.edit().putLong(KEY_LAUNCH, 0L)
+        if (ApplicationExitInfo.REASON_CRASH !in ends(context, launchAt)) {
+            val failed = !p.getBoolean(KEY_REACHED, false) || diedEarly(context, launchAt)
+            val strikes = if (failed) p.getInt(KEY_STRIKES, 0) + 1 else 0
+            edit.putInt(KEY_STRIKES, strikes)
+            if (strikes >= 2) edit.putBoolean(KEY_STUCK, true)
+        }
         edit.commit()
     }
 
@@ -43,16 +51,20 @@ object GraphicsMode {
         prefs(context).edit().putBoolean(KEY_REACHED, true).apply()
     }
 
-    private fun diedEarly(context: Context, launchAt: Long): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+    private fun diedEarly(context: Context, launchAt: Long): Boolean =
+        ends(context, launchAt, launchAt + EARLY_MS).any {
+            it == ApplicationExitInfo.REASON_CRASH_NATIVE || it == ApplicationExitInfo.REASON_ANR
+        }
+
+    private fun ends(context: Context, from: Long, until: Long = Long.MAX_VALUE): List<Int> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptyList()
         return try {
             val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-            manager.getHistoricalProcessExitReasons(context.packageName, 0, 3).any {
-                (it.reason == ApplicationExitInfo.REASON_CRASH_NATIVE || it.reason == ApplicationExitInfo.REASON_ANR) &&
-                    it.timestamp in launchAt..(launchAt + EARLY_MS)
-            }
+            manager.getHistoricalProcessExitReasons(context.packageName, 0, 3)
+                .filter { it.timestamp in from..until }
+                .map { it.reason }
         } catch (e: Throwable) {
-            false
+            emptyList()
         }
     }
 
