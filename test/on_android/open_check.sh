@@ -203,29 +203,41 @@ for turn in 5 6; do
   must open_app "start $turn, after Android closed it" 12
 done
 
-say "The hourly check with the app closed"
+hourly() {
+  local job
+  shell settings put global auto_time 0
+  shell date "@$(($(shell date +%s) + 7500))" > /dev/null
+  job=$(shell dumpsys jobscheduler "$app" | grep -E "JOB .*$app" | grep -oE 'u[0-9]+a[0-9]+/[0-9]+' | head -1 | cut -d/ -f2)
+  a logcat -b crash -c
+  a logcat -c
+  shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler "$app" "${job:-0}"
+  sleep "$2"
+  here
+  a logcat -d -v time | grep -E "check hourly|check [0-9]*s.*asked [1-9]|/GymMane|WM-.*BandSync|FlutterJNI|FATAL" | cut -c1-190 | tail -9
+  if [ "$(crashes)" != 0 ]; then
+    echo "CRASH  $1"
+    a logcat -b crash -d | head -40
+    return 1
+  fi
+  if a logcat -d | grep -qE 'Worker result SUCCESS.*BandSyncWorker'; then
+    echo "OK     $1"
+    return 0
+  fi
+  echo "STUCK  $1: it did not run"
+  a logcat -d -v time | grep -E ' [VDIWE]/WM-|JobScheduler' | cut -c1-200 | tail -15
+  return 1
+}
+
+say "The hourly check"
+shell dumpsys jobscheduler "$app" | grep -E "JOB .*$app|Required constraints" | head -4
 shell input keyevent HOME
 sleep 3
 shell am kill "$app"
 must closed "before the hourly check"
-shell dumpsys jobscheduler "$app" | grep -E "JOB .*$app|Required constraints" | head -4
-job=$(shell dumpsys jobscheduler "$app" | grep -E "JOB .*$app" | grep -oE 'u[0-9]+a[0-9]+/[0-9]+' | head -1 | cut -d/ -f2)
-a logcat -b crash -c
-a logcat -c
-shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler "$app" "${job:-0}"
-sleep 45
-here
-a logcat -d -v time | grep -E "check hourly|GymMane|Worker result .*BandSync|gymmane.*Worker result" | cut -c1-200 | tail -8
-if [ "$(crashes)" != 0 ]; then
-  echo "CRASH  hourly check"
-  a logcat -b crash -d | head -40
-  failed=1
-elif a logcat -d | grep -q 'check hourly: asked [1-9]'; then
-  echo "OK     hourly check"
-else
-  echo "STUCK  the hourly check did not run"
-  failed=1
-fi
+must hourly "hourly check with the app closed" 30
+must open_app "start after the hourly check" 15
+must hourly "hourly check with the app open" 30
+must still_open "after the hourly check"
 
 say "With a stand-in for Mi Fitness"
 if stand_in > /dev/null 2>&1; then
@@ -238,6 +250,12 @@ if stand_in > /dev/null 2>&1; then
   must still_open "the stand-in was closed while held"
   sleep 60
   must still_open "after a minute"
+  shell input keyevent HOME
+  sleep 3
+  shell am kill "$app"
+  must closed "before the hourly check with the stand-in"
+  must hourly "hourly check with the stand-in, app closed" 70
+  must open_app "start after that" 15
 fi
 
 say "Random taps"
