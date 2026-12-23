@@ -217,12 +217,12 @@ object StrapBridge {
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
             main.post {
                 if (g != gatt) return@post
-                if (status == BluetoothGatt.GATT_SUCCESS) subscribe(g) else g.disconnect()
+                runCatching { if (status == BluetoothGatt.GATT_SUCCESS) subscribe(g) else g.disconnect() }
             }
         }
 
         override fun onServiceChanged(g: BluetoothGatt) {
-            main.post { if (g == gatt) g.discoverServices() }
+            main.post { if (g == gatt) runCatching { g.discoverServices() } }
         }
 
         override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
@@ -244,7 +244,7 @@ object StrapBridge {
         }
         if (newState == BluetoothProfile.STATE_CONNECTED) {
             val bonded = runCatching { g.device.bondState }.getOrNull() == BluetoothDevice.BOND_BONDED
-            main.postDelayed({ if (g == gatt) g.discoverServices() }, if (bonded) 1600L else 0L)
+            main.postDelayed({ if (g == gatt) runCatching { g.discoverServices() } }, if (bonded) 1600L else 0L)
             return
         }
         if (newState != BluetoothProfile.STATE_DISCONNECTED) return

@@ -80,13 +80,12 @@ jobs:
   # The app that people get has to open. This one signs in with a made-up
   # account, updates over an older version when asked, and is opened again and
   # again on Android 16.
-  open:
-    name: Open it on Android
+  check:
+    name: Build the Android check
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
     env:
       BEFORE: ${{ inputs.before }}
-      IMAGE: system-images;android-36;google_apis;x86_64
 
     steps:
       - name: Checkout
@@ -110,40 +109,75 @@ jobs:
 
       - name: Build it
         run: |
+          mkdir -p "$RUNNER_TEMP/check"
           build() {
             flutter pub get > /dev/null
             flutter build apk --release --target-platform android-x64 --build-number="$1" -t test/on_android/open_check.dart
             cp build/app/outputs/flutter-apk/app-release.apk "$2"
           }
-          (build 2 "$RUNNER_TEMP/now.apk")
+          (build 2 "$RUNNER_TEMP/check/now.apk")
           if [ -n "$BEFORE" ]; then
             git worktree add "$RUNNER_TEMP/older" "$BEFORE"
             mkdir -p "$RUNNER_TEMP/older/test/on_android"
             cp test/on_android/open_check.dart "$RUNNER_TEMP/older/test/on_android/"
-            (cd "$RUNNER_TEMP/older" && build 1 "$RUNNER_TEMP/before.apk")
+            (cd "$RUNNER_TEMP/older" && build 1 "$RUNNER_TEMP/check/before.apk")
           fi
+
+      - name: Keep it for the next step
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-check
+          path: ${{ runner.temp }}/check
+          retention-days: 3
+          if-no-files-found: error
+
+  open:
+    name: Open it on Android
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { android: 36, gpu: swiftshader_indirect }
+          - { android: 36, gpu: swangle_indirect }
+          - { android: 36, gpu: guest }
+          - { android: 35, gpu: swiftshader_indirect }
+          - { android: 34, gpu: swiftshader_indirect }
+    env:
+      IMAGE: system-images;android-${{ matrix.android }};google_apis;x86_64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get the check
+        uses: actions/download-artifact@v4
+        with:
+          name: android-check
+          path: ${{ runner.temp }}/check
 
       - name: Start Android
         run: |
-          pkill -f GradleDaemon || true
           sudo rm -rf /usr/share/dotnet /opt/hostedtoolcache/CodeQL
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "EMULATOR_LOG=$RUNNER_TEMP/emulator.log" >> "$GITHUB_ENV"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes 2> /dev/null | "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
           echo no | "$tools/avdmanager" create avd -n check -k "$IMAGE" -d pixel_7
           nohup "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu swiftshader_indirect -memory 4096 -cores 3 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+            -gpu ${{ matrix.gpu }} -memory 4096 -cores 3 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           timeout 420 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
             'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' ||
             { tail -40 "$RUNNER_TEMP/emulator.log"; exit 1; }
 
       - name: Open it
         run: |
-          set -- "$RUNNER_TEMP/now.apk"
-          if [ -n "$BEFORE" ]; then set -- "$@" "$RUNNER_TEMP/before.apk"; fi
-          bash test/on_android/open_check.sh "$@"
+          cd "$RUNNER_TEMP/check"
+          bash "$GITHUB_WORKSPACE/test/on_android/open_check.sh" now.apk $(ls before.apk 2> /dev/null)

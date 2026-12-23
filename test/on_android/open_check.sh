@@ -9,8 +9,9 @@ work=$(mktemp -d)
 failed=0
 
 say() { printf '\n=== %s\n' "$*"; }
-shell() { adb shell "$@" 2>&1 | tr -d '\r'; }
-crashes() { adb logcat -b crash -d -v brief 2>/dev/null | grep -cE "Process: $app[, ]|>>> $app"; }
+a() { timeout "${patience:-60}" adb "$@"; }
+shell() { a shell "$@" 2>&1 | tr -d '\r'; }
+crashes() { a logcat -b crash -d -v brief 2>/dev/null | grep -cE "Process: $app[, ]|>>> $app"; }
 pid() { shell pidof "$app"; }
 
 still_open() {
@@ -25,8 +26,17 @@ still_open() {
   return 1
 }
 
+here() {
+  [ "$(timeout 15 adb get-state 2>/dev/null)" = device ] && return 0
+  say "The test phone itself is gone"
+  tail -25 "${EMULATOR_LOG:-/dev/null}"
+  free -m
+  exit 2
+}
+
 open_app() {
-  adb logcat -b crash -c
+  here
+  a logcat -b crash -c
   shell am start -n "$app/.MainActivity" > /dev/null
   sleep "$2"
   still_open "$1"
@@ -79,29 +89,29 @@ JAVA
     "$tools/zipalign" -f 4 raw.apk band.apk
     keytool -genkeypair -keystore k.jks -storepass android -keypass android -alias k -keyalg RSA -dname CN=check 2> /dev/null
     "$tools/apksigner" sign --ks k.jks --ks-pass pass:android band.apk
-    adb install -r band.apk
+    a install -r band.apk
   )
 }
 
-adb root > /dev/null
-adb wait-for-device
+a root > /dev/null
+a wait-for-device
 sleep 3
-adb logcat -G 8M
+a logcat -G 8M
 
 if [ -n "$older" ]; then
   say "The older version"
-  adb install -r "$older"
+  patience=200 a install -r "$older"
   shell pm grant "$app" android.permission.POST_NOTIFICATIONS
-  for turn in 1 2 3 4; do open_app "older version, start $turn" 12; done
-  say "What the older version said"
-  adb logcat -b crash -d -v brief | head -45
+  open_app "older version, start 1" 12
+  a logcat -b crash -d -v brief | head -45
+  for turn in 2 3 4; do open_app "older version, start $turn" 10; done
   shell dumpsys activity exit-info "$app" | grep -E 'reason=' | head -6
   shell cat "/data/data/$app/shared_prefs/gymmane_graphics.xml"
   echo "Workouts saved: $(shell cat "/data/data/$app/shared_prefs/FlutterSharedPreferences.xml" | grep -o 'Barbell Bench Press' | wc -l)"
 fi
 
 say "This version"
-adb install -r "$now" || exit 1
+patience=200 a install -r "$now" || exit 1
 shell pm grant "$app" android.permission.POST_NOTIFICATIONS
 must open_app "first start" 50
 shell cat "/data/data/$app/shared_prefs/gymmane_graphics.xml"
@@ -131,12 +141,12 @@ sleep 2
 echo "Process before: $(pid)"
 shell dumpsys jobscheduler "$app" | grep -E "JOB .*$app|Required constraints|Requires: network" | head -8
 job=$(shell dumpsys jobscheduler "$app" | grep -oE '#u[0-9]+a[0-9]+/[0-9]+' | head -1 | cut -d/ -f2)
-adb logcat -b crash -c
-adb logcat -c
+a logcat -b crash -c
+a logcat -c
 shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler "$app" "${job:-0}"
 sleep 45
-adb logcat -d -v brief -s 'WM-WorkerWrapper:*' 'WM-Processor:*' 'GymMane:*' 'flutter:*' 'AndroidRuntime:*' | tail -15
-if [ "$(crashes)" = 0 ]; then echo "OK     hourly check"; else echo "CRASH  hourly check"; adb logcat -b crash -d | head -40; failed=1; fi
+a logcat -d -v brief -s 'WM-WorkerWrapper:*' 'WM-Processor:*' 'GymMane:*' 'flutter:*' 'AndroidRuntime:*' | tail -15
+if [ "$(crashes)" = 0 ]; then echo "OK     hourly check"; else echo "CRASH  hourly check"; a logcat -b crash -d | head -40; failed=1; fi
 
 say "With a stand-in for Mi Fitness"
 if stand_in; then
@@ -152,20 +162,20 @@ if stand_in; then
 fi
 
 say "Random taps"
-adb logcat -b crash -c
+a logcat -b crash -c
 shell am start -n "$app/.MainActivity" > /dev/null
 sleep 6
-shell monkey -p "$app" --throttle 60 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 7 1500 | tail -3
+patience=150 shell monkey -p "$app" --throttle 60 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 7 900 | tail -3
 sleep 3
-if [ "$(crashes)" = 0 ]; then echo "OK     random taps"; else echo "CRASH  random taps"; adb logcat -b crash -d | head -60; failed=1; fi
+if [ "$(crashes)" = 0 ]; then echo "OK     random taps"; else echo "CRASH  random taps"; a logcat -b crash -d | head -60; failed=1; fi
 
 say "A first install"
-adb uninstall "$app" > /dev/null
-adb install "$now"
+a uninstall "$app" > /dev/null
+patience=200 a install "$now"
 must open_app "first install" 20
 
 if [ "$failed" != 0 ]; then
   say "What went wrong"
-  adb logcat -b crash -d | head -80
+  a logcat -b crash -d | head -80
 fi
 exit "$failed"

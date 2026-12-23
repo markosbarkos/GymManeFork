@@ -1,36 +1,168 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gymmane/main.dart' as app;
 import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/services/xiaomi_cloud.dart';
 
-const _keys = '{"user":"1000","pass":"check","device":"wb_check","secret":"MTIzNDU2Nzg5MDEyMzQ1Ng==",'
-    '"service":"check","region":"us"}';
+const _secret = 'MTIzNDU2Nzg5MDEyMzQ1Ng==';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  HttpOverrides.global = _NoInternet();
+  await _MadeUpXiaomi.open();
   await Store.instance.init();
   if (Store.instance.load().isEmpty) {
     await Store.instance.save(_sample());
     await Future<void>.delayed(const Duration(seconds: 2));
   }
-  await const MethodChannel('gymmane/xiaomi').invokeMethod<bool>('save', {'keys': _keys});
+  final keys = XiaomiKeys(
+    userId: '42',
+    passToken: 'check',
+    deviceId: 'wb_check',
+    cUserId: 'c42',
+    ssecurity: _secret,
+    serviceToken: 'check',
+    region: 'us',
+    renewed: DateTime.now().millisecondsSinceEpoch,
+    checked: XiaomiCloud.regionCheck,
+  );
+  await const MethodChannel('gymmane/xiaomi').invokeMethod<bool>('save', {'keys': jsonEncode(keys.toJson())});
   await app.main();
 }
 
 @pragma('vm:entry-point')
-Future<void> bandSync() {
-  HttpOverrides.global = _NoInternet();
+Future<void> bandSync() async {
+  await _MadeUpXiaomi.open();
   return app.bandSync();
 }
 
-class _NoInternet extends HttpOverrides {
+class _MadeUpXiaomi extends HttpOverrides {
+  _MadeUpXiaomi(this.port);
+
+  final int port;
+
+  static const _page = 1000;
+  static const _day = 86400;
+
+  static Future<void> open() async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen(_answer);
+    HttpOverrides.global = _MadeUpXiaomi(server.port);
+  }
+
   @override
   HttpClient createHttpClient(SecurityContext? context) => super.createHttpClient(context)
-    ..connectionFactory = (url, proxyHost, proxyPort) => throw const SocketException('No internet in this check');
+    ..connectionFactory = (url, proxyHost, proxyPort) => Socket.startConnect(InternetAddress.loopbackIPv4, port);
+
+  static Future<void> _answer(HttpRequest request) async {
+    final query = request.uri.queryParameters, path = request.uri.path;
+    final response = request.response;
+    if (query['_nonce'] == null || query['data'] == null) {
+      response.statusCode = HttpStatus.notFound;
+      return response.close();
+    }
+    final signed = XiaomiSeal.signedNonce(_secret, query['_nonce']!);
+    final asked = jsonDecode(utf8.decode(XiaomiSeal.rc4(signed, base64.decode(query['data']!)))) as Map;
+    final sports = path.endsWith('get_sport_records_by_time');
+    final List<Map<String, Object?>> all;
+    if (asked['params'] case final List<dynamic> wanted) {
+      final now = _now;
+      all = [for (final w in wanted) ..._rows('${(w as Map)['key']}', now - 2 * _day, now).take(1)];
+    } else {
+      final from = asked['start_time'] as int, to = math.min(asked['end_time'] as int, _now);
+      all = sports
+          ? _sports(from, to)
+          : path.endsWith('get_aggregated_fitness_data_by_time')
+              ? _daily('${asked['key']}', from, to)
+              : _rows('${asked['key']}', from, to);
+    }
+    final start = int.tryParse('${asked['next_key']}') ?? 0, end = math.min(all.length, start + _page);
+    final body = {
+      'code': 0,
+      'result': {
+        sports ? 'sport_records' : 'data_list': all.sublist(math.min(start, all.length), end),
+        'has_more': end < all.length,
+        if (end < all.length) 'next_key': '$end',
+      },
+    };
+    response.write(base64.encode(XiaomiSeal.rc4(signed, utf8.encode(jsonEncode(body)))));
+    return response.close();
+  }
+
+  static int get _now => DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
+  static Iterable<int> _every(int seconds, int from, int to) sync* {
+    for (var t = to - to % seconds; t > from; t -= seconds) {
+      yield t;
+    }
+  }
+
+  static Map<String, Object?> _row(String key, int time, Map<String, Object?> value) =>
+      {'key': key, 'time': time, 'sid': 'band', 'value': jsonEncode(value)};
+
+  static List<Map<String, Object?>> _rows(String key, int from, int to) {
+    List<Map<String, Object?>> each(int seconds, Map<String, Object?> Function(int time) value) =>
+        [for (final t in _every(seconds, from, to)) _row(key, t, value(t))];
+    return switch (key) {
+      'heart_rate' => each(60, (t) => {'time': t, 'bpm': 55 + t ~/ 60 % 45}),
+      'spo2' => each(600, (t) => {'time': t, 'spo2': 95 + t ~/ 600 % 5}),
+      'stress' => each(600, (t) => {'time': t, 'stress': 15 + t ~/ 600 % 60}),
+      'steps' => each(180, (t) => {'time': t, 'steps': 20 + t ~/ 180 % 30, 'distance': 20, 'calories': 1}),
+      'calories' => each(120, (t) => {'time': t, 'calories': 1}),
+      'resting_heart_rate' => each(_day, (t) => {'date_time': t, 'bpm': 54 + t ~/ _day % 5}),
+      'sleep' => [
+          for (final t in _every(_day, from, to))
+            if (t + 23400 <= to) _row(key, t + 23400, _night(t - 3600, t + 23400)),
+        ],
+      _ => const [],
+    };
+  }
+
+  static Map<String, Object?> _night(int bed, int wake) => {
+        'bedtime': bed,
+        'wake_up_time': wake,
+        'avg_hrv': 45 + bed ~/ _day % 12,
+        'min_hrv': 28,
+        'max_hrv': 80,
+        'avg_breath': 14.2,
+        'items': [
+          for (var (t, i) = (bed, 0); t < wake; t += 1500, i++)
+            {'start_time': t, 'end_time': math.min(wake, t + 1500), 'state': const [3, 2, 3, 4, 3, 2, 4, 5][i % 8]},
+        ],
+      };
+
+  static List<Map<String, Object?>> _daily(String key, int from, int to) => [
+        for (final t in _every(_day, from, to))
+          _row(
+            key,
+            t,
+            switch (key) {
+              'steps' => {'steps': 7000 + t ~/ _day % 9 * 400, 'distance': 5200, 'calories': 260},
+              'heart_rate' => {'avg_hr': 72, 'min_hr': 48, 'max_hr': 151},
+              'spo2' => {'avg_spo2': 97, 'min_spo2': 92, 'max_spo2': 100},
+              'stress' => {'avg_stress': 34, 'min_stress': 6, 'max_stress': 78},
+              _ => {'calories': 410},
+            },
+          ),
+      ];
+
+  static List<Map<String, Object?>> _sports(int from, int to) => [
+        for (final t in _every(2 * _day, from, to))
+          if (t + 28800 <= to)
+            _row(t ~/ _day % 4 == 0 ? 'outdoor_running' : 'strength_training', t + 25200, {
+              'start_time': t + 25200,
+              'end_time': t + 28800,
+              'duration': 3600,
+              'calories': 380,
+              'avg_hrm': 138,
+              'max_hrm': 171,
+              if (t ~/ _day % 4 == 0) 'distance': 8200,
+            }),
+      ];
 }
 
 Map<String, dynamic> _sample() {
@@ -44,7 +176,7 @@ Map<String, dynamic> _sample() {
     'sessions': [
       for (var day = 30; day > 0; day -= 3)
         {
-          'd': at(day, 18),
+          'd': at(day, 8),
           'dur': 2700,
           'ex': [
             {
