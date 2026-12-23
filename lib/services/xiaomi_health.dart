@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../models/band_workout.dart';
 import '../models/sleep_night.dart';
 import 'health_metrics.dart';
 import 'xiaomi_cloud.dart';
@@ -9,13 +10,17 @@ class XiaomiHealth {
   final Map<HealthMetric, List<VitalReading>> readings = {};
   final Map<String, SleepNight> nights = {};
   final Map<String, int> steps = {};
+  final Map<int, BandWorkout> workouts = {};
+  final Map<String, Set<String>> told = {};
   final Map<String, DateTime> last = {};
   final Map<String, DateTime> done = {};
   DateTime? at;
   String owner = '';
 
-  static const keptDays = 30;
+  static const keptDays = 90;
   static const heavyDays = 7;
+  static const reportDays = 14;
+  static const _version = 2;
 
   static const groups = <String, List<String>>{
     'sleep': ['sleep'],
@@ -25,9 +30,28 @@ class XiaomiHealth {
     'heart': ['heart_rate', 'single_heart_rate'],
     'oxygen': ['spo2', 'single_spo2'],
     'energy': ['calories'],
+    'workouts': [],
+  };
+
+  static const reports = <String, String>{
+    'steps': 'steps',
+    'heart': 'heart_rate',
+    'oxygen': 'spo2',
+    'stress': 'stress',
+    'energy': 'calories',
   };
 
   static const _heavy = {'heart', 'oxygen', 'energy'};
+
+  static const _marks = <String, String>{
+    'sleep': 'sleep',
+    'resting': 'restingHr',
+    'stress': 'stress',
+    'steps': 'steps',
+    'heart': 'heartRate',
+    'oxygen': 'spo2',
+    'energy': 'activeKcal',
+  };
 
   static String? groupOf(HealthMetric m) => switch (m) {
         HealthMetric.heartRate => 'heart',
@@ -50,22 +74,39 @@ class XiaomiHealth {
     readings.clear();
     nights.clear();
     steps.clear();
+    workouts.clear();
+    told.clear();
     last.clear();
     done.clear();
     at = null;
     owner = '';
   }
 
-  DateTime since(String group, DateTime now) {
-    DateTime back(int n) => DateTime(now.year, now.month, now.day - n);
-    final most = back((_heavy.contains(group) ? heavyDays : keptDays) - 1);
-    final before = done[group];
-    if (before == null) return most;
-    final from = DateTime(before.year, before.month, before.day - 1);
-    final recent = back(group == 'sleep' ? 2 : 1);
-    if (from.isAfter(recent)) return recent;
-    return from.isBefore(most) ? most : from;
+  static DateTime _back(DateTime now, int days) => DateTime(now.year, now.month, now.day - days);
+
+  DateTime? _newest(String group) => group == 'workouts'
+      ? workouts.values.fold(null, (at, w) => at == null || w.end.isAfter(at) ? w.end : at)
+      : last[_marks[group]];
+
+  DateTime _reach(String group, DateTime now, {required int least, required int most}) {
+    final edge = _back(now, most - 1);
+    final before = done[group], newest = _newest(group);
+    if (before == null || newest == null) return edge;
+    var from = _back(now, least);
+    for (final day in [_back(before, 1), _back(newest, 0)]) {
+      if (day.isBefore(from)) from = day;
+    }
+    return from.isBefore(edge) ? edge : from;
   }
+
+  DateTime since(String group, DateTime now) =>
+      _reach(group, now, least: group == 'sleep' ? 2 : 1, most: _heavy.contains(group) ? heavyDays : keptDays);
+
+  DateTime reportSince(String group, DateTime now) => _reach(group, now, least: reportDays - 1, most: keptDays);
+
+  static DateTime lately(DateTime now) => _back(now, 1);
+
+  bool tells(String name, String day) => told[name]?.contains(day) ?? false;
 
   static int _epoch(Object? raw) {
     final n = switch (raw) { final num v => v.toInt(), final String s => int.tryParse(s) ?? 0, _ => 0 };
@@ -136,6 +177,47 @@ class XiaomiHealth {
           e.value.reduce(math.max),
         ],
     };
+  }
+
+  static Map<String, double> wholeDays(List<XiaomiRow> reports, String name, DateTime now) {
+    final today = HealthMetrics.dayKey(now);
+    final out = <String, double>{};
+    for (final r in reports) {
+      final v = _number(r.value, [name]);
+      final at = _epoch(r.time);
+      if (v == null || v <= 0 || at <= 0) continue;
+      final key = _dateOf(at);
+      if (key.compareTo(today) <= 0) out[key] = math.max(out[key] ?? 0, v);
+    }
+    return out;
+  }
+
+  static List<double> widened(List<double> whole, List<double>? read) => [
+        whole.first,
+        math.min(whole[1], read?[1] ?? whole[1]),
+        math.max(whole[2], read?[2] ?? whole[2]),
+      ];
+
+  static BandWorkout? workout(XiaomiRow r, DateTime now) {
+    final from = _epoch(r.value['start_time'] ?? r.time), to = _epoch(r.value['end_time']);
+    if (from <= 0 || to <= from || to - from > 86400 || to > now.millisecondsSinceEpoch ~/ 1000 + 600) return null;
+    int? within(String name, int low, int high) {
+      final v = _number(r.value, [name])?.round();
+      return v == null || v < low || v > high ? null : v;
+    }
+
+    final heart = within('avg_hrm', 25, 240), peak = within('max_hrm', 25, 240);
+    final meters = _number(r.value, ['distance']);
+    return BandWorkout(
+      start: _time(from),
+      end: _time(to),
+      seconds: within('duration', 1, to - from) ?? to - from,
+      sport: r.key.isNotEmpty ? r.key : '${r.value['category'] ?? ''}',
+      kcal: within('calories', 1, 20000),
+      heart: heart,
+      peak: heart != null && peak != null && peak >= heart ? peak : null,
+      meters: meters != null && meters > 0 && meters < 1000000 ? meters : null,
+    );
   }
 
   static Map<String, double> totals(List<XiaomiRow> rows, String name, DateTime now) {
@@ -274,10 +356,24 @@ class XiaomiHealth {
     if (old == null || at.isAfter(old)) last[key] = at;
   }
 
-  void add(String group, List<XiaomiRow> rows, DateTime now, {DateTime? from}) {
+  Map<String, double> _sums(
+      String name, Map<String, double> whole, Map<String, double> read, DateTime now, double? Function(String) held) {
+    final today = HealthMetrics.dayKey(now);
+    if (whole.isNotEmpty) (told[name] ??= {}).addAll(whole.keys);
+    double sum(String day) {
+      final said = whole[day] ?? (tells(name, day) ? held(day) : null), counted = read[day] ?? 0;
+      return said == null ? counted : (day == today ? math.max(said, counted) : said);
+    }
+
+    return {for (final day in {...read.keys, ...whole.keys}) day: sum(day)};
+  }
+
+  void add(String group, List<XiaomiRow> all, DateTime now, {DateTime? from}) {
+    final reports = [for (final r in all) if (r.whole) r];
+    final rows = [for (final r in all) if (!r.whole) r];
     switch (group) {
       case 'sleep':
-        final got = sleep(rows);
+        final got = sleep(all);
         if (from != null) {
           final edge = HealthMetrics.dayKey(from);
           for (final all in [got.nights, got.hrv, got.breaths]) {
@@ -312,33 +408,50 @@ class XiaomiHealth {
           _seen(HealthMetric.restingHr.name, DateTime.parse(key));
         }
       case 'stress':
-        final whole = daily(rows, 'stress', 1, 100, now);
-        if (from != null) whole.removeWhere((k, _) => k.compareTo(HealthMetrics.dayKey(from)) < 0);
-        _put(HealthMetric.stress, whole);
-        for (final key in whole.keys) {
-          _seen(HealthMetric.stress.name, DateTime.parse(key));
-        }
-        _vital(HealthMetric.stress, spots(group, rows, now), now);
+        _vital(HealthMetric.stress, daily(reports, 'stress', 1, 100, now), spots(group, rows, now), now);
       case 'heart':
-        _vital(HealthMetric.heartRate, spots(group, rows, now), now);
+        _vital(HealthMetric.heartRate, daily(reports, 'hr', 25, 240, now), spots(group, rows, now), now);
       case 'oxygen':
-        _vital(HealthMetric.spo2, spots(group, rows, now), now);
+        _vital(HealthMetric.spo2, daily(reports, 'spo2', 50, 100, now), spots(group, rows, now), now);
       case 'steps':
-        for (final e in totals(rows, 'steps', now).entries) {
+        final walked = _sums('steps', wholeDays(reports, 'steps', now), totals(rows, 'steps', now), now,
+            (day) => steps[day]?.toDouble());
+        for (final e in walked.entries) {
           steps[e.key] = e.value.round();
         }
-        _put(HealthMetric.distance, {for (final e in totals(rows, 'distance', now).entries) e.key: [e.value]});
+        _summed(HealthMetric.distance, wholeDays(reports, 'distance', now), totals(rows, 'distance', now), now);
         _stamp('steps', rows, 'steps', now);
         _stamp(HealthMetric.distance.name, rows, 'distance', now);
       case 'energy':
-        _put(HealthMetric.activeKcal, {for (final e in totals(rows, 'calories', now).entries) e.key: [e.value]});
+        _summed(HealthMetric.activeKcal, wholeDays(reports, 'calories', now), totals(rows, 'calories', now), now);
         _stamp(HealthMetric.activeKcal.name, rows, 'calories', now);
+      case 'workouts':
+        for (final r in rows) {
+          final w = workout(r, now);
+          if (w != null) workouts[w.start.millisecondsSinceEpoch ~/ 1000] = w;
+        }
     }
     _trim(now);
   }
 
-  void _vital(HealthMetric m, List<VitalReading> all, DateTime now) {
-    _put(m, averages(all));
+  void _summed(HealthMetric m, Map<String, double> whole, Map<String, double> read, DateTime now) {
+    final all = _sums(m.name, whole, read, now, (day) => days[m]?[day]?.firstOrNull);
+    _put(m, {for (final e in all.entries) e.key: [e.value]});
+  }
+
+  void _vital(HealthMetric m, Map<String, List<double>> whole, List<VitalReading> all, DateTime now) {
+    final read = averages(all), held = days[m] ?? const <String, List<double>>{};
+    if (whole.isNotEmpty) (told[m.name] ??= {}).addAll(whole.keys);
+    _put(m, {
+      for (final day in {...read.keys, ...whole.keys})
+        day: switch (whole[day] ?? (tells(m.name, day) ? held[day] : null)) {
+          final said? when said.length > 2 => widened(said, read[day]),
+          _ => read[day] ?? whole[day]!,
+        },
+    });
+    for (final day in whole.keys) {
+      _seen(m.name, DateTime.parse(day));
+    }
     _read(m, all, now);
   }
 
@@ -358,6 +471,10 @@ class XiaomiHealth {
     }
     nights.removeWhere((k, _) => k.compareTo(edge) < 0);
     steps.removeWhere((k, _) => k.compareTo(edge) < 0);
+    for (final days in told.values) {
+      days.removeWhere((k) => k.compareTo(edge) < 0);
+    }
+    workouts.removeWhere((_, w) => w.end.isBefore(_back(now, keptDays)));
   }
 
   bool takeNewer(Object? raw) {
@@ -374,6 +491,9 @@ class XiaomiHealth {
         if (days.isNotEmpty) 'days': {for (final e in days.entries) e.key.name: e.value},
         if (nights.isNotEmpty) 'nights': {for (final e in nights.entries) e.key: e.value.toJson()},
         if (steps.isNotEmpty) 'steps': steps,
+        if (workouts.isNotEmpty) 'sports': [for (final w in workouts.values) w.toJson()],
+        if (told.isNotEmpty) 'told': {for (final e in told.entries) e.key: [...e.value]},
+        if (done.isNotEmpty) 'v': _version,
         for (final (k, all) in [('last', last), ('done', done)])
           if (all.isNotEmpty) k: {for (final e in all.entries) e.key: e.value.millisecondsSinceEpoch},
         if (recent && readings.isNotEmpty)
@@ -410,6 +530,16 @@ class XiaomiHealth {
         if (e.value is num) steps['${e.key}'] = (e.value as num).toInt();
       }
     }
+    if (raw['sports'] case final List<dynamic> all) {
+      for (final one in all) {
+        if (BandWorkout.fromJson(one) case final w?) workouts[w.start.millisecondsSinceEpoch ~/ 1000] = w;
+      }
+    }
+    if (raw['told'] case final Map<dynamic, dynamic> all) {
+      for (final e in all.entries) {
+        if (e.value is List) told['${e.key}'] = {for (final d in e.value as List) '$d'};
+      }
+    }
     if (raw['recent'] case final Map<dynamic, dynamic> all) {
       for (final e in all.entries) {
         final m = byName[e.key];
@@ -429,6 +559,7 @@ class XiaomiHealth {
         }
       }
     }
+    if (raw['v'] != _version) done.clear();
   }
 }
 
@@ -456,34 +587,55 @@ class XiaomiSync {
         if (force || health.done[g] == null || now.difference(health.done[g]!) >= _again) g,
     ];
     if (waiting.isEmpty) return false;
-    final since = {for (final g in waiting) g: health.since(g, now)};
     XiaomiException? trouble;
     var any = false;
     var fine = false;
-    Future<void> worker() async {
-      while (waiting.isNotEmpty && trouble == null && !stopped) {
-        final group = waiting.removeAt(0);
-        try {
-          final rows = await _rows(group, since[group]!, now);
-          if (stopped) return;
-          health
-            ..add(group, rows, now, from: since[group])
-            ..done[group] = now;
-          fine = true;
-          any |= rows.isNotEmpty;
-          if (rows.isNotEmpty) landed?.call();
-        } on XiaomiException catch (e) {
-          if (e.trouble != XiaomiTrouble.failed) trouble = e;
-        } catch (_) {
-          continue;
+    Future<void> each(Iterable<String> groups, Future<bool?> Function(String group) read) async {
+      final left = [...groups];
+      Future<void> worker() async {
+        while (left.isNotEmpty && trouble == null && !stopped) {
+          try {
+            final fresh = await read(left.removeAt(0));
+            if (stopped) return;
+            if (fresh == null) continue;
+            fine = true;
+            any |= fresh;
+            if (fresh) landed?.call();
+          } on XiaomiException catch (e) {
+            if (e.trouble != XiaomiTrouble.failed) trouble = e;
+          } catch (_) {
+            continue;
+          }
         }
       }
+
+      await Future.wait([for (var i = 0; i < _together; i++) worker()]);
     }
 
-    await Future.wait([for (var i = 0; i < _together; i++) worker()]);
+    final whole = <String, List<XiaomiRow>>{};
+    await each(waiting.where(XiaomiHealth.reports.containsKey), (group) async {
+      final rows =
+          await _twice(() => cloud.daily(XiaomiHealth.reports[group]!, health.reportSince(group, now), now));
+      if (stopped || rows.isEmpty) return null;
+      whole[group] = rows;
+      health.add(group, rows, now);
+      return true;
+    });
+    await each(waiting, (group) async {
+      final from = whole.containsKey(group) ? XiaomiHealth.lately(now) : health.since(group, now);
+      final rows = await _rows(group, from, now);
+      if (stopped) return false;
+      health
+        ..add(group, [...?whole[group], ...rows], now, from: from)
+        ..done[group] = now;
+      return rows.isNotEmpty;
+    });
     if (stopped) return false;
     if (trouble case final t?) throw t;
-    if (!fine) throw const XiaomiException(XiaomiTrouble.failed);
+    if (!fine) {
+      if (waiting.length < XiaomiHealth.groups.length) return false;
+      throw const XiaomiException(XiaomiTrouble.failed);
+    }
     health.at = now;
     return any;
   }
@@ -530,6 +682,7 @@ class XiaomiSync {
 
   Future<List<XiaomiRow>> _rows(String group, DateTime from, DateTime now) async {
     final to = now.add(const Duration(minutes: 1));
+    if (group == 'workouts') return _twice(() => cloud.workouts(health.reportSince(group, now), to));
     final early = from.subtract(const Duration(days: 1));
     final edge = from.millisecondsSinceEpoch ~/ 1000;
     final whole = group == 'sleep' || group == 'resting';
@@ -544,14 +697,14 @@ class XiaomiSync {
         if (i == 0) lost = e;
       }
     }
-    if (group == 'sleep' || group == 'stress') {
+    if (group == 'sleep') {
       try {
-        rows.addAll(await _twice(() => cloud.daily(group, early, to)));
+        rows.addAll(await _twice(() => cloud.daily(group, early, now)));
       } on XiaomiException catch (e) {
         if (e.trouble != XiaomiTrouble.failed) rethrow;
       }
     }
-    if (lost != null && (group != 'stress' || rows.isEmpty)) throw lost;
+    if (lost != null) throw lost;
     return rows;
   }
 }

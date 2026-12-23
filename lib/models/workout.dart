@@ -142,8 +142,10 @@ class LoggedExercise {
       );
 }
 
+enum BandHeart { waiting, some, all, none }
+
 class LoggedSession {
-  LoggedSession(this.date, this.durationSec, this.exercises, {this.routineId, this.name, this.hrAvg, this.hrMax, this.sleep, this.energy, this.stars, this.strain, this.deload = false, this.route}) {
+  LoggedSession(this.date, this.durationSec, this.exercises, {this.routineId, this.name, this.hrAvg, this.hrMax, this.kcal, this.band = BandHeart.waiting, this.sleep, this.energy, this.stars, this.strain, this.deload = false, this.route}) {
     for (final e in exercises) {
       e.on ??= date;
     }
@@ -155,12 +157,18 @@ class LoggedSession {
   String? name;
   int? hrAvg;
   int? hrMax;
+  int? kcal;
+  BandHeart band;
   int? sleep;
   int? energy;
   double? stars;
   int? strain;
   final bool deload;
   RouteTrack? route;
+
+  bool get bandHeart => band == BandHeart.some || band == BandHeart.all;
+  bool get liveHeart => hrAvg != null && !bandHeart;
+  bool get bandWaiting => band == BandHeart.waiting || band == BandHeart.some;
 
   DateTime get day => date.subtract(Duration(seconds: durationSec));
   DateTime get dayKey => dayOf(day);
@@ -179,6 +187,8 @@ class LoggedSession {
         if (name != null) 'n': name,
         if (hrAvg != null) 'hra': hrAvg,
         if (hrMax != null) 'hrm': hrMax,
+        if (kcal != null) 'kcal': kcal,
+        if (band != BandHeart.waiting) 'bd': band.index,
         if (sleep != null) 'sl': sleep,
         if (energy != null) 'en': energy,
         if (stars != null) 'stars': stars! % 1 == 0 ? stars!.toInt() : stars,
@@ -194,6 +204,8 @@ class LoggedSession {
         name: j['n'] as String?,
         hrAvg: (j['hra'] as num?)?.toInt(),
         hrMax: (j['hrm'] as num?)?.toInt(),
+        kcal: (j['kcal'] as num?)?.toInt(),
+        band: BandHeart.values.elementAtOrNull((j['bd'] as num?)?.toInt() ?? 0) ?? BandHeart.waiting,
         sleep: (j['sl'] as num?)?.toInt().clamp(1, 5),
         energy: (j['en'] as num?)?.toInt().clamp(1, 5),
         stars: j['stars'] is num ? (((j['stars'] as num) * 2).round() / 2).clamp(0.5, 5.0) : null,

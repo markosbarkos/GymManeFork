@@ -43,8 +43,10 @@ mixin StepsState on FitCore, XiaomiState {
     );
   }
 
-  static (int, bool) withXiaomiSteps((int, bool) own, int? cloud) =>
-      cloud != null && cloud > 0 && (!own.$2 || cloud > own.$1) ? (cloud, true) : own;
+  static (int, bool) withXiaomiSteps((int, bool) own, int? cloud, {bool whole = false}) =>
+      cloud != null && cloud > 0 && (whole || !own.$2 || cloud > own.$1) ? (cloud, true) : own;
+
+  bool _wholeSteps(String key) => key != _sk(todayDate()) && xiaomi.tells('steps', key);
 
   @override
   void xiaomiJoined() {
@@ -57,7 +59,7 @@ mixin StepsState on FitCore, XiaomiState {
     if (xiaomiHeld) {
       for (final e in xiaomi.steps.entries) {
         final own = (stepsByDay[e.key] ?? 0, stepsBandDays.contains(e.key));
-        final (n, worn) = withXiaomiSteps(own, e.value);
+        final (n, worn) = withXiaomiSteps(own, e.value, whole: _wholeSteps(e.key));
         if (n <= 0 || !worn) continue;
         stepsByDay[e.key] = n;
         stepsBandDays.add(e.key);
@@ -125,7 +127,8 @@ mixin StepsState on FitCore, XiaomiState {
     stepsWaiting = waiting;
     picked.days.forEach((day, v) {
       final key = _sk(day);
-      final (n, fromBand) = withXiaomiSteps(v, xiaomiOn || day != today ? xiaomi.steps[key] : null);
+      final (n, fromBand) =
+          withXiaomiSteps(v, xiaomiOn || day != today ? xiaomi.steps[key] : null, whole: _wholeSteps(key));
       if (n <= 0) return;
       if (!fromBand && (band == null || waiting && day == today) && stepsBandDays.contains(key)) return;
       if (stepsByDay[key] == n && stepsBandDays.contains(key) == fromBand) return;

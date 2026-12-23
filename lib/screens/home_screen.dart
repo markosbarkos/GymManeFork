@@ -832,11 +832,13 @@ class HomeScreen extends StatelessWidget {
         ),
       HomeFolder(
         title: _tc(t.healthTitle),
-        detail: now.isNotEmpty
-            ? now.join(' · ')
-            : night == null
-                ? t.healthHomeHint
-                : t.healthHomeSleep(healthNumber(HealthMetric.sleep, night.totalMinutes.toDouble())),
+        detail: fit.xiaomiAgain
+            ? t.xiaomiAgain
+            : now.isNotEmpty
+                ? now.join(' · ')
+                : night == null
+                    ? t.healthHomeHint
+                    : t.healthHomeSleep(healthNumber(HealthMetric.sleep, night.totalMinutes.toDouble())),
         peek: const HealthPeek(),
         onTap: _openHealth,
       ),

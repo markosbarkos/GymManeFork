@@ -293,15 +293,19 @@ class _VitalSheetState extends State<_VitalSheet> {
       setState(() => _picked = r);
     }
 
-    Widget fact(String label, VitalReading? r, double? value) => Expanded(
-          child: FactTile(
-            label,
-            r != null ? healthNumber(metric, r.value) : (value == null ? '—' : healthNumber(metric, value)),
-            note: r == null ? null : t.clockTime(r.at),
-            onTap: r == null ? null : () => pick(r),
-            tone: r != null && r == picked ? (scale == null ? tone : _zone(gc, r.value)) : null,
-          ),
-        );
+    Widget fact(String label, VitalReading? read, double? value, bool Function(double a, double b) past) {
+      final r = read != null && value != null && past(value, read.value) ? null : read;
+      return Expanded(
+        child: FactTile(
+          label,
+          r != null ? healthNumber(metric, r.value) : (value == null ? '—' : healthNumber(metric, value)),
+          note: r == null ? null : t.clockTime(r.at),
+          onTap: r == null ? null : () => pick(r),
+          tone: r != null && r == picked ? (scale == null ? tone : _zone(gc, r.value)) : null,
+        ),
+      );
+    }
+
     return [
       const SizedBox(height: 18),
       Container(
@@ -345,13 +349,13 @@ class _VitalSheetState extends State<_VitalSheet> {
         const SizedBox(height: 10),
         IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            fact(t.healthLow, readings.length > 1 ? least : null, whole?.elementAtOrNull(1)),
+            fact(t.healthLow, readings.length > 1 ? least : null, whole?.elementAtOrNull(1), (a, b) => a <= b - 1),
             const SizedBox(width: 8),
             Expanded(
               child: FactTile(t.vitalAverage, whole == null ? '—' : healthNumber(metric, whole.first)),
             ),
             const SizedBox(width: 8),
-            fact(t.healthHigh, readings.length > 1 ? most : null, whole?.elementAtOrNull(2)),
+            fact(t.healthHigh, readings.length > 1 ? most : null, whole?.elementAtOrNull(2), (a, b) => a >= b + 1),
           ]),
         ),
       ],

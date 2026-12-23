@@ -493,6 +493,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     }
     _moveMoments(was, s.date);
     sessions.sort((a, b) => a.date.compareTo(b.date));
+    _bandMoved(s);
     healthSave(s);
     persistNow();
     notifyListeners();
@@ -660,6 +661,9 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   void setLoggedKcal(LoggedExercise e, int? kcal) {
     e.kcal = kcal?.clamp(0, 9999);
+    for (final s in sessions) {
+      if (s.kcal != null && s.exercises.length == 1 && identical(s.exercises.single, e)) s.kcal = e.kcal;
+    }
     persistNow();
     notifyListeners();
   }
@@ -2085,7 +2089,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   Iterable<LoggedSession> get _recentSessions {
     final now = DateTime.now();
-    return sessions.where((s) => now.difference(s.date).inDays <= _habitWindowDays);
+    return sessions.where((s) => now.difference(s.date).inDays <= _habitWindowDays && !isWatchImport(s));
   }
 
   Map<int, int> get _recentByWeekday {
@@ -2133,7 +2137,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     return volume.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
   }
 
-  bool get trainedToday => _sessionsOnDay(todayDate()).isNotEmpty;
+  bool get trainedToday => _trainedOn(todayDate());
 
   ({String title, String subtitle, List<String> muscles}) get suggestedFocus {
     final table = {

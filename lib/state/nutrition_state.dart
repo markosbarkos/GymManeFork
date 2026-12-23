@@ -200,6 +200,10 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     final key = _dayKey(day);
     var kcal = 0.0;
     for (final s in _sessionsOnDay(key)) {
+      if (s.kcal case final counted?) {
+        kcal += counted;
+        continue;
+      }
       var cardioSec = 0;
       for (final e in s.exercises) {
         final c = cardioKcal(s, e);

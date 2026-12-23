@@ -477,6 +477,14 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     notifyListeners();
   }
 
+  bool strapLook = false;
+
+  void lookAtStrap(bool on) {
+    if (strapLook == on) return;
+    strapLook = on;
+    notifyListeners();
+  }
+
   void setStrap(String id, String name) {
     if (strapId == id && strapName == name) return;
     strapId = id;

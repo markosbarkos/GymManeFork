@@ -216,6 +216,18 @@ abstract class FitCore extends ChangeNotifier {
 
   void syncTrainReminder() {}
 
+  bool get midWorkout => false;
+
+  bool get bandWorn => false;
+
+  bool isWatchImport(LoggedSession s) => false;
+
+  bool _trainedOn(DateTime day) => _sessionsOnDay(day).any((s) => !isWatchImport(s));
+
+  void bandAfterWorkout(LoggedSession s) {}
+
+  void _bandMoved(LoggedSession s) {}
+
   bool get rotating => false;
 
   bool hasPlanOn(DateTime day) => false;

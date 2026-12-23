@@ -1,8 +1,10 @@
 package com.gymmane.app
 
 import android.content.Context
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -13,6 +15,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -57,7 +60,9 @@ object BandSync {
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 HOURLY,
                 ExistingPeriodicWorkPolicy.UPDATE,
-                PeriodicWorkRequestBuilder<BandSyncWorker>(1, TimeUnit.HOURS).build()
+                PeriodicWorkRequestBuilder<BandSyncWorker>(1, TimeUnit.HOURS)
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .build()
             )
         } catch (_: RuntimeException) {
             return
@@ -80,7 +85,7 @@ class BandSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
             BandSync.cancel(app)
             return Result.success()
         }
-        withContext(Dispatchers.IO) { BandApp.wake(app) }
+        if (withContext(Dispatchers.IO) { BandApp.wake(app) }) delay(UPLOAD)
         withContext(Dispatchers.Main) {
             val main = BandSync.main
             if (main != null) askMain(main) else runHeadless(app)
@@ -138,5 +143,6 @@ class BandSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
         private const val CHANNEL = "gymmane/band_job"
         private const val ENTRY = "bandSync"
         private const val LIMIT = 100_000L
+        private const val UPLOAD = 30_000L
     }
 }

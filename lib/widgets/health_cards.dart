@@ -1053,8 +1053,6 @@ class _HealthLinksState extends State<_HealthLinks> {
       Container(
         decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
         child: Column(children: [
-          row(PhosphorIconsRegular.heartbeat, t.healthLinkHeart, t.healthLinkHeartHint, fit.hcHeart, fit.setHcHeart),
-          Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6), indent: 14, endIndent: 14),
           row(PhosphorIconsRegular.watch, t.healthLinkWorkouts, t.healthLinkWorkoutsHint, fit.hcWorkouts, fit.setHcWorkouts),
           Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6), indent: 14, endIndent: 14),
           row(PhosphorIconsRegular.scales, t.healthLinkWeight, t.healthLinkWeightHint, fit.hcWeights, fit.setHcWeights),

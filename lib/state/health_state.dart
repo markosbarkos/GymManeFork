@@ -26,15 +26,15 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   DateTime? _healthFullAt;
   DateTime? _extrasAt;
   String? _changeToken;
-  final Set<LoggedSession> _watchHeart = Set.identity();
   Future<void>? _healthRunning;
   Future<void>? _freshening;
   DateTime? _freshAt;
   bool healthBusy = false;
   bool hcWeights = false;
-  bool hcHeart = false;
   bool hcWrite = false;
   bool hcWorkouts = false;
+  bool _workoutsOff = false;
+  DateTime? _workoutsFrom;
   final Set<int> hcSeenWeights = {};
   final Set<int> hcSeenWorkouts = {};
 
@@ -190,6 +190,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     return out;
   }
 
+  @override
   bool isWatchImport(LoggedSession s) =>
       s.routineId == null &&
       s.name == null &&
@@ -238,40 +239,88 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   }
 
   Future<bool> setHcWorkouts(bool on) async {
-    if (on && !(await HealthMetrics.grantedKeys()).contains('workouts')) {
+    if (on && !xiaomiOn && !(await HealthMetrics.grantedKeys()).contains('workouts')) {
       await HealthMetrics.requestKeys(['workouts']);
       if (!(await HealthMetrics.grantedKeys()).contains('workouts')) {
         notifyListeners();
         return false;
       }
     }
-    hcWorkouts = on;
+    _takeWorkouts(on, from: DateTime.now().subtract(const Duration(days: _backDays)));
     _persist();
     notifyListeners();
-    if (on) refreshHealth();
+    if (!on) return true;
+    refreshHealth();
+    unawaited(fileBand());
     return true;
   }
 
+  void _takeWorkouts(bool on, {DateTime? from}) {
+    hcWorkouts = on;
+    _workoutsOff = !on;
+    _workoutsFrom = on ? from : null;
+  }
+
+  static const _backDays = 30;
+  static const _shortest = 180;
+
+  DateTime get _bandSince {
+    final edge = DateTime.now().subtract(const Duration(days: _backDays)), from = _workoutsFrom;
+    return from != null && from.isAfter(edge) ? from : edge;
+  }
+
+  bool _newWorkout(DateTime start, DateTime end) {
+    final minute = start.millisecondsSinceEpoch ~/ 60000;
+    if ([minute - 1, minute, minute + 1].any(hcSeenWorkouts.contains)) return false;
+    hcSeenWorkouts.add(minute);
+    final half = end.difference(start).inSeconds ~/ 2;
+    return !sessions.any((s) {
+      final from = s.day.isAfter(start) ? s.day : start;
+      final to = s.date.isBefore(end) ? s.date : end;
+      return to.difference(from).inSeconds > half;
+    });
+  }
+
+  int importBandWorkouts() {
+    if (!hcWorkouts || !xiaomiHeld || midWorkout) return 0;
+    final since = _bandSince;
+    var added = 0;
+    for (final w in xiaomi.workouts.values.toList()..sort((a, b) => a.start.compareTo(b.start))) {
+      final id = w.exerciseId;
+      final ex = id == null ? null : exerciseById(id);
+      if (ex == null || w.seconds < _shortest || w.start.isBefore(since) || !_newWorkout(w.start, w.end)) continue;
+      final km = w.meters == null ? null : _round3(w.meters! / 1000);
+      sessions.add(LoggedSession(
+        w.start.add(Duration(seconds: w.seconds)),
+        w.seconds,
+        [
+          LoggedExercise(ex.id, ex.name, ex.primary, [LoggedSet(0, 0, sec: w.seconds, km: km)], kcal: w.kcal),
+        ],
+        hrAvg: w.heart,
+        hrMax: w.peak,
+        kcal: w.kcal,
+        band: w.heart == null ? BandHeart.waiting : BandHeart.all,
+      ));
+      added++;
+    }
+    if (added > 0) sessions.sort((a, b) => a.date.compareTo(b.date));
+    return added;
+  }
+
   int importWatchWorkouts(List<List<double>> rows) {
+    if (midWorkout) return 0;
+    final since = _workoutsFrom;
     var added = 0;
     for (final r in rows) {
       if (r.length < 3) continue;
       final kind = r[2].round();
-      if (kind < 0 || kind >= hcWorkoutKinds.length) continue;
-      final ex = exerciseById(hcWorkoutKinds[kind]);
+      final id = kind < 0 ? null : hcWorkoutKinds.elementAtOrNull(kind);
+      final ex = id == null || id == 'outdoor-walk' ? null : exerciseById(id);
       final start = DateTime.fromMillisecondsSinceEpoch(r[0].round());
       final seconds = (r[1] - r[0]) ~/ 1000;
       final end = start.add(Duration(seconds: seconds));
-      if (ex == null || seconds < 180 || seconds > 24 * 3600) continue;
-      final key = r[0].round() ~/ 60000;
-      if (hcSeenWorkouts.contains(key)) continue;
-      final overlaps = sessions.any((s) {
-        final from = s.day.isAfter(start) ? s.day : start;
-        final to = s.date.isBefore(end) ? s.date : end;
-        return to.difference(from).inSeconds > seconds ~/ 2;
-      });
-      if (overlaps) continue;
-      hcSeenWorkouts.add(key);
+      if (ex == null || seconds < _shortest || seconds > 24 * 3600) continue;
+      if ((since?.isAfter(start) ?? false) || !_newWorkout(start, end)) continue;
       sessions.add(LoggedSession(end, seconds, [
         LoggedExercise(ex.id, ex.name, ex.primary, [LoggedSet(0, 0, sec: seconds)]),
       ]));
@@ -279,21 +328,6 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     }
     if (added > 0) sessions.sort((a, b) => a.date.compareTo(b.date));
     return added;
-  }
-
-  Future<bool> setHcHeart(bool on) async {
-    if (on && !(await HealthMetrics.grantedKeys()).contains('workoutHr')) {
-      await HealthMetrics.requestKeys(['workoutHr']);
-      if (!(await HealthMetrics.grantedKeys()).contains('workoutHr')) {
-        notifyListeners();
-        return false;
-      }
-    }
-    hcHeart = on;
-    _persist();
-    notifyListeners();
-    if (on) refreshHealth();
-    return true;
   }
 
   bool importWeighIns(List<List<double>> rows) {
@@ -316,20 +350,156 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     return added;
   }
 
-  bool applyWorkoutHeart(LoggedSession s, List<List<double>> samples) {
-    final start = s.day.millisecondsSinceEpoch, end = s.date.millisecondsSinceEpoch;
-    final bpm = [
-      for (final r in samples)
-        if (r[0] >= start && r[0] <= end && r[1] > 30 && r[1] < 240) r[1],
+  static ({int avg, int max})? heartOver(List<VitalReading> all, DateTime from, DateTime to) {
+    final read = [for (final r in all) if (!r.at.isBefore(from) && !r.at.isAfter(to)) r];
+    if (read.length < 3 || read.last.at.difference(read.first.at) * 2 < to.difference(from)) return null;
+    var sum = 0.0, top = 0.0;
+    var held = 0;
+    for (final (i, r) in read.indexed) {
+      final until = i + 1 < read.length ? read[i + 1].at : to;
+      final seconds = until.difference(r.at).inSeconds.clamp(1, 600);
+      sum += r.value * seconds;
+      held += seconds;
+      top = math.max(top, r.value);
+    }
+    return (avg: (sum / held).round(), max: top.round());
+  }
+
+  static bool bandCounts(LoggedSession s) =>
+      s.durationSec >= _shortest && s.date.microsecondsSinceEpoch % Duration.microsecondsPerSecond != 0;
+
+  List<BandWorkout> bandWorkoutsIn(LoggedSession s) {
+    final parts = [
+      for (final w in xiaomi.workouts.values)
+        if (w.secondsWithin(s.day, s.date) * 5 >= w.seconds * 3) w,
     ];
-    if (bpm.length < 2) return false;
-    s.hrAvg = (bpm.reduce((a, b) => a + b) / bpm.length).round();
-    s.hrMax = bpm.reduce((a, b) => a > b ? a : b).round();
-    return true;
+    final inside = parts.fold(0, (n, w) => n + w.secondsWithin(s.day, s.date));
+    return inside * 5 >= s.durationSec * 3 ? parts : const [];
+  }
+
+  static (int?, int?, int?, BandHeart) _bandPart(LoggedSession s) => (s.hrAvg, s.hrMax, s.kcal, s.band);
+
+  bool fileBandWorkouts(LoggedSession s) {
+    final parts = bandWorkoutsIn(s);
+    if (parts.isEmpty) return false;
+    final before = _bandPart(s);
+    if (parts.every((w) => w.kcal != null)) s.kcal = parts.fold<int>(0, (n, w) => n + w.kcal!);
+    if (!s.liveHeart && parts.every((w) => w.heart != null)) {
+      final seconds = parts.fold(0, (n, w) => n + w.seconds);
+      s
+        ..hrAvg = (parts.fold(0, (n, w) => n + w.heart! * w.seconds) / seconds).round()
+        ..hrMax = parts.map((w) => w.peak ?? w.heart!).reduce(math.max)
+        ..band = BandHeart.all;
+    }
+    return before != _bandPart(s);
+  }
+
+  Future<bool?> fileBandHeart(LoggedSession s) async {
+    const heart = HealthMetric.heartRate;
+    final newest = healthReadings[heart]?.lastOrNull?.at;
+    if (!healthShown.contains(heart) || newest == null || newest.isBefore(s.day)) return false;
+    final turn = _pastTurn;
+    if (_before(s.day)) await loadReadings(heart, s.day, s.date);
+    if (turn != _pastTurn || _pastFailed.any((k) => k.$1 == heart && _covers(s, k.$2))) return null;
+    if (!sessions.contains(s) || !s.bandWaiting) return false;
+    final before = _bandPart(s);
+    final over = newest.isAfter(s.date);
+    final got = s.liveHeart ? null : heartOver(readingsDuring(heart, s.day, s.date), s.day, s.date);
+    if (got != null) {
+      s
+        ..hrAvg = got.avg
+        ..hrMax = got.max
+        ..band = over ? BandHeart.all : BandHeart.some;
+    } else if (over) {
+      s.band = BandHeart.none;
+    }
+    return before != _bandPart(s);
+  }
+
+  static bool _covers(LoggedSession s, String day) =>
+      HealthMetrics.dayKey(dayOf(s.day)) == day || HealthMetrics.dayKey(dayOf(s.date)) == day;
+
+  bool _filing = false;
+  bool _fileAgain = false;
+
+  Future<void> fileBand() async {
+    if (readOnly) return;
+    if (_filing) {
+      _fileAgain = true;
+      return;
+    }
+    _filing = true;
+    void keep(bool changed) {
+      if (!changed) return;
+      _persist();
+      notifyListeners();
+    }
+
+    try {
+      final fresh = importBandWorkouts() > 0;
+      final since = DateTime.now().subtract(const Duration(days: _backDays));
+      final recent = [for (final s in sessions) if (s.date.isAfter(since) && (bandCounts(s) || isWatchImport(s))) s];
+      final open = [for (final s in recent) if (s.kcal == null || s.bandWaiting) s];
+      keep([for (final s in open) fileBandWorkouts(s)].contains(true) || fresh);
+      if (fresh) refreshAwards(silent: true);
+      for (final s in recent.reversed.where((s) => s.bandWaiting)) {
+        final changed = await fileBandHeart(s);
+        if (changed == null) break;
+        keep(changed);
+      }
+      if (recent.isEmpty || !recent.last.bandWaiting) _bandHurry = null;
+    } finally {
+      _filing = false;
+      if (_fileAgain) {
+        _fileAgain = false;
+        unawaited(fileBand());
+      }
+    }
+  }
+
+  DateTime? _bandHurry;
+
+  bool get bandHurry => _bandHurry?.isAfter(DateTime.now()) ?? false;
+
+  @override
+  bool get bandWorn {
+    final at = bandLastAt;
+    return healthShown.contains(HealthMetric.heartRate) &&
+        at != null &&
+        DateTime.now().difference(at) < const Duration(days: 1);
+  }
+
+  bool bandBringing(LoggedSession s) => bandHurry && bandWorn && s.bandWaiting && s.hrAvg == null;
+
+  @override
+  void bandAfterWorkout(LoggedSession s) {
+    if (!onAndroid || !bandCounts(s) || (!xiaomiOn && bandLastAt == null)) return;
+    _bandHurry = DateTime.now().add(const Duration(minutes: 5));
+    wakeBand(asked: true);
+    refreshXiaomiSoon();
+  }
+
+  @override
+  void _bandMoved(LoggedSession s) {
+    if (!bandCounts(s)) return;
+    if (!s.liveHeart) {
+      s
+        ..hrAvg = null
+        ..hrMax = null
+        ..band = BandHeart.waiting;
+    }
+    s.kcal = null;
+    unawaited(fileBand());
+  }
+
+  @override
+  void xiaomiSynced() {
+    super.xiaomiSynced();
+    unawaited(fileBand());
   }
 
   Future<void> syncHealthExtras() async {
-    if (!hcWeights && !hcHeart && !hcWorkouts) return;
+    if (!hcWeights && !hcWorkouts) return;
     final keys = await HealthMetrics.grantedKeys();
     final now = DateTime.now();
     var dirty = false;
@@ -340,18 +510,6 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     if (hcWorkouts && keys.contains('workouts')) {
       final rows = await HealthMetrics.readKey('workouts', now.subtract(const Duration(days: 30)), now);
       if (rows != null && importWatchWorkouts(rows) > 0) dirty = true;
-    }
-    if (hcHeart && keys.contains('workoutHr')) {
-      final since = now.subtract(const Duration(days: 7));
-      for (final s in sessions
-          .where((s) => s.date.isAfter(since) && (s.hrAvg == null || _watchHeart.contains(s)))
-          .toList()) {
-        final rows = await HealthMetrics.readKey('workoutHr', s.day, s.date);
-        final before = (s.hrAvg, s.hrMax);
-        if (rows == null || !applyWorkoutHeart(s, rows)) continue;
-        _watchHeart.add(s);
-        if (before != (s.hrAvg, s.hrMax)) dirty = true;
-      }
     }
     if (!dirty) return;
     _persist();
@@ -557,10 +715,12 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
 
   void loadHealth(Map<String, dynamic>? j) {
     hcWeights = j?['w'] == true;
-    hcHeart = j?['hr'] == true;
     sleepGoal = ((j?['sleepGoal'] as num?)?.toInt() ?? 8 * 60).clamp(5 * 60, 11 * 60);
     hcWrite = j?['wo'] == true;
     hcWorkouts = j?['imp'] == true;
+    _workoutsOff = j?['impOff'] == true;
+    final from = j?['impFrom'];
+    _workoutsFrom = from is num ? DateTime.fromMillisecondsSinceEpoch(from.toInt()) : null;
     hcSeenWorkouts
       ..clear()
       ..addAll([for (final k in (j?['seenWo'] as List?) ?? const []) if (k is num) k.toInt()]);
@@ -571,6 +731,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     healthShown
       ..clear()
       ..addAll([for (final k in (j?['on'] as List?) ?? const []) ?byName[k]].where(HealthMetric.listed.contains));
+    if (j?['hr'] == true) healthShown.add(HealthMetric.heartRate);
     if (healthShown.isNotEmpty && j?['stress'] != true) healthShown.add(HealthMetric.stress);
     healthPinned
       ..clear()
@@ -607,7 +768,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     healthSyncedAt = null;
     _healthFullAt = null;
     _changeToken = null;
-    _watchHeart.clear();
+    _bandHurry = null;
   }
 
   Map<String, dynamic> healthJson() => {
@@ -626,9 +787,10 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
           'night': [for (final l in NightLayer.values) if (nightShown.contains(l)) l.name],
         if (sleepGoal != 8 * 60) 'sleepGoal': sleepGoal,
         if (hcWeights) 'w': true,
-        if (hcHeart) 'hr': true,
         if (hcWrite) 'wo': true,
         if (hcWorkouts) 'imp': true,
+        if (_workoutsOff) 'impOff': true,
+        'impFrom': ?_workoutsFrom?.millisecondsSinceEpoch,
         if (hcSeenWorkouts.isNotEmpty) 'seenWo': [...hcSeenWorkouts.toList()..sort()].reversed.take(400).toList(),
         if (hcSeenWeights.isNotEmpty) 'seen': [...hcSeenWeights.toList()..sort()].reversed.take(400).toList(),
       };
@@ -752,7 +914,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   }
 
   void freshenAgain() {
-    if (bandBehind && !healthBusy) refreshXiaomiIfMoved();
+    if ((bandBehind || bandHurry) && !healthBusy) refreshXiaomiIfMoved();
   }
 
   Future<void> refreshBand() async {
@@ -780,18 +942,21 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   Map<String, List<double>> withXiaomi(HealthMetric m, Map<String, List<double>> own) {
     if (!xiaomiHeld) return own;
     if (m == HealthMetric.sleep) return {...own, ...sleepDays(healthNights)};
-    final cloud = xiaomi.days[m] ?? const {};
-    final today = todayDate();
+    final cloud = xiaomi.days[m] ?? const <String, List<double>>{};
+    final today = todayDate(), now = HealthMetrics.dayKey(today);
+    bool said(String day) => xiaomi.tells(m.name, day);
     return {
       ...own,
       for (final e in cloud.entries)
         e.key: switch (own[e.key]) {
-          final mine? when m.summed && mine.first >= e.value.first => mine,
+          final mine? when m.summed && mine.first >= e.value.first && (e.key == now || !said(e.key)) => mine,
           _ => e.value,
         },
-      if (m == HealthMetric.heartRate || m == HealthMetric.spo2 || m == HealthMetric.stress)
+      if (XiaomiHealth.groupOf(m) != null)
         for (final d in [shiftDays(today, -1), today])
-          if (cloud.containsKey(HealthMetrics.dayKey(d))) ...XiaomiHealth.averages(readingsOn(m, d)),
+          if (HealthMetrics.dayKey(d) case final key when cloud.containsKey(key))
+            if (XiaomiHealth.averages(readingsOn(m, d))[key] case final read?)
+              key: said(key) ? XiaomiHealth.widened(cloud[key]!, read) : read,
     };
   }
 
@@ -823,12 +988,16 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   void xiaomiJoined() {
     _dropPast();
     healthShown.addAll(HealthMetric.listed);
+    for (final s in sessions) {
+      if (s.band == BandHeart.none && bandCounts(s)) s.band = BandHeart.waiting;
+    }
     super.xiaomiJoined();
     wakeBand(asked: true);
   }
 
   @override
   void xiaomiLanded() {
+    if (xiaomiOn && !hcWorkouts && !_workoutsOff) _takeWorkouts(true, from: todayDate());
     if (xiaomiHeld) {
       final nights = withXiaomiNights(healthNights);
       healthNights
@@ -872,6 +1041,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   Future<void> refreshHealth({bool quick = false}) => _healthRunning ??= () async {
         final light = quick && _within(_healthFullAt, 30);
         await _syncHealth(quick: light);
+        unawaited(fileBand());
         if (healthShown.isNotEmpty) await refreshBand();
         if (light && _within(_extrasAt, 5)) return;
         _extrasAt = DateTime.now();

@@ -14,6 +14,7 @@ import '../catalog/detailed_muscles.dart';
 import '../catalog/exercise_catalog.dart';
 import '../catalog/program_templates.dart';
 import '../l10n/l10n.dart';
+import '../models/band_workout.dart';
 import '../models/exercise.dart';
 import '../models/gym_pass.dart';
 import '../models/live_session.dart';
@@ -849,6 +850,8 @@ class FitState extends FitCore
         s.name,
         s.hrAvg,
         s.hrMax,
+        s.kcal,
+        s.band,
         s.sleep,
         s.energy,
         s.stars,
@@ -861,7 +864,6 @@ class FitState extends FitCore
   void clearWorkouts() {
     sessions.clear();
     _filed = null;
-    _watchHeart.clear();
     awards.clear();
     awardsSeen.clear();
     pendingAwards.clear();
@@ -914,6 +916,9 @@ class FitState extends FitCore
     signOutXiaomi(clear: true);
     circuits.clear();
     healthGranted = {};
+    bandSources = {};
+    bandSharing = {};
+    strapLook = false;
     awards.clear();
     awardsSeen.clear();
     pendingAwards.clear();

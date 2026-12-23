@@ -317,7 +317,7 @@ mixin RoutinesState on FitCore, LibraryState {
   bool restOn(DateTime day) {
     if (rotating) return rotationRestOn(day);
     final key = _dayKey(day);
-    if (key.isBefore(todayDate()) || _sessionsOnDay(key).isNotEmpty) return false;
+    if (key.isBefore(todayDate()) || _trainedOn(key)) return false;
     return routinesOn(key).isEmpty && nextPlannedAfter(key) != null;
   }
 
@@ -333,7 +333,7 @@ mixin RoutinesState on FitCore, LibraryState {
   bool rotationRestOn(DateTime day) {
     if (!rotating) return false;
     final key = _dayKey(day);
-    if (key.isBefore(todayDate()) || _sessionsOnDay(key).isNotEmpty) return false;
+    if (key.isBefore(todayDate()) || _trainedOn(key)) return false;
     return _rotationOn(day).isEmpty;
   }
 
@@ -541,6 +541,7 @@ mixin RoutinesState on FitCore, LibraryState {
     final key = _dayKey(day);
     var free = 0;
     for (final s in _sessionsOnDay(key)) {
+      if (isWatchImport(s)) continue;
       final id = s.routineId;
       if (id == null) {
         free++;

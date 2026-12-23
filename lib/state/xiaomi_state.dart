@@ -57,6 +57,8 @@ mixin XiaomiState on FitCore {
 
   void xiaomiLanded() => notifyListeners();
 
+  void xiaomiSynced() {}
+
   Future<void> Function(XiaomiKeys keys) _keepXiaomi() {
     final turn = _xiaomiTurn;
     return (keys) async {
@@ -95,6 +97,7 @@ mixin XiaomiState on FitCore {
     if (raw == null) return;
     if (xiaomi.takeNewer(raw)) {
       xiaomiLanded();
+      xiaomiSynced();
       _persist();
     }
     if (!readOnly) await XiaomiInbox.clear();
@@ -231,8 +234,11 @@ mixin XiaomiState on FitCore {
       final fresh = await sync.pull(DateTime.now(), force: force, landed: () {
         if (identical(sync, _xiaomiSync)) xiaomiLanded();
       });
-      if (identical(sync, _xiaomiSync)) xiaomiProblem = null;
-      if (fresh && identical(sync, _xiaomiSync)) _persist();
+      if (identical(sync, _xiaomiSync)) {
+        xiaomiProblem = null;
+        if (fresh) _persist();
+        xiaomiSynced();
+      }
     } on XiaomiException catch (e) {
       if (identical(sync, _xiaomiSync)) xiaomiProblem = e.trouble;
       if (e.trouble == XiaomiTrouble.signIn && identical(sync, _xiaomiSync)) {

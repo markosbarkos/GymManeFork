@@ -15,6 +15,7 @@ import '../widgets/liquid_notch.dart';
 import '../widgets/set_kind.dart';
 import '../widgets/sheet_page.dart';
 import '../widgets/ui_kit.dart';
+import '../widgets/workout_heart.dart';
 import 'progress_screen.dart';
 import 'sticker_screen.dart';
 
@@ -62,6 +63,10 @@ class WorkoutViewScreen extends StatelessWidget {
             index: 0,
             child: _Totals(session: s, records: broke),
           ),
+          if (WorkoutHeart.has(s)) ...[
+            const SizedBox(height: 12),
+            Rise(index: 1, child: WorkoutHeart(s)),
+          ],
           for (final (i, e) in s.exercises.indexed) ...[
             const SizedBox(height: 12),
             Rise(index: math.min(i + 2, 6), child: _ExerciseCard(session: s, exercise: e, records: records)),
@@ -92,7 +97,7 @@ class _Totals extends StatelessWidget {
       if (s.volume > 0 && s.durationSec >= 60) '${(s.durationSec / 60).round()} min',
       t.exerciseCount(s.exercises.length),
       if (!setsBig) t.setCount(s.shownSetCount),
-      if (s.hrAvg != null) '♥ ${s.hrAvg}',
+      if (s.kcal case final kcal? when !WorkoutHeart.has(s)) '${fit.energyOf(kcal)} ${fit.energyUnit}',
     ].join(' · ');
     return SoftCard(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
@@ -138,7 +143,7 @@ class _ExerciseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final e = exercise;
-    final kcal = fit.cardioKcal(session, e);
+    final kcal = session.kcal != null && session.exercises.length == 1 ? null : fit.cardioKcal(session, e);
     var n = 0;
     return SoftCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -6,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/l10n.dart';
 import '../services/health_metrics.dart';
 import '../services/health_steps.dart';
+import '../services/heart_rate.dart';
 import '../services/host.dart';
 import '../services/xiaomi_account.dart' show XiaomiWindow;
 import '../services/xiaomi_cloud.dart' show XiaomiTrouble;
@@ -130,10 +133,27 @@ bool get bandBusy => fit.xiaomiStep != XiaomiStep.idle || fit.healthBusy && !fit
 (String, Color) bandStatus(GymColors gc) {
   if (xiaomiStepLine() case final busy?) return (busy, gc.info);
   if (fit.xiaomiAgain) return (t.xiaomiAgain, gc.warn);
+  return _bandNews(gc);
+}
+
+(String, Color) _bandNews(GymColors gc) {
   if (fit.healthBusy) return (t.healthUpdating, gc.info);
   final at = fit.bandLastAt;
   if (at == null) return (t.bandNever, gc.warn);
   return fit.bandQuiet ? (t.bandStale(bandWhen(at)), gc.warn) : (t.bandLast(bandWhen(at)), gc.sage);
+}
+
+Future<void> pairHeart(BuildContext context) async {
+  if (fit.strapId.isEmpty) {
+    final picked = await HeartStrap.pair();
+    if (picked != null) fit.setStrap(picked.id, picked.name);
+    return;
+  }
+  final ok = await askConfirm(context,
+      title: t.hrStrapForgetTitle, body: t.hrStrapForgetBody, confirmLabel: t.hrStrapForget, danger: true);
+  if (!ok) return;
+  await HeartStrap.forget(fit.strapId);
+  fit.setStrap('', '');
 }
 
 Future<void> signInXiaomi(BuildContext context) async {
@@ -369,9 +389,10 @@ void showBandSheet(BuildContext context) {
     builder: (sheet) => ListenableBuilder(
       listenable: fit,
       builder: (sheet, _) {
-        final (line, tone) = bandStatus(gc);
+        final (line, tone) = fit.bandLastAt == null ? bandStatus(gc) : _bandNews(gc);
         final keys = _bandKeys;
-        final stuck = fit.bandLastAt == null || fit.bandQuiet || _xiaomiEmpty;
+        final linked = fit.xiaomiOn || fit.healthGranted.isNotEmpty;
+        final stuck = linked && (fit.bandLastAt == null || fit.bandQuiet || _xiaomiEmpty);
         final list = SheetScroll(
           padding: EdgeInsets.only(bottom: stuck ? 84 : 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -381,6 +402,10 @@ void showBandSheet(BuildContext context) {
             ],
             if (fit.bandUnrestricted == false) ...[
               const _FreeRow(),
+              const SizedBox(height: 12),
+            ],
+            if (HeartStrap.available) ...[
+              const _LiveRow(),
               const SizedBox(height: 12),
             ],
             if (keys.isNotEmpty)
@@ -411,7 +436,7 @@ void showBandSheet(BuildContext context) {
                 const SizedBox(height: 12),
                 Text(t.bandTitle, textAlign: TextAlign.center, style: AppTheme.f(19, color: gc.text)),
                 const SizedBox(height: 6),
-                _StatusLine(line, tone, centered: true, busy: fit.xiaomiStep != XiaomiStep.idle),
+                _StatusLine(line, tone, centered: true, busy: bandBusy),
                 const SizedBox(height: 16),
                 Flexible(
                   child: stuck
@@ -426,6 +451,93 @@ void showBandSheet(BuildContext context) {
       },
     ),
   ).whenComplete(() => _bandOpen--);
+}
+
+class _LiveRow extends StatefulWidget {
+  const _LiveRow();
+
+  @override
+  State<_LiveRow> createState() => _LiveRowState();
+}
+
+class _LiveRowState extends State<_LiveRow> {
+  static const _patience = Duration(seconds: 12);
+  Timer? _late;
+  String _looking = '';
+  String? _help;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) fit.lookAtStrap(true);
+    });
+  }
+
+  void _follow() {
+    if (_looking == fit.strapId) return;
+    _looking = fit.strapId;
+    _help = null;
+    _late?.cancel();
+    if (_looking.isEmpty) return;
+    HeartStrap.ready().then((on) {
+      if (!on) _tell(t.bandLiveOff);
+    });
+    _late = Timer(_patience, () => _tell(t.bandLiveHint));
+  }
+
+  void _tell(String help) {
+    if (mounted && _looking.isNotEmpty) setState(() => _help ??= help);
+  }
+
+  @override
+  void dispose() {
+    _late?.cancel();
+    scheduleMicrotask(() => fit.lookAtStrap(false));
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([fit, HeartRate.strap.bpm]),
+        builder: (context, _) {
+          _follow();
+          return _row(context);
+        },
+      );
+
+  Widget _row(BuildContext context) {
+    final gc = context.gc;
+    final paired = fit.strapId.isNotEmpty;
+    final bpm = paired ? HeartRate.strap.bpm.value : null;
+    final hint = AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3);
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
+      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+      child: Row(children: [
+        Icon(PhosphorIconsFill.heartbeat, size: 26, color: paired ? gc.accent : gc.textTertiary),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.bandLive, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
+            const SizedBox(height: 2),
+            if (bpm != null)
+              _StatusLine(t.bandLiveNow(bpm), gc.sage, busy: true, size: 11.5)
+            else if (paired && _help == null)
+              _StatusLine(t.bandLiveFind, gc.info, busy: true, size: 11.5)
+            else
+              Text(_help ?? t.bandLiveHint, style: hint),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        _Pill(
+          paired ? t.hrStrapForget : t.hrStrapConnect,
+          strong: !paired && !xiaomiWanted,
+          onTap: () => pairHeart(context),
+        ),
+      ]),
+    );
+  }
 }
 
 class _FreeRow extends StatelessWidget {
@@ -487,8 +599,28 @@ class _Pill extends StatelessWidget {
   }
 }
 
-class _XiaomiRow extends StatelessWidget {
+String _turnOn(HealthMetric m) => switch (m) {
+      HealthMetric.hrv => t.bandTurnOn(t.healthSleep, t.bandSetHrv),
+      HealthMetric.respiration => t.bandTurnOn(t.healthSleep, t.bandSetBreaths),
+      HealthMetric.sleep => t.bandTurnOn(t.healthSleep, t.bandSetStages),
+      HealthMetric.stress => t.bandTurnOn(t.healthStress, t.bandSetStress),
+      _ => t.bandTurnOn(t.healthHeartRate, t.bandSetHeart),
+    };
+
+class _XiaomiRow extends StatefulWidget {
   const _XiaomiRow();
+
+  @override
+  State<_XiaomiRow> createState() => _XiaomiRowState();
+}
+
+class _XiaomiRowState extends State<_XiaomiRow> {
+  HealthMetric? _asked;
+
+  void _ask(HealthMetric m) {
+    HapticFeedback.selectionClick();
+    setState(() => _asked = _asked == m ? null : m);
+  }
 
   Future<void> _leave(BuildContext context) async {
     final sure = await askConfirm(context,
@@ -522,6 +654,16 @@ class _XiaomiRow extends StatelessWidget {
                             : (t.xiaomiSynced(bandWhen(fit.xiaomi.at!)), gc.sage);
     final adds = xiaomiAdds;
     final syncing = fit.xiaomiStep == XiaomiStep.firstSync;
+    _Add state(bool has) => !signedIn
+        ? _Add.offer
+        : has
+            ? _Add.got
+            : syncing
+                ? _Add.coming
+                : empty || fit.xiaomi.at == null
+                    ? _Add.none
+                    : _Add.ask;
+    final asked = [for (final (m, _, has) in adds) if (m == _asked && state(has) == _Add.ask) m].firstOrNull;
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 14),
       decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
@@ -561,36 +703,52 @@ class _XiaomiRow extends StatelessWidget {
               icon: healthIcon(m),
               tone: healthTone(gc, m.group),
               label: name,
-              state: !signedIn
-                  ? _Add.offer
-                  : has
-                      ? _Add.got
-                      : syncing
-                          ? _Add.coming
-                          : _Add.none,
+              state: state(has),
+              open: m == asked,
+              onTap: state(has) == _Add.ask ? () => _ask(m) : null,
             ),
         ]),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: asked == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(_turnOn(asked),
+                      style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary, height: 1.35)),
+                ),
+        ),
       ]),
     );
   }
 }
 
-enum _Add { offer, coming, got, none }
+enum _Add { offer, coming, got, none, ask }
 
 class _AddChip extends StatelessWidget {
-  const _AddChip({required this.icon, required this.tone, required this.label, required this.state});
+  const _AddChip(
+      {required this.icon,
+      required this.tone,
+      required this.label,
+      required this.state,
+      this.open = false,
+      this.onTap});
 
   final IconData icon;
   final Color tone;
   final String label;
   final _Add state;
+  final bool open;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    return AnimatedOpacity(
+    final chip = AnimatedOpacity(
       duration: const Duration(milliseconds: 220),
-      opacity: state == _Add.none ? 0.45 : 1,
+      opacity: open ? 1 : (state == _Add.none ? 0.45 : (state == _Add.ask ? 0.6 : 1)),
       child: Container(
         height: 30,
         padding: const EdgeInsetsDirectional.fromSTEB(9, 0, 10, 0),
@@ -605,9 +763,18 @@ class _AddChip extends StatelessWidget {
           ] else if (state == _Add.coming) ...[
             const SizedBox(width: 6),
             SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.6, color: gc.textTertiary)),
+          ] else if (state == _Add.ask) ...[
+            const SizedBox(width: 5),
+            Icon(PhosphorIconsBold.question, size: 11, color: gc.textSecondary),
           ],
         ]),
       ),
+    );
+    if (onTap == null) return chip;
+    return Semantics(
+      button: true,
+      expanded: open,
+      child: Pressable(scale: 0.95, onTap: onTap, child: chip),
     );
   }
 }

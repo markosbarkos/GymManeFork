@@ -220,7 +220,7 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
     final picked = _reportSessions(r).toList()..sort((a, b) => a.date.compareTo(b.date));
     return _reportCsv(
       'date,started_at,ended_at,name,duration_s,exercises,working_sets,volume_kg,'
-      'hr_avg_bpm,hr_max_bpm,sleep_rating_1_5,energy_rating_1_5,deload',
+      'hr_avg_bpm,hr_max_bpm,active_kcal,sleep_rating_1_5,energy_rating_1_5,deload',
       [
         for (final s in picked)
           [
@@ -234,6 +234,7 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
             s.volume,
             s.hrAvg,
             s.hrMax,
+            s.kcal,
             s.sleep,
             s.energy,
             s.deload,

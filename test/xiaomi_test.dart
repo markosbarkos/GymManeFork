@@ -44,6 +44,7 @@ class FakeXiaomi {
   final Map<String, int> stumbles = {};
   final Map<String, List<Map<String, dynamic>>> rows = {};
   final Map<String, List<Map<String, dynamic>>> daily = {};
+  final List<Map<String, dynamic>> sports = [];
   late final Set<String> registered = {home};
   final Set<String> silent = {};
   late final Set<String> devices = {device};
@@ -66,6 +67,17 @@ class FakeXiaomi {
   void putDaily(String key, DateTime day, Map<String, dynamic> value) {
     final seconds = DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/ 1000;
     (daily[key] ??= []).add({'tag': 'daily_report', 'key': key, 'time': seconds, 'value': jsonEncode(value)});
+  }
+
+  void putSport(String sport, DateTime start, int minutes, Map<String, dynamic> value, {bool deleted = false}) {
+    final from = start.millisecondsSinceEpoch ~/ 1000, to = from + minutes * 60;
+    sports.add({
+      'key': sport,
+      'time': from,
+      'sid': 'band',
+      if (deleted) 'deleted': true,
+      'value': jsonEncode({'start_time': from, 'end_time': to, 'duration': minutes * 60, 'sport_type': 1, ...value}),
+    });
   }
 
   static String regionOfHost(String host) => host == 'hlth.io.mi.com' ? 'cn' : host.split('.').first;
@@ -270,11 +282,14 @@ class FakeXiaomi {
         },
       });
     }
-    final key = payload['key'] as String;
+    final sport = url.path == '/app/v1/data/get_sport_records_by_time';
     final summary = url.path.endsWith('get_aggregated_fitness_data_by_time');
+    final key = sport ? 'sports' : payload['key'] as String;
     if (summary) {
       expect(payload['tag'], 'daily_report');
-    } else {
+      expect(((payload['start_time'] as int) % 86400, (payload['end_time'] as int) % 86400), (0, 0),
+          reason: 'days are asked for by their own mark');
+    } else if (!sport) {
       expect(url.path, '/app/v1/data/get_fitness_data_by_time');
     }
     final call = summary ? 'daily:$key' : key;
@@ -285,9 +300,10 @@ class FakeXiaomi {
     }
     final all = [
       if (here)
-        for (final r in (summary ? daily : rows)[key] ?? const <Map<String, dynamic>>[])
+        for (final r in sport ? sports : (summary ? daily : rows)[key] ?? const <Map<String, dynamic>>[])
           if (r['time'] as int case final at
-              when at >= (payload['start_time'] as int) + (summary ? 0 : bucket) && at <= (payload['end_time'] as int))
+              when at >= (payload['start_time'] as int) + (summary || sport ? 1 : bucket) &&
+                  at <= (payload['end_time'] as int))
             r,
     ]..sort((a, b) => (b['time'] as int).compareTo(a['time'] as int));
     final from = int.parse(payload['next_key'] as String? ?? '0');
@@ -296,7 +312,7 @@ class FakeXiaomi {
     return seal({
       'code': 0,
       'result': {
-        'data_list': all.sublist(math.min(from, all.length), to),
+        sport ? 'sport_records' : 'data_list': all.sublist(math.min(from, all.length), to),
         'has_more': to < all.length,
         if (to < all.length) 'next_key': '$to',
       },
@@ -1164,6 +1180,18 @@ void main() {
           ..put('heart_rate', at(d, 12), {'bpm': 70})
           ..put('spo2', at(d, 3), {'spo2': 97});
       }
+      server.putSport('outdoor_running', at(1, 7), 30, {'calories': 280, 'avg_hrm': 151, 'max_hrm': 174, 'distance': 5010});
+    }
+
+    void days(int count) {
+      for (var d = 0; d < count; d++) {
+        server
+          ..putDaily('steps', at(d, 0), {'steps': 8000 + d, 'distance': 6000 + d, 'calories': 300})
+          ..putDaily('heart_rate', at(d, 0), {'avg_hr': 72, 'min_hr': 48, 'max_hr': 150, 'avg_rhr': 55})
+          ..putDaily('spo2', at(d, 0), {'avg_spo2': 97, 'min_spo2': 92, 'max_spo2': 100})
+          ..putDaily('stress', at(d, 0), {'avg_stress': 31, 'min_stress': 5, 'max_stress': 78})
+          ..putDaily('calories', at(d, 0), {'calories': 410 + d});
+      }
     }
 
     test('the first time fills everything in', () async {
@@ -1181,6 +1209,7 @@ void main() {
       expect(h.days[HealthMetric.heartRate]!.length, XiaomiHealth.heavyDays);
       expect(h.nights[key(3)]!.minutesOf(SleepStage.deep), 60);
       expect(h.days[HealthMetric.hrv]![key(3)]!.first, 43.0);
+      expect(h.workouts.values.single.kcal, 280);
       expect(h.at, now);
       expect(server.asked, isNot(contains('latest')), reason: 'that call needs a time nobody has pinned down');
     });
@@ -1366,8 +1395,8 @@ void main() {
       expect(h.days[HealthMetric.stress], {
         key(3): [41, 12, 80],
         key(2): [35, 35, 35],
-        key(0): [25, 20, 30],
-      });
+        key(0): [50, 20, 50],
+      }, reason: 'the average is Xiaomi’s own, and today’s readings can only widen it');
       expect(h.last['stress'], at(0, 10));
       expect(h.readings[HealthMetric.stress]!.map((r) => r.value), [20, 30]);
     });
@@ -1416,6 +1445,150 @@ void main() {
       expect(await XiaomiSync(cloud(), h).pull(now), isTrue);
       expect(h.days[HealthMetric.stress]!.length, 20);
       expect(h.nights.length, 20);
+    });
+
+    test('every day shows the numbers Mi Fitness shows, three months back', () async {
+      fill();
+      days(120);
+      final h = XiaomiHealth();
+      await XiaomiSync(cloud(), h).pull(now);
+      expect(h.steps.length, XiaomiHealth.keptDays);
+      expect(h.steps[key(1)], 8001, reason: 'not the 5001 counted from the single rows');
+      expect(h.steps[key(80)], 8080);
+      expect(h.days[HealthMetric.distance]![key(4)], [6004.0]);
+      expect(h.days[HealthMetric.activeKcal]![key(40)], [450.0]);
+      expect(h.days[HealthMetric.heartRate]![key(60)], [72.0, 48.0, 150.0]);
+      expect(h.days[HealthMetric.spo2]![key(60)], [97.0, 92.0, 100.0]);
+      expect(h.days[HealthMetric.stress]![key(2)], [31.0, 5.0, 78.0]);
+      expect(h.readings[HealthMetric.heartRate]!.every((r) => !r.at.isBefore(at(1, 0))), isTrue);
+    });
+
+    test('today can only grow past the total that Xiaomi has so far', () async {
+      server
+        ..putDaily('steps', at(0, 0), {'steps': 3000, 'distance': 2100})
+        ..putDaily('heart_rate', at(0, 0), {'avg_hr': 70, 'min_hr': 55, 'max_hr': 110})
+        ..put('steps', at(0, 8), {'steps': 2800, 'distance': 2000})
+        ..put('steps', at(0, 15), {'steps': 900, 'distance': 650})
+        ..put('heart_rate', at(0, 15), {'bpm': 141});
+      final h = XiaomiHealth();
+      final sync = XiaomiSync(cloud(), h, pause: Duration.zero);
+      await sync.pull(now);
+      expect(h.steps[key(0)], 3700);
+      expect(h.days[HealthMetric.distance]![key(0)], [2650.0]);
+      expect(h.days[HealthMetric.heartRate]![key(0)], [70.0, 55.0, 141.0]);
+      server.daily.clear();
+      server.putDaily('steps', at(0, 0), {'steps': 4200, 'distance': 3000});
+      await sync.pull(now, force: true);
+      expect(h.steps[key(0)], 4200);
+    });
+
+    test('a day Xiaomi has closed is not changed by counting its rows again', () async {
+      server
+        ..putDaily('steps', at(1, 0), {'steps': 9000, 'distance': 6400})
+        ..putDaily('heart_rate', at(1, 0), {'avg_hr': 68, 'min_hr': 50, 'max_hr': 132})
+        ..put('steps', at(1, 9), {'steps': 4000, 'distance': 2800})
+        ..put('heart_rate', at(1, 9), {'bpm': 99});
+      final h = XiaomiHealth();
+      final sync = XiaomiSync(cloud(), h, pause: Duration.zero);
+      await sync.pull(now);
+      server.stumbles.addAll({'daily:steps': 9, 'daily:heart_rate': 9});
+      await sync.pull(now, force: true);
+      expect(h.steps[key(1)], 9000);
+      expect(h.days[HealthMetric.distance]![key(1)], [6400.0]);
+      expect(h.days[HealthMetric.heartRate]![key(1)]!.first, 68.0);
+      final back = XiaomiHealth()..load(jsonDecode(jsonEncode(h.toJson())));
+      expect(back.tells('steps', key(1)), isTrue);
+      expect(back.tells('steps', key(2)), isFalse);
+    });
+
+    test('a band that was away for days fills every one of them in', () async {
+      for (var d = 8; d < 20; d++) {
+        server
+          ..put('heart_rate', at(d, 12), {'bpm': 70})
+          ..put('steps', at(d, 12), {'steps': 5000})
+          ..put('sleep', at(d, 6, 30), night(d));
+      }
+      final h = XiaomiHealth();
+      final sync = XiaomiSync(cloud(), h, pause: Duration.zero);
+      for (var d = 7; d > 0; d--) {
+        await sync.pull(at(d, 20), force: true);
+      }
+      for (var d = 0; d < 8; d++) {
+        server
+          ..put('heart_rate', at(d, 12), {'bpm': 64})
+          ..put('steps', at(d, 12), {'steps': 6000})
+          ..put('sleep', at(d, 6, 30), night(d));
+      }
+      await sync.pull(now, force: true);
+      expect([for (var d = 0; d < 8; d++) h.steps[key(d)]], everyElement(6000));
+      expect([for (var d = 0; d < 8; d++) h.nights.containsKey(key(d))], everyElement(isTrue));
+      expect(h.days[HealthMetric.heartRate]!.keys, containsAll([for (var d = 0; d < 7; d++) key(d)]));
+    });
+
+    test('what an older version saved is read once more in full', () async {
+      fill();
+      days(60);
+      final h = XiaomiHealth();
+      final sync = XiaomiSync(cloud(), h, pause: Duration.zero);
+      await sync.pull(now);
+      final old = jsonDecode(jsonEncode(h.toJson())) as Map<String, dynamic>
+        ..remove('v')
+        ..remove('told')
+        ..['steps'] = {key(0): 5000, key(1): 5001};
+      final back = XiaomiHealth()..load(old);
+      expect(back.done, isEmpty);
+      expect(back.steps[key(1)], 5001);
+      await XiaomiSync(cloud(), back, pause: Duration.zero).pull(now);
+      expect(back.steps.length, 60);
+      expect(back.steps[key(1)], 8001);
+    });
+
+    test('a zone far from Greenwich still gets today’s total', () {
+      final marks = [for (final h in [0, 9, 15, 23]) XiaomiCloud.dayMark(DateTime(2026, 12, 16, h))];
+      expect(marks.toSet(), {DateTime.utc(2026, 12, 16).millisecondsSinceEpoch ~/ 1000});
+    });
+
+    test('workouts come with what the band measured, and odd ones stay out', () async {
+      server
+        ..putSport('outdoor_running', at(1, 7), 32,
+            {'calories': 301, 'total_cal': 350, 'avg_hrm': 148, 'max_hrm': 171, 'min_hrm': 90, 'distance': 5230, 'steps': 5100})
+        ..putSport('strength_training', at(2, 18), 55, {'calories': 240, 'avg_hrm': 118, 'max_hrm': 20})
+        ..putSport('indoor_running', at(3, 18), 20, {'calories': 0, 'avg_hrm': 0, 'distance': 0})
+        ..putSport('outdoor_walking', at(4, 18), 20, {'calories': 90}, deleted: true)
+        ..putSport('outdoor_walking', at(5, 18), 2000, {'calories': 90})
+        ..putSport('outdoor_walking', at(100, 18), 20, {'calories': 90});
+      final h = XiaomiHealth();
+      final sync = XiaomiSync(cloud(), h, pause: Duration.zero);
+      await sync.pull(now);
+      final got = h.workouts.values.toList()..sort((a, b) => b.start.compareTo(a.start));
+      expect(got.length, 3);
+      expect((got[0].exerciseId, got[0].seconds, got[0].kcal, got[0].heart, got[0].peak, got[0].meters),
+          ('outdoor-run', 1920, 301, 148, 171, 5230.0));
+      expect((got[0].start, got[0].end), (at(1, 7), at(1, 7, 32)));
+      expect((got[1].exerciseId, got[1].kcal, got[1].heart, got[1].peak), (null, 240, 118, null));
+      expect((got[2].kcal, got[2].heart, got[2].meters), (null, null, null));
+      final back = XiaomiHealth()..load(jsonDecode(jsonEncode(h.toJson())));
+      expect(back.workouts.length, 3);
+      expect(back.workouts.values.first.toJson(), h.workouts.values.first.toJson());
+      server.stumbles['sports'] = 9;
+      expect(await sync.pull(now, force: true), isFalse);
+      expect(h.workouts.length, 3, reason: 'one part that fails never empties what was there');
+    });
+
+    test('one part that never works is no trouble while the rest does', () async {
+      fill();
+      server.stumbles['sports'] = -1;
+      final h = XiaomiHealth();
+      final sync = XiaomiSync(cloud(), h, pause: Duration.zero);
+      expect(await sync.pull(now), isTrue);
+      server.asked.clear();
+      expect(await sync.pull(now.add(const Duration(minutes: 2))), isFalse);
+      expect(server.asked.toSet(), {'sports'});
+      expect(h.at, now);
+      for (final key in [...XiaomiHealth.groups.values.expand((k) => k), ...XiaomiHealth.reports.values.map((k) => 'daily:$k')]) {
+        server.stumbles[key] = -1;
+      }
+      await expectLater(sync.pull(now.add(const Duration(minutes: 3)), force: true), throwsA(isA<XiaomiException>()));
     });
 
     test('comes back the same after a restart', () async {

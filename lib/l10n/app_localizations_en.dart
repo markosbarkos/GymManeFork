@@ -5407,19 +5407,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get healthLinksTitle => 'With your workouts';
+  String get healthLinksTitle => 'Also sync';
 
   @override
-  String get healthLinkHeart => 'Heart rate from your watch';
+  String get healthLinkWorkouts => 'Workouts from your band';
 
   @override
-  String get healthLinkHeartHint => 'Average and highest for each workout';
-
-  @override
-  String get healthLinkWorkouts => 'Workouts from your watch';
-
-  @override
-  String get healthLinkWorkoutsHint => 'Runs, rides and sports, last 30 days';
+  String get healthLinkWorkoutsHint => 'Runs, rides and sports';
 
   @override
   String get healthLinkWeight => 'Weigh-ins from other apps';
@@ -5432,11 +5426,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get healthOpenSettings => 'Open';
-
-  @override
-  String hrMaxShort(int bpm) {
-    return 'max $bpm';
-  }
 
   @override
   String get setNote => 'Note for this set';
@@ -9761,4 +9750,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dataPartLost => 'Some data couldn\'t be opened. A copy is kept.';
+
+  @override
+  String get workoutHeartComing => 'Getting your heart rate…';
+
+  @override
+  String get bandLive => 'Live heart rate';
+
+  @override
+  String get bandLiveHint => 'On the band: Settings › Share HR';
+
+  @override
+  String get bandLiveFind => 'Connecting…';
+
+  @override
+  String bandLiveNow(int bpm) {
+    return '$bpm bpm now';
+  }
+
+  @override
+  String bandTurnOn(String app, String setting) {
+    return 'On the band: $app › swipe up › $setting';
+  }
+
+  @override
+  String get bandSetHrv => 'Sleep HRV';
+
+  @override
+  String get bandSetBreaths => 'Breathing rate monitoring';
+
+  @override
+  String get bandSetStages => 'Advanced monitoring';
+
+  @override
+  String get bandSetStress => 'All-day monitoring';
+
+  @override
+  String get bandSetHeart => 'Continuous monitoring';
+
+  @override
+  String get bandLiveOff => 'Turn on Bluetooth';
 }

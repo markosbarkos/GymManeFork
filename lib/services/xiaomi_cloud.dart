@@ -197,16 +197,17 @@ class _Rc4 {
 }
 
 class XiaomiRow {
-  const XiaomiRow({required this.key, required this.time, required this.value, this.sid = ''});
+  const XiaomiRow({required this.key, required this.time, required this.value, this.sid = '', this.whole = false});
 
   final String key;
   final int time;
   final String sid;
   final Map<String, dynamic> value;
+  final bool whole;
 
   bool get phone => sid.startsWith('hlth.gen_');
 
-  static XiaomiRow? from(Object? raw) {
+  static XiaomiRow? from(Object? raw, {bool whole = false}) {
     if (raw is! Map) return null;
     var value = raw['value'];
     if (value is String) {
@@ -222,6 +223,7 @@ class XiaomiRow {
       time: switch (raw['time']) { final num n => n.toInt(), final String s => int.tryParse(s) ?? 0, _ => 0 },
       sid: raw['sid'] is String ? raw['sid'] as String : '',
       value: value.cast<String, dynamic>(),
+      whole: whole,
     );
   }
 }
@@ -801,29 +803,31 @@ class XiaomiCloud {
     }
   }
 
-  static List<XiaomiRow> _rows(Map<String, dynamic> body) {
+  static List<XiaomiRow> _rows(Map<String, dynamic> body, {String list = 'data_list', bool whole = false}) {
     final result = body['result'];
-    final list = result is Map ? result['data_list'] : null;
+    final found = result is Map ? result[list] : null;
     bool dropped(Object? v) => v == true || v == 1 || v == '1' || v == 'true';
-    if (list is! List) return const [];
-    return [for (final r in list) if (r is! Map || !dropped(r['deleted'])) ?XiaomiRow.from(r)];
+    if (found is! List) return const [];
+    return [for (final r in found) if (r is! Map || !dropped(r['deleted'])) ?XiaomiRow.from(r, whole: whole)];
   }
 
   static const _byTime = '/app/v1/data/get_fitness_data_by_time';
   static const _latest = '/app/v1/data/get_latest_fitness_data';
   static const _daily = '/app/v1/data/get_aggregated_fitness_data_by_time';
+  static const _sports = '/app/v1/data/get_sport_records_by_time';
   static const _userRegion = '/healthapp/region/user_region';
   static const _userRegionSigned = '/region/user_region';
   static const regionCheck = 2;
 
   static int _seconds(DateTime t) => t.millisecondsSinceEpoch ~/ 1000;
 
-  Future<List<XiaomiRow>> _paged(String path, Map<String, dynamic> ask, {int pages = 200}) async {
+  Future<List<XiaomiRow>> _paged(String path, Map<String, dynamic> ask,
+      {int pages = 200, String list = 'data_list', bool whole = false}) async {
     final rows = <XiaomiRow>[];
     var next = '';
     for (var page = 0; page < pages; page++) {
       final body = await _call(path, {...ask, if (next.isNotEmpty) 'next_key': next});
-      rows.addAll(_rows(body));
+      rows.addAll(_rows(body, list: list, whole: whole));
       final result = body['result'];
       final more = result is Map && '${result['has_more']}' == 'true' ? _text(result['next_key']) : '';
       if (more.isEmpty || more == next) break;
@@ -839,14 +843,31 @@ class XiaomiCloud {
         'reverse': true,
       });
 
-  Future<List<XiaomiRow>> daily(String key, DateTime from, DateTime to) => _paged(_daily, {
-        'tag': 'daily_report',
-        'key': key,
-        'reverse': true,
-        'limit': 50,
-        'start_time': _seconds(from),
-        'end_time': _seconds(to),
-      });
+  static int dayMark(DateTime d) => DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 1000;
+
+  Future<List<XiaomiRow>> daily(String key, DateTime from, DateTime to) => _paged(
+        _daily,
+        {
+          'tag': 'daily_report',
+          'key': key,
+          'reverse': true,
+          'limit': 50,
+          'start_time': dayMark(from) - 86400,
+          'end_time': dayMark(to),
+        },
+        whole: true,
+      );
+
+  Future<List<XiaomiRow>> workouts(DateTime from, DateTime to) => _paged(
+        _sports,
+        {
+          'start_time': _seconds(from) - 1,
+          'end_time': _seconds(to),
+          'reverse': true,
+          'limit': 50,
+        },
+        list: 'sport_records',
+      );
 
   static String _phoneCountry() {
     try {

@@ -120,11 +120,11 @@ void _syncStrap() {
   final heart = HeartRate.strap;
   final s = fit.session;
   heart.sync(
-    owner: s,
-    live: s != null && !s.complete && s.manual == false,
+    owner: s ?? (fit.strapLook ? fit : null),
+    live: s == null ? fit.strapLook : !s.complete && s.manual == false,
     allowed: fit.strapId.isNotEmpty,
     args: fit.strapId,
   );
   final stats = heart.stats;
-  if (stats != null && s != null && s.complete) fit.fileHeart(stats);
+  if (stats != null && s != null && s.complete) fit.fileHeart(stats, heard: heart.heard);
 }

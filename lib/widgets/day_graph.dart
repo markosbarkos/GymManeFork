@@ -161,10 +161,62 @@ void paintReadings(Canvas canvas, List<List<Offset>> runs, Rect box, Shader shad
   }
 }
 
+class GraphSpan {
+  GraphSpan(this.from, this.until, this.marks, {required this.gap, this.hours});
+
+  factory GraphSpan.day(DateTime day, DateTime now) {
+    final from = dayOf(day);
+    final hours = DayGraph.hoursShown(from, now);
+    DateTime at(int hour) => DateTime(from.year, from.month, from.day, hour);
+    return GraphSpan(
+      from,
+      at(hours),
+      [for (var h = 0; h < hours; h += DayGraph.hourStep(hours)) at(h)],
+      gap: const Duration(hours: 2),
+      hours: hours,
+    );
+  }
+
+  factory GraphSpan.between(DateTime from, DateTime until) {
+    final minutes = until.difference(from).inMinutes;
+    final step = const [5, 10, 15, 20, 30, 60, 120, 180].firstWhere((m) => minutes <= m * 4, orElse: () => 360);
+    final hour = DateTime(from.year, from.month, from.day, from.hour);
+    return GraphSpan(
+      from,
+      until,
+      [
+        for (var at = hour; at.isBefore(until); at = at.add(Duration(minutes: step)))
+          if (at.isAfter(from)) at,
+      ],
+      gap: const Duration(minutes: 25),
+    );
+  }
+
+  final DateTime from;
+  final DateTime until;
+  final List<DateTime> marks;
+  final Duration gap;
+  final int? hours;
+
+  double get _seconds => math.max(1, until.difference(from).inSeconds).toDouble();
+
+  double partOf(DateTime at) => (at.difference(from).inSeconds / _seconds).clamp(0.0, 1.0);
+
+  DateTime timeAt(double part) => from.add(Duration(seconds: (_seconds * part.clamp(0.0, 1.0)).round()));
+
+  @override
+  bool operator ==(Object other) =>
+      other is GraphSpan && other.from == from && other.until == until && other.hours == hours;
+
+  @override
+  int get hashCode => Object.hash(from, until, hours);
+}
+
 class DayGraph extends StatelessWidget {
   const DayGraph({
     super.key,
     required this.day,
+    this.until,
     required this.readings,
     required this.color,
     required this.format,
@@ -176,6 +228,7 @@ class DayGraph extends StatelessWidget {
   });
 
   final DateTime day;
+  final DateTime? until;
   final List<VitalReading> readings;
   final Color color;
   final String Function(double) format;
@@ -192,14 +245,13 @@ class DayGraph extends StatelessWidget {
 
   static int hourStep(int hours) => switch (hours) { 6 => 2, 12 => 3, _ => 6 };
 
-  static double _span(DateTime day, int hours) =>
-      DateTime(day.year, day.month, day.day, hours).difference(day).inSeconds.toDouble();
+  GraphSpan get _span => switch (until) {
+        final until? => GraphSpan.between(day, until),
+        _ => GraphSpan.day(day, DateTime.now()),
+      };
 
   bool _touch(double x, double width) {
-    final from = dayOf(day);
-    final part = ((x - _side) / (width - _side * 2)).clamp(0.0, 1.0);
-    final wide = _span(from, hoursShown(from, DateTime.now()));
-    final near = nearestReading(readings, from.add(Duration(seconds: (wide * part).round())));
+    final near = nearestReading(readings, _span.timeAt((x - _side) / (width - _side * 2)));
     if (near == null || near == picked) return false;
     onPick(near);
     return true;
@@ -220,8 +272,7 @@ class DayGraph extends StatelessWidget {
           curve: Curves.easeOutCubic,
           builder: (context, p, _) => CustomPaint(
             painter: _DayPainter(
-              day: dayOf(day),
-              hours: hoursShown(day, DateTime.now()),
+              span: _span,
               readings: readings,
               color: color,
               format: format,
@@ -240,8 +291,7 @@ class DayGraph extends StatelessWidget {
 
 class _DayPainter extends CustomPainter {
   _DayPainter({
-    required this.day,
-    required this.hours,
+    required this.span,
     required this.readings,
     required this.color,
     required this.format,
@@ -252,8 +302,7 @@ class _DayPainter extends CustomPainter {
     required this.gc,
   });
 
-  final DateTime day;
-  final int hours;
+  final GraphSpan span;
   final List<VitalReading> readings;
   final Color color;
   final String Function(double) format;
@@ -264,7 +313,6 @@ class _DayPainter extends CustomPainter {
   final GymColors gc;
 
   static const _top = 30.0, _bottom = 24.0, _side = DayGraph._side;
-  static const _gap = Duration(hours: 2);
 
   Color _tone(double v) => scale == null ? color : zoneColor(gc, scale!.zoneOf(v).tone);
 
@@ -273,7 +321,6 @@ class _DayPainter extends CustomPainter {
     if (readings.isEmpty) return;
     final floor = size.height - _bottom;
     final wide = size.width - _side * 2;
-    final span = DayGraph._span(day, hours);
     var lo = readings.map((r) => r.value).reduce(math.min);
     var hi = readings.map((r) => r.value).reduce(math.max);
     final normal = band;
@@ -284,7 +331,7 @@ class _DayPainter extends CustomPainter {
     final pad = math.max((hi - lo) * 0.18, 0.6);
     lo -= pad;
     if (normal == null) hi += pad * 0.5;
-    double xOf(DateTime at) => _side + wide * (at.difference(day).inSeconds / span).clamp(0.0, 1.0);
+    double xOf(DateTime at) => _side + wide * span.partOf(at);
     double yOf(double v) => floor - (v - lo) / (hi - lo) * (floor - _top);
 
     if (normal != null) {
@@ -301,21 +348,7 @@ class _DayPainter extends CustomPainter {
         ..color = gc.border.withValues(alpha: 0.6)
         ..strokeWidth = 1,
     );
-    for (var h = 0; h < hours; h += DayGraph.hourStep(hours)) {
-      final at = DateTime(day.year, day.month, day.day, h);
-      final x = xOf(at);
-      if (h > 0) {
-        canvas.drawLine(
-          Offset(x, _top),
-          Offset(x, floor),
-          Paint()
-            ..color = gc.border.withValues(alpha: 0.45)
-            ..strokeWidth = 1,
-        );
-      }
-      final tag = graphText(t.hourTime(at), AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary));
-      tag.paint(canvas, Offset(h == 0 ? 0 : x - tag.width / 2, size.height - tag.height - 1));
-    }
+    _times(canvas, size, floor, xOf);
 
     final box = Rect.fromLTRB(0, _top, size.width, floor);
     canvas.save();
@@ -323,7 +356,7 @@ class _DayPainter extends CustomPainter {
     paintReadings(
       canvas,
       [
-        for (final run in readingRuns(readings, _gap)) [for (final r in run) Offset(xOf(r.at), yOf(r.value))],
+        for (final run in readingRuns(readings, span.gap)) [for (final r in run) Offset(xOf(r.at), yOf(r.value))],
       ],
       box,
       levelShader(box, gc, color, scale, lo, hi),
@@ -353,6 +386,40 @@ class _DayPainter extends CustomPainter {
     );
   }
 
+  void _times(Canvas canvas, Size size, double floor, double Function(DateTime) xOf) {
+    final style = AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary);
+    final whole = span.hours != null;
+    void put(TextPainter tag, double left) => tag.paint(canvas, Offset(left, size.height - tag.height - 1));
+    var left = 0.0, right = size.width;
+    if (!whole) {
+      final first = graphText(t.clockTime(span.from), style), last = graphText(t.clockTime(span.until), style);
+      put(first, 0);
+      put(last, size.width - last.width);
+      left = first.width + 10;
+      right = size.width - last.width - 10;
+    }
+    for (final at in span.marks) {
+      final x = xOf(at);
+      final tag = graphText(whole ? t.hourTime(at) : t.clockTime(at), style);
+      if (at == span.from) {
+        put(tag, 0);
+        continue;
+      }
+      canvas.drawLine(
+        Offset(x, _top),
+        Offset(x, floor),
+        Paint()
+          ..color = gc.border.withValues(alpha: 0.45)
+          ..strokeWidth = 1,
+      );
+      final at0 = x - tag.width / 2;
+      if (whole || at0 >= left && at0 + tag.width <= right) {
+        put(tag, at0);
+        left = at0 + tag.width + 10;
+      }
+    }
+  }
+
   @override
   bool shouldRepaint(_DayPainter o) =>
       o.progress != progress ||
@@ -361,6 +428,5 @@ class _DayPainter extends CustomPainter {
       o.color != color ||
       o.scale != scale ||
       o.gc != gc ||
-      o.hours != hours ||
-      o.day != day;
+      o.span != span;
 }

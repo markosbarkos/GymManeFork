@@ -9706,31 +9706,19 @@ abstract class AppLocalizations {
   /// No description provided for @healthLinksTitle.
   ///
   /// In en, this message translates to:
-  /// **'With your workouts'**
+  /// **'Also sync'**
   String get healthLinksTitle;
-
-  /// No description provided for @healthLinkHeart.
-  ///
-  /// In en, this message translates to:
-  /// **'Heart rate from your watch'**
-  String get healthLinkHeart;
-
-  /// No description provided for @healthLinkHeartHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Average and highest for each workout'**
-  String get healthLinkHeartHint;
 
   /// No description provided for @healthLinkWorkouts.
   ///
   /// In en, this message translates to:
-  /// **'Workouts from your watch'**
+  /// **'Workouts from your band'**
   String get healthLinkWorkouts;
 
   /// No description provided for @healthLinkWorkoutsHint.
   ///
   /// In en, this message translates to:
-  /// **'Runs, rides and sports, last 30 days'**
+  /// **'Runs, rides and sports'**
   String get healthLinkWorkoutsHint;
 
   /// No description provided for @healthLinkWeight.
@@ -9756,12 +9744,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open'**
   String get healthOpenSettings;
-
-  /// No description provided for @hrMaxShort.
-  ///
-  /// In en, this message translates to:
-  /// **'max {bpm}'**
-  String hrMaxShort(int bpm);
 
   /// No description provided for @setNote.
   ///
@@ -17262,6 +17244,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some data couldn't be opened. A copy is kept.'**
   String get dataPartLost;
+
+  /// No description provided for @workoutHeartComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting your heart rate…'**
+  String get workoutHeartComing;
+
+  /// No description provided for @bandLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live heart rate'**
+  String get bandLive;
+
+  /// No description provided for @bandLiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On the band: Settings › Share HR'**
+  String get bandLiveHint;
+
+  /// No description provided for @bandLiveFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get bandLiveFind;
+
+  /// No description provided for @bandLiveNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{bpm} bpm now'**
+  String bandLiveNow(int bpm);
+
+  /// No description provided for @bandTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On the band: {app} › swipe up › {setting}'**
+  String bandTurnOn(String app, String setting);
+
+  /// No description provided for @bandSetHrv.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep HRV'**
+  String get bandSetHrv;
+
+  /// No description provided for @bandSetBreaths.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathing rate monitoring'**
+  String get bandSetBreaths;
+
+  /// No description provided for @bandSetStages.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced monitoring'**
+  String get bandSetStages;
+
+  /// No description provided for @bandSetStress.
+  ///
+  /// In en, this message translates to:
+  /// **'All-day monitoring'**
+  String get bandSetStress;
+
+  /// No description provided for @bandSetHeart.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuous monitoring'**
+  String get bandSetHeart;
+
+  /// No description provided for @bandLiveOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Bluetooth'**
+  String get bandLiveOff;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -550,34 +550,31 @@ void main() {
       expect(fit.importWatchWorkouts(rows), 0, reason: 'uno que borraste no vuelve');
     });
 
-    test('el pulso del entreno sale de las muestras de su hora', () {
-      final end = DateTime(2026, 10, 20, 19);
-      final s = LoggedSession(end, 3600, const []);
-      final inside = end.subtract(const Duration(minutes: 30)).millisecondsSinceEpoch.toDouble();
-      final rows = <List<double>>[
-        [inside, 120.0],
-        [inside + 60000, 150.0],
-        [inside + 120000, 165.0],
-        [end.add(const Duration(hours: 1)).millisecondsSinceEpoch.toDouble(), 70.0],
-      ];
-      expect(fit.applyWorkoutHeart(s, rows), isTrue);
-      expect((s.hrAvg, s.hrMax), (145, 165));
-      final back = LoggedSession.fromJson(s.toJson());
-      expect((back.hrAvg, back.hrMax), (145, 165));
-      expect(fit.applyWorkoutHeart(LoggedSession(end, 60, const []), rows.take(1).toList()), isFalse);
-    });
-
     test('los interruptores se guardan', () {
-      fit.hcHeart = true;
+      fit.hcWeights = true;
       fit.hcSeenWeights.add(42);
       final j = fit.healthJson();
       fit.loadHealth(null);
-      expect(fit.hcHeart, isFalse);
+      expect(fit.hcWeights, isFalse);
       fit.loadHealth(j);
-      expect((fit.hcHeart, fit.hcWeights), (true, false));
+      expect((fit.hcWeights, fit.hcWorkouts), (true, false));
       expect(fit.hcSeenWeights, {42});
     });
-  
+
+    test('borrarlo todo borra también lo que se sabía de la pulsera', () {
+      fit.bandSources = {'steps': (at: DateTime.now(), app: 'Mi Fitness', band: true)};
+      expect(fit.bandLastAt, isNotNull);
+      fit.resetAllData();
+      expect(fit.bandLastAt, isNull);
+    });
+
+    test('quien pedía el pulso para sus entrenos lo sigue teniendo', () {
+      fit.loadHealth({'hr': true});
+      expect(fit.healthShown, contains(HealthMetric.heartRate));
+      fit.loadHealth({'on': ['sleep']});
+      expect(fit.healthShown, isNot(contains(HealthMetric.heartRate)));
+    });
+
     test('un entreno guardado en Salud lleva un id fijo y el tipo que toca', () {
       final end = DateTime(2026, 11, 2, 19);
       LoggedExercise ex(String id) => LoggedExercise(id, id, 'legs', [LoggedSet(0, 0, sec: 1200, km: 3)]);
@@ -636,6 +633,44 @@ void main() {
   });
 
   group('#452 pulsómetro Bluetooth', () {
+    test('se sabe cuánto rato se oyó, sin contar los cortes', () async {
+      final heart = HeartRate.strap..reset();
+      final from = DateTime(2026, 12, 20, 18);
+      heart.add(100, at: from);
+      expect(heart.heard, Duration.zero, reason: 'fuera de un entreno no cuenta');
+      await heart.sync(owner: Object(), live: false, allowed: false);
+      for (final (s, v) in [(0, 100), (1, 102), (3, 104), (60, 120), (62, 122)]) {
+        heart.add(v, at: from.add(Duration(seconds: s)));
+      }
+      expect(heart.heard, const Duration(seconds: 5));
+      expect(heart.stats, (avg: 110, max: 122));
+      await heart.sync(owner: Object(), live: false, allowed: false);
+      expect((heart.heard, heart.stats), (Duration.zero, null));
+      heart.reset();
+    });
+
+    test('un trozo suelto no habla por todo el entreno si la pulsera lo trae entero', () {
+      fit.resetAllData();
+      final id = fit.createRoutine('Push');
+      fit.toggleRoutineExercise(id, 'EIeI8Vf');
+      fit.startRoutine(fit.routineById(id)!);
+      fit.toggleSet(0, 0);
+      fit.finishSession();
+      fit.setSessionDuration(fit.filedSession!, 3600);
+      fit.healthShown.add(HealthMetric.heartRate);
+      fit.bandSources = {'heartRate': (at: DateTime.now(), app: 'Mi Fitness', band: true)};
+      fit.fileHeart((avg: 150, max: 160), heard: const Duration(minutes: 4));
+      expect(fit.filedSession!.hrAvg, isNull);
+      fit.fileHeart((avg: 128, max: 160), heard: const Duration(minutes: 40));
+      expect(fit.filedSession!.hrAvg, 128);
+      fit.filedSession!.hrAvg = null;
+      fit.bandSources = {};
+      fit.fileHeart((avg: 150, max: 160), heard: const Duration(minutes: 4));
+      expect(fit.filedSession!.hrAvg, 150, reason: 'sin pulsera es mejor que nada');
+      fit.saveAndExit();
+      fit.resetAllData();
+    });
+
     test('el pulsómetro elegido se recuerda y se olvida', () {
       expect(fit.strapId, isEmpty);
       fit.setStrap('AA:BB:CC:DD:EE:FF', 'HRM-Pro');

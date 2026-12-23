@@ -31,6 +31,7 @@ import '../widgets/timer_panel.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/plate_sheet.dart';
 import '../widgets/workout_notes.dart';
+import '../widgets/workout_heart.dart';
 import 'exercises_screen.dart';
 import 'session_photos.dart';
 import 'share_sheet.dart';
@@ -2356,6 +2357,18 @@ class SessionScreen extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 10),
                       child: Rise(index: 2, child: _forgotCard(gc, fit.forgotEndAt!)),
                     ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: switch (fit.filedSession) {
+                final filed? when WorkoutHeart.has(filed) =>
+                  Padding(padding: const EdgeInsets.only(top: 10), child: WorkoutHeart(filed)),
+                final filed? when fit.bandBringing(filed) =>
+                  const Padding(padding: EdgeInsets.only(top: 10), child: HeartComing()),
+                _ => const SizedBox(width: double.infinity),
+              },
             ),
             if (vsLast != null || fit.summaryFirstTime) ...[
               const SizedBox(height: 10),

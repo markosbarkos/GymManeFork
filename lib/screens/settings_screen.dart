@@ -14,6 +14,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../app/desktop.dart';
 import '../l10n/l10n.dart';
 import '../models/profile.dart';
+import '../widgets/band_sheet.dart' show pairHeart;
 import '../widgets/activity_guide.dart';
 import '../widgets/hevy_paste_sheet.dart';
 import '../services/graphics_mode.dart';
@@ -317,7 +318,7 @@ class SettingsScreen extends StatelessWidget {
                   : (fit.deloadWeek ? t.deloadNow : t.deloadIn(fit.weeksToDeload)),
             ),
             if (HeartStrap.available)
-              _openRow(gc, PhosphorIconsRegular.heartbeat, t.hrStrapSetting, () => _strapTap(context),
+              _openRow(gc, PhosphorIconsRegular.heartbeat, t.hrStrapSetting, () => pairHeart(context),
                   value: fit.strapId.isEmpty
                       ? t.hrStrapConnect
                       : (fit.strapName.isEmpty ? t.hrStrapSetting : fit.strapName),
@@ -681,19 +682,6 @@ class SettingsScreen extends StatelessWidget {
     } else {
       fit.pushRoute('preferences/$id');
     }
-  }
-
-  Future<void> _strapTap(BuildContext context) async {
-    if (fit.strapId.isEmpty) {
-      final picked = await HeartStrap.pair();
-      if (picked != null) fit.setStrap(picked.id, picked.name);
-      return;
-    }
-    final ok = await askConfirm(context,
-        title: t.hrStrapForgetTitle, body: t.hrStrapForgetBody, confirmLabel: t.hrStrapForget, danger: true);
-    if (!ok) return;
-    await HeartStrap.forget(fit.strapId);
-    fit.setStrap('', '');
   }
 
   Widget _prefRow(GymColors gc, IconData icon, String label, Widget control, {String? hint}) {

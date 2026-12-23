@@ -461,7 +461,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     _bandPoll?.cancel();
     if (!onAndroid) return;
     _bandPoll = Timer.periodic(const Duration(seconds: 10), (poll) async {
-      if (poll.tick < 12 && poll.tick.isEven || poll.tick % 12 == 0) fit.freshenAgain();
+      final hurry = fit.bandHurry;
+      if ((poll.tick < 12 || hurry) && poll.tick.isEven || poll.tick % 12 == 0) fit.freshenAgain();
+      if (hurry && poll.tick % 6 == 0) fit.wakeBand(asked: true);
       if (poll.tick % 12 == 0) {
         fit.refreshXiaomi();
         fit.wakeBand();

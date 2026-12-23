@@ -16,16 +16,31 @@ class HeartRate {
 
   final ValueNotifier<int?> bpm = ValueNotifier(null);
   final List<int> _samples = [];
+  static const _together = Duration(seconds: 15);
+  DateTime? _heardAt;
+  Duration heard = Duration.zero;
   Object? _owner;
   bool _running = false;
   bool _asking = false;
   Object? _deniedFor;
 
   @visibleForTesting
-  void add(int value) {
+  void add(int value, {DateTime? at}) {
     if (value < 30 || value > 240) return;
     bpm.value = value;
-    if (_owner != null) _samples.add(value);
+    if (_owner == null) return;
+    _samples.add(value);
+    final now = at ?? DateTime.now(), before = _heardAt;
+    _heardAt = now;
+    if (before == null) return;
+    final gap = now.difference(before);
+    if (gap > Duration.zero && gap <= _together) heard += gap;
+  }
+
+  void _forget() {
+    _samples.clear();
+    _heardAt = null;
+    heard = Duration.zero;
   }
 
   ({int avg, int max})? get stats {
@@ -36,7 +51,7 @@ class HeartRate {
 
   @visibleForTesting
   void reset() {
-    _samples.clear();
+    _forget();
     _owner = null;
     _running = false;
     _asking = false;
@@ -47,7 +62,7 @@ class HeartRate {
   Future<void> sync(
       {required Object? owner, required bool live, required bool allowed, Object? args, VoidCallback? onDenied}) async {
     if (!identical(owner, _owner)) {
-      if (owner != null) _samples.clear();
+      if (owner != null) _forget();
       _owner = owner;
     }
     if (!live || !allowed) {
@@ -100,6 +115,14 @@ class HeartStrap {
       _can = await _channel.invokeMethod<bool>('canPair') == true;
     } catch (_) {
       _can = false;
+    }
+  }
+
+  static Future<bool> ready() async {
+    try {
+      return await _channel.invokeMethod<bool>('available') == true;
+    } catch (_) {
+      return false;
     }
   }
 

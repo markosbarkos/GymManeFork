@@ -259,11 +259,7 @@ class WorkoutHistoryCard extends StatelessWidget {
     final start = TimeOfDay.fromDateTime(s.day);
     final clock = MaterialLocalizations.of(context)
         .formatTimeOfDay(start, alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context));
-    final meta = [
-      clock,
-      if (s.durationSec >= 60) '${(s.durationSec / 60).round()} min',
-      if (s.hrAvg != null) '\u2665 ${s.hrAvg} · ${t.hrMaxShort(s.hrMax ?? s.hrAvg!)}',
-    ].join(' · ');
+    final meta = [clock, if (s.durationSec >= 60) '${(s.durationSec / 60).round()} min'].join(' · ');
     final shown = s.exercises.take(4).toList();
     return Pressable(
       scale: 0.98,
@@ -291,7 +287,21 @@ class WorkoutHistoryCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text)),
                 const SizedBox(height: 2),
-                Text(meta, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
+                Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: meta),
+                    if (s.hrAvg != null) ...[
+                      const TextSpan(text: ' · '),
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Icon(PhosphorIconsFill.heart, size: 12, color: gc.accent),
+                      ),
+                      TextSpan(text: ' ${s.hrAvg}'),
+                    ],
+                    if (s.kcal case final kcal?) TextSpan(text: ' · ${fit.energyOf(kcal)} ${fit.energyUnit}'),
+                  ]),
+                  style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary),
+                ),
                 const SizedBox(height: 6),
                 Text(
                     [t.exerciseCount(s.exercises.length), t.setCount(s.shownSetCount), if (s.volume > 0) fit.volumeLabel(s.volume)]

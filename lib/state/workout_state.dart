@@ -2371,7 +2371,8 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
         entry.strain = rated.strain;
       }
       _checkInBefore = null;
-      _keepExtras(entry);
+      if (s.manual) entry.band = BandHeart.none;
+      _keepExtras(entry, whole: s.manual);
       sessions.add(entry);
       sessions.sort((a, b) => a.date.compareTo(b.date));
       for (final e in logged) {
@@ -2386,6 +2387,7 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
       _computeSummaryHighlights(entry);
       _offerLevelUp(entry);
       healthSave(entry);
+      if (!s.manual) bandAfterWorkout(entry);
     } else {
       _filed = null;
       summaryPrs = 0;
@@ -2951,16 +2953,23 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
 
   LoggedSession? get filedSession => _filed;
 
-  void _keepExtras(LoggedSession entry) {
+  void _keepExtras(LoggedSession entry, {required bool whole}) {
     final was = _reopened;
     _reopened = null;
     _takenFromHistory = null;
-    _heartCarried = was?.hrAvg != null;
+    _heartCarried = was?.liveHeart ?? false;
     if (was == null) return;
-    entry
-      ..route = was.route
-      ..hrAvg = was.hrAvg
-      ..hrMax = was.hrMax;
+    entry.route = was.route;
+    if (whole || was.liveHeart) {
+      entry
+        ..hrAvg = was.hrAvg
+        ..hrMax = was.hrMax;
+    }
+    if (whole) {
+      entry
+        ..kcal = was.kcal
+        ..band = was.band;
+    }
     for (final e in entry.exercises) {
       final old = was.exercises.where((x) => x.id == e.id).firstOrNull;
       if (old == null) continue;
@@ -2970,9 +2979,10 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
     }
   }
 
-  void fileHeart(({int avg, int max}) heart) {
+  void fileHeart(({int avg, int max}) heart, {Duration? heard}) {
     final s = _filed;
     if (s == null || (s.hrAvg != null && !_heartCarried)) return;
+    if (heard != null && bandWorn && heard.inSeconds * 2 < s.durationSec) return;
     _heartCarried = false;
     s.hrAvg = heart.avg;
     s.hrMax = heart.max;
@@ -3188,6 +3198,9 @@ mixin WorkoutState on FitCore, SettingsState, LibraryState, PlacesState, StatsSt
   }
 
   bool get isSessionActive => route == 'session' && session != null && !session!.complete;
+
+  @override
+  bool get midWorkout => session?.complete == false;
 
   bool get isWorkoutRunning {
     final s = session;
