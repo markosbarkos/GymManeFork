@@ -24,7 +24,7 @@ here() {
   tail -12 "${EMULATOR_LOG:-/dev/null}" | cut -c1-300
   counted
   echo "--- the last it said"
-  tail -70 "$work/log.txt" | cut -c1-220
+  grep -vE 'AssetManager2|chatty|OpenGLRenderer|AiAi|GmsCore|Finsky' "$work/log.txt" | tail -40 | cut -c1-200
   free -m
   df -h / | tail -1
   sudo dmesg 2> /dev/null | grep -iE 'oom|killed|segfault|qemu' | tail -5
@@ -181,16 +181,24 @@ inside
 load
 screen 40
 
+closed() {
+  sleep 2
+  [ -z "$(pid)" ] && return 0
+  echo "STUCK  $1: the app is still running"
+  here
+  return 1
+}
+
 for turn in 2 3 4; do
   shell am force-stop "$app"
-  sleep 1
+  must closed "before start $turn"
   must open_app "start $turn, after a forced stop" 12
 done
 for turn in 5 6; do
   shell input keyevent HOME
   sleep 3
   shell am kill "$app"
-  sleep 2
+  must closed "before start $turn"
   must open_app "start $turn, after Android closed it" 12
 done
 
@@ -198,8 +206,7 @@ say "The hourly check with the app closed"
 shell input keyevent HOME
 sleep 3
 shell am kill "$app"
-sleep 2
-echo "Process before: $(pid)"
+must closed "before the hourly check"
 shell dumpsys jobscheduler "$app" | grep -E "JOB .*$app|Required constraints|Requires: network" | head -8
 job=$(shell dumpsys jobscheduler "$app" | grep -oE '#u[0-9]+a[0-9]+/[0-9]+' | head -1 | cut -d/ -f2)
 a logcat -b crash -c
