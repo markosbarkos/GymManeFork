@@ -448,7 +448,10 @@ abstract class FitCore extends ChangeNotifier {
     return v >= 1000 ? groupedInt(v.round()) : fmt(v);
   }
 
-  String volumeLabel(double kg) => '${volumeValue(kg)} $volumeUnit';
+  String volumeLabel(double kg) {
+    final shown = toDisplayWeight(kg).round();
+    return shown < 1000 ? '$shown $units' : '${volumeValue(kg)} $volumeUnit';
+  }
 
   static const _kmPerMile = 1.609344;
 

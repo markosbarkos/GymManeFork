@@ -200,7 +200,7 @@ press "Choose a focus" 2
 is "the body map opens" '.route == "train" and .step == "select"'
 press "BodyMap@0.252,0.225" 1
 is "a tap on the chest picks the chest" '.muscles == "chest"'
-press CONTINUE 2
+press Continue 2
 is "the workout is ready, medium" '.step == "review" and .picks == 4 and .level == 1'
 ask words
 press Hard

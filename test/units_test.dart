@@ -113,10 +113,12 @@ void main() {
     fit.setUnits('kg');
     expect(fit.volumeUnit, 't');
     expect(fit.volumeLabel(12400), '12.4 t');
+    expect(fit.volumeLabel(180), '180 kg');
 
     fit.setUnits('lb');
     expect(fit.volumeUnit, 'k lb');
     expect(fit.volumeLabel(12400), '27.3 k lb');
+    expect(fit.volumeLabel(180), '397 lb');
   });
 
   test('bodyweight logged in lb comes back as the same lb', () {
