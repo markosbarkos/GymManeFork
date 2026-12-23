@@ -1,5 +1,7 @@
 part of 'fit_state.dart';
 
+typedef FoodAmount = ({double servings, bool cooked});
+
 mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   final List<FoodItem> foods = [];
   final List<FoodEntry> foodLog = [];
@@ -342,6 +344,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   List<FoodItem>? _byUse;
   List<FoodItem>? _recent;
+  Map<String, FoodEntry>? _lastEaten;
   int _cacheLen = -1;
 
   void _dropCaches() {
@@ -349,6 +352,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     _waterByDay = null;
     _byUse = null;
     _recent = null;
+    _lastEaten = null;
   }
 
   bool _cacheStale() {
@@ -356,6 +360,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     _cacheLen = foodLog.length;
     _byUse = null;
     _recent = null;
+    _lastEaten = null;
     return true;
   }
 
@@ -1622,16 +1627,106 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     return _byUse ??= _computeByUse();
   }
 
-  List<FoodItem> _computeByUse() {
-    final last = <String, DateTime>{};
+  FoodEntry? lastEaten(String foodId) {
+    _cacheStale();
+    return (_lastEaten ??= _computeLast())[foodId];
+  }
+
+  Map<String, FoodEntry> _computeLast() {
+    final last = <String, FoodEntry>{};
     for (final e in foodLog) {
       if (e.foodId.isEmpty) continue;
       final seen = last[e.foodId];
-      if (seen == null || e.at.isAfter(seen)) last[e.foodId] = e.at;
+      if (seen == null || !e.at.isBefore(seen.at)) last[e.foodId] = e;
     }
+    return last;
+  }
+
+  FoodAmount? usualAmount(FoodItem f) {
+    final last = lastEaten(f.id);
+    if (last != null && last.servings > 0) {
+      final grams = last.totalGrams;
+      return (servings: f.byWeight && grams > 0 ? grams / f.grams : last.servings, cooked: last.cooked > 0 && f.canCook);
+    }
+    if (!f.isLibrary) return (servings: 1, cooked: false);
+    if (!f.byWeight || f.canCook || f.portionGrams <= 0) return null;
+    return (servings: f.portionGrams / f.grams, cooked: false);
+  }
+
+  static const _usualDays = 60;
+  static const _seasoning = {FoodCat.spice, FoodCat.oil, FoodCat.sauce};
+  static const _starters = ['egg', 'banana', 'bread', 'greek-yogurt', 'apple', '2-milk', 'peanut-butter', 'orange'];
+
+  List<FoodItem> usualFoods(Meal meal) {
+    final today = todayDate();
+    final score = <String, int>{};
+    final seen = <(String, DateTime, bool)>{};
+    for (final e in foodLog) {
+      if (e.foodId.isEmpty || archivedFoods.contains(e.foodId)) continue;
+      final day = _dayKey(e.at), here = e.meal == meal;
+      final age = daysBetween(day, today);
+      if (age < 0 || age > _usualDays || !seen.add((e.foodId, day, here))) continue;
+      score[e.foodId] = (score[e.foodId] ?? 0) + (here ? 3 : 1);
+    }
+    final ids = score.keys.toList()
+      ..sort((a, b) {
+        final by = score[b]!.compareTo(score[a]!);
+        return by != 0 ? by : lastEaten(b)!.at.compareTo(lastEaten(a)!.at);
+      });
+    final out = [
+      for (final id in ids)
+        if (foodById(id) case final f? when !_seasoning.contains(f.cat)) f,
+    ];
+    for (final f in foodsByUse) {
+      if (!archivedFoods.contains(f.id) && !score.containsKey(f.id)) out.add(f);
+    }
+    final room = out.isEmpty || out.length > 4 ? 8 : 4;
+    for (final slug in _starters) {
+      if (out.length >= room) break;
+      final f = foodById('$kLibraryPrefix$slug');
+      if (f != null && !score.containsKey(f.id)) out.add(f);
+    }
+    return out.take(room).toList();
+  }
+
+  FoodEntry addPortion(FoodItem f, FoodAmount amount, Meal meal) {
+    final cooked = amount.cooked && f.canCook;
+    for (final e in entriesOn(nutritionDay)) {
+      final same = e.meal == meal &&
+          e.foodId == f.id &&
+          e.grams == f.grams &&
+          (e.cooked > 0) == cooked &&
+          e.per.kcal == f.macros.kcal &&
+          e.per.protein == f.macros.protein;
+      if (!same) continue;
+      updateEntry(e.id, servings: e.servings + amount.servings);
+      return foodLog.firstWhere((x) => x.id == e.id);
+    }
+    return logFood(f, servings: amount.servings, meal: meal, cooked: cooked);
+  }
+
+  void takePortion(String id, FoodAmount amount) {
+    final e = foodLog.where((x) => x.id == id).firstOrNull;
+    if (e == null) return;
+    final left = e.servings - amount.servings;
+    left > 0.001 ? updateEntry(id, servings: left) : removeEntry(id);
+  }
+
+  ({int kcal, int protein, int days})? weekMean() {
+    final today = todayDate();
+    final logged = [for (final d in nutritionWeek) if (!d.isAfter(today) && entriesOn(d).isNotEmpty) d];
+    final done = [for (final d in logged) if (d.isBefore(today)) d];
+    final days = done.isEmpty ? logged : done;
+    if (days.isEmpty) return null;
+    final sum = days.fold(Macros.zero, (s, d) => s + totalOn(d));
+    return (kcal: (sum.kcal / days.length).round(), protein: (sum.protein / days.length).round(), days: days.length);
+  }
+
+  List<FoodItem> _computeByUse() {
+    final last = _lastEaten ??= _computeLast();
     final out = [...foods];
     out.sort((a, b) {
-      final x = last[a.id], y = last[b.id];
+      final x = last[a.id]?.at, y = last[b.id]?.at;
       if (x == null && y == null) return 0;
       if (x == null) return 1;
       if (y == null) return -1;

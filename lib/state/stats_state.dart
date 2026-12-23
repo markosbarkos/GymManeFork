@@ -183,6 +183,26 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     });
   }
 
+  int trainedSeconds(LoggedSession s) {
+    if (s.durationSec > 0) return s.durationSec;
+    var known = 0;
+    for (final e in s.exercises) {
+      for (final st in e.workingSets) {
+        known += st.work ?? st.sec ?? 0;
+      }
+    }
+    return known;
+  }
+
+  Map<DateTime, int> get _secondsByDay => _remember('secondsByDay', () {
+        final out = <DateTime, int>{};
+        for (final s in sessions) {
+          final key = _dayKey(s.day);
+          out[key] = (out[key] ?? 0) + trainedSeconds(s);
+        }
+        return out;
+      });
+
   List<int> get heatmapLevels => heatmapLevelsFor(kHeatmapDays);
 
   List<int> heatmapLevelsFor(int days) {
@@ -192,19 +212,19 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   List<int> _heatLevels(int days, DateTime today) {
     final active = <DateTime>{..._checkinDays, ..._byDay.keys};
-    final load = _loadByDay;
+    final time = _secondsByDay;
     final keys = List.generate(days, (i) => shiftDays(today, i - (days - 1)));
-    final lifted = [for (final k in keys) if ((load[k] ?? 0) > 0) load[k]!]..sort();
+    final trained = [for (final k in keys) if ((time[k] ?? 0) > 0) time[k]!]..sort();
     return [
       for (final k in keys)
         if (!active.contains(k))
           0
-        else if ((load[k] ?? 0) <= 0)
+        else if ((time[k] ?? 0) <= 0)
           1
-        else if (lifted.length < 2)
+        else if (trained.length < 2)
           heatLevels
         else
-          1 + (lifted.indexOf(load[k]!) / (lifted.length - 1) * (heatLevels - 1)).round(),
+          1 + (trained.indexOf(time[k]!) / (trained.length - 1) * (heatLevels - 1)).round(),
     ];
   }
 
@@ -1271,121 +1291,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
         for (final e in muscleSetsOver(days).entries) e.key: _heat(e.key, e.value, days),
       };
 
-  static const Map<String, double> _recoveryHours = {
-    'chest': 60,
-    'back': 60,
-    'lowerback': 72,
-    'quads': 72,
-    'hamstrings': 72,
-    'glutes': 72,
-    'shoulders': 48,
-    'trapezius': 48,
-    'biceps': 48,
-    'triceps': 48,
-    'forearm': 36,
-    'calves': 36,
-    'abdomen': 36,
-    'obliques': 36,
-  };
-
-  static const double _fullFatigue = 8;
-
-  static const recoverySpeeds = [0.75, 1.0, 1.4];
-
-  void setRecoverySpeed(int v) {
-    final next = v.clamp(0, 2);
-    if (next == recoverySpeed) return;
-    recoverySpeed = next;
-    _persist();
-    notifyListeners();
-  }
-
-  double _tau(String muscle, double dose) =>
-      (_recoveryHours[muscle] ?? 48) / 3 * (0.8 + 0.04 * dose).clamp(0.8, 1.5) * recoverySpeeds[recoverySpeed];
-
-  Map<String, double> get _topOneRm => _remember('topOneRm', () {
-        final out = <String, double>{};
-        for (final s in sessions) {
-          for (final e in s.exercises) {
-            final rm = e.bestOneRm;
-            if (rm > (out[e.id] ?? 0)) out[e.id] = rm;
-          }
-        }
-        return out;
-      });
-
-  double _setEffort(LoggedSet st, [double? top]) {
-    final rpe = st.rpe;
-    final hard = rpe == null ? (st.kind == SetKind.failure ? 1.2 : 1.0) : ((rpe - 5) / 4).clamp(0.4, 1.3);
-    final reps = st.sided ? (st.left! + st.right!) / 2 : st.reps.toDouble();
-    final volume = reps <= 0 ? 1.0 : (0.7 + 0.03 * reps).clamp(0.8, 1.2);
-    final rm = st.oneRm;
-    final load = top == null || top <= 0 || rm <= 0 ? 1.0 : (0.55 + 0.5 * (rm / top)).clamp(0.6, 1.1);
-    return hard * volume * load;
-  }
-
-  Map<String, double> muscleFatigue({DateTime? now}) {
-    final at = now ?? DateTime.now();
-    final out = <String, double>{};
-    final tops = _topOneRm;
-    for (final s in sessions) {
-      final hours = at.difference(s.date).inMinutes / 60;
-      if (hours < 0 || hours > 24 * 8) continue;
-      final dose = <String, double>{};
-      for (final e in s.exercises) {
-        final top = isAssisted(e.id) ? null : tops[e.id];
-        final effort = e.workingSets.fold<double>(0, (sum, st) => sum + _setEffort(st, top));
-        if (effort <= 0) continue;
-        dose[e.primary] = (dose[e.primary] ?? 0) + effort;
-        for (final m in exerciseById(e.id)?.secondary ?? const <String>[]) {
-          dose[m] = (dose[m] ?? 0) + effort * 0.5;
-        }
-      }
-      for (final d in dose.entries) {
-        out[d.key] = (out[d.key] ?? 0) + d.value * math.exp(-hours / _tau(d.key, d.value));
-      }
-    }
-    return out;
-  }
-
-  int? _hoursUntil(String muscle, double limit, DateTime at) {
-    if ((muscleFatigue(now: at)[muscle] ?? 0) <= limit) return null;
-    var lo = 1, hi = 24 * 9;
-    while (lo < hi) {
-      final mid = (lo + hi) >> 1;
-      if ((muscleFatigue(now: at.add(Duration(hours: mid)))[muscle] ?? 0) <= limit) {
-        hi = mid;
-      } else {
-        lo = mid + 1;
-      }
-    }
-    return lo;
-  }
-
-  Map<String, double> muscleRecovery({DateTime? now}) {
-    final fatigue = muscleFatigue(now: now);
-    return {
-      for (final m in kMuscles) m.id: (1 - (fatigue[m.id] ?? 0) / _fullFatigue).clamp(0.0, 1.0),
-    };
-  }
-
-  int overallRecovery({DateTime? now}) {
-    final r = muscleRecovery(now: now);
-    if (r.isEmpty) return 100;
-    return (r.values.reduce((a, b) => a + b) / r.length * 100).round();
-  }
-
-  int? hoursUntilRecovery(String muscle, double target, {DateTime? now}) =>
-      _hoursUntil(muscle, _fullFatigue * (1 - target.clamp(0.0, 0.99)), now ?? DateTime.now());
-
-  int? hoursUntilRecovered(String muscle, {DateTime? now}) => _hoursUntil(muscle, _fullFatigue * 0.2, now ?? DateTime.now());
-
-  List<String> stillRecovering({DateTime? now}) {
-    final r = muscleRecovery(now: now);
-    final ids = r.keys.where((k) => r[k]! < 0.8).toList()..sort((a, b) => r[a]!.compareTo(r[b]!));
-    return ids;
-  }
-
   Map<String, int?> daysSinceTrained({DateTime? now}) {
     final today = _dayKey(now ?? todayDate());
     return Map.of(_remember('daysSince', () => _daysSinceTrained(today), today));
@@ -1396,22 +1301,17 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     for (final s in sessions) {
       final day = _dayKey(s.day);
       for (final e in s.exercises) {
-        if (e.workingSets.isEmpty) continue;
-        final seen = last[e.primary];
-        if (seen == null || day.isAfter(seen)) last[e.primary] = day;
+        if (e.workingSets.isEmpty || !countsForMuscles(e.id)) continue;
+        for (final id in {e.primary, ...?exerciseById(e.id)?.secondary}) {
+          final seen = last[id];
+          if (seen == null || day.isAfter(seen)) last[id] = day;
+        }
       }
     }
     return {
       for (final m in kMuscles)
         m.id: last[m.id] == null ? null : math.max(0, (today.difference(last[m.id]!).inHours / 24).round()),
     };
-  }
-
-  List<String> untrainedLongest({DateTime? now, int atLeast = 7}) {
-    final days = daysSinceTrained(now: now);
-    int age(String id) => days[id] ?? 1 << 20;
-    final ids = days.keys.where((id) => age(id) >= atLeast).toList()..sort((a, b) => age(b).compareTo(age(a)));
-    return ids.take(3).toList();
   }
 
   Map<String, double> get muscleSetsThisWeek => muscleSetsBetween(_weekStart, DateTime.now());

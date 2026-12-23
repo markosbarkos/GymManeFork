@@ -61,7 +61,6 @@ Future<void> showTrackersSheet(BuildContext context) => _sheet<void>(context, (c
           toggle(Tracker.week, PhosphorIconsRegular.chartLineUp, gc.sage, t.weekAverage),
           toggle(Tracker.prep, PhosphorIconsRegular.cookingPot, gc.warn, t.prepTitle),
           toggle(Tracker.plans, PhosphorIconsRegular.calendarBlank, gc.accent, t.mealPlansTitle),
-          toggle(Tracker.foods, PhosphorIconsRegular.bookmarkSimple, gc.accent, t.myFoods),
         ]),
         label(t.trackersScreen),
         ToolGroup([
@@ -138,73 +137,6 @@ Widget _miniBtn(GymColors gc, IconData icon, VoidCallback? onTap, {bool danger =
                     : gc.textSecondary),
       ),
     );
-
-Future<void> showWeekSheet(BuildContext context) => _sheet<void>(context, (context) {
-      final gc = context.gc;
-      final w = fit.weekNutrition();
-      final days = fit.nutritionWeek;
-      final today = todayDate();
-      final hot = days.indexOf(fit.nutritionDay);
-      final labels = [for (final d in days) t.weekdayInitial(d.weekday)];
-      bool open(DateTime d) => d.isAfter(today) || fit.entriesOn(d).isEmpty;
-      final kcalGoal = fit.energyOf(fit.kcalBudgetOn(fit.nutritionDay)).toDouble();
-      final proteinGoal = fit.goalsFor(fit.nutritionDay).protein.toDouble();
-      Widget chartBox(String title, Color color, Widget chart) => SoftCard(
-            radius: 22,
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-                const SizedBox(width: 7),
-                _kicker(gc, title.toUpperCase()),
-              ]),
-              const SizedBox(height: 4),
-              chart,
-            ]),
-          );
-      return _sheetFrame(context, [
-        SheetTitle(t.weekAverage, subtitle: w == null ? t.weekNoData : t.weekLoggedDays(w.days)),
-        const SizedBox(height: 18),
-        chartBox(
-          sentenceCase(t.kcalLabel),
-          gc.accent,
-          ValueLineChart(
-            values: [for (final d in days) open(d) ? null : fit.energyOf(fit.totalOn(d).kcal).toDouble()],
-            labels: labels,
-            format: (v) => '${v.round()}',
-            color: gc.accent,
-            goal: kcalGoal > 0 ? kcalGoal : null,
-            goalLabel: kcalGoal > 0 ? '${kcalGoal.round()}' : null,
-            highlight: hot,
-            tone: (v) => _dayTone(gc, v, kcalGoal),
-          ),
-        ),
-        const SizedBox(height: 10),
-        chartBox(
-          sentenceCase(t.macroProtein),
-          gc.protein,
-          ValueLineChart(
-            values: [for (final d in days) open(d) ? null : fit.totalOn(d).protein.roundToDouble()],
-            labels: labels,
-            format: (v) => '${v.round()}',
-            color: gc.protein,
-            goal: proteinGoal > 0 ? proteinGoal : null,
-            goalLabel: proteinGoal > 0 ? '${proteinGoal.round()} g' : null,
-            highlight: hot,
-          ),
-        ),
-        const SizedBox(height: 18),
-        if (w != null)
-          ToolGroup([
-            ToolRow(label: t.weekAvgEnergy, control: _value(gc, _energy(w.kcal))),
-            ToolRow(label: t.weekAvgProtein, control: _value(gc, '${w.protein} g')),
-            ToolRow(label: t.weekEnergyOnTarget, control: _value(gc, '${w.kcalMet}/${w.days}')),
-            ToolRow(label: t.weekProteinOnTarget, control: _value(gc, '${w.proteinMet}/${w.days}')),
-          ]),
-        const SizedBox(height: 10),
-        Text(t.weekOnTargetHint, textAlign: TextAlign.center, style: AppTheme.s(11.5, color: gc.textTertiary, height: 1.4)),
-      ]);
-    });
 
 Widget _value(GymColors gc, String text) =>
     Text(text, style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text));

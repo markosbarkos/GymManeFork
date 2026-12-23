@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
 import 'package:gymmane/models/workout.dart';
@@ -68,8 +67,7 @@ void main() {
       final days = fit.daysSinceTrained();
       expect(days['chest'], 9);
       expect(days['quads'], isNull);
-      expect(fit.untrainedLongest(), isNot(contains('chest')));
-      expect(fit.untrainedLongest().length, 3);
+      expect(days['triceps'], 9);
     });
 
     test('#300 el cardio no suma series al músculo aunque lleve uno', () {
@@ -114,110 +112,6 @@ void main() {
       expect(fit.countsForMuscles(stretch), isFalse);
       expect(fit.muscleSetsOver(7)[ex.primary] ?? 0, ex.primary == 'chest' ? 2 : 0);
       expect(fit.weekSetCount, 2);
-    });
-  });
-
-  group('recovery', () {
-    setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      await Store.instance.init();
-      fit.resetAllData();
-      fit.setUnits('kg');
-    });
-
-    tearDown(() {
-      if (fit.session != null) fit.saveAndExit();
-    });
-
-    String idOf(String name) => fit.matchExerciseByName(name)!.id;
-
-    test('nothing trained means fully recovered', () {
-      expect(fit.overallRecovery(), 100);
-      expect(fit.stillRecovering(), isEmpty);
-    });
-
-    test('a hard chest day tires the chest and it recovers in a few days', () {
-      final now = DateTime(2026, 9, 18, 18);
-      fit.sessions.add(
-        LoggedSession(now.subtract(const Duration(hours: 1)), 3600, [
-          LoggedExercise(idOf('Barbell Bench Press'), 'Bench', 'chest', [
-            for (var i = 0; i < 8; i++) LoggedSet(8, 80, rpe: 9),
-          ]),
-        ]),
-      );
-      final fresh = fit.muscleRecovery(now: now);
-      expect(fresh['chest'], lessThan(0.3));
-      expect(fresh['quads'], 1);
-      expect(fit.hoursUntilRecovered('chest', now: now), greaterThan(12));
-      final later = fit.muscleRecovery(now: now.add(const Duration(days: 4)));
-      expect(later['chest'], greaterThan(0.8));
-      expect(fit.stillRecovering(now: now), contains('chest'));
-    });
-
-    test('dice cuándo pasa a recuperando y cuándo a listo', () {
-      final now = DateTime(2026, 9, 18, 18);
-      fit.sessions.add(
-        LoggedSession(now.subtract(const Duration(hours: 1)), 3600, [
-          LoggedExercise(idOf('Barbell Bench Press'), 'Bench', 'chest', [
-            for (var i = 0; i < 8; i++) LoggedSet(8, 80, rpe: 9),
-          ]),
-        ]),
-      );
-      final mid = fit.hoursUntilRecovery('chest', 0.5, now: now)!;
-      final ready = fit.hoursUntilRecovery('chest', 0.8, now: now)!;
-      expect(ready, greaterThan(mid));
-      expect(ready, fit.hoursUntilRecovered('chest', now: now));
-      expect(fit.muscleRecovery(now: now.add(Duration(hours: mid)))['chest'], greaterThanOrEqualTo(0.5));
-      expect(fit.muscleRecovery(now: now.add(Duration(hours: ready)))['chest'], greaterThanOrEqualTo(0.8));
-      expect(fit.hoursUntilRecovery('quads', 0.8, now: now), isNull);
-    });
-
-    test('una serie ligera para tu nivel cansa menos que una pesada', () {
-      final now = DateTime(2026, 9, 18, 18);
-      final bench = idOf('Barbell Bench Press');
-      LoggedSession day(DateTime at, double kg) => LoggedSession(at, 3600, [
-            LoggedExercise(bench, 'Bench', 'chest', [for (var i = 0; i < 4; i++) LoggedSet(10, kg)]),
-          ]);
-      fit.sessions.add(day(now.subtract(const Duration(days: 20)), 80));
-      fit.sessions.add(day(now.subtract(const Duration(hours: 1)), 10));
-      final light = fit.muscleRecovery(now: now)['chest']!;
-      fit.sessions
-        ..removeLast()
-        ..add(day(now.subtract(const Duration(hours: 1)), 80));
-      final heavy = fit.muscleRecovery(now: now)['chest']!;
-      expect(light, greaterThan(heavy));
-    });
-
-    test('más reps, menos reserva y recuperación lenta cansan más y duran más', () {
-      final now = DateTime(2026, 9, 18, 18);
-      final bench = idOf('Barbell Bench Press');
-      LoggedSession day(int reps, double rpe) => LoggedSession(now.subtract(const Duration(hours: 1)), 3600, [
-            LoggedExercise(bench, 'Bench', 'chest', [for (var i = 0; i < 4; i++) LoggedSet(reps, 60, rpe: rpe)]),
-          ]);
-      double chest() => fit.muscleRecovery(now: now)['chest']!;
-      fit.sessions.add(day(5, 10));
-      final heavy = chest();
-      fit.sessions
-        ..clear()
-        ..add(day(12, 10));
-      final long = chest();
-      expect(long, lessThan(heavy));
-      fit.sessions
-        ..clear()
-        ..add(day(12, 7));
-      expect(chest(), greaterThan(long));
-      final normal = fit.hoursUntilRecovered('chest', now: now)!;
-      fit.setRecoverySpeed(2);
-      final slow = fit.hoursUntilRecovered('chest', now: now)!;
-      expect(slow, greaterThan(normal));
-      expect(fit.muscleRecovery(now: now.add(Duration(hours: slow)))['chest'], greaterThanOrEqualTo(0.8));
-      expect(fit.muscleRecovery(now: now.add(Duration(hours: slow - 1)))['chest'], lessThan(0.8));
-      final saved = jsonEncode(fit.toJson());
-      fit.resetAllData();
-      expect(fit.recoverySpeed, 1);
-      expect(fit.importJson(saved), isTrue);
-      expect(fit.recoverySpeed, 2);
-      fit.setRecoverySpeed(1);
     });
   });
 

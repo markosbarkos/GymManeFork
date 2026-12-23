@@ -95,10 +95,9 @@ class _PlanPeek extends StatelessWidget {
 }
 
 class _StickerPeek extends StatelessWidget {
-  const _StickerPeek({required this.photos, this.empty = PhosphorIconsFill.forkKnife});
+  const _StickerPeek({required this.photos});
 
   final List<(String, String)> photos;
-  final IconData empty;
 
   static const _spots = [(-0.24, 12.0, -0.14, 42.0), (0.24, 10.0, 0.12, 42.0), (0.0, 4.0, 0.0, 48.0)];
 
@@ -107,7 +106,7 @@ class _StickerPeek extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) => Stack(clipBehavior: Clip.none, children: [
         if (photos.isEmpty)
-          Center(child: Icon(empty, size: 26, color: context.gc.textTertiary.withValues(alpha: 0.6)))
+          Center(child: Icon(PhosphorIconsFill.forkKnife, size: 26, color: context.gc.textTertiary.withValues(alpha: 0.6)))
         else
           for (var i = 0; i < photos.length; i++)
             Positioned(

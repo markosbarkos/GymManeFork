@@ -768,13 +768,15 @@ class RoundAction extends StatelessWidget {
 }
 
 class RoundBtn extends StatelessWidget {
-  const RoundBtn({super.key, required this.icon, required this.onTap, this.iconColor});
+  const RoundBtn({super.key, required this.icon, required this.onTap, this.iconColor, this.size = 36});
   final List<IconPath> icon;
   final VoidCallback onTap;
   final Color? iconColor;
+  final double size;
 
   @override
   Widget build(BuildContext context) => RoundAction(
+        size: size,
         onTap: onTap,
         child: SvgPathIcon(icon, size: 16, color: iconColor ?? context.gc.text),
       );
@@ -790,6 +792,7 @@ class ScreenHeader extends StatelessWidget {
     this.titleSpacing = 2,
     this.actions = const [],
     this.badge,
+    this.buttonSize = 36,
   });
 
   final String title;
@@ -799,13 +802,14 @@ class ScreenHeader extends StatelessWidget {
   final double titleSize;
   final double titleSpacing;
   final List<Widget> actions;
+  final double buttonSize;
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
     return Row(
       children: [
-        RoundBtn(icon: Ic.chevronLeft, onTap: onBack),
+        RoundBtn(icon: Ic.chevronLeft, onTap: onBack, size: buttonSize),
         const SizedBox(width: 12),
         Expanded(
           child: Column(

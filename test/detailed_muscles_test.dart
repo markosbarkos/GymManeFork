@@ -754,9 +754,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    expect(find.text(t.detailNoSets), findsOneWidget);
     await openSheet();
-    expect(find.text(t.detailNoSets), findsNWidgets(2));
+    expect(find.text(t.detailNoSets), findsOneWidget);
     await close(tester);
     fit.sessions.add(LoggedSession(DateTime.now(), 0, [_set('banded-nordic-curl-negative')]));
     await tester.pumpWidget(

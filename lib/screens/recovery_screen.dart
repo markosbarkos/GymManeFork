@@ -7,18 +7,19 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../app/desktop.dart';
 import '../l10n/l10n.dart';
 import '../models/recovery.dart';
-import '../services/health_metrics.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/entrance.dart';
 import '../widgets/glass.dart';
-import '../widgets/health_cards.dart';
+import '../widgets/line_tile.dart';
+import '../widgets/muscle_rest_card.dart';
+import '../widgets/ready_card.dart';
 import '../widgets/recovery_art.dart';
 import '../widgets/rolling_text.dart';
 import '../widgets/ruler_picker.dart';
-import '../widgets/sleep_sheet.dart';
+import '../widgets/tones.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/when_row.dart';
 import 'recovery_player.dart';
@@ -60,7 +61,31 @@ class RecoveryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = DesktopScope.of(context);
-    final recent = fit.recoveryRecent;
+    final today = fit.readyToday;
+    final past = fit.recoveryRecent.length;
+    final cards = <Widget>[
+      if (today != null) ReadyCard(today: today, plain: true),
+      MuscleRestCard(),
+      const _KindRow(),
+      NavTile(
+        icon: PhosphorIconsBold.personSimpleTaiChi,
+        color: Tone.green.color,
+        label: t.recoveryStretches,
+        onTap: () {
+          fit.clearExFilters();
+          fit.setKindFilter('stretch');
+          fit.goExercises();
+        },
+      ),
+      if (past > 0)
+        NavTile(
+          icon: PhosphorIconsBold.clockCounterClockwise,
+          color: Tone.orange.color,
+          label: t.recoveryPast,
+          note: '$past',
+          onTap: () => showRecoveryPast(context),
+        ),
+    ];
     return SafeArea(
       bottom: false,
       child: RiseScope(
@@ -68,46 +93,21 @@ class RecoveryScreen extends StatelessWidget {
         child: SingleChildScrollView(
           clipBehavior: Clip.none,
           padding: wide ? const EdgeInsets.fromLTRB(32, 30, 32, 48) : const EdgeInsets.fromLTRB(20, 12, 20, 40),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ScreenHeader(title: t.recoveryTitle, onBack: fit.popRoute, titleSize: 22),
-              const SizedBox(height: 18),
-              if (_NightCard.figures.isNotEmpty) ...[
-                const Rise(index: 0, child: _NightCard()),
-                const SizedBox(height: 12),
-              ],
-              Rise(index: 0, child: _WeekCard()),
-              const SizedBox(height: 26),
-              Rise(index: 1, child: SectionLabel(t.recoveryLog)),
-              const SizedBox(height: 12),
-              Rise(
-                index: 2,
-                child: LayoutBuilder(builder: (context, box) {
-                  final cols = box.maxWidth >= 640 ? 4 : 2;
-                  const gap = 12.0;
-                  final w = (box.maxWidth - gap * (cols - 1)) / cols;
-                  return Wrap(spacing: gap, runSpacing: gap, children: [
-                    for (final kind in kRecoveryKinds) SizedBox(width: w, child: _KindCard(kind)),
-                  ]);
-                }),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ScreenHeader(title: t.recoveryTitle, onBack: fit.popRoute, titleSize: 22, buttonSize: 44),
+                  const SizedBox(height: 16),
+                  for (final (i, card) in cards.indexed) ...[
+                    if (i > 0) const SizedBox(height: 12),
+                    Rise(index: i, child: card),
+                  ],
+                ],
               ),
-              const SizedBox(height: 12),
-              const Rise(index: 3, child: _MobilityRow()),
-              if (recent.isNotEmpty) ...[
-                const SizedBox(height: 26),
-                Rise(index: 4, child: SectionLabel(t.recoveryRecent)),
-                const SizedBox(height: 8),
-                Rise(
-                  index: 5,
-                  child: SoftCard(
-                    radius: 22,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    child: Column(children: [for (final e in recent.take(30)) _RecentRow(e)]),
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),
@@ -115,84 +115,61 @@ class RecoveryScreen extends StatelessWidget {
   }
 }
 
-class _NightCard extends StatelessWidget {
-  const _NightCard();
-
-  static List<(HealthMetric, List<double>)> get figures => [
-        for (final m in const [
-          HealthMetric.sleep,
-          HealthMetric.hrv,
-          HealthMetric.restingHr,
-          HealthMetric.stress,
-          HealthMetric.heartRate,
-        ])
-          if (fit.vital(m) case final v? when daysBetween(dayOf(v.at), todayDate()) <= 1) (m, v.values),
-      ].take(3).toList();
+class _KindRow extends StatelessWidget {
+  const _KindRow();
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final night = fit.lastNight?.night;
-    return Semantics(
-      button: true,
-      label: t.recoveryLastNight,
-      child: Pressable(
-        scale: 0.98,
-        onTap: () => fit.pushRoute('health'),
-        child: SoftCard(
-          radius: 22,
-          padding: const EdgeInsets.fromLTRB(18, 14, 16, 16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Image.asset('assets/img/health-moon.webp', height: 26, cacheHeight: 78),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(t.recoveryLastNight, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
-              ),
-              Icon(PhosphorIconsBold.caretRight, size: 13, color: gc.textTertiary),
-            ]),
-            const SizedBox(height: 14),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (final (i, (m, values)) in figures.indexed) ...[
-                if (i > 0) const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Ltr(
-                        child: Text.rich(TextSpan(children: [
-                          TextSpan(
-                              text: healthValue(m, values),
-                              style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text)),
-                          TextSpan(
-                              text: ' ${vitalUnit(m, values)}',
-                              style: AppTheme.f(11, weight: FontWeight.w600, color: gc.textSecondary)),
-                        ])),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 14, 8, 10),
+      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final kind in kRecoveryKinds)
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: recoveryKindName(kind),
+              child: Pressable(
+                scale: 0.94,
+                onTap: () => kind == 'breath' ? showBreathSheet(context) : showRecoverySheet(context, kind),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+                  child: ExcludeSemantics(
+                    child: Column(children: [
+                      SizedBox(height: 52, width: double.infinity, child: FittedBox(child: RecoveryArt(kind, size: 52))),
+                      const SizedBox(height: 8),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(kind == 'cold' ? t.recoveryCold : recoveryKindName(kind),
+                            maxLines: 1, style: AppTheme.f(13.5, weight: FontWeight.w700, color: softInk(gc))),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    FitText(
-                        switch (m) {
-                          HealthMetric.hrv => t.readyHrv,
-                          HealthMetric.restingHr => t.readyResting,
-                          _ => healthName(m),
-                        },
-                        style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary)),
-                  ]),
+                    ]),
+                  ),
                 ),
-              ],
-            ]),
-            if (night != null && night.staged) ...[
-              const SizedBox(height: 14),
-              SleepStageBar(night: night),
-            ],
-          ]),
-        ),
-      ),
+              ),
+            ),
+          ),
+      ]),
     );
   }
 }
+
+Future<void> showRecoveryPast(BuildContext context) => showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ListenableBuilder(
+        listenable: fit,
+        builder: (context, _) => AppSheet(children: [
+          SheetTitle(t.recoveryPast),
+          const SizedBox(height: 16),
+          _WeekCard(),
+          const SizedBox(height: 10),
+          for (final e in fit.recoveryRecent.take(30)) _RecentRow(e),
+        ]),
+      ),
+    );
 
 class _WeekCard extends StatelessWidget {
   const _WeekCard();
@@ -316,94 +293,6 @@ class _WeekCard extends StatelessWidget {
           ),
         ],
       ]),
-    );
-  }
-}
-
-class _KindCard extends StatelessWidget {
-  const _KindCard(this.kind);
-
-  final String kind;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final scale = MediaQuery.textScalerOf(context).scale(1);
-    return Semantics(
-      button: true,
-      label: recoveryKindName(kind),
-      child: Pressable(
-        onTap: () => kind == 'breath' ? showBreathSheet(context) : showRecoverySheet(context, kind),
-        scale: 0.96,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
-          decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(height: 58, child: RecoveryArt(kind)),
-            const SizedBox(height: 14),
-            Text(recoveryKindName(kind),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
-            const SizedBox(height: 2),
-            SizedBox(
-              height: 31 * scale,
-              child: Text(recoveryKindDesc(kind),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-class _MobilityRow extends StatelessWidget {
-  const _MobilityRow();
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    return Semantics(
-      button: true,
-      label: t.recoveryMobility,
-      child: Pressable(
-        onTap: () {
-          fit.clearExFilters();
-          fit.setKindFilter('stretch');
-          fit.goExercises();
-        },
-        scale: 0.97,
-        child: Container(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 14, 14),
-          decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
-          child: Row(children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: gc.bgRaised2, shape: BoxShape.circle),
-              child: Icon(PhosphorIconsRegular.personSimpleTaiChi, size: 20, color: gc.text),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t.recoveryMobility,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
-                const SizedBox(height: 2),
-                Text(t.recoveryMobilityHint,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary)),
-              ]),
-            ),
-            Icon(PhosphorIconsRegular.caretRight, size: 16, color: gc.textTertiary),
-          ]),
-        ),
-      ),
     );
   }
 }

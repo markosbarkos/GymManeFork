@@ -12907,12 +12907,6 @@ abstract class AppLocalizations {
   /// **'{n, plural, =1{1 round} other{{n} rounds}}'**
   String recoveryRoundsCount(int n);
 
-  /// No description provided for @recoveryHomeDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'{min} min this week'**
-  String recoveryHomeDetail(int min);
-
   /// No description provided for @breathIn.
   ///
   /// In en, this message translates to:
@@ -16998,6 +16992,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When you add a past workout'**
   String get effortRowHint;
+
+  /// No description provided for @dayMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'morning'**
+  String get dayMorning;
+
+  /// No description provided for @dayAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'afternoon'**
+  String get dayAfternoon;
+
+  /// No description provided for @dayEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'evening'**
+  String get dayEvening;
+
+  /// No description provided for @dayNight.
+  ///
+  /// In en, this message translates to:
+  /// **'night'**
+  String get dayNight;
+
+  /// No description provided for @restTonight.
+  ///
+  /// In en, this message translates to:
+  /// **'Tonight'**
+  String get restTonight;
+
+  /// No description provided for @restToday.
+  ///
+  /// In en, this message translates to:
+  /// **'This {part}'**
+  String restToday(String part);
+
+  /// No description provided for @restTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow {part}'**
+  String restTomorrow(String part);
+
+  /// No description provided for @restOnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {part}'**
+  String restOnDay(String day, String part);
+
+  /// No description provided for @restReadyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready now'**
+  String get restReadyNow;
+
+  /// No description provided for @restReadyAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready {when}'**
+  String restReadyAt(String when);
+
+  /// No description provided for @restHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{h} h'**
+  String restHours(int h);
+
+  /// No description provided for @restMore.
+  ///
+  /// In en, this message translates to:
+  /// **'+{h} h'**
+  String restMore(int h);
+
+  /// No description provided for @restNoExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'No extra time'**
+  String get restNoExtra;
+
+  /// No description provided for @restBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic rest'**
+  String get restBasic;
+
+  /// No description provided for @restWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'{level} workout'**
+  String restWorkout(String level);
+
+  /// No description provided for @restHelped.
+  ///
+  /// In en, this message translates to:
+  /// **'Only helped'**
+  String get restHelped;
+
+  /// No description provided for @restHelpedMuscle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only helped your {muscle}'**
+  String restHelpedMuscle(String muscle);
+
+  /// No description provided for @restLegs.
+  ///
+  /// In en, this message translates to:
+  /// **'Legs need longer'**
+  String get restLegs;
+
+  /// No description provided for @restSlept.
+  ///
+  /// In en, this message translates to:
+  /// **'Slept {time} h'**
+  String restSlept(String time);
+
+  /// No description provided for @restProtein.
+  ///
+  /// In en, this message translates to:
+  /// **'{g} g protein'**
+  String restProtein(int g);
+
+  /// No description provided for @restMost.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest wait'**
+  String get restMost;
+
+  /// No description provided for @restNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get restNow;
+
+  /// No description provided for @recoveryStretches.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretches'**
+  String get recoveryStretches;
+
+  /// No description provided for @recoveryPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Past sessions'**
+  String get recoveryPast;
+
+  /// No description provided for @monthTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get monthTab;
+
+  /// No description provided for @yearTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get yearTab;
+
+  /// No description provided for @trainDaysOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {goal} days'**
+  String trainDaysOf(int n, int goal);
+
+  /// No description provided for @trainWorkouts.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 workout} other{{n} workouts}}'**
+  String trainWorkouts(int n);
+
+  /// No description provided for @muscleNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet: {names}'**
+  String muscleNotYet(String names);
+
+  /// No description provided for @gridWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} weeks'**
+  String gridWeeks(int n);
+
+  /// No description provided for @gridRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest'**
+  String get gridRest;
+
+  /// No description provided for @gridWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout'**
+  String get gridWorkout;
+
+  /// No description provided for @progressStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength'**
+  String get progressStrength;
+
+  /// No description provided for @progressRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 record} other{{n} records}}'**
+  String progressRecords(int n);
+
+  /// No description provided for @progressBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Body'**
+  String get progressBody;
+
+  /// No description provided for @progressPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Past workouts'**
+  String get progressPast;
+
+  /// No description provided for @progressPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get progressPhotos;
+
+  /// No description provided for @progressAllRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'All records'**
+  String get progressAllRecords;
+
+  /// No description provided for @progressLifted.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifted this month'**
+  String get progressLifted;
+
+  /// No description provided for @progressNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'What stands out'**
+  String get progressNotes;
+
+  /// No description provided for @muscleGoalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get muscleGoalsTitle;
+
+  /// No description provided for @muscleGoalsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total} met'**
+  String muscleGoalsOf(int n, int total);
+
+  /// No description provided for @recoveryAllReady.
+  ///
+  /// In en, this message translates to:
+  /// **'All muscles ready'**
+  String get recoveryAllReady;
+
+  /// No description provided for @recoveryResting.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 muscle resting} other{{n} muscles resting}}'**
+  String recoveryResting(int n);
+
+  /// No description provided for @muscleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 muscle} other{{n} muscles}}'**
+  String muscleCount(int n);
+
+  /// No description provided for @mealRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipe'**
+  String get mealRecipe;
+
+  /// No description provided for @shakeBuildOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Build one'**
+  String get shakeBuildOne;
+
+  /// No description provided for @ideasTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meal ideas'**
+  String get ideasTitle;
+
+  /// No description provided for @ideasFit.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} fit today'**
+  String ideasFit(int n);
+
+  /// No description provided for @ideasNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing more fits today'**
+  String get ideasNone;
+
+  /// No description provided for @ideasHave.
+  ///
+  /// In en, this message translates to:
+  /// **'What I have'**
+  String get ideasHave;
+
+  /// No description provided for @aDay.
+  ///
+  /// In en, this message translates to:
+  /// **'a day'**
+  String get aDay;
+
+  /// No description provided for @pageSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Page settings'**
+  String get pageSettings;
+
+  /// No description provided for @scanBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a barcode'**
+  String get scanBarcode;
+
+  /// No description provided for @removeOne.
+  ///
+  /// In en, this message translates to:
+  /// **'One less'**
+  String get removeOne;
+
+  /// No description provided for @addFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Add food'**
+  String get addFood;
+
+  /// No description provided for @foodDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get foodDetails;
+
+  /// No description provided for @shakeTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Shake'**
+  String get shakeTile;
+
+  /// No description provided for @moreFoods.
+  ///
+  /// In en, this message translates to:
+  /// **'More foods'**
+  String get moreFoods;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

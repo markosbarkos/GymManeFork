@@ -7347,11 +7347,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String recoveryHomeDetail(int min) {
-    return '$min min this week';
-  }
-
-  @override
   String get breathIn => 'Breathe in';
 
   @override
@@ -9613,4 +9608,243 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get effortRowHint => 'When you add a past workout';
+
+  @override
+  String get dayMorning => 'morning';
+
+  @override
+  String get dayAfternoon => 'afternoon';
+
+  @override
+  String get dayEvening => 'evening';
+
+  @override
+  String get dayNight => 'night';
+
+  @override
+  String get restTonight => 'Tonight';
+
+  @override
+  String restToday(String part) {
+    return 'This $part';
+  }
+
+  @override
+  String restTomorrow(String part) {
+    return 'Tomorrow $part';
+  }
+
+  @override
+  String restOnDay(String day, String part) {
+    return '$day $part';
+  }
+
+  @override
+  String get restReadyNow => 'Ready now';
+
+  @override
+  String restReadyAt(String when) {
+    return 'Ready $when';
+  }
+
+  @override
+  String restHours(int h) {
+    return '$h h';
+  }
+
+  @override
+  String restMore(int h) {
+    return '+$h h';
+  }
+
+  @override
+  String get restNoExtra => 'No extra time';
+
+  @override
+  String get restBasic => 'Basic rest';
+
+  @override
+  String restWorkout(String level) {
+    return '$level workout';
+  }
+
+  @override
+  String get restHelped => 'Only helped';
+
+  @override
+  String restHelpedMuscle(String muscle) {
+    return 'Only helped your $muscle';
+  }
+
+  @override
+  String get restLegs => 'Legs need longer';
+
+  @override
+  String restSlept(String time) {
+    return 'Slept $time h';
+  }
+
+  @override
+  String restProtein(int g) {
+    return '$g g protein';
+  }
+
+  @override
+  String get restMost => 'Longest wait';
+
+  @override
+  String get restNow => 'Now';
+
+  @override
+  String get recoveryStretches => 'Stretches';
+
+  @override
+  String get recoveryPast => 'Past sessions';
+
+  @override
+  String get monthTab => 'Month';
+
+  @override
+  String get yearTab => 'Year';
+
+  @override
+  String trainDaysOf(int n, int goal) {
+    return '$n of $goal days';
+  }
+
+  @override
+  String trainWorkouts(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n workouts',
+      one: '1 workout',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String muscleNotYet(String names) {
+    return 'Not yet: $names';
+  }
+
+  @override
+  String gridWeeks(int n) {
+    return '$n weeks';
+  }
+
+  @override
+  String get gridRest => 'Rest';
+
+  @override
+  String get gridWorkout => 'Workout';
+
+  @override
+  String get progressStrength => 'Strength';
+
+  @override
+  String progressRecords(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n records',
+      one: '1 record',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get progressBody => 'Body';
+
+  @override
+  String get progressPast => 'Past workouts';
+
+  @override
+  String get progressPhotos => 'Photos';
+
+  @override
+  String get progressAllRecords => 'All records';
+
+  @override
+  String get progressLifted => 'Lifted this month';
+
+  @override
+  String get progressNotes => 'What stands out';
+
+  @override
+  String get muscleGoalsTitle => 'Goals';
+
+  @override
+  String muscleGoalsOf(int n, int total) {
+    return '$n of $total met';
+  }
+
+  @override
+  String get recoveryAllReady => 'All muscles ready';
+
+  @override
+  String recoveryResting(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n muscles resting',
+      one: '1 muscle resting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String muscleCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n muscles',
+      one: '1 muscle',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealRecipe => 'Recipe';
+
+  @override
+  String get shakeBuildOne => 'Build one';
+
+  @override
+  String get ideasTitle => 'Meal ideas';
+
+  @override
+  String ideasFit(int n) {
+    return '$n fit today';
+  }
+
+  @override
+  String get ideasNone => 'Nothing more fits today';
+
+  @override
+  String get ideasHave => 'What I have';
+
+  @override
+  String get aDay => 'a day';
+
+  @override
+  String get pageSettings => 'Page settings';
+
+  @override
+  String get scanBarcode => 'Scan a barcode';
+
+  @override
+  String get removeOne => 'One less';
+
+  @override
+  String get addFood => 'Add food';
+
+  @override
+  String get foodDetails => 'Details';
+
+  @override
+  String get shakeTile => 'Shake';
+
+  @override
+  String get moreFoods => 'More foods';
 }

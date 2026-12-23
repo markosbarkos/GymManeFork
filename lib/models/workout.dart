@@ -148,7 +148,7 @@ class LoggedExercise {
 enum BandHeart { waiting, some, all, none }
 
 class LoggedSession {
-  LoggedSession(this.date, this.durationSec, this.exercises, {this.routineId, this.name, this.hrAvg, this.hrMax, this.kcal, this.band = BandHeart.waiting, this.sleep, this.energy, this.stars, this.strain, this.deload = false, this.route}) {
+  LoggedSession(this.date, this.durationSec, this.exercises, {this.routineId, this.name, this.hrAvg, this.hrMax, this.kcal, this.band = BandHeart.waiting, this.sleep, this.energy, this.stars, this.strain, this.deload = false, this.level, this.route}) {
     for (final e in exercises) {
       e.on ??= date;
     }
@@ -167,6 +167,7 @@ class LoggedSession {
   double? stars;
   int? strain;
   final bool deload;
+  final int? level;
   RouteTrack? route;
 
   bool get bandHeart => band == BandHeart.some || band == BandHeart.all;
@@ -197,6 +198,7 @@ class LoggedSession {
         if (stars != null) 'stars': stars! % 1 == 0 ? stars!.toInt() : stars,
         if (strain != null) 'strain': strain,
         if (deload) 'dl': true,
+        if (level != null) 'lv': level,
         if (route != null) 'rt': route!.toJson(),
       };
   factory LoggedSession.fromJson(Map<String, dynamic> j) => LoggedSession(
@@ -214,6 +216,7 @@ class LoggedSession {
         stars: j['stars'] is num ? (((j['stars'] as num) * 2).round() / 2).clamp(0.5, 5.0) : null,
         strain: (j['strain'] as num?)?.toInt().clamp(1, 5),
         deload: j['dl'] == true,
+        level: (j['lv'] as num?)?.toInt().clamp(0, 2),
         route: RouteTrack.fromJson(j['rt']),
       );
 }

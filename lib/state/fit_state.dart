@@ -47,6 +47,7 @@ import '../services/media_store.dart';
 import '../services/merged_ids.dart';
 import '../services/notif_sound.dart';
 import '../services/progress_reminder.dart';
+import '../services/muscle_rest.dart';
 import '../services/ready_score.dart';
 import '../services/plan_share.dart';
 import '../services/rest_alarm.dart';
@@ -62,6 +63,7 @@ import '../services/xiaomi_health.dart';
 import '../services/xiaomi_inbox.dart';
 
 export '../models/day_clock.dart';
+export '../services/muscle_rest.dart';
 export '../services/ready_score.dart';
 export '../services/vitamins.dart';
 
@@ -81,17 +83,19 @@ part 'nutrition_state.dart';
 part 'places_state.dart';
 part 'recovery_state.dart';
 part 'report_state.dart';
+part 'rest_state.dart';
 part 'routines_state.dart';
 part 'settings_state.dart';
 part 'stats_state.dart';
 part 'steps_state.dart';
+part 'time_state.dart';
 part 'timeline_state.dart';
 part 'tools_state.dart';
 part 'workout_state.dart';
 part 'xiaomi_state.dart';
 
 class FitState extends FitCore
-    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, ReportState, AwardsState, RoutinesState, LevelState, WorkoutState, GuideState {
+    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, RestState, ReportState, AwardsState, RoutinesState, LevelState, TimeState, WorkoutState, GuideState {
   FitState() {
     setLoad = loadOf;
   }
@@ -338,7 +342,6 @@ class FitState extends FitCore
             (target: (g['t'] as num).toDouble(), due: due == null ? null : DateTime.fromMillisecondsSinceEpoch(due)));
       }));
     muscleGoalAll = ((data['muscleGoal'] as num?)?.toInt() ?? 12).clamp(1, StatsState.muscleGoalMax);
-    recoverySpeed = ((data['recoverySpeed'] as num?)?.toInt() ?? 1).clamp(0, 2);
     routeStyle = ((data['routeStyle'] as num?)?.toInt() ?? 0).clamp(0, 2);
     routeColor = (data['routeColor'] as num?)?.toInt();
     muscleGoals
@@ -770,7 +773,6 @@ class FitState extends FitCore
         'levelShown': Map.of(levelShown),
         'goals': exerciseGoals.map((k, g) => MapEntry(k, {'t': g.target, if (g.due != null) 'd': g.due!.millisecondsSinceEpoch})),
         if (muscleGoalAll != 12) 'muscleGoal': muscleGoalAll,
-        if (recoverySpeed != 1) 'recoverySpeed': recoverySpeed,
         if (routeStyle != 0) 'routeStyle': routeStyle,
         if (routeColor != null) 'routeColor': routeColor,
         if (muscleGoals.isNotEmpty) 'muscleGoals': Map.of(muscleGoals),
@@ -987,7 +989,6 @@ class FitState extends FitCore
     exerciseGoals.clear();
     muscleGoals.clear();
     muscleGoalAll = 12;
-    recoverySpeed = 1;
     routeStyle = 0;
     routeColor = null;
     videoMarks.clear();

@@ -1,31 +1,9 @@
 part of '../nutrition_screen.dart';
 
-class _PrepShelf extends StatelessWidget {
-  const _PrepShelf();
-
-  @override
-  Widget build(BuildContext context) {
-    final list = fit.activeBatches;
-    if (list.length == 1) return SizedBox(height: 150, child: _BatchCard(batch: list.single, width: double.infinity));
-    return SizedBox(
-      height: 150,
-      child: ListView.separated(
-        key: const PageStorageKey('h-prep-38'),
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        itemCount: list.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, i) => _BatchCard(batch: list[i]),
-      ),
-    );
-  }
-}
-
 class _BatchCard extends StatelessWidget {
-  const _BatchCard({required this.batch, this.width = 200});
+  const _BatchCard({required this.batch});
 
   final Batch batch;
-  final double width;
 
   @override
   Widget build(BuildContext context) {
@@ -36,9 +14,8 @@ class _BatchCard extends StatelessWidget {
       onLongPress: () => showBatchEditor(context, batch: b),
       scale: 0.96,
       child: Container(
-        width: width,
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-        decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(24)),
+        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             FoodPlate(items: _plateOf(b.items), size: 46),
@@ -65,8 +42,8 @@ class _BatchCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: b.leftShare,
               minHeight: 6,
-              backgroundColor: gc.bgRaised2,
-              color: gc.warn,
+              backgroundColor: gc.bgRaised,
+              color: Tone.gold.color,
             ),
           ),
           const SizedBox(height: 7),

@@ -23,64 +23,43 @@ void _whenLoaded(State state, VoidCallback then) {
   });
 }
 
-class _CardHead extends StatelessWidget {
-  const _CardHead({required this.icon, required this.title, required this.trailing, this.onTap, this.color});
-
-  final IconData icon;
-  final String title;
-  final String trailing;
-  final VoidCallback? onTap;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final row = Padding(
-      padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
-      child: Row(children: [
-        Icon(icon, size: 15, color: color ?? gc.accent),
-        const SizedBox(width: 8),
-        Expanded(child: _kicker(gc, title.toUpperCase())),
-        const SizedBox(width: 8),
-        Text(trailing, style: AppTheme.f(13, weight: FontWeight.w800, color: gc.text)),
-      ]),
-    );
-    return onTap == null ? row : GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: row);
-  }
-}
-
 class _PickRow extends StatelessWidget {
-  const _PickRow({required this.recipe, required this.detail, this.title});
+  const _PickRow({required this.recipe, required this.detail, this.title, this.meal, this.onLogged});
 
   final Recipe recipe;
   final String detail;
   final String? title;
+  final Meal? meal;
+  final VoidCallback? onLogged;
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
     final r = recipe;
     return Pressable(
-      onTap: () => showRecipeSheet(context, r, fit.openMeal),
+      onTap: () async {
+        final done = await showRecipeSheet(context, r, meal ?? fit.openMeal);
+        if (done == true && context.mounted) onLogged?.call();
+      },
       scale: 0.98,
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(10, 9, 4, 9),
-        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(20)),
+        padding: const EdgeInsets.fromLTRB(9, 8, 4, 8),
+        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
         child: Row(children: [
-          FoodPlate(items: _plateOf(r.items), size: 54, photo: r.photo),
-          const SizedBox(width: 12),
+          FoodPlate(items: _plateOf(r.items), size: 58, photo: r.photo),
+          const SizedBox(width: 13),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title ?? r.name,
                   maxLines: title == null ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.f(14.5, weight: FontWeight.w800, color: gc.text)),
-              const SizedBox(height: 3),
+                  style: AppTheme.f(15.5, weight: FontWeight.w700, color: gc.text)),
+              const SizedBox(height: 1),
               Text(detail,
                   maxLines: title == null ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
+                  style: AppTheme.f(13.5, weight: FontWeight.w600, color: Color.lerp(gc.textSecondary, gc.text, 0.22))),
             ]),
           ),
           Semantics(
@@ -88,11 +67,12 @@ class _PickRow extends StatelessWidget {
             label: '${t.addShort} ${r.name}',
             child: Pressable(
               onTap: () {
-                final meal = fit.openMeal;
-                _recipeToast(context, r, meal, fit.logRecipe(r, meal: meal));
+                final to = meal ?? fit.openMeal;
+                _recipeToast(context, r, to, fit.logRecipe(r, meal: to));
+                onLogged?.call();
               },
               scale: 0.85,
-              child: SizedBox(width: 46, height: 46, child: Icon(PhosphorIconsBold.plus, size: 18, color: gc.accent)),
+              child: SizedBox(width: 46, height: 46, child: Icon(PhosphorIconsBold.plus, size: 18, color: Tone.peach.color)),
             ),
           ),
         ]),
@@ -101,51 +81,18 @@ class _PickRow extends StatelessWidget {
   }
 }
 
-class _FitsCard extends StatelessWidget {
-  const _FitsCard({required this.picks});
-
-  final List<Recipe> picks;
-
-  @override
-  Widget build(BuildContext context) => SoftCard(
-        radius: 26,
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _CardHead(
-            icon: PhosphorIconsFill.forkKnife,
-            title: t.fitsTitle,
-            trailing: t.fitsLeft(_energy(fit.leftAfter(Macros.zero).kcal)),
-          ),
-          for (final r in picks)
-            _PickRow(recipe: r, detail: t.nutritionHomeDetail(_energy(r.total.kcal), r.total.protein.round())),
-        ]),
-      );
-}
-
-class _KitchenCard extends StatelessWidget {
-  const _KitchenCard();
-
-  static const _slots = 5;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final home = fit.kitchen;
-    final foods = [for (final id in home) ?fit.foodById(id)];
-    final meals = fit.canMake(home);
-    final shown = math.min(foods.length, _slots - 1);
-    final hint = AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary);
-    void open() => showKitchenSheet(context);
-    return SoftCard(
-      radius: 26,
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _CardHead(
-          icon: PhosphorIconsFill.cookingPot,
-          title: t.kitchenTitle,
-          trailing: t.recipeItems(foods.length),
-          onTap: open,
-        ),
+Future<void> showCanMakeSheet(BuildContext context) => _sheet<void>(context, (sheet) {
+      const slots = 5;
+      final gc = sheet.gc;
+      final home = fit.kitchen;
+      final foods = [for (final id in home) ?fit.foodById(id)];
+      final meals = fit.canMake(home);
+      final shown = math.min(foods.length, slots - 1);
+      final hint = AppTheme.f(14, weight: FontWeight.w600, color: gc.textSecondary);
+      void open() => showKitchenSheet(sheet);
+      return _sheetFrame(sheet, [
+        SheetTitle(t.kitchenTitle, subtitle: t.recipeItems(foods.length)),
+        const SizedBox(height: 16),
         Semantics(
           button: true,
           label: t.kitchenPick,
@@ -157,59 +104,42 @@ class _KitchenCard extends StatelessWidget {
                 Expanded(child: _FoodSquare(photo: f.photo, name: f.name)),
                 const SizedBox(width: 8),
               ],
-              Expanded(child: _FoodSquare(child: Icon(PhosphorIconsBold.plus, size: 19, color: gc.accent))),
+              Expanded(child: _FoodSquare(child: Icon(PhosphorIconsBold.plus, size: 20, color: Tone.peach.color))),
               if (foods.isEmpty)
                 Expanded(
-                  flex: _slots - 1,
+                  flex: slots - 1,
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(start: 14),
                     child: ExcludeSemantics(child: Text(t.kitchenPick, style: hint)),
                   ),
                 )
               else
-                for (var i = shown + 1; i < _slots; i++) ...[
+                for (var i = shown + 1; i < slots; i++) ...[
                   const SizedBox(width: 8),
                   const Expanded(child: SizedBox()),
                 ],
             ]),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
         if (foods.isNotEmpty && meals.isEmpty)
-          Padding(padding: const EdgeInsets.fromLTRB(4, 2, 4, 10), child: Text(t.kitchenFew, style: hint))
+          Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 10), child: Text(t.kitchenFew, style: hint))
         else
           for (final m in meals)
             _PickRow(
               recipe: m.recipe,
               detail: m.missing.isEmpty ? t.kitchenAll : t.kitchenMissing(m.missing.first.toLowerCase()),
+              onLogged: () => Navigator.of(sheet).pop(),
             ),
         if (fit.aiOn && foods.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Pressable(
-              onTap: () => showMealAiSheet(context, fit.openMeal, foods: foods),
-              scale: 0.97,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 48),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(100)),
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(PhosphorIconsFill.lightning, size: 16, color: gc.accent),
-                  const SizedBox(width: 9),
-                  Flexible(
-                    child: Text(t.kitchenAsk,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.f(14, weight: FontWeight.w800, color: gc.text)),
-                  ),
-                ]),
-              ),
-            ),
+          LineTile(
+            icon: PhosphorIconsFill.sparkle,
+            color: Tone.yellow.color,
+            label: t.kitchenAsk,
+            onTap: () => showMealAiSheet(sheet, fit.openMeal, foods: foods),
           ),
-      ]),
-    );
-  }
-}
+      ]);
+    });
 
 class _FoodSquare extends StatelessWidget {
   const _FoodSquare({this.photo = '', this.name = '', this.on = false, this.child});

@@ -21,13 +21,15 @@ extension NutritionColors on GymColors {
 }
 
 class CalorieRing extends StatelessWidget {
-  const CalorieRing({super.key, required this.pct, this.size = 150, this.stroke = 13, this.child, this.color});
+  const CalorieRing(
+      {super.key, required this.pct, this.size = 150, this.stroke = 13, this.child, this.color, this.solid = false});
 
   final double pct;
   final double size;
   final double stroke;
   final Widget? child;
   final Color? color;
+  final bool solid;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +45,7 @@ class CalorieRing extends StatelessWidget {
           painter: _CalorieRingPainter(
             pct: v,
             track: gc.bgRaised2,
-            from: Color.lerp(color ?? gc.accent, gc.bgRaised2, 0.35)!,
+            from: Color.lerp(color ?? gc.accent, gc.bgRaised2, solid ? 0 : 0.35)!,
             to: color ?? gc.accent,
             over: gc.danger,
             stroke: stroke,
@@ -88,17 +90,19 @@ class _CalorieRingPainter extends CustomPainter {
       stops: const [0, 0.03, 0.85, 1],
       transform: GradientRotation(-math.pi / 2 - cap),
     ).createShader(rect);
-    canvas.drawArc(
-      rect,
-      -math.pi / 2,
-      sweep,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke * 1.9
-        ..strokeCap = StrokeCap.round
-        ..color = to.withValues(alpha: 0.1),
-    );
+    if (from != to) {
+      canvas.drawArc(
+        rect,
+        -math.pi / 2,
+        sweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke * 1.9
+          ..strokeCap = StrokeCap.round
+          ..color = to.withValues(alpha: 0.1),
+      );
+    }
     canvas.drawArc(
       rect,
       -math.pi / 2,

@@ -6,519 +6,118 @@ class _SearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
+    void add() => showAddFoodSheet(context, fit.openMeal);
     return Row(children: [
       Expanded(
-        child: Pressable(
-          onTap: () => showAddFoodSheet(context, fit.defaultMeal, focus: true),
-          scale: 0.98,
-          child: Container(
-            height: 52,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            decoration: BoxDecoration(
-              color: gc.bgRaised,
-              borderRadius: BorderRadius.circular(100),
-              border: Border.all(color: gc.border),
-            ),
-            child: Row(children: [
-              Icon(PhosphorIconsBold.magnifyingGlass, size: 17, color: gc.textSecondary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(t.searchFoodsPrompt,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.textTertiary)),
+        child: Semantics(
+          button: true,
+          child: Pressable(
+            onTap: add,
+            scale: 0.98,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 52),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: BoxDecoration(
+                color: gc.bgRaised,
+                borderRadius: BorderRadius.circular(100),
+                border: Border.all(color: gc.border),
               ),
-            ]),
+              child: Row(children: [
+                Icon(PhosphorIconsBold.magnifyingGlass, size: 18, color: softInk(gc)),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Text(t.searchFoodsPrompt,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.f(15, weight: FontWeight.w600, color: gc.textSecondary)),
+                ),
+              ]),
+            ),
           ),
         ),
       ),
       const SizedBox(width: 10),
       RoundAction(
-        label: t.newFood,
+        label: t.addFood,
         size: 52,
-        onTap: () => showFoodEditor(context),
-        child: Icon(PhosphorIconsBold.plus, size: 20, color: gc.text),
+        onTap: add,
+        child: Icon(PhosphorIconsBold.plus, size: 19, color: gc.text),
       ),
     ]);
   }
 }
 
-class _FoodShelf extends StatelessWidget {
-  const _FoodShelf();
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final seen = <String>{};
-    final foods = [
-      for (final f in [...fit.foodsByUse.take(8), ...fit.recentLibraryFoods])
-        if (seen.add(f.id)) f,
-    ];
-    if (foods.isEmpty) {
-      return Pressable(
-        onTap: () => showAddFoodSheet(context, fit.defaultMeal),
-        scale: 0.98,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: gc.bgRaised,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: gc.border),
-          ),
-          child: Row(children: [
-            SizedBox(
-              width: 112,
-              height: 56,
-              child: Stack(clipBehavior: Clip.none, children: [
-                for (final (i, c) in [FoodCat.fruit, FoodCat.meat, FoodCat.grain].indexed)
-                  Positioned(left: i * 30.0, child: FoodSticker(photo: catPhoto(c), name: catName(c), size: 54)),
-              ]),
-            ),
-            const SizedBox(width: 10),
-            Expanded(child: Text(t.shelfEmpty, style: AppTheme.s(12.5, color: gc.textSecondary, height: 1.4))),
-          ]),
-        ),
-      );
-    }
-    return SizedBox(
-      height: 112,
-      child: ListView.separated(
-        key: const PageStorageKey('h-meals-86'),
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        itemCount: foods.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, i) => _ShelfItem(food: foods[i]),
-      ),
-    );
-  }
-}
-
-class _Folders extends StatelessWidget {
-  const _Folders();
-
-  @override
-  Widget build(BuildContext context) {
-    final favs = fit.favoriteFoodItems;
-    final meals = fit.activeRecipes;
-    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      Expanded(
-        child: HomeFolder(
-          title: t.favouritesOnly,
-          detail: favs.isEmpty ? t.favFoodsHint : t.recipeItems(favs.length),
-          peek: _StickerPeek(
-            photos: [for (final f in favs.take(3)) (f.photo, f.name)],
-            empty: PhosphorIconsFill.star,
-          ),
-          onTap: () => showFavoritesSheet(context),
-        ),
-      ),
-      const SizedBox(width: 12),
-      Expanded(
-        child: HomeFolder(
-          title: t.savedMeals,
-          detail: meals.isEmpty ? t.dishNew : t.savedMealsCount(meals.length),
-          peek: _StickerPeek(
-            photos: [
-              for (final r in meals.take(3))
-                for (final p in _plateOf(r.items).take(meals.length == 1 ? 3 : meals.length == 2 ? 2 : 1)) p,
-            ].take(3).toList(),
-            empty: PhosphorIconsFill.cookingPot,
-          ),
-          onTap: () => showSavedMealsSheet(context),
-        ),
-      ),
-    ]);
-  }
-}
-
-Future<void> showFavoritesSheet(BuildContext context) => _sheet<void>(context, (context) {
-      final gc = context.gc;
-      return AnimatedBuilder(
-        animation: fit,
-        builder: (context, _) {
-          final favs = fit.favoriteFoodItems;
-          return _sheetFrame(context, [
-            SheetTitle(t.favouritesOnly),
-            const SizedBox(height: 16),
-            if (favs.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 18),
-                child: Column(children: [
-                  Icon(PhosphorIconsRegular.star, size: 30, color: gc.textTertiary),
-                  const SizedBox(height: 10),
-                  Text(t.favFoodsEmpty,
-                      textAlign: TextAlign.center, style: AppTheme.s(13, color: gc.textSecondary, height: 1.45)),
-                ]),
-              )
-            else
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 0.66,
-                ),
-                itemCount: favs.length,
-                itemBuilder: (_, i) => _FoodTile(
-                  food: favs[i],
-                  onTap: () async {
-                    final done = await showLogFoodSheet(context, favs[i], fit.defaultMeal);
-                    if (done == true && context.mounted) Navigator.of(context).pop();
-                  },
-                  onLongPress: () async {
-                    final done = await showFoodInfoSheet(context, favs[i], fit.defaultMeal);
-                    if (done == true && context.mounted) Navigator.of(context).pop();
-                  },
-                ),
-              ),
-            const SizedBox(height: 14),
-            GhostButton(
-              label: t.searchFoodsPrompt,
-              icon: PhosphorIconsBold.magnifyingGlass,
-              onTap: () {
-                Navigator.of(context).pop();
-                showAddFoodSheet(context, fit.defaultMeal);
-              },
-            ),
-          ]);
-        },
-      );
-    });
-
-Future<void> showSavedMealsSheet(BuildContext context) => _sheet<void>(context, (context) {
-      final gc = context.gc;
-      Widget recipeRow(Recipe r) => _FoodRow(
-            leading: FoodPlate(items: _plateOf(r.items), size: 40, photo: r.photo),
-            title: r.name,
+Future<void> showSavedMealsSheet(BuildContext context, {Meal? into}) => _sheet<void>(context, (sheet) {
+      final meal = into ?? fit.openMeal;
+      void close() => Navigator.of(sheet).pop();
+      Widget saved(Recipe r) => _PickRow(
+            recipe: r,
             detail: '${_energy(r.total.kcal)} · ${t.recipeItems(r.items.length)}',
-            onTap: () async {
-              final done = await showRecipeSheet(context, r, fit.defaultMeal);
-              if (done == true && context.mounted) Navigator.of(context).pop();
-            },
+            meal: meal,
+            onLogged: close,
           );
-      return AnimatedBuilder(
-        animation: fit,
-        builder: (context, _) => _sheetFrame(context, [
-          SheetTitle(t.savedMeals),
-          const SizedBox(height: 16),
-          _FoodRow(
-            leading: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(color: gc.accent.withValues(alpha: 0.14), shape: BoxShape.circle),
-              child: Icon(PhosphorIconsBold.cookingPot, size: 17, color: gc.accent),
-            ),
-            title: t.dishNew,
-            detail: t.dishNewHint,
+      Widget again(DateTime day) {
+        final had = [for (final e in fit.entriesOn(day)) if (e.meal == meal) e];
+        return LineTile(
+          icon: PhosphorIconsBold.clockCounterClockwise,
+          color: Tone.green.color,
+          label: '${_dayName(day)} · ${mealName(meal)}',
+          note: _energy(had.fold(0.0, (s, e) => s + e.total.kcal)),
+          onTap: () {
+            final added = fit.copyMeal(day, meal);
+            close();
+            if (added.isEmpty) return;
+            HapticFeedback.lightImpact();
+            showNotchToast(
+              context,
+              t.copiedMealToast(added.length),
+              subtitle: mealName(meal),
+              icon: PhosphorIconsFill.copy,
+              accent: context.gc.accent,
+              action: t.undo,
+              onTap: () => fit.undoLogged(added),
+            );
+          },
+        );
+      }
+
+      const gap = SizedBox(height: 8);
+      return _sheetFrame(sheet, [
+        SheetTitle(t.savedMeals),
+        const SizedBox(height: 16),
+        for (final r in fit.activeRecipes) saved(r),
+        for (final day in fit.daysWithMeal(meal, max: 2)) ...[again(day), gap],
+        if (FoodLibrary.dishes.isNotEmpty) ...[
+          LineTile(
+            icon: PhosphorIconsFill.bowlFood,
+            color: Tone.orange.color,
+            label: t.readyMeals,
+            note: '${FoodLibrary.dishes.length}',
             onTap: () {
-              Navigator.of(context).pop();
-              showDishEditor(context, meal: fit.defaultMeal);
+              close();
+              showAddFoodSheet(context, meal, dishes: true);
             },
           ),
-          if (FoodLibrary.dishes.isNotEmpty)
-            _FoodRow(
-              leading: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(color: gc.accent.withValues(alpha: 0.14), shape: BoxShape.circle),
-                child: Icon(PhosphorIconsBold.forkKnife, size: 17, color: gc.accent),
-              ),
-              title: t.readyMeals,
-              detail: t.readyMealsHint(FoodLibrary.dishes.length),
-              onTap: () {
-                Navigator.of(context).pop();
-                showAddFoodSheet(context, fit.defaultMeal, dishes: true);
-              },
-            ),
-          for (final r in fit.activeRecipes) recipeRow(r),
-          if (fit.archivedRecipes.isNotEmpty)
-            _ArchivedFold(
-              count: fit.archivedRecipes.length,
-              open: fit.showArchivedRecipes,
-              onToggle: fit.toggleArchivedRecipes,
-              child: Column(children: [for (final r in fit.archivedRecipeList) recipeRow(r)]),
-            ),
-          if (fit.recipes.isEmpty) ...[
-            const SizedBox(height: 10),
-            Text(t.savedMealsEmpty,
-                textAlign: TextAlign.center, style: AppTheme.s(12.5, color: gc.textTertiary, height: 1.45)),
-          ],
-        ]),
-      );
-    });
-
-class _ShelfItem extends StatelessWidget {
-  const _ShelfItem({required this.food});
-
-  final FoodItem food;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    return Pressable(
-      onTap: () => showLogFoodSheet(context, food, fit.defaultMeal),
-      onLongPress: () => showFoodInfoSheet(context, food, fit.defaultMeal),
-      scale: 0.93,
-      child: SizedBox(
-        width: 80,
-        child: Column(children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(24)),
-            alignment: Alignment.center,
-            child: FoodSticker(photo: food.photo, name: food.name, size: 62),
-          ),
-          const SizedBox(height: 7),
-          Text(food.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: AppTheme.f(11.5, weight: FontWeight.w700, color: gc.textSecondary)),
-        ]),
-      ),
-    );
-  }
-}
-
-class _MealTabs extends StatefulWidget {
-  const _MealTabs();
-
-  @override
-  State<_MealTabs> createState() => _MealTabsState();
-}
-
-class _MealTabsState extends State<_MealTabs> {
-  Meal? _visible;
-  final _keys = <Meal, GlobalKey>{};
-
-  final _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    fit.pickedMeal = null;
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  void _reveal(Meal meal) {
-    if (_visible == meal) return;
-    final first = _visible == null;
-    _visible = meal;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final box = _keys[meal]?.currentContext?.findRenderObject() as RenderBox?;
-      final bar = context.findRenderObject() as RenderBox?;
-      if (!mounted || box == null || bar == null || !_scroll.hasClients) return;
-      final x = box.localToGlobal(Offset.zero, ancestor: bar).dx + _scroll.offset;
-      final target = (x + box.size.width / 2 - bar.size.width / 2).clamp(0.0, _scroll.position.maxScrollExtent);
-      if (first) {
-        _scroll.jumpTo(target);
-      } else {
-        _scroll.animateTo(target, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final entries = fit.entriesOn(fit.nutritionDay);
-    final meals = fit.mealsShown;
-    final meal = fit.openMeal;
-    _reveal(meal);
-    int count(Meal m) => entries.where((e) => e.meal == m).length;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SingleChildScrollView(
-        controller: _scroll,
-        key: const PageStorageKey('h-meals-322'),
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          for (final m in meals) ...[
-            GestureDetector(
-              key: _keys.putIfAbsent(m, GlobalKey.new),
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                fit.pickMeal(m);
-              },
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 180),
-                  style: m == meal
-                      ? AppTheme.f(21, weight: FontWeight.w800, color: gc.text)
-                      : AppTheme.f(16, weight: FontWeight.w700, color: gc.textTertiary),
-                  child: Text(mealName(m)),
-                ),
-                if (count(m) > 0 && m != meal)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 3),
-                    child: Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(color: gc.accent, shape: BoxShape.circle),
-                    ),
-                  ),
-              ]),
-            ),
-            const SizedBox(width: 18),
-          ],
-        ]),
-      ),
-      const SizedBox(height: 14),
-      _MealCard(meal: meal),
-    ]);
-  }
-}
-
-class _MealCard extends StatelessWidget {
-  const _MealCard({required this.meal, this.compact = false});
-
-  final Meal meal;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final entries = fit.entriesOn(fit.nutritionDay);
-    final shown = [
-      for (final e in entries)
-        if (e.meal == meal) e,
-    ];
-    final total = shown.fold(Macros.zero, (s, e) => s + e.total);
-    final plate = compact ? 76.0 : 112.0;
-    return SoftCard(
-      radius: 26,
-      padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (compact)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 2, bottom: 8),
-            child: Row(children: [
-              Expanded(child: Text(mealName(meal), style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text))),
-              _roundIcon(PhosphorIconsBold.dotsThree, gc.textSecondary, () => showMealMenu(context, meal, shown), label: t.mealOptions),
-            ]),
-          ),
-        Row(children: [
-          Pressable(
-            onTap: () => showAddFoodSheet(context, meal),
-            scale: 0.96,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: shown.isEmpty
-                  ? SizedBox(
-                      key: const ValueKey('empty'),
-                      width: plate,
-                      height: plate,
-                      child: Stack(alignment: Alignment.center, children: [
-                        FoodPlate(items: const [], size: plate),
-                        Icon(PhosphorIconsBold.plus, size: 24, color: gc.textTertiary),
-                      ]),
-                    )
-                  : FoodPlate(
-                      key: ValueKey(shown.length),
-                      items: [for (final e in shown.reversed) (fit.photoForEntry(e), e.name)],
-                      size: plate,
-                    ),
-            ),
-          ),
-          SizedBox(width: compact ? 12 : 16),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Ltr(child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                  RollingText('${fit.energyOf(total.kcal)}',
-                      style: AppTheme.f(compact ? 24 : 30, weight: FontWeight.w800, color: gc.text, height: 1.2)),
-                  const SizedBox(width: 5),
-                  Text(fit.energyUnit, style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary)),
-                ])),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                shown.isEmpty ? t.nothingLogged : t.recipeItems(shown.length),
-                style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary),
-              ),
-              const SizedBox(height: 10),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  _MacroPill(t.proteinLetter, total.protein, gc.protein),
-                  const SizedBox(width: 6),
-                  _MacroPill(t.carbsLetter, total.carbs, gc.carbs),
-                  const SizedBox(width: 6),
-                  _MacroPill(t.fatLetter, total.fat, gc.fat),
-                ]),
-              ),
-            ]),
-          ),
-          if (!compact)
-          Align(
-            alignment: Alignment.topRight,
-            child: _roundIcon(PhosphorIconsBold.dotsThree, gc.textSecondary, () => showMealMenu(context, meal, shown),
-                label: t.mealOptions),
-          ),
-        ]),
-        if (shown.isEmpty && fit.trackerOn(Tracker.plans) && (fit.planOn(fit.nutritionDay)?.itemsOf(meal).isNotEmpty ?? false))
-          _PlannedMeal(plan: fit.planOn(fit.nutritionDay)!, meal: meal),
-        if (shown.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          _EntryList(entries: shown),
-          const SizedBox(height: 8),
-          for (final g in fit.guidesFor(meal)) _GuideRow(guide: g),
+          gap,
         ],
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(
-            child: PrimaryButton(
-              label: compact ? t.addShort : t.addToMeal(mealInSentence(meal)),
-              height: compact ? 46 : 52,
-              onTap: () => showAddFoodSheet(context, meal),
-            ),
+        LineTile(
+          icon: PhosphorIconsBold.plus,
+          color: Tone.peach.color,
+          label: t.dishNew,
+          onTap: () {
+            close();
+            showDishEditor(context, meal: meal);
+          },
+        ),
+        if (fit.archivedRecipes.isNotEmpty)
+          _ArchivedFold(
+            count: fit.archivedRecipes.length,
+            open: fit.showArchivedRecipes,
+            onToggle: fit.toggleArchivedRecipes,
+            child: Column(children: [for (final r in fit.archivedRecipeList) saved(r)]),
           ),
-          const SizedBox(width: 10),
-          RoundAction(
-            label: t.quickAdd,
-            size: compact ? 44 : 50,
-            onTap: () => showQuickAddSheet(context, meal),
-            child: Icon(PhosphorIconsBold.lightning, size: 19, color: gc.warn),
-          ),
-        ]),
-      ]),
-    );
-  }
-}
-
-class _MealGrid extends StatelessWidget {
-  const _MealGrid();
-
-  @override
-  Widget build(BuildContext context) {
-    final meals = fit.mealsShown;
-    return LayoutBuilder(builder: (context, box) {
-      final n = (box.maxWidth / 250).floor().clamp(1, meals.length);
-      final rows = <Widget>[];
-      for (var i = 0; i < meals.length; i += n) {
-        if (i > 0) rows.add(const SizedBox(height: 16));
-        rows.add(IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (var k = 0; k < n; k++) ...[
-              if (k > 0) const SizedBox(width: 16),
-              Expanded(child: i + k < meals.length ? _MealCard(meal: meals[i + k], compact: true) : const SizedBox.shrink()),
-            ],
-          ]),
-        ));
-      }
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+      ]);
     });
-  }
-}
 
 Future<void> showMealMenu(BuildContext context, Meal meal, List<FoodEntry> shown) => _sheet<void>(context, (context) {
       final gc = context.gc;
@@ -911,185 +510,6 @@ class _StepRow extends StatelessWidget {
       ]),
     );
   }
-}
-
-class _GuideRow extends StatelessWidget {
-  const _GuideRow({required this.guide});
-
-  final MealGuide guide;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    return Pressable(
-      scale: 0.98,
-      onTap: () => _sheet<void>(
-        context,
-        (context) => _sheetFrame(context, [
-          SheetTitle(guide.name.isEmpty ? mealName(guide.meal) : guide.name),
-          const SizedBox(height: 16),
-          _StepsCard(steps: guide.steps, minutes: guide.minutes),
-          const SizedBox(height: 16),
-          PrimaryButton(label: t.done, onTap: () => Navigator.of(context).pop()),
-        ]),
-      ),
-      child: Container(
-        margin: const EdgeInsets.only(top: 2, bottom: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
-        child: Row(children: [
-          Icon(PhosphorIconsRegular.cookingPot, size: 17, color: gc.accent),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text([t.recipeHowTo, if (guide.name.isNotEmpty) guide.name].join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.f(13, weight: FontWeight.w700, color: gc.text)),
-          ),
-          if (guide.minutes > 0)
-            Text(t.recipeMinutes(guide.minutes), style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary)),
-          const SizedBox(width: 6),
-          Icon(PhosphorIconsBold.caretRight, size: 12, color: gc.textTertiary),
-        ]),
-      ),
-    );
-  }
-}
-
-class _MacroPill extends StatelessWidget {
-  const _MacroPill(this.letter, this.value, this.color);
-
-  final String letter;
-  final double value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(4, 3, 8, 3),
-      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(100)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: 15,
-          height: 15,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: color.withValues(alpha: 0.22), shape: BoxShape.circle),
-          child: Text(letter, style: AppTheme.f(8.5, weight: FontWeight.w900, color: color)),
-        ),
-        const SizedBox(width: 4),
-        Text('${value.round()}g', style: AppTheme.f(11, weight: FontWeight.w700, color: gc.text)),
-      ]),
-    );
-  }
-}
-
-class _EntryRow extends StatelessWidget {
-  const _EntryRow({required this.entry});
-
-  final FoodEntry entry;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final food = fit.foodById(entry.foodId);
-    final total = entry.total;
-    final line = _servingLine(entry, food);
-    final name = entry.name.isEmpty ? t.quickAdd : entry.name;
-    return Dismissible(
-      key: ValueKey('entry-${entry.id}'),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsetsDirectional.only(end: 22),
-        decoration: BoxDecoration(color: gc.danger.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
-        child: Icon(PhosphorIconsBold.trash, size: 18, color: gc.danger),
-      ),
-      onDismissed: (_) {
-        HapticFeedback.mediumImpact();
-        final gone = fit.removeEntry(entry.id);
-        if (gone == null) return;
-        showNotchToast(
-          context,
-          t.entryRemoved,
-          subtitle: name,
-          icon: PhosphorIconsRegular.trash,
-          accent: gc.danger,
-          action: t.undo,
-          onTap: () => fit.restoreEntry(gone),
-        );
-      },
-      child: Pressable(
-        onTap: () => showEntrySheet(context, entry),
-        scale: 0.98,
-        child: Container(
-          height: _EntryList.rowHeight,
-          padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
-          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
-          child: Row(children: [
-            SizedBox(
-              width: 50,
-              child: Center(
-                child: entry.foodId.isEmpty
-                    ? Icon(PhosphorIconsBold.lightning, size: 18, color: gc.warn)
-                    : fit.batchOfEntry(entry) != null
-                        ? FoodPlate(items: _plateOf(fit.batchOfEntry(entry)!.items), size: 46)
-                        : FoodSticker(photo: fit.photoForEntry(entry), name: entry.name, size: 46, tilt: false),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
-                const SizedBox(height: 3),
-                Text.rich(
-                  TextSpan(children: [
-                    if (line.isNotEmpty) TextSpan(text: '$line  '),
-                    for (final (letter, value, color) in [
-                      (t.proteinLetter, total.protein, gc.protein),
-                      (t.carbsLetter, total.carbs, gc.carbs),
-                      (t.fatLetter, total.fat, gc.fat),
-                    ]) ...[
-                      TextSpan(text: '$letter ', style: TextStyle(color: color, fontWeight: FontWeight.w800)),
-                      TextSpan(text: '${value.round()}  '),
-                    ],
-                  ]),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.f(11, weight: FontWeight.w600, color: gc.textTertiary),
-                ),
-              ]),
-            ),
-            const SizedBox(width: 8),
-            Text(_energy(total.kcal), style: AppTheme.f(13, weight: FontWeight.w800, color: gc.text)),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-class _EntryList extends StatelessWidget {
-  const _EntryList({required this.entries});
-
-  final List<FoodEntry> entries;
-
-  static const rowHeight = 62.0;
-  static const gap = 6.0;
-  static const maxRows = 8;
-
-  @override
-  Widget build(BuildContext context) => _CappedList(
-        count: entries.length,
-        itemBuilder: (_, i) => _EntryRow(entry: entries[i]),
-        rowHeight: rowHeight,
-        gap: gap,
-        maxRows: maxRows,
-        fade: context.gc.bgRaised,
-      );
 }
 
 class _MealPicker extends StatelessWidget {

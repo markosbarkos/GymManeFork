@@ -122,6 +122,7 @@ class WorkoutSession {
   bool manual = false;
   bool deload = false;
   bool lightened = false;
+  int? level;
   String? routineId;
   String? name;
   DateTime? loggedAt;
@@ -158,6 +159,7 @@ class WorkoutSession {
         if (manual) 'm': true,
         if (deload) 'dl': true,
         if (lightened) 'lt': true,
+        if (level != null) 'lv': level,
         if (routineId != null) 'r': routineId,
         if (name != null) 'n': name,
         'at': loggedAt?.toIso8601String(),
@@ -181,6 +183,7 @@ class WorkoutSession {
     ..manual = j['m'] as bool? ?? false
     ..deload = j['dl'] as bool? ?? false
     ..lightened = j['lt'] as bool? ?? false
+    ..level = (j['lv'] as num?)?.toInt().clamp(0, 2)
     ..routineId = j['r'] as String?
     ..name = j['n'] as String?
     ..loggedAt = DateTime.tryParse((j['at'] as String?) ?? '')

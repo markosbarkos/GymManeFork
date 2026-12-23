@@ -8,6 +8,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'detailed_targets.dart' show detailedCustomLabelNames;
 import 'glass.dart';
+import 'line_tile.dart';
+import 'tones.dart';
 import 'ui_kit.dart';
 
 class DetailedMuscleBreakdown extends StatelessWidget {
@@ -17,49 +19,15 @@ class DetailedMuscleBreakdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gc = context.gc;
-    final stats = fit.detailedMuscleStats(week: week);
-    final top = _rows(stats, detailedCustomLabelNames(fit.detailedLabels), false)
-        .where((r) => r.kind == 0)
-        .take(3)
-        .map((r) => r.label)
-        .toList();
-    final total = stats.explicitlyTagged + stats.groupClassifiedOnly + stats.unclassified;
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => showAppSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (_) => _BreakdownSheet(week: week),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 50),
-          child: Row(children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(t.detailSets,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.f(13.5, weight: FontWeight.w600, color: gc.text)),
-                  Text(
-                    total == 0 ? t.detailNoSets : (top.isEmpty ? t.detailNoAssigned : top.join(' · ')),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Icon(PhosphorIconsBold.caretRight, size: 13, color: gc.textTertiary),
-          ]),
-        ),
+    return LineTile(
+      icon: PhosphorIconsBold.crosshair,
+      color: Tone.blue.color,
+      label: t.detailSets,
+      onTap: () => showAppSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => _BreakdownSheet(week: week),
       ),
     );
   }

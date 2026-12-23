@@ -2189,7 +2189,10 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
           logged.add(LoggedExercise(e.id, e.name, e.primary, doneSets, incline: lastIncline(e.id)));
         }
       }
-      final entry = LoggedSession(s.loggedAt ?? DateTime.now(), s.summaryDuration ?? 0, logged, routineId: s.routineId, name: s.name, deload: s.deload);
+      final entry = LoggedSession(s.loggedAt ?? DateTime.now(), s.summaryDuration ?? 0, logged, routineId: s.routineId,
+          name: s.name,
+          deload: s.deload,
+          level: s.level ?? (guided && !s.manual ? level : null));
       final rated = _checkInBefore;
       if (rated != null) {
         entry.sleep = rated.sleep;
@@ -2936,6 +2939,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       ..routineId = ls.routineId
       ..name = ls.name
       ..deload = ls.deload
+      ..level = ls.level
       ..exercises = ls.exercises
           .map((e) => SessionExercise(
               e.id,

@@ -821,7 +821,7 @@ class HomeScreen extends StatelessWidget {
               : '${healthName(m)} ${healthNumber(m, v.values.first)}',
     ];
     final night = fit.lastNight?.night;
-    final week = fit.recoveryWeek;
+    final resting = fit.muscleRests().length;
     final items = <Widget>[
       if (!fit.showRoutineRow || fit.activeRoutines.isEmpty)
         HomeFolder(
@@ -845,7 +845,7 @@ class HomeScreen extends StatelessWidget {
       if (fit.recoveryOn)
         HomeFolder(
           title: _tc(t.recoveryTitle),
-          detail: t.recoveryHomeDetail(((week.heat + week.cold + week.breath) / 60).round()),
+          detail: resting == 0 ? t.recoveryAllReady : t.recoveryResting(resting),
           peek: const RecoveryPeek(),
           onTap: fit.goRecovery,
         ),

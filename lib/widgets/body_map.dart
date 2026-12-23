@@ -85,6 +85,13 @@ Color heatLevelColor(GymColors gc, int level, {String? tone}) {
   return ramp[(level - 1).clamp(0, heatLevels - 1)];
 }
 
+Color heatBlend(GymColors gc, double v) {
+  final ramp = heatRamp(gc, fit.heatTone);
+  final at = v.clamp(0.0, 1.0) * (ramp.length - 1);
+  final i = at.floor().clamp(0, ramp.length - 2);
+  return Color.lerp(ramp[i], ramp[i + 1], at - i)!;
+}
+
 Color heatColor(GymColors gc, double v) => heatLevelColor(gc, heatLevel(v));
 
 String heatToken(Map<String, double> intensity) {
@@ -165,30 +172,22 @@ class BodyHeatMap extends StatelessWidget {
   }
 }
 
-Color recoveryColor(GymColors gc, double recovered) {
-  final v = recovered.clamp(0.0, 1.0);
-  final fresh = Color.lerp(idleMuscle(gc), gc.sage, 0.62)!;
-  if (v < 0.5) return Color.lerp(gc.danger, gc.warn, v / 0.5)!;
-  return Color.lerp(gc.warn, fresh, (v - 0.5) / 0.5)!;
-}
+class BodyTintMap extends StatelessWidget {
+  const BodyTintMap({super.key, required this.tints, this.onTap});
 
-class BodyRecoveryMap extends StatelessWidget {
-  const BodyRecoveryMap({super.key, required this.recovery, this.focus, this.onTap});
-
-  final Map<String, double> recovery;
-  final String? focus;
+  final Map<String, Color> tints;
   final ValueChanged<String>? onTap;
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
+    final keys = tints.keys.toList()..sort();
     return _BodyCanvas(
       onTap: onTap,
       painter: BodyPainter(
         gc: gc,
-        token: 'r${heatToken(recovery)}',
-        color: (id) => recoveryColor(gc, recovery[id] ?? 1),
-        outline: focus,
+        token: 't${keys.map((k) => '$k${tints[k]!.toARGB32()}').join(',')}',
+        color: (id) => tints[id] ?? idleMuscle(gc),
       ),
     );
   }

@@ -27,12 +27,14 @@ import '../widgets/charts.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/glass.dart';
 import '../widgets/home_folder.dart';
+import '../widgets/line_tile.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/nutrition_art.dart';
 import '../widgets/photo_source_sheet.dart';
 import '../widgets/rolling_text.dart';
 import '../widgets/cutout_editor.dart';
 import '../widgets/ruler_picker.dart';
+import '../widgets/tones.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/when_row.dart';
 import '../services/file_share.dart';
@@ -42,6 +44,7 @@ import 'plan_import_sheet.dart' show pickTextFile;
 import 'progress_screen.dart' show showBodyweightSheet, showLogBodyweightSheet;
 
 part 'nutrition/cards.dart';
+part 'nutrition/day.dart';
 part 'nutrition/prep.dart';
 part 'nutrition/settings.dart';
 part 'nutrition/meals.dart';
@@ -168,116 +171,40 @@ class _NutritionScreenState extends State<NutritionScreen> {
     }
   }
 
-  String get _dayLabel {
-    final today = todayDate();
-    final day = fit.nutritionDay;
-    if (day == today) return t.nutritionToday;
-    if (day == shiftDays(today, -1)) return t.nutritionYesterday;
-    return t.longDate(day);
-  }
-
-  Widget _pair(Widget? a, Widget? b) {
-    if (a == null || b == null) return a ?? b ?? const SizedBox.shrink();
-    return IntrinsicHeight(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(child: a),
-        const SizedBox(width: 12),
-        Expanded(child: b),
-      ]),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
     bool on(Tracker x) => fit.trackerOn(x);
-    final cards = <Widget>[
-      if (on(Tracker.fasting) && fit.nutritionOnToday) _FastingCard(),
-      if (on(Tracker.water) || on(Tracker.shake))
-        _pair(on(Tracker.water) ? _WaterTile() : null, on(Tracker.shake) ? _ShakeTile() : null),
-      if (on(Tracker.kitchen) && fit.nutritionOnToday && FoodLibrary.ready) _KitchenCard(),
-      if (on(Tracker.vitamins) && fit.vitalsCoverage(fit.nutritionDay).known > 0) const _VitaminsCard(),
-    ];
-    final fits = on(Tracker.fits) && fit.nutritionOnToday ? fit.mealsThatFit(fit.openMeal) : const <Recipe>[];
     final planned = on(Tracker.plans) ? fit.planOn(fit.nutritionDay) : null;
-    final todayPlan = planned != null && planned.items.isNotEmpty ? planned : null;
-    final detail = <Widget>[
-      if (on(Tracker.animal) || on(Tracker.fiber) || on(Tracker.sugarSodium)) _DetailGrid(),
-      if (on(Tracker.quality)) _QualityCard(),
-      if (on(Tracker.fats)) _FatTypesCard(),
-      if (on(Tracker.week)) _WeekTile(),
-      if (on(Tracker.weight)) _WeightTile(),
-    ];
     final header = ScreenHeader(
       title: t.nutrition,
-      subtitle: _dayLabel,
+      subtitle: fit.nutritionOnToday ? null : _dayName(fit.nutritionDay),
+      titleSize: 22,
+      buttonSize: 44,
       onBack: fit.backFromNutrition,
       actions: [
         RoundAction(
-          label: t.nutritionCopyDay,
-          onTap: () => _copyDay(context),
-          child: Icon(PhosphorIconsRegular.copy, size: 17, color: gc.textSecondary),
-        ),
-        const SizedBox(width: 8),
-        RoundAction(
-          label: t.trackersTitle,
-          onTap: () => showTrackersSheet(context),
-          child: Icon(PhosphorIconsRegular.slidersHorizontal, size: 17, color: gc.textSecondary),
-        ),
-        const SizedBox(width: 8),
-        RoundAction(
-          label: t.nutritionGoals,
-          onTap: () => showGoalsSheet(context),
-          child: Icon(PhosphorIconsRegular.target, size: 17, color: gc.textSecondary),
+          label: t.moreOptions,
+          size: 44,
+          onTap: () => showNutritionMore(context),
+          child: Icon(PhosphorIconsBold.dotsThree, size: 22, color: gc.text),
         ),
       ],
     );
-    final hasPrep = on(Tracker.prep) && fit.activeBatches.isNotEmpty;
-    final hasPlans = on(Tracker.plans) && (fit.activeMealPlans.isNotEmpty || fit.archivedPlanList.isNotEmpty);
-    final starters = [
-      if (on(Tracker.prep) && !hasPrep)
-        _Starter(PhosphorIconsFill.cookingPot, gc.warn, t.prepTitle, t.prepEmpty, () => showBatchEditor(context)),
-      if (on(Tracker.plans) && !hasPlans)
-        _Starter(PhosphorIconsFill.calendarBlank, gc.accent, t.mealPlansTitle, t.planNewHint,
-            () => showNewPlanSheet(context)),
+    final hero = on(Tracker.calories) || on(Tracker.protein) || on(Tracker.carbs) || on(Tracker.fat);
+    final top = <Widget>[
+      if (on(Tracker.fasting) && fit.nutritionOnToday) _FastingCard(),
+      if (hero) _HeroCard(),
+      const _SearchBar(),
     ];
+    final food = <Widget>[
+      if (planned != null && planned.items.isNotEmpty) _TodayPlanCard(plan: planned),
+      _DayMeals(),
+    ];
+    Widget stack(List<Widget> cards) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (i, card) in cards.indexed) ...[if (i > 0) const SizedBox(height: 12), card],
+        ]);
     if (DesktopScope.of(context)) {
-      Widget stack(List<Widget> ws, {double gap = 12}) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < ws.length; i++) ...[if (i > 0) SizedBox(height: gap), ws[i]],
-            ],
-          );
-      final tiles = <(int, Widget)>[
-        (0, stack([
-          if (on(Tracker.calories) || on(Tracker.protein) || on(Tracker.carbs) || on(Tracker.fat)) _HeroCard(),
-          const _SearchBar(),
-          if (on(Tracker.foods)) _FoodShelf(),
-        ])),
-        if (on(Tracker.week)) (0, _WeekTile()),
-        if (fits.isNotEmpty) (1, _FitsCard(picks: fits)),
-        for (final c in cards) (1, c),
-        if (todayPlan != null) (2, _TodayPlanCard(plan: todayPlan)),
-        if (hasPrep)
-          (2, stack([
-            _Heading(t.prepTitle, action: t.prepNewShort, onAction: () => showBatchEditor(context)),
-            _PrepShelf(),
-          ])),
-        if (hasPlans)
-          (2, stack([
-            _Heading(t.mealPlansTitle, action: t.mealPlanNew, onAction: () => showNewPlanSheet(context)),
-            _PlansSection(),
-          ])),
-        if (starters.isNotEmpty) (2, _Starters(starters)),
-        if (on(Tracker.foods)) (2, _Folders()),
-      ];
-      final rest = [for (final d in detail) if (d is! _WeekTile) d];
-      var at = 2;
-      Widget rise(Widget w) => Rise(index: at++, child: w);
-      final top = [for (final x in tiles) FlowSlot(column: x.$1, stretch: x.$2 is _WeekTile, child: rise(x.$2))];
-      final meals = rise(const _MealGrid());
-      final low = [for (final d in rest) rest.length == 1 ? FlowWide(child: rise(d)) : rise(d)];
       return RiseScope(
         id: 'nutrition',
         child: SingleChildScrollView(
@@ -288,181 +215,25 @@ class _NutritionScreenState extends State<NutritionScreen> {
             const SizedBox(height: 16),
             Rise(index: 1, child: _WeekStrip()),
             const SizedBox(height: 18),
-            CardFlow(minColumn: 340, gap: 20, children: top),
-            const SizedBox(height: 30),
-            meals,
-            if (low.isNotEmpty) ...[
-              const SizedBox(height: 30),
-              _Heading(t.trackersDetail),
-              const SizedBox(height: 12),
-              CardFlow(minColumn: 340, gap: 20, children: low),
-            ],
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Rise(index: 2, child: stack([...top, _DayTiles()]))),
+              const SizedBox(width: 20),
+              Expanded(child: Rise(index: 3, child: stack(food))),
+            ]),
           ]),
         ),
       );
     }
-    var order = 0;
+    final cards = [header, _WeekStrip(), ...top, ...food, _DayTiles()];
     return RiseScope(
       id: 'nutrition',
       child: SafeArea(
-      bottom: false,
-      child: ListView(
-        clipBehavior: Clip.none,
-        cacheExtent: 600,
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
-        children: [
-          for (final w in <Widget>[
-            header,
-            const SizedBox(height: 16),
-            _WeekStrip(),
-            if (on(Tracker.calories) || on(Tracker.protein) || on(Tracker.carbs) || on(Tracker.fat)) ...[
-              const SizedBox(height: 12),
-              _HeroCard(),
-            ],
-            const SizedBox(height: 12),
-            const _SearchBar(),
-            if (on(Tracker.foods)) ...[
-              const SizedBox(height: 14),
-              _FoodShelf(),
-              const SizedBox(height: 6),
-              _Folders(),
-            ],
-            if (todayPlan != null) ...[
-              const SizedBox(height: 22),
-              _TodayPlanCard(plan: todayPlan),
-            ],
-            const SizedBox(height: 22),
-            _MealTabs(),
-            if (fits.isNotEmpty) ...[const SizedBox(height: 12), _FitsCard(picks: fits)],
-            for (final c in cards) ...[const SizedBox(height: 12), c],
-            if (starters.isNotEmpty) ...[const SizedBox(height: 12), _Starters(starters)],
-            if (hasPrep) ...[
-              const SizedBox(height: 26),
-              _Heading(t.prepTitle, action: t.prepNewShort, onAction: () => showBatchEditor(context)),
-              const SizedBox(height: 12),
-              _PrepShelf(),
-            ],
-            if (hasPlans) ...[
-              const SizedBox(height: 26),
-              _Heading(t.mealPlansTitle, action: t.mealPlanNew, onAction: () => showNewPlanSheet(context)),
-              const SizedBox(height: 12),
-              _PlansSection(),
-            ],
-            if (detail.isNotEmpty) ...[
-              const SizedBox(height: 26),
-              _Heading(t.trackersDetail),
-              for (final d in detail) ...[const SizedBox(height: 12), d],
-            ],
-          ])
-            w is SizedBox ? w : _Keep(child: Rise(index: order++, child: w)),
-        ],
-      ),
-      ),
-    );
-  }
-}
-
-class _Keep extends StatefulWidget {
-  const _Keep({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_Keep> createState() => _KeepState();
-}
-
-class _KeepState extends State<_Keep> with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return widget.child;
-  }
-}
-
-class _Starters extends StatelessWidget {
-  const _Starters(this.tiles);
-
-  final List<_Starter> tiles;
-
-  @override
-  Widget build(BuildContext context) => IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final (i, tile) in tiles.indexed) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: tile)],
-        ]),
-      );
-}
-
-class _Starter extends StatelessWidget {
-  const _Starter(this.icon, this.color, this.title, this.hint, this.onTap);
-
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String hint;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    return Pressable(
-      onTap: onTap,
-      scale: 0.97,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-        decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(icon, size: 19, color: color),
-            const Spacer(),
-            Icon(PhosphorIconsBold.plus, size: 14, color: gc.textTertiary),
-          ]),
-          const SizedBox(height: 10),
-          Text(title, style: AppTheme.f(14.5, weight: FontWeight.w800, color: gc.text)),
-          const SizedBox(height: 2),
-          Text(hint, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
-        ]),
-      ),
-    );
-  }
-}
-
-class _Heading extends StatelessWidget {
-  const _Heading(this.title, {this.action, this.onAction});
-
-  final String title;
-  final String? action;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(start: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(title.toUpperCase(),
-                style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
-          ),
-          if (action != null)
-            Pressable(
-              onTap: onAction!,
-              scale: 0.94,
-              child: Container(
-                height: 30,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(15)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(PhosphorIconsBold.plus, size: 12, color: gc.text),
-                  const SizedBox(width: 5),
-                  Text(action!, style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.text)),
-                ]),
-              ),
-            ),
-        ],
+        bottom: false,
+        child: SingleChildScrollView(
+          clipBehavior: Clip.none,
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+          child: stack([for (final (i, card) in cards.indexed) Rise(index: i, child: card)]),
+        ),
       ),
     );
   }
@@ -668,26 +439,6 @@ Widget _sheetFrame(BuildContext context, List<Widget> children, {double heightFa
   );
 }
 
-Widget _sheetSlivers(BuildContext context, List<Widget> slivers, {double heightFactor = 0}) {
-  final gc = context.gc;
-  return Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-    child: Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
-      height: heightFactor > 0 ? MediaQuery.of(context).size.height * heightFactor : null,
-      padding: sheetPad(context, bottom: 18),
-      decoration: sheetDecoration(gc),
-      child: CustomScrollView(
-        shrinkWrap: heightFactor <= 0,
-        slivers: [
-          const SliverToBoxAdapter(child: Column(children: [SheetHandle(), SizedBox(height: 16)])),
-          for (final s in slivers) s is SliverGrid || s is SliverList ? s : SliverToBoxAdapter(child: s),
-        ],
-      ),
-    ),
-  );
-}
-
 Future<T?> _sheet<T>(BuildContext context, WidgetBuilder builder) => showAppSheet<T>(
       context: context,
       isScrollControlled: true,
@@ -783,65 +534,4 @@ void _loggedToast(BuildContext context, FoodEntry e) {
     action: t.undo,
     onTap: () => fit.removeEntry(e.id),
   );
-}
-
-class _CappedList extends StatelessWidget {
-  const _CappedList({
-    required this.count,
-    required this.itemBuilder,
-    required this.rowHeight,
-    required this.gap,
-    required this.maxRows,
-    required this.fade,
-  });
-
-  final int count;
-  final IndexedWidgetBuilder itemBuilder;
-  final double rowHeight;
-  final double gap;
-  final int maxRows;
-  final Color fade;
-
-  @override
-  Widget build(BuildContext context) {
-    if (count <= maxRows) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (var i = 0; i < count; i++) ...[
-          if (i > 0) SizedBox(height: gap),
-          itemBuilder(context, i),
-        ],
-      ]);
-    }
-    return SizedBox(
-      height: (maxRows - 0.5) * (rowHeight + gap),
-      child: Stack(children: [
-        Positioned.fill(
-          child: ListView.separated(
-            padding: EdgeInsets.only(bottom: rowHeight / 2),
-            physics: const ClampingScrollPhysics(),
-            itemCount: count,
-            separatorBuilder: (_, _) => SizedBox(height: gap),
-            itemBuilder: itemBuilder,
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: rowHeight * 0.7,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [fade.withValues(alpha: 0), fade],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ]),
-    );
-  }
 }

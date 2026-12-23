@@ -137,64 +137,6 @@ class _VitalRow extends StatelessWidget {
   }
 }
 
-class _VitaminsCard extends StatelessWidget {
-  const _VitaminsCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final day = fit.nutritionDay;
-    final low = fit.lowVitals(day).reversed.toList();
-    final gaps = fit.vitalGapsOn(day);
-    final cover = fit.vitalsCoverage(day);
-    final pick = fit.nutritionOnToday ? fit.vitalHelp(day) : null;
-    void open() => showVitaminsSheet(context);
-    return SoftCard(
-      radius: 26,
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _CardHead(
-          icon: PhosphorIconsFill.lightning,
-          color: gc.sage,
-          title: t.vitaminsTitle,
-          trailing: fit.nutritionOnToday ? t.nutritionToday : t.shortDate(day),
-          onTap: open,
-        ),
-        Semantics(
-          button: true,
-          label: t.vitaminsTitle,
-          child: Pressable(
-            onTap: open,
-            scale: 0.98,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-              child: Column(children: [
-                for (final (v, share) in low) _VitalRow(nutrient: v, share: share, more: vitalGapIn(gaps, v)),
-              ]),
-            ),
-          ),
-        ),
-        if (pick != null) ...[
-          const SizedBox(height: 6),
-          _PickRow(
-            recipe: pick.$2,
-            title: t.vitaminsLow(_lowerFirst(nutrientName(pick.$1))),
-            detail: t.vitaminsHelps(pick.$2.name),
-          ),
-        ],
-        if (cover.known < cover.total)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 2, 4, 10),
-            child: Text(t.vitaminsCoverage(cover.known, cover.total),
-                style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary, height: 1.35)),
-          )
-        else if (pick == null)
-          const SizedBox(height: 6),
-      ]),
-    );
-  }
-}
-
 class _RichInCard extends StatelessWidget {
   const _RichInCard({required this.of});
 
@@ -230,6 +172,7 @@ Future<void> showVitaminsSheet(BuildContext context) => _sheet<void>(context, (c
           final total = fit.totalOn(day);
           final cover = fit.vitalsCoverage(day);
           final gaps = fit.vitalGapsOn(day);
+          final pick = fit.nutritionOnToday ? fit.vitalHelp(day) : null;
           Widget group(String title, Iterable<Nutrient> list) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -252,6 +195,14 @@ Future<void> showVitaminsSheet(BuildContext context) => _sheet<void>(context, (c
           return _sheetFrame(context, [
             SheetTitle(t.vitaminsTitle, subtitle: fit.nutritionOnToday ? t.nutritionToday : t.longDate(day)),
             const SizedBox(height: 18),
+            if (pick != null) ...[
+              _PickRow(
+                recipe: pick.$2,
+                title: t.vitaminsLow(_lowerFirst(nutrientName(pick.$1))),
+                detail: t.vitaminsHelps(pick.$2.name),
+              ),
+              const SizedBox(height: 10),
+            ],
             group(t.vitaminsGroup, Nutrient.values.where((v) => !v.mineral)),
             const SizedBox(height: 18),
             group(t.mineralsGroup, Nutrient.values.where((v) => v.mineral)),
