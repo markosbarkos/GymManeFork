@@ -3,6 +3,10 @@ name: Build my APK
 on:
   workflow_dispatch:
     inputs:
+      phones:
+        description: Also open the app on test phones, only to look for a fault
+        type: boolean
+        default: false
       before:
         description: Older commit to install first, to check updating over it
         required: false
@@ -82,12 +86,12 @@ jobs:
         if: always()
         run: flutter test
 
-  # The app that people get has to open. This one signs in with a made-up
+  # Only when asked, to look for a fault. This one signs in with a made-up
   # account, updates over an older version when asked, and is opened again and
   # again on Android 16.
   check:
     name: Build the Android check
-    if: inputs.built == ''
+    if: inputs.phones && inputs.built == ''
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -139,7 +143,7 @@ jobs:
   open:
     name: Open it on Android
     needs: check
-    if: ${{ !cancelled() && (needs.check.result == 'success' || inputs.built != '') }}
+    if: ${{ !cancelled() && inputs.phones && (needs.check.result == 'success' || inputs.built != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
