@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gymmane/main.dart' as app;
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/xiaomi_cloud.dart';
+import 'package:gymmane/state/fit_state.dart';
 
 const _secret = 'MTIzNDU2Nzg5MDEyMzQ1Ng==';
 
@@ -31,7 +33,23 @@ Future<void> main() async {
     checked: XiaomiCloud.regionCheck,
   );
   await const MethodChannel('gymmane/xiaomi').invokeMethod<bool>('save', {'keys': jsonEncode(keys.toJson())});
+  _count();
   await app.main();
+}
+
+void _count() {
+  var frames = 0, slow = 0, news = 0;
+  final clock = Stopwatch()..start();
+  SchedulerBinding.instance.addTimingsCallback((all) {
+    frames += all.length;
+    slow += all.where((t) => t.totalSpan.inMilliseconds > 100).length;
+  });
+  fit.addListener(() => news++);
+  Timer.periodic(const Duration(seconds: 2), (_) {
+    debugPrint('check ${clock.elapsed.inSeconds}s: frames $frames, slow $slow, news $news, '
+        'asked ${_MadeUpXiaomi.asked}, memory ${ProcessInfo.currentRss ~/ 1048576} MB');
+    frames = slow = news = _MadeUpXiaomi.asked = 0;
+  });
 }
 
 @pragma('vm:entry-point')
@@ -44,6 +62,8 @@ class _MadeUpXiaomi extends HttpOverrides {
   _MadeUpXiaomi(this.port);
 
   final int port;
+
+  static int asked = 0;
 
   static const _page = 1000;
   static const _day = 86400;
@@ -59,6 +79,7 @@ class _MadeUpXiaomi extends HttpOverrides {
     ..connectionFactory = (url, proxyHost, proxyPort) => Socket.startConnect(InternetAddress.loopbackIPv4, port);
 
   static Future<void> _answer(HttpRequest request) async {
+    asked++;
     final query = request.uri.queryParameters, path = request.uri.path;
     final response = request.response;
     if (query['_nonce'] == null || query['data'] == null) {
@@ -66,21 +87,21 @@ class _MadeUpXiaomi extends HttpOverrides {
       return response.close();
     }
     final signed = XiaomiSeal.signedNonce(_secret, query['_nonce']!);
-    final asked = jsonDecode(utf8.decode(XiaomiSeal.rc4(signed, base64.decode(query['data']!)))) as Map;
+    final wish = jsonDecode(utf8.decode(XiaomiSeal.rc4(signed, base64.decode(query['data']!)))) as Map;
     final sports = path.endsWith('get_sport_records_by_time');
     final List<Map<String, Object?>> all;
-    if (asked['params'] case final List<dynamic> wanted) {
+    if (wish['params'] case final List<dynamic> wanted) {
       final now = _now;
       all = [for (final w in wanted) ..._rows('${(w as Map)['key']}', now - 2 * _day, now).take(1)];
     } else {
-      final from = asked['start_time'] as int, to = math.min(asked['end_time'] as int, _now);
+      final from = wish['start_time'] as int, to = math.min(wish['end_time'] as int, _now);
       all = sports
           ? _sports(from, to)
           : path.endsWith('get_aggregated_fitness_data_by_time')
-              ? _daily('${asked['key']}', from, to)
-              : _rows('${asked['key']}', from, to);
+              ? _daily('${wish['key']}', from, to)
+              : _rows('${wish['key']}', from, to);
     }
-    final start = int.tryParse('${asked['next_key']}') ?? 0, end = math.min(all.length, start + _page);
+    final start = int.tryParse('${wish['next_key']}') ?? 0, end = math.min(all.length, start + _page);
     final body = {
       'code': 0,
       'result': {

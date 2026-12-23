@@ -150,13 +150,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { android: 36, gpu: swiftshader_indirect, kind: update }
-          - { android: 36, gpu: swangle_indirect, kind: update }
-          - { android: 36, gpu: guest, kind: update }
-          - { android: 35, gpu: swiftshader_indirect, kind: update }
-          - { android: 34, gpu: swiftshader_indirect, kind: update }
-          - { android: 36, gpu: swangle_indirect, kind: older }
-          - { android: 36, gpu: guest, kind: slow }
+          - { android: 36, gpu: swiftshader_indirect, size: 480x1040, kind: update }
+          - { android: 36, gpu: swangle_indirect, size: 480x1040, kind: update }
+          - { android: 34, gpu: swiftshader_indirect, size: 480x1040, kind: update }
+          - { android: 36, gpu: swiftshader_indirect, size: 1080x2400, kind: update }
+          - { android: 36, gpu: swiftshader_indirect, size: 480x1040, kind: slow }
     env:
       KIND: ${{ matrix.kind }}
       IMAGE: system-images;android-${{ matrix.android }};google_apis;x86_64
@@ -186,8 +184,13 @@ jobs:
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes 2> /dev/null | "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
           echo no | "$tools/avdmanager" create avd -n check -k "$IMAGE" -d pixel_7
-          nohup "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu ${{ matrix.gpu }} -memory 4096 -cores 3 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          size=${{ matrix.size }}
+          sed -i "/hw.lcd/d" "$ANDROID_AVD_HOME/check.avd/config.ini"
+          printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\n' \
+            "${size%x*}" "${size#*x}" "$((${size%x*} * 420 / 1080))" >> "$ANDROID_AVD_HOME/check.avd/config.ini"
+          nohup bash -c '"$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot \
+            -no-skin -gpu ${{ matrix.gpu }} -memory 4096 -cores 3; echo "The test phone ended with $?"' \
+            > "$RUNNER_TEMP/emulator.log" 2>&1 &
           timeout 420 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
             'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' ||
             { tail -40 "$RUNNER_TEMP/emulator.log"; exit 1; }

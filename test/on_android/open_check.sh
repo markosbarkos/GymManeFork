@@ -21,7 +21,10 @@ must() { "$@" || failed=1; }
 here() {
   [ "$(timeout 15 adb get-state 2> /dev/null)" = device ] && return 0
   say "The test phone itself is gone"
-  tail -30 "${EMULATOR_LOG:-/dev/null}" | cut -c1-300
+  tail -12 "${EMULATOR_LOG:-/dev/null}" | cut -c1-300
+  counted
+  echo "--- the last it said"
+  tail -70 "$work/log.txt" | cut -c1-220
   free -m
   df -h / | tail -1
   sudo dmesg 2> /dev/null | grep -iE 'oom|killed|segfault|qemu' | tail -5
@@ -57,6 +60,11 @@ load() {
 inside() {
   shell cat "$graphics" | grep -E 'stuck|strikes|mode' || echo "graphics: normal"
   echo "Workouts saved: $(shell cat "$data/shared_prefs/FlutterSharedPreferences.xml" | grep -o 'Barbell Bench Press' | wc -l)"
+}
+
+counted() {
+  echo "--- counted by the app"
+  grep -o 'check [0-9]*s: .*' "$work/log.txt" | tail -"${1:-30}"
 }
 
 screen() {
@@ -123,6 +131,7 @@ a root > /dev/null
 a wait-for-device
 sleep 3
 a logcat -G 8M
+adb logcat -v time > "$work/log.txt" 2> /dev/null &
 
 if [ "$kind" = older ]; then
   say "The older version, again and again"
@@ -167,6 +176,7 @@ fi
 say "This version"
 put "$now"
 must open_app "first start" 50
+counted
 inside
 load
 screen 40
