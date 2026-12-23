@@ -43,11 +43,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     return kg <= 0 || bodyweight.isEmpty && kg == kDefaultWeightKg ? null : kg;
   }
 
-  List<double> get bodyweightSeries {
-    final sorted = [...bodyweight]..sort((a, b) => a.date.compareTo(b.date));
-    return sorted.map((e) => e.kg).toList();
-  }
-
   void addBodyweight(double kg, {String note = ''}) {
     bodyweight.add(BodyweightEntry(DateTime.now(), _round3(kg), note: note.trim()));
     profile.weightKg = _round3(kg);
@@ -71,23 +66,10 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   Map<DateTime, List<LoggedSession>> get _byDay => _sessionDays;
 
-  Map<DateTime, double> get _loadByDay => _remember('loadByDay', () => {
-        for (final e in _byDay.entries) e.key: e.value.fold(0.0, (a, s) => a + s.volume),
-      });
-
   Iterable<LoggedSession> get _thisWeekSessions {
     final start = _weekStart;
     final byDay = _byDay;
     return [for (var i = 0; i < 7; i++) ...?byDay[shiftDays(start, i)]];
-  }
-
-  List<double> _dailyVolumes(int days) {
-    final today = todayDate();
-    final byDay = _loadByDay;
-    return List.generate(days, (i) {
-      final d = shiftDays(today, i - (days - 1));
-      return byDay[d] ?? 0;
-    });
   }
 
   Map<LoggedSession, double> get _volumes =>
@@ -157,30 +139,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   double get volume30dKg {
     final now = DateTime.now();
     return _volumeBetween(now.subtract(const Duration(days: 30)), now);
-  }
-
-  int? get volumeChangePct {
-    final now = DateTime.now();
-    final cur = _volumeBetween(now.subtract(const Duration(days: 30)), now);
-    final prev = _volumeBetween(
-        now.subtract(const Duration(days: 60)), now.subtract(const Duration(days: 30)));
-    if (prev <= 0) return null;
-    return (((cur - prev) / prev) * 100).round();
-  }
-
-  List<double> get volumeChartPoints {
-    final daily = _dailyVolumes(30);
-    final cum = <double>[];
-    double run = 0;
-    for (final v in daily) {
-      run += v;
-      cum.add(run);
-    }
-    const n = 12;
-    return List.generate(n, (i) {
-      final idx = ((cum.length - 1) * i / (n - 1)).round();
-      return cum[idx];
-    });
   }
 
   int trainedSeconds(LoggedSession s) {
@@ -1080,26 +1038,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     }.length;
   }
 
-  List<({String name, int pct})> get muscleSplit {
-    final start = DateTime.now().subtract(const Duration(days: 30));
-    final byGroup = <String, double>{};
-    for (final s in sessions) {
-      if (s.date.isBefore(start)) continue;
-      for (final e in s.exercises) {
-        final g = muscleGroup(e.primary);
-        byGroup[g] = (byGroup[g] ?? 0) + e.volume;
-      }
-    }
-    final total = byGroup.values.fold(0.0, (a, b) => a + b);
-    if (total <= 0) return const [];
-    final list = byGroup.entries
-        .map((e) => (name: t.muscleGroupName(e.key), pct: ((e.value / total) * 100).round()))
-        .where((e) => e.pct > 0)
-        .toList()
-      ..sort((a, b) => b.pct.compareTo(a.pct));
-    return list;
-  }
-
   static const muscleGoalMax = 40;
   static const muscleGoalPresets = [6, 10, 12, 16, 20];
 
@@ -1316,24 +1254,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   Map<String, double> get muscleSetsThisWeek => muscleSetsBetween(_weekStart, DateTime.now());
 
-  Map<String, double> get muscleHeatThisWeek => {
-        for (final e in muscleSetsThisWeek.entries) e.key: _heat(e.key, e.value, 7),
-      };
-
-  List<String> get neglectedThisWeek => _neglected(muscleSetsThisWeek, todayIndex + 1);
-
-  List<String> neglectedMuscles(int days) => _neglected(muscleSetsOver(days), days);
-
-  List<String> _neglected(Map<String, double> sets, int days) {
-    if (sets.isEmpty) return const [];
-    final ids = kMuscles
-        .map((m) => m.id)
-        .where((id) => muscleGoalWeek(id) > 0 && (sets[id] ?? 0) < muscleTargetFor(days, id) / 3)
-        .toList()
-      ..sort((a, b) => (sets[a] ?? 0).compareTo(sets[b] ?? 0));
-    return ids.take(3).toList();
-  }
-
   List<({DateTime date, LoggedExercise ex})> exerciseHistory(String id) =>
       List.of(_remember('history', _historyIndex)[id] ?? const []);
 
@@ -1406,15 +1326,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   }
 
   String? strengthExerciseId;
-
-  static const _ratioSteps = {
-    'EIeI8Vf': ([0.8, 1.15, 1.5, 2.0], [0.5, 0.7, 1.0, 1.3]),
-    'qXTaZnJ': ([1.0, 1.4, 1.9, 2.5], [0.75, 1.1, 1.5, 1.9]),
-    'ila4NZS': ([1.25, 1.75, 2.25, 3.0], [1.0, 1.35, 1.75, 2.3]),
-    'Kyd9Rz5': ([0.5, 0.7, 0.95, 1.25], [0.35, 0.45, 0.65, 0.85]),
-    'kTbSH9h': ([0.5, 0.7, 0.95, 1.25], [0.35, 0.45, 0.65, 0.85]),
-    'eZyBC3j': ([0.6, 0.85, 1.15, 1.5], [0.4, 0.6, 0.8, 1.05]),
-  };
 
   static const balanceLifts = <(String, double, List<String>)>[
     ('qXTaZnJ', 1.0, ['qXTaZnJ']),
@@ -1762,25 +1673,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     if (short.length < 3 || long.length < 3) return null;
     double mean(List<double> l) => l.reduce((a, b) => a + b) / l.length;
     return (pct: ((mean(short) / mean(long) - 1) * 100).round(), short: short.length, long: long.length);
-  }
-
-  ({double ratio, int level, double toNext})? relativeStrength(String id) {
-    final steps = _ratioSteps[id];
-    final body = knownWeightKg;
-    if (steps == null || body == null) return null;
-    final since = DateTime.now().subtract(const Duration(days: 90));
-    var best = 0.0;
-    for (final h in exerciseHistory(id)) {
-      if (h.date.isBefore(since)) break;
-      best = math.max(best, h.ex.bestOneRm);
-    }
-    if (best <= 0) return null;
-    final ratio = best / body;
-    final cuts = profile.sex == 'female' ? steps.$2 : steps.$1;
-    final level = cuts.where((c) => ratio >= c).length;
-    final lo = level == 0 ? 0.0 : cuts[level - 1];
-    final toNext = level >= cuts.length ? 1.0 : ((ratio - lo) / (cuts[level] - lo)).clamp(0.0, 1.0);
-    return (ratio: ratio, level: level, toNext: toNext);
   }
 
   List<({String id, String name, int sessions})> get trackedExercises => List.of(_remember('tracked', _trackedExercises));

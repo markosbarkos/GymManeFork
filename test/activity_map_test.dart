@@ -16,25 +16,26 @@ void main() {
       fit.setUnits('kg');
     });
 
-    LoggedSession at(int daysAgo, List<LoggedSet> sets) => LoggedSession(
-          shiftDays(DateTime.now(), -daysAgo).add(const Duration(hours: 18)),
-          600,
+    LoggedSession at(int daysAgo, int minutes, List<LoggedSet> sets) => LoggedSession(
+          shiftDays(todayDate(), -daysAgo).add(const Duration(hours: 18)),
+          minutes * 60,
           [LoggedExercise('push', 'push', 'chest', sets)],
         );
 
-    test('#187 el mapa reparte los tonos por volumen y el día sin peso queda abajo', () {
+    test('#187 the map spreads its shades by time, a day without a length stays at the bottom', () {
       fit.sessions
-        ..add(at(4, [LoggedSet(10, 0), LoggedSet(10, 0)]))
-        ..add(at(3, [LoggedSet(10, 30)]))
-        ..add(at(2, [for (var i = 0; i < 6; i++) LoggedSet(10, 60)]))
-        ..add(at(1, [for (var i = 0; i < 12; i++) LoggedSet(8, 100)]));
+        ..add(at(5, 0, [LoggedSet(10, 0), LoggedSet(10, 0)]))
+        ..add(at(4, 12, [LoggedSet(10, 0), LoggedSet(10, 0)]))
+        ..add(at(3, 18, [LoggedSet(10, 300)]))
+        ..add(at(2, 25, [for (var i = 0; i < 6; i++) LoggedSet(10, 60)]))
+        ..add(at(1, 50, [for (var i = 0; i < 2; i++) LoggedSet(8, 10)]));
       final l = fit.heatmapLevels;
       final n = l.length;
+      expect(l[n - 6], 1);
       expect(l[n - 5], 1);
-      expect(l[n - 4], 1);
-      expect(l[n - 3], greaterThan(1));
+      expect(l[n - 4], greaterThan(1), reason: 'heavy weights do not count, minutes do');
+      expect(l[n - 3], greaterThan(l[n - 4]));
       expect(l[n - 2], heatLevels);
-      expect(l[n - 3], lessThan(l[n - 2]));
       expect(l.last, 0);
     });
   });

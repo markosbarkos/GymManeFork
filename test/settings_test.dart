@@ -53,26 +53,6 @@ void main() {
     });
   });
 
-  group('#206 fotos tapadas en Progreso', () {
-    setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      await Store.instance.init();
-      fit.resetAllData();
-      fit.onboarded = true;
-    });
-
-    test('se recuerda al reiniciar', () {
-      expect(fit.hideShots, isFalse);
-      fit.toggleHideShots();
-      fit.persistNow();
-      fit.hideShots = false;
-      fit.loadFromStore();
-      expect(fit.hideShots, isTrue);
-      fit.resetAllData();
-      expect(fit.hideShots, isFalse);
-    });
-  });
-
   group('settings', () {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});

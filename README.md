@@ -15,19 +15,21 @@ Free, for Android, and it reads your Mi Band through your Xiaomi account.
   <img alt="Art CC BY-SA 4.0" src="https://img.shields.io/badge/Art-CC%20BY--SA%204.0-8A6B41?style=flat&logo=creativecommons&logoColor=white" />
 </p>
 
-<img src="docs/screenshots/01-home.png" width="215" alt="Today" />
-<img src="docs/screenshots/02-body.png" width="215" alt="Pick your muscles" />
-<img src="docs/screenshots/03-workout.png" width="215" alt="The workout, ready" />
-<img src="docs/screenshots/04-set.png" width="215" alt="A set on the timer" />
+<img src="docs/screenshots/01-home.png" width="160" alt="Today" />
+<img src="docs/screenshots/02-body.png" width="160" alt="Pick your muscles" />
+<img src="docs/screenshots/03-workout.png" width="160" alt="The workout, ready" />
+<img src="docs/screenshots/04-set.png" width="160" alt="A set on the timer" />
+<img src="docs/screenshots/05-rest.png" width="160" alt="Rest, then the next set" />
 
-<sub><b>Today</b> &nbsp;·&nbsp; <b>Pick your muscles</b> &nbsp;·&nbsp; <b>The workout, ready</b> &nbsp;·&nbsp; <b>A set on the timer</b></sub>
+<sub><b>Today</b> &nbsp;·&nbsp; <b>Pick your muscles</b> &nbsp;·&nbsp; <b>The workout, ready</b> &nbsp;·&nbsp; <b>A set on the timer</b> &nbsp;·&nbsp; <b>Rest, then the next set</b></sub>
 
-<img src="docs/screenshots/05-rest.png" width="215" alt="Rest, then the next set" />
-<img src="docs/screenshots/06-sleep.png" width="215" alt="Sleep" />
-<img src="docs/screenshots/07-health.png" width="215" alt="Health" />
-<img src="docs/screenshots/08-progress.png" width="215" alt="Progress" />
+<img src="docs/screenshots/06-recovery.png" width="160" alt="Recovery" />
+<img src="docs/screenshots/07-nutrition.png" width="160" alt="Nutrition" />
+<img src="docs/screenshots/08-progress.png" width="160" alt="Progress" />
+<img src="docs/screenshots/09-sleep.png" width="160" alt="Sleep" />
+<img src="docs/screenshots/10-health.png" width="160" alt="Health" />
 
-<sub><b>Rest, then the next set</b> &nbsp;·&nbsp; <b>Sleep</b> &nbsp;·&nbsp; <b>Health</b> &nbsp;·&nbsp; <b>Progress</b></sub>
+<sub><b>Recovery</b> &nbsp;·&nbsp; <b>Nutrition</b> &nbsp;·&nbsp; <b>Progress</b> &nbsp;·&nbsp; <b>Sleep</b> &nbsp;·&nbsp; <b>Health</b></sub>
 
 </div>
 
@@ -54,9 +56,10 @@ Free, for Android, and it reads your Mi Band through your Xiaomi account.
 
 ### Progress
 
-- Volume, streaks, weekly goal and **records** for every rep range
-- **Strength curves** with estimated 1RM and strength per bodyweight
-- An **activity heatmap** and a muscle map of what you trained
+- **Minutes trained** by week, month and year, with your streak and weekly goal
+- A **muscle map** coloured by time, and the last 12 weeks day by day
+- **When each muscle is ready again**, from your training, sleep and food
+- **Strength curves** with estimated 1RM, and **records** for every rep range
 - **Your month, recapped**, as a story and a card to share
 - **Progress photos** on a timeline
 - Bodyweight, **ten body measurements**, steps, sleep and heart rate
@@ -96,7 +99,8 @@ Free, for Android, and it reads your Mi Band through your Xiaomi account.
 ## Nutrition (beta)
 
 Calories and macros against your goal, 500+ foods with photos, your own foods
-and dishes, water, meal plans and meal prep.
+and dishes, water, meal plans and meal prep. **One tap** adds a food you eat
+often, in the amount you usually have.
 **Ask any AI for a meal**, paste its answer and GymMane turns it into real
 food, with nothing sent from the app. No scanner and no online database. Don't
 need it? Turn it off in **Settings › Home**.

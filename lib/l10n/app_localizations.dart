@@ -739,18 +739,6 @@ abstract class AppLocalizations {
   /// **'Back to it, next set is waiting.'**
   String get restOverBody;
 
-  /// No description provided for @allTimeSessions.
-  ///
-  /// In en, this message translates to:
-  /// **'SESSIONS'**
-  String get allTimeSessions;
-
-  /// No description provided for @allTimeTime.
-  ///
-  /// In en, this message translates to:
-  /// **'TIME'**
-  String get allTimeTime;
-
   /// No description provided for @allTimeSets.
   ///
   /// In en, this message translates to:
@@ -792,12 +780,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Track your weight over time'**
   String get trackWeight;
-
-  /// No description provided for @muscleMap.
-  ///
-  /// In en, this message translates to:
-  /// **'MUSCLE MAP'**
-  String get muscleMap;
 
   /// No description provided for @bodyMap.
   ///
@@ -871,53 +853,11 @@ abstract class AppLocalizations {
   /// **'Log a workout to light up your body'**
   String get muscleMapEmpty;
 
-  /// No description provided for @muscleSeeExercises.
-  ///
-  /// In en, this message translates to:
-  /// **'Exercises'**
-  String get muscleSeeExercises;
-
-  /// No description provided for @muscleMapHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a muscle to see what it got.'**
-  String get muscleMapHint;
-
-  /// No description provided for @muscleMapBehind.
-  ///
-  /// In en, this message translates to:
-  /// **'Falling behind: {names}'**
-  String muscleMapBehind(String names);
-
-  /// No description provided for @ofTarget.
-  ///
-  /// In en, this message translates to:
-  /// **'{pct}% of target'**
-  String ofTarget(int pct);
-
-  /// No description provided for @muscleSplit.
-  ///
-  /// In en, this message translates to:
-  /// **'MUSCLE SPLIT'**
-  String get muscleSplit;
-
   /// No description provided for @personalRecords.
   ///
   /// In en, this message translates to:
   /// **'PERSONAL RECORDS'**
   String get personalRecords;
-
-  /// No description provided for @strength1rm.
-  ///
-  /// In en, this message translates to:
-  /// **'STRENGTH · EST. 1RM'**
-  String get strength1rm;
-
-  /// No description provided for @strengthEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Log an exercise twice to see its curve'**
-  String get strengthEmpty;
 
   /// No description provided for @oneRmEst.
   ///
@@ -1530,18 +1470,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'TIMELINE'**
   String get timeline;
-
-  /// No description provided for @hidePhotos.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide photos'**
-  String get hidePhotos;
-
-  /// No description provided for @showPhotos.
-  ///
-  /// In en, this message translates to:
-  /// **'Show photos'**
-  String get showPhotos;
 
   /// No description provided for @timelineHint.
   ///
@@ -3781,18 +3709,6 @@ abstract class AppLocalizations {
   /// **'Progress'**
   String get progressTitle;
 
-  /// No description provided for @tileVolume30.
-  ///
-  /// In en, this message translates to:
-  /// **'Volume · 30d'**
-  String get tileVolume30;
-
-  /// No description provided for @tileAddWeight.
-  ///
-  /// In en, this message translates to:
-  /// **'Add yours'**
-  String get tileAddWeight;
-
   /// No description provided for @heatToneTitle.
   ///
   /// In en, this message translates to:
@@ -4230,12 +4146,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} sets'**
   String setsThisWeek(int n);
-
-  /// No description provided for @weekOfGoal.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} of {goal} this week'**
-  String weekOfGoal(int n, int goal);
 
   /// No description provided for @momentCount.
   ///
@@ -4801,48 +4711,6 @@ abstract class AppLocalizations {
   /// **'Share as a file'**
   String get shareAsFile;
 
-  /// No description provided for @recoveryTab.
-  ///
-  /// In en, this message translates to:
-  /// **'Recovery'**
-  String get recoveryTab;
-
-  /// No description provided for @recoveryOverall.
-  ///
-  /// In en, this message translates to:
-  /// **'Body {pct}% recovered'**
-  String recoveryOverall(int pct);
-
-  /// No description provided for @recoveryAllFresh.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything is recovered. Train anything.'**
-  String get recoveryAllFresh;
-
-  /// No description provided for @recoveryStill.
-  ///
-  /// In en, this message translates to:
-  /// **'Still recovering: {muscles}'**
-  String recoveryStill(String muscles);
-
-  /// No description provided for @recoveryTired.
-  ///
-  /// In en, this message translates to:
-  /// **'Fatigued'**
-  String get recoveryTired;
-
-  /// No description provided for @recoveryFresh.
-  ///
-  /// In en, this message translates to:
-  /// **'Fresh'**
-  String get recoveryFresh;
-
-  /// No description provided for @recoveryHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a muscle to see how recovered it is.'**
-  String get recoveryHint;
-
   /// No description provided for @tplAbcd.
   ///
   /// In en, this message translates to:
@@ -4992,24 +4860,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last 30 days'**
   String get radarTitle;
-
-  /// No description provided for @radarEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Train a few days to see your balance'**
-  String get radarEmpty;
-
-  /// No description provided for @radarBalanced.
-  ///
-  /// In en, this message translates to:
-  /// **'Good balance so far'**
-  String get radarBalanced;
-
-  /// No description provided for @radarFocus.
-  ///
-  /// In en, this message translates to:
-  /// **'Needs more: {list}'**
-  String radarFocus(String list);
 
   /// No description provided for @effortSetting.
   ///
@@ -6121,12 +5971,6 @@ abstract class AppLocalizations {
   /// **'WATER'**
   String get waterLabel;
 
-  /// No description provided for @waterDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Goal reached'**
-  String get waterDone;
-
   /// No description provided for @waterCustom.
   ///
   /// In en, this message translates to:
@@ -6300,18 +6144,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remaining'**
   String get kcalRemaining;
-
-  /// No description provided for @waterTapHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap the glass: + {amount}'**
-  String waterTapHint(String amount);
-
-  /// No description provided for @shakeTapHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap: + {name}'**
-  String shakeTapHint(String name);
 
   /// No description provided for @proteinLetter.
   ///
@@ -6565,12 +6397,6 @@ abstract class AppLocalizations {
   /// **'Search foods'**
   String get searchFoodsHint;
 
-  /// No description provided for @searchFoodsEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Search 500+ foods or add your own'**
-  String get searchFoodsEmpty;
-
   /// No description provided for @searchFoodsNone.
   ///
   /// In en, this message translates to:
@@ -6589,60 +6415,6 @@ abstract class AppLocalizations {
   /// **'This week'**
   String get weekAverage;
 
-  /// No description provided for @weekAvgEnergy.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily average'**
-  String get weekAvgEnergy;
-
-  /// No description provided for @weekAvgProtein.
-  ///
-  /// In en, this message translates to:
-  /// **'Protein per day'**
-  String get weekAvgProtein;
-
-  /// No description provided for @weekEnergyOnTarget.
-  ///
-  /// In en, this message translates to:
-  /// **'Calories on target'**
-  String get weekEnergyOnTarget;
-
-  /// No description provided for @weekProteinOnTarget.
-  ///
-  /// In en, this message translates to:
-  /// **'Protein on target'**
-  String get weekProteinOnTarget;
-
-  /// No description provided for @weekProteinAvg.
-  ///
-  /// In en, this message translates to:
-  /// **'{grams} g protein a day'**
-  String weekProteinAvg(int grams);
-
-  /// No description provided for @weekDaysOnTarget.
-  ///
-  /// In en, this message translates to:
-  /// **'{met} of {days} days on target'**
-  String weekDaysOnTarget(int met, int days);
-
-  /// No description provided for @weekLoggedDays.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, one{1 day logged} other{{count} days logged}}'**
-  String weekLoggedDays(int count);
-
-  /// No description provided for @weekNoData.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing logged yet'**
-  String get weekNoData;
-
-  /// No description provided for @weekOnTargetHint.
-  ///
-  /// In en, this message translates to:
-  /// **'On target: within 10% of your calories, 90% of your protein.'**
-  String get weekOnTargetHint;
-
   /// No description provided for @weightGoalLabel.
   ///
   /// In en, this message translates to:
@@ -6654,18 +6426,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Goal weight ({unit})'**
   String weightGoalTitle(String unit);
-
-  /// No description provided for @weightGoalLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Goal {weight}'**
-  String weightGoalLine(String weight);
-
-  /// No description provided for @weightGoalNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Hold to set a goal'**
-  String get weightGoalNone;
 
   /// No description provided for @weightGoalReached.
   ///
@@ -6913,12 +6673,6 @@ abstract class AppLocalizations {
   /// **'Cook once, eat it bit by bit'**
   String get prepHint;
 
-  /// No description provided for @prepEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Cook once, log it bit by bit'**
-  String get prepEmpty;
-
   /// No description provided for @prepNameHint.
   ///
   /// In en, this message translates to:
@@ -7159,12 +6913,6 @@ abstract class AppLocalizations {
   /// **'What did you eat?'**
   String get searchFoodsPrompt;
 
-  /// No description provided for @shelfEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Foods you log most show up here'**
-  String get shelfEmpty;
-
   /// No description provided for @repeatEntry.
   ///
   /// In en, this message translates to:
@@ -7194,12 +6942,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dishes'**
   String get readyDishes;
-
-  /// No description provided for @weightLastLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Last weigh-in {weight}'**
-  String weightLastLine(String weight);
 
   /// No description provided for @proteinAnimalShort.
   ///
@@ -7260,12 +7002,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy this day'**
   String get planFromDay;
-
-  /// No description provided for @planNewHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Plan your week, log meals in one tap'**
-  String get planNewHint;
 
   /// No description provided for @planLogDay.
   ///
@@ -7483,12 +7219,6 @@ abstract class AppLocalizations {
   /// **'Create my dish'**
   String get dishNew;
 
-  /// No description provided for @dishNewHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick ingredients, save it, log it in one tap'**
-  String get dishNewHint;
-
   /// No description provided for @dishEdit.
   ///
   /// In en, this message translates to:
@@ -7573,29 +7303,11 @@ abstract class AppLocalizations {
   /// **'Moved'**
   String get movedToDay;
 
-  /// No description provided for @favFoodsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap ☆ on a food'**
-  String get favFoodsHint;
-
   /// No description provided for @favFoodsEmpty.
   ///
   /// In en, this message translates to:
   /// **'Tap the star on any food to keep it here'**
   String get favFoodsEmpty;
-
-  /// No description provided for @savedMealsCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, one{1 meal} other{{count} meals}}'**
-  String savedMealsCount(int count);
-
-  /// No description provided for @savedMealsEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Save a meal from its ••• menu, or build your own.'**
-  String get savedMealsEmpty;
 
   /// No description provided for @sugarLimitLabel.
   ///
@@ -7608,12 +7320,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sodium limit'**
   String get sodiumLimitLabel;
-
-  /// No description provided for @waterOptions.
-  ///
-  /// In en, this message translates to:
-  /// **'Water options'**
-  String get waterOptions;
 
   /// No description provided for @waterNone.
   ///
@@ -7752,36 +7458,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tomorrow'**
   String get tomorrow;
-
-  /// No description provided for @untrainedTab.
-  ///
-  /// In en, this message translates to:
-  /// **'Untrained'**
-  String get untrainedTab;
-
-  /// No description provided for @untrainedRecent.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent'**
-  String get untrainedRecent;
-
-  /// No description provided for @untrainedLong.
-  ///
-  /// In en, this message translates to:
-  /// **'Long ago'**
-  String get untrainedLong;
-
-  /// No description provided for @untrainedWaiting.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting the longest: {list}'**
-  String untrainedWaiting(String list);
-
-  /// No description provided for @untrainedAllRecent.
-  ///
-  /// In en, this message translates to:
-  /// **'Every muscle got work this week. Nice.'**
-  String get untrainedAllRecent;
 
   /// No description provided for @trainedAgo.
   ///
@@ -8323,12 +7999,6 @@ abstract class AppLocalizations {
   /// **'{kcal} over your goal'**
   String leftAfterOver(String kcal);
 
-  /// No description provided for @perDayUnit.
-  ///
-  /// In en, this message translates to:
-  /// **'{unit} a day'**
-  String perDayUnit(String unit);
-
   /// No description provided for @byZone.
   ///
   /// In en, this message translates to:
@@ -8797,18 +8467,6 @@ abstract class AppLocalizations {
   /// **'See all'**
   String get healthSeeAll;
 
-  /// No description provided for @healthPinTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'On the card'**
-  String get healthPinTitle;
-
-  /// No description provided for @healthPinHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick up to 3 for the Progress card.'**
-  String get healthPinHint;
-
   /// No description provided for @blurSetting.
   ///
   /// In en, this message translates to:
@@ -8959,12 +8617,6 @@ abstract class AppLocalizations {
   /// **'Add'**
   String get addShort;
 
-  /// No description provided for @allTimeLifted.
-  ///
-  /// In en, this message translates to:
-  /// **'LIFTED'**
-  String get allTimeLifted;
-
   /// No description provided for @pctBodyweight.
   ///
   /// In en, this message translates to:
@@ -8976,36 +8628,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'of your bodyweight'**
   String get ofBodyweight;
-
-  /// No description provided for @recoveryStateMid.
-  ///
-  /// In en, this message translates to:
-  /// **'Recovering'**
-  String get recoveryStateMid;
-
-  /// No description provided for @recoveryStateReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready'**
-  String get recoveryStateReady;
-
-  /// No description provided for @recoveringIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Recovering in {time}'**
-  String recoveringIn(String time);
-
-  /// No description provided for @readyIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready in {time}'**
-  String readyIn(String time);
-
-  /// No description provided for @recoveryReadyNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready to train it again'**
-  String get recoveryReadyNow;
 
   /// No description provided for @noRestTimer.
   ///
@@ -9019,53 +8641,11 @@ abstract class AppLocalizations {
   /// **'Small body map on routines'**
   String get miniBodySetting;
 
-  /// No description provided for @balanceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Strength balance'**
-  String get balanceTitle;
-
-  /// No description provided for @balanceWhy.
-  ///
-  /// In en, this message translates to:
-  /// **'How it works'**
-  String get balanceWhy;
-
-  /// No description provided for @balanceGood.
-  ///
-  /// In en, this message translates to:
-  /// **'Your main lifts are in balance'**
-  String get balanceGood;
-
   /// No description provided for @balanceBehind.
   ///
   /// In en, this message translates to:
   /// **'{lift} is lagging: about {gap} to catch up'**
   String balanceBehind(String lift, String gap);
-
-  /// No description provided for @balanceHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Your best lifts of the last 4 months against the usual proportions. A low one needs more work.'**
-  String get balanceHint;
-
-  /// No description provided for @balanceEven.
-  ///
-  /// In en, this message translates to:
-  /// **'In balance'**
-  String get balanceEven;
-
-  /// No description provided for @balanceBehindShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Behind'**
-  String get balanceBehindShort;
-
-  /// No description provided for @balanceAheadShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Ahead'**
-  String get balanceAheadShort;
 
   /// No description provided for @holdProgress.
   ///
@@ -9786,12 +9366,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Funny: on short-sleep days you lift {n}% more'**
   String readinessSleepMore(int n);
-
-  /// No description provided for @readinessSleepNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Sleep barely changes your lifts'**
-  String get readinessSleepNone;
 
   /// No description provided for @kindSport.
   ///
@@ -11383,12 +10957,6 @@ abstract class AppLocalizations {
   /// **'Ask an AI'**
   String get mealAiRow;
 
-  /// No description provided for @mealAiRowHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy a request, paste the answer'**
-  String get mealAiRowHint;
-
   /// No description provided for @mealAiTitle.
   ///
   /// In en, this message translates to:
@@ -12442,7 +12010,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpCleanA.
   ///
   /// In en, this message translates to:
-  /// **'In Nutrition, tap the sliders button at the top (“{button}”) and turn off whatever you don’t track.'**
+  /// **'On Nutrition, tap ••• and then “{button}”. Turn off what you don’t track.'**
   String helpCleanA(String button);
 
   /// No description provided for @wearSyncAllow.
@@ -12853,12 +12421,6 @@ abstract class AppLocalizations {
   /// **'Cold'**
   String get recoveryCold;
 
-  /// No description provided for @recoveryLog.
-  ///
-  /// In en, this message translates to:
-  /// **'Log'**
-  String get recoveryLog;
-
   /// No description provided for @recoveryRecent.
   ///
   /// In en, this message translates to:
@@ -13110,18 +12672,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Longest hold: {time}'**
   String recoveryBestHold(String time);
-
-  /// No description provided for @recoveryMobility.
-  ///
-  /// In en, this message translates to:
-  /// **'Mobility and stretching'**
-  String get recoveryMobility;
-
-  /// No description provided for @recoveryMobilityHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Open the stretches in the library'**
-  String get recoveryMobilityHint;
 
   /// No description provided for @recoveryTipTitle.
   ///
@@ -13711,18 +13261,6 @@ abstract class AppLocalizations {
   /// **'Same as all'**
   String get muscleGoalReset;
 
-  /// No description provided for @muscleGoalsEdit.
-  ///
-  /// In en, this message translates to:
-  /// **'Goals'**
-  String get muscleGoalsEdit;
-
-  /// No description provided for @muscleGoalsMet.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} of {total} muscles on target'**
-  String muscleGoalsMet(int n, int total);
-
   /// No description provided for @bodyShareSetting.
   ///
   /// In en, this message translates to:
@@ -13740,54 +13278,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your own · tap to go back to {percent} %'**
   String bodyShareCustom(int percent);
-
-  /// No description provided for @recoveryAdjust.
-  ///
-  /// In en, this message translates to:
-  /// **'Adjust'**
-  String get recoveryAdjust;
-
-  /// No description provided for @recoverySpeedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your recovery'**
-  String get recoverySpeedTitle;
-
-  /// No description provided for @recoverySpeedHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Still sore when it says ready? Pick Slow.'**
-  String get recoverySpeedHint;
-
-  /// No description provided for @recoverySpeedLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'How fast you recover'**
-  String get recoverySpeedLabel;
-
-  /// No description provided for @recoverySpeedFast.
-  ///
-  /// In en, this message translates to:
-  /// **'Fast'**
-  String get recoverySpeedFast;
-
-  /// No description provided for @recoverySpeedNormal.
-  ///
-  /// In en, this message translates to:
-  /// **'Normal'**
-  String get recoverySpeedNormal;
-
-  /// No description provided for @recoverySpeedSlow.
-  ///
-  /// In en, this message translates to:
-  /// **'Slow'**
-  String get recoverySpeedSlow;
-
-  /// No description provided for @recoveryHowItWorks.
-  ///
-  /// In en, this message translates to:
-  /// **'Counts your sets, weight and effort. Hard sets take longer to clear.'**
-  String get recoveryHowItWorks;
 
   /// No description provided for @trendChange.
   ///
@@ -15103,12 +14593,6 @@ abstract class AppLocalizations {
   /// **'No sets in this period yet'**
   String get detailNoSets;
 
-  /// No description provided for @detailNoAssigned.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit your exercises to sort these sets'**
-  String get detailNoAssigned;
-
   /// No description provided for @detailShowZero.
   ///
   /// In en, this message translates to:
@@ -15679,12 +15163,6 @@ abstract class AppLocalizations {
   /// **'Ready meals and shakes'**
   String get readyMeals;
 
-  /// No description provided for @readyMealsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} to pick from, with ingredients and steps'**
-  String readyMealsHint(int n);
-
   /// No description provided for @openBandApp.
   ///
   /// In en, this message translates to:
@@ -15756,12 +15234,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{time} h asleep'**
   String healthHomeSleep(String time);
-
-  /// No description provided for @recoveryLastNight.
-  ///
-  /// In en, this message translates to:
-  /// **'Your body today'**
-  String get recoveryLastNight;
 
   /// No description provided for @healthHeartRate.
   ///
@@ -16015,24 +15487,6 @@ abstract class AppLocalizations {
   /// **'Use Health Connect'**
   String get healthUseConnect;
 
-  /// No description provided for @readinessTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sleep and your lifts'**
-  String get readinessTitle;
-
-  /// No description provided for @readinessShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Under 7 h'**
-  String get readinessShort;
-
-  /// No description provided for @readinessLong.
-  ///
-  /// In en, this message translates to:
-  /// **'7 h or more'**
-  String get readinessLong;
-
   /// No description provided for @xiaomiSigning.
   ///
   /// In en, this message translates to:
@@ -16044,12 +15498,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fits your day'**
   String get fitsTitle;
-
-  /// No description provided for @fitsLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'{energy} left'**
-  String fitsLeft(String energy);
 
   /// No description provided for @kitchenTitle.
   ///
@@ -16122,12 +15570,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your shakes'**
   String get shakeSaved;
-
-  /// No description provided for @shakeEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Build your shake'**
-  String get shakeEmpty;
 
   /// No description provided for @vitaminA.
   ///
@@ -16668,12 +16110,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Based on GymMane by InlitX'**
   String get basedOnGymmane;
-
-  /// No description provided for @weightAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add yours'**
-  String get weightAdd;
 
   /// No description provided for @fewerOptions.
   ///

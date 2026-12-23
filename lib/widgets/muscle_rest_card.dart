@@ -347,7 +347,6 @@ class _RestSheet extends StatelessWidget {
         ),
     ]);
   }
-
 }
 
 class _RestLine extends StatelessWidget {

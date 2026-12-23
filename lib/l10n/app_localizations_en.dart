@@ -363,12 +363,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restOverBody => 'Back to it, next set is waiting.';
 
   @override
-  String get allTimeSessions => 'SESSIONS';
-
-  @override
-  String get allTimeTime => 'TIME';
-
-  @override
   String get allTimeSets => 'SETS';
 
   @override
@@ -398,9 +392,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackWeight => 'Track your weight over time';
-
-  @override
-  String get muscleMap => 'MUSCLE MAP';
 
   @override
   String get bodyMap => 'Body Map';
@@ -443,32 +434,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get muscleMapEmpty => 'Log a workout to light up your body';
 
   @override
-  String get muscleSeeExercises => 'Exercises';
-
-  @override
-  String get muscleMapHint => 'Tap a muscle to see what it got.';
-
-  @override
-  String muscleMapBehind(String names) {
-    return 'Falling behind: $names';
-  }
-
-  @override
-  String ofTarget(int pct) {
-    return '$pct% of target';
-  }
-
-  @override
-  String get muscleSplit => 'MUSCLE SPLIT';
-
-  @override
   String get personalRecords => 'PERSONAL RECORDS';
-
-  @override
-  String get strength1rm => 'STRENGTH · EST. 1RM';
-
-  @override
-  String get strengthEmpty => 'Log an exercise twice to see its curve';
 
   @override
   String oneRmEst(String w) {
@@ -811,12 +777,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timeline => 'TIMELINE';
-
-  @override
-  String get hidePhotos => 'Hide photos';
-
-  @override
-  String get showPhotos => 'Show photos';
 
   @override
   String get timelineHint => 'Same pose, same spot, same light';
@@ -2063,12 +2023,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get progressTitle => 'Progress';
 
   @override
-  String get tileVolume30 => 'Volume · 30d';
-
-  @override
-  String get tileAddWeight => 'Add yours';
-
-  @override
   String get heatToneTitle => 'Heat colour';
 
   @override
@@ -2314,11 +2268,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String setsThisWeek(int n) {
     return '$n sets';
-  }
-
-  @override
-  String weekOfGoal(int n, int goal) {
-    return '$n of $goal this week';
   }
 
   @override
@@ -2638,31 +2587,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareAsFile => 'Share as a file';
 
   @override
-  String get recoveryTab => 'Recovery';
-
-  @override
-  String recoveryOverall(int pct) {
-    return 'Body $pct% recovered';
-  }
-
-  @override
-  String get recoveryAllFresh => 'Everything is recovered. Train anything.';
-
-  @override
-  String recoveryStill(String muscles) {
-    return 'Still recovering: $muscles';
-  }
-
-  @override
-  String get recoveryTired => 'Fatigued';
-
-  @override
-  String get recoveryFresh => 'Fresh';
-
-  @override
-  String get recoveryHint => 'Tap a muscle to see how recovered it is.';
-
-  @override
   String get tplAbcd => 'Four days: chest and triceps, back and biceps, legs, shoulders and abs.';
 
   @override
@@ -2741,17 +2665,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get radarTitle => 'Last 30 days';
-
-  @override
-  String get radarEmpty => 'Train a few days to see your balance';
-
-  @override
-  String get radarBalanced => 'Good balance so far';
-
-  @override
-  String radarFocus(String list) {
-    return 'Needs more: $list';
-  }
 
   @override
   String get effortSetting => 'Log effort per set';
@@ -3386,9 +3299,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waterLabel => 'WATER';
 
   @override
-  String get waterDone => 'Goal reached';
-
-  @override
   String get waterCustom => 'Other amount';
 
   @override
@@ -3480,16 +3390,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kcalRemaining => 'Remaining';
-
-  @override
-  String waterTapHint(String amount) {
-    return 'Tap the glass: + $amount';
-  }
-
-  @override
-  String shakeTapHint(String name) {
-    return 'Tap: + $name';
-  }
 
   @override
   String get proteinLetter => 'P';
@@ -3657,9 +3557,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchFoodsHint => 'Search foods';
 
   @override
-  String get searchFoodsEmpty => 'Search 500+ foods or add your own';
-
-  @override
   String searchFoodsNone(String query) {
     return 'Nothing found for \"$query\". Create it as your own food.';
   }
@@ -3671,60 +3568,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weekAverage => 'This week';
 
   @override
-  String get weekAvgEnergy => 'Daily average';
-
-  @override
-  String get weekAvgProtein => 'Protein per day';
-
-  @override
-  String get weekEnergyOnTarget => 'Calories on target';
-
-  @override
-  String get weekProteinOnTarget => 'Protein on target';
-
-  @override
-  String weekProteinAvg(int grams) {
-    return '$grams g protein a day';
-  }
-
-  @override
-  String weekDaysOnTarget(int met, int days) {
-    return '$met of $days days on target';
-  }
-
-  @override
-  String weekLoggedDays(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count days logged',
-      one: '1 day logged',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get weekNoData => 'Nothing logged yet';
-
-  @override
-  String get weekOnTargetHint =>
-      'On target: within 10% of your calories, 90% of your protein.';
-
-  @override
   String get weightGoalLabel => 'Goal weight';
 
   @override
   String weightGoalTitle(String unit) {
     return 'Goal weight ($unit)';
   }
-
-  @override
-  String weightGoalLine(String weight) {
-    return 'Goal $weight';
-  }
-
-  @override
-  String get weightGoalNone => 'Hold to set a goal';
 
   @override
   String get weightGoalReached => 'Goal reached';
@@ -3861,9 +3710,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prepHint => 'Cook once, eat it bit by bit';
 
   @override
-  String get prepEmpty => 'Cook once, log it bit by bit';
-
-  @override
   String get prepNameHint => 'e.g. Chicken and rice';
 
   @override
@@ -3996,9 +3842,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchFoodsPrompt => 'What did you eat?';
 
   @override
-  String get shelfEmpty => 'Foods you log most show up here';
-
-  @override
   String get repeatEntry => 'Log again';
 
   @override
@@ -4014,11 +3857,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readyDishes => 'Dishes';
-
-  @override
-  String weightLastLine(String weight) {
-    return 'Last weigh-in $weight';
-  }
 
   @override
   String get proteinAnimalShort => 'Animal';
@@ -4055,9 +3893,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get planFromDay => 'Copy this day';
-
-  @override
-  String get planNewHint => 'Plan your week, log meals in one tap';
 
   @override
   String get planLogDay => 'Log the empty meals';
@@ -4189,9 +4024,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dishNew => 'Create my dish';
 
   @override
-  String get dishNewHint => 'Pick ingredients, save it, log it in one tap';
-
-  @override
   String get dishEdit => 'Edit dish';
 
   @override
@@ -4244,29 +4076,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get movedToDay => 'Moved';
 
   @override
-  String get favFoodsHint => 'Tap ☆ on a food';
-
-  @override
   String get favFoodsEmpty => 'Tap the star on any food to keep it here';
-
-  @override
-  String savedMealsCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count meals', one: '1 meal');
-    return '$_temp0';
-  }
-
-  @override
-  String get savedMealsEmpty =>
-      'Save a meal from its ••• menu, or build your own.';
 
   @override
   String get sugarLimitLabel => 'Sugar limit';
 
   @override
   String get sodiumLimitLabel => 'Sodium limit';
-
-  @override
-  String get waterOptions => 'Water options';
 
   @override
   String get waterNone => 'No water logged yet.';
@@ -4341,23 +4157,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tomorrow => 'Tomorrow';
-
-  @override
-  String get untrainedTab => 'Untrained';
-
-  @override
-  String get untrainedRecent => 'Recent';
-
-  @override
-  String get untrainedLong => 'Long ago';
-
-  @override
-  String untrainedWaiting(String list) {
-    return 'Waiting the longest: $list';
-  }
-
-  @override
-  String get untrainedAllRecent => 'Every muscle got work this week. Nice.';
 
   @override
   String trainedAgo(int n) {
@@ -4667,11 +4466,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String perDayUnit(String unit) {
-    return '$unit a day';
-  }
-
-  @override
   String get byZone => 'By area';
 
   @override
@@ -4917,12 +4711,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthSeeAll => 'See all';
 
   @override
-  String get healthPinTitle => 'On the card';
-
-  @override
-  String get healthPinHint => 'Pick up to 3 for the Progress card.';
-
-  @override
   String get blurSetting => 'Blur effects';
 
   @override
@@ -5000,32 +4788,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addShort => 'Add';
 
   @override
-  String get allTimeLifted => 'LIFTED';
-
-  @override
   String get pctBodyweight => '% bodyweight';
 
   @override
   String get ofBodyweight => 'of your bodyweight';
-
-  @override
-  String get recoveryStateMid => 'Recovering';
-
-  @override
-  String get recoveryStateReady => 'Ready';
-
-  @override
-  String recoveringIn(String time) {
-    return 'Recovering in $time';
-  }
-
-  @override
-  String readyIn(String time) {
-    return 'Ready in $time';
-  }
-
-  @override
-  String get recoveryReadyNow => 'Ready to train it again';
 
   @override
   String get noRestTimer => 'No timer';
@@ -5034,31 +4800,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get miniBodySetting => 'Small body map on routines';
 
   @override
-  String get balanceTitle => 'Strength balance';
-
-  @override
-  String get balanceWhy => 'How it works';
-
-  @override
-  String get balanceGood => 'Your main lifts are in balance';
-
-  @override
   String balanceBehind(String lift, String gap) {
     return '$lift is lagging: about $gap to catch up';
   }
-
-  @override
-  String get balanceHint =>
-      'Your best lifts of the last 4 months against the usual proportions. A low one needs more work.';
-
-  @override
-  String get balanceEven => 'In balance';
-
-  @override
-  String get balanceBehindShort => 'Behind';
-
-  @override
-  String get balanceAheadShort => 'Ahead';
 
   @override
   String get holdProgress => 'Progress by time';
@@ -5479,9 +5223,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String readinessSleepMore(int n) {
     return 'Funny: on short-sleep days you lift $n% more';
   }
-
-  @override
-  String get readinessSleepNone => 'Sleep barely changes your lifts';
 
   @override
   String get kindSport => 'Sport';
@@ -6493,9 +6234,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealAiRow => 'Ask an AI';
 
   @override
-  String get mealAiRowHint => 'Copy a request, paste the answer';
-
-  @override
   String get mealAiTitle => 'Meals with AI';
 
   @override
@@ -7100,7 +6838,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String helpCleanA(String button) {
-    return 'In Nutrition, tap the sliders button at the top (“$button”) and turn off whatever you don’t track.';
+    return 'On Nutrition, tap ••• and then “$button”. Turn off what you don’t track.';
   }
 
   @override
@@ -7317,9 +7055,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recoveryCold => 'Cold';
 
   @override
-  String get recoveryLog => 'Log';
-
-  @override
   String get recoveryRecent => 'Latest';
 
   @override
@@ -7456,12 +7191,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String recoveryBestHold(String time) {
     return 'Longest hold: $time';
   }
-
-  @override
-  String get recoveryMobility => 'Mobility and stretching';
-
-  @override
-  String get recoveryMobilityHint => 'Open the stretches in the library';
 
   @override
   String get recoveryTipTitle => 'Before you start';
@@ -7795,14 +7524,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get muscleGoalReset => 'Same as all';
 
   @override
-  String get muscleGoalsEdit => 'Goals';
-
-  @override
-  String muscleGoalsMet(int n, int total) {
-    return '$n of $total muscles on target';
-  }
-
-  @override
   String get bodyShareSetting => 'Share of body weight';
 
   @override
@@ -7813,31 +7534,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String bodyShareCustom(int percent) {
     return 'Your own · tap to go back to $percent %';
   }
-
-  @override
-  String get recoveryAdjust => 'Adjust';
-
-  @override
-  String get recoverySpeedTitle => 'Your recovery';
-
-  @override
-  String get recoverySpeedHint => 'Still sore when it says ready? Pick Slow.';
-
-  @override
-  String get recoverySpeedLabel => 'How fast you recover';
-
-  @override
-  String get recoverySpeedFast => 'Fast';
-
-  @override
-  String get recoverySpeedNormal => 'Normal';
-
-  @override
-  String get recoverySpeedSlow => 'Slow';
-
-  @override
-  String get recoveryHowItWorks =>
-      'Counts your sets, weight and effort. Hard sets take longer to clear.';
 
   @override
   String get trendChange => 'Change in this period';
@@ -8530,9 +8226,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailNoSets => 'No sets in this period yet';
 
   @override
-  String get detailNoAssigned => 'Edit your exercises to sort these sets';
-
-  @override
   String get detailShowZero => 'Show untrained ones';
 
   @override
@@ -8840,11 +8533,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readyMeals => 'Ready meals and shakes';
 
   @override
-  String readyMealsHint(int n) {
-    return '$n to pick from, with ingredients and steps';
-  }
-
-  @override
   String get openBandApp => 'Open Mi Fitness';
 
   @override
@@ -8889,9 +8577,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String healthHomeSleep(String time) {
     return '$time h asleep';
   }
-
-  @override
-  String get recoveryLastNight => 'Your body today';
 
   @override
   String get healthHeartRate => 'Heart rate';
@@ -9033,24 +8718,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get healthUseConnect => 'Use Health Connect';
 
   @override
-  String get readinessTitle => 'Sleep and your lifts';
-
-  @override
-  String get readinessShort => 'Under 7 h';
-
-  @override
-  String get readinessLong => '7 h or more';
-
-  @override
   String get xiaomiSigning => 'Signing in…';
 
   @override
   String get fitsTitle => 'Fits your day';
-
-  @override
-  String fitsLeft(String energy) {
-    return '$energy left';
-  }
 
   @override
   String get kitchenTitle => 'What can I make?';
@@ -9091,9 +8762,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shakeSaved => 'Your shakes';
-
-  @override
-  String get shakeEmpty => 'Build your shake';
 
   @override
   String get vitaminA => 'Vitamin A';
@@ -9402,9 +9070,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get basedOnGymmane => 'Based on GymMane by InlitX';
-
-  @override
-  String get weightAdd => 'Add yours';
 
   @override
   String get fewerOptions => 'Fewer options';

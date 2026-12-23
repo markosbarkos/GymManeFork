@@ -763,7 +763,7 @@ class RoundAction extends StatelessWidget {
         child: Center(child: child),
       ),
     );
-    return label == null ? button : Semantics(button: true, label: label, child: button);
+    return label == null ? button : Semantics(container: true, button: true, label: label, child: button);
   }
 }
 

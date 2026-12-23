@@ -4,9 +4,24 @@ Color _key(GymColors gc) => Color.lerp(gc.bgRaised2, gc.text, 0.075)!;
 
 String _foodName(FoodEntry e) => e.name.isEmpty ? t.quickAdd : e.name;
 
+final _keepsCapital = ('Alaska American Bartlett Belgian Brussels Caesar Delicious Dijon Dover European Florida Granny Greek Himalayan '
+        'Ibérico Island Italian Jamón Japanese Kalamata MCT Napa Padrón Provence Smith Swiss Thousand Worcestershire')
+    .split(' ')
+    .toSet();
+
+String _inLine(String name, {required bool first}) {
+  final line = [for (final w in name.split(' ')) _keepsCapital.contains(w) ? w : w.toLowerCase()].join(' ');
+  return first ? line[0].toUpperCase() + line.substring(1) : line;
+}
+
 String _foodsLine(Iterable<FoodEntry> entries) => [
       for (final (i, e) in entries.indexed)
-        i > 0 && (e.foodId.isEmpty || e.foodId.startsWith(kLibraryPrefix)) ? _lowerFirst(_foodName(e)) : _foodName(e),
+        if (e.foodId.startsWith(kLibraryPrefix))
+          _inLine(_foodName(e), first: i == 0)
+        else if (i > 0 && e.foodId.isEmpty)
+          _lowerFirst(_foodName(e))
+        else
+          _foodName(e),
     ].join(', ');
 
 class _DayMeals extends StatefulWidget {
@@ -309,23 +324,26 @@ class _DayTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     bool on(Tracker x) => fit.trackerOn(x);
-    final tiles = [
-      if (on(Tracker.water)) _WaterTile(),
-      if (on(Tracker.shake)) _ShakeTile(),
-      if (on(Tracker.fits) || on(Tracker.kitchen) || on(Tracker.prep) || on(Tracker.plans)) _IdeasTile(),
-      if (_weekRowsOn) _WeekTile(),
-    ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (var i = 0; i < tiles.length; i += 2) ...[
-        if (i > 0) const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: tiles[i]),
-            if (i + 1 < tiles.length) ...[const SizedBox(width: 12), Expanded(child: tiles[i + 1])],
-          ]),
-        ),
-      ],
-    ]);
+    return LayoutBuilder(builder: (context, box) {
+      final width = (box.maxWidth - 12) / 2;
+      final tiles = [
+        if (on(Tracker.water)) _WaterTile(),
+        if (on(Tracker.shake)) _ShakeTile(),
+        if (on(Tracker.fits) || on(Tracker.kitchen) || on(Tracker.prep) || on(Tracker.plans)) _IdeasTile(slim: width < 168),
+        if (_weekRowsOn) _WeekTile(slim: width < 150),
+      ];
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (var i = 0; i < tiles.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: tiles[i]),
+              if (i + 1 < tiles.length) ...[const SizedBox(width: 12), Expanded(child: tiles[i + 1])],
+            ]),
+          ),
+        ],
+      ]);
+    });
   }
 }
 
@@ -392,12 +410,7 @@ class _DayTile extends StatelessWidget {
   }
 }
 
-Widget _tileNote(String text, Color color) => Builder(
-      builder: (context) => Text(text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTheme.f(14, weight: FontWeight.w800, color: color, height: 1.3)),
-    );
+TextStyle _noteStyle(Color color) => AppTheme.f(14, weight: FontWeight.w800, color: color, height: 1.3);
 
 class _WaterTile extends StatelessWidget {
   const _WaterTile();
@@ -450,7 +463,10 @@ class _WaterTile extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        _tileNote(glass, Tone.blue.color),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 38),
+          child: FitText(glass, style: _noteStyle(Tone.blue.color)),
+        ),
       ],
     );
   }
@@ -495,7 +511,10 @@ class _ShakeTile extends StatelessWidget {
       foot: [
         Padding(
           padding: const EdgeInsetsDirectional.only(end: 46),
-          child: _tileNote(shake == null ? t.shakeBuildOne : '+ ${shake.name}', Tone.peach.color),
+          child: shake == null
+              ? FitText(t.shakeBuildOne, style: _noteStyle(Tone.peach.color))
+              : Text('+ ${shake.name}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: _noteStyle(Tone.peach.color)),
         ),
       ],
     );
@@ -503,7 +522,9 @@ class _ShakeTile extends StatelessWidget {
 }
 
 class _IdeasTile extends StatelessWidget {
-  const _IdeasTile();
+  const _IdeasTile({required this.slim});
+
+  final bool slim;
 
   @override
   Widget build(BuildContext context) {
@@ -525,7 +546,11 @@ class _IdeasTile extends StatelessWidget {
         if (n > 0)
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 60),
-            child: FittedBox(fit: BoxFit.scaleDown, child: _tileNote(t.ideasFit(n), gc.textSecondary)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(slim ? t.ideasFit(n).replaceFirst(RegExp(r' (?=\S+$)'), '\n') : t.ideasFit(n),
+                  softWrap: false, style: _noteStyle(gc.textSecondary)),
+            ),
           ),
       ],
     );
@@ -533,7 +558,9 @@ class _IdeasTile extends StatelessWidget {
 }
 
 class _WeekTile extends StatelessWidget {
-  const _WeekTile();
+  const _WeekTile({required this.slim});
+
+  final bool slim;
 
   @override
   Widget build(BuildContext context) {
@@ -555,9 +582,9 @@ class _WeekTile extends StatelessWidget {
             child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
               for (final (i, d) in fit.nutritionWeek.indexed)
                 Container(
-                  width: 8,
+                  width: slim ? 5 : 8,
                   height: values[i] <= 0 || top <= 0 ? 4 : math.max(6, values[i] / top * 50),
-                  margin: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 4),
+                  margin: EdgeInsetsDirectional.only(start: i == 0 ? 0 : (slim ? 3 : 4)),
                   decoration: BoxDecoration(
                     color: values[i] <= 0 ? _key(gc) : (d == fit.nutritionDay ? Tone.peach.color : gc.accent),
                     borderRadius: BorderRadius.circular(4),
@@ -570,15 +597,18 @@ class _WeekTile extends StatelessWidget {
       foot: [
         if (mean != null)
           Padding(
-            padding: const EdgeInsetsDirectional.only(end: 84),
+            padding: EdgeInsetsDirectional.only(end: slim ? 57 : 84),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${fit.energyOf(mean.kcal)}',
+                    softWrap: false,
                     style: AppTheme.f(20, weight: FontWeight.w800, color: gc.text, height: 1.2)
                         .copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-                Text(t.aDay, style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary, height: 1.3)),
+                Text(t.aDay,
+                    softWrap: false,
+                    style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary, height: 1.3)),
               ]),
             ),
           ),

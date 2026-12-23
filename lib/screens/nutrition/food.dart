@@ -90,7 +90,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   }
 
   void _searching() {
-    if (_focus.hasFocus && !_all) setState(() => _all = true);
+    if (mounted) setState(() => _all = _all || _focus.hasFocus);
   }
 
   void _usualAgain() {
@@ -134,6 +134,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
       return;
     }
     HapticFeedback.lightImpact();
+    _focus.unfocus();
     _note(f, fit.addPortion(f, amount, _meal), amount);
   }
 
@@ -457,12 +458,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(icon, size: 21, color: tone.color),
                 const SizedBox(width: 9),
-                Flexible(
-                  child: Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text)),
-                ),
+                Flexible(child: FitText(label, style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text))),
               ]),
             ),
           ),
@@ -600,7 +596,6 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final media = MediaQuery.of(context);
-    final typing = media.viewInsets.bottom > 0;
     final back = _all && !_picking;
     final pad = sheetPad(context, bottom: 18);
     Widget side(Widget child) => Padding(padding: EdgeInsets.only(left: pad.left, right: pad.right), child: child);
@@ -609,7 +604,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
       child: Container(
         constraints: BoxConstraints(maxHeight: media.size.height * 0.92),
         height: _all ? media.size.height * 0.92 : null,
-        padding: EdgeInsets.only(top: pad.top, bottom: pad.bottom),
+        padding: EdgeInsets.only(top: pad.top, bottom: _focus.hasFocus ? 0 : pad.bottom),
         decoration: sheetDecoration(gc),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const SheetHandle(),
@@ -660,7 +655,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
               ],
             ),
           ),
-          if (back && !typing && _added.values.any((x) => x.isNotEmpty)) ...[
+          if (back && !_focus.hasFocus && _added.values.any((x) => x.isNotEmpty)) ...[
             const SizedBox(height: 12),
             side(PrimaryButton(label: t.done, height: 58, onTap: () => Navigator.of(context).pop())),
           ],

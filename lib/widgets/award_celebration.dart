@@ -135,7 +135,7 @@ class _AwardCelebrationState extends State<AwardCelebration> with TickerProvider
                   top: 0,
                   child: RepaintBoundary(
                     key: _cardKey,
-                    child: _SaveCard(id: widget.id, gc: gc, bits: _bits),
+                    child: MediaQuery.withNoTextScaling(child: _SaveCard(id: widget.id, gc: gc, bits: _bits)),
                   ),
                 ),
               Positioned.fill(
@@ -436,11 +436,12 @@ class _FitTall extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final need = 600.0 * math.max(1.0, MediaQuery.textScalerOf(context).scale(16) / 16);
     return LayoutBuilder(builder: (context, box) {
-      if (box.maxHeight >= 600) return child;
+      if (box.maxHeight >= need) return child;
       return FittedBox(
         fit: BoxFit.scaleDown,
-        child: SizedBox(width: math.min(box.maxWidth, 440), height: 600, child: child),
+        child: SizedBox(width: math.min(box.maxWidth, 440), height: need, child: child),
       );
     });
   }

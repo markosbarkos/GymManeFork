@@ -550,15 +550,23 @@ void main() {
       expect(fit.energyUnit, 'kJ');
     });
 
-    test('la media de la semana cuenta solo los días apuntados', () {
-      fit.setNutritionGoals(const NutritionGoals(kcal: 2000, protein: 150));
-      fit.setAddBurned(false);
-      fit.logQuick('a', const Macros(kcal: 2000, protein: 150));
-      final w = fit.weekNutrition()!;
-      expect(w.days, 1);
-      expect(w.kcal, 2000);
-      expect(w.kcalMet, 1);
-      expect(w.proteinMet, 1);
+    test('the week average counts logged days, and today only when nothing else is there', () {
+      expect(fit.weekMean(), isNull);
+      fit.logQuick('a', const Macros(kcal: 700, protein: 30));
+      expect(fit.weekMean(), (kcal: 700, protein: 30, days: 1));
+      fit.weekStartDay = shiftDays(todayDate(), -2).weekday;
+      for (final (back, kcal) in [(1, 2000.0), (2, 2400.0)]) {
+        fit.foodLog.add(FoodEntry(
+          id: 'w$back',
+          at: shiftDays(todayDate(), -back).add(const Duration(hours: 12)),
+          meal: Meal.lunch,
+          name: 'b',
+          per: Macros(kcal: kcal, protein: 100),
+        ));
+      }
+      fit.notifyListeners();
+      expect(fit.weekMean(), (kcal: 2200, protein: 100, days: 2));
+      fit.weekStartDay = DateTime.monday;
     });
 
     test('el peso objetivo se guarda en kg', () {

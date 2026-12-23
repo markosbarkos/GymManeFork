@@ -399,7 +399,6 @@ class FitState extends FitCore
     autoProgress = SettingsState.autoProgressModes.contains(auto) ? auto : 'off';
     Beeper.instance.chimeOn = toastSound;
     heatmapLabels = data['heatLabels'] as bool? ?? true;
-    hideShots = data['hideShots'] as bool? ?? false;
     multiPlan = data['multiPlan'] as bool? ?? false;
     savedPlans
       ..clear()
@@ -735,7 +734,6 @@ class FitState extends FitCore
         if (streakByGoal) 'streakGoal': true,
         if (autoProgress != 'off') 'autoProgress': autoProgress,
         'heatLabels': heatmapLabels,
-        if (hideShots) 'hideShots': true,
         'weekStart': weekStartDay,
         if (dayCutoffHour > 0) 'dayCutoff': dayCutoffHour,
         'keepAwake': keepScreenOn,
@@ -1035,7 +1033,6 @@ class FitState extends FitCore
     autoProgress = 'off';
     Beeper.instance.chimeOn = true;
     heatmapLabels = true;
-    hideShots = false;
     weekStartDay = DateTime.monday;
     dayCutoffHour = 0;
     gamification = true;

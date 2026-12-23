@@ -68,6 +68,4 @@ class MuscleRest {
   bool isReady(DateTime now) => !now.isBefore(ready);
 
   double done(DateTime now) => (now.difference(start).inSeconds / (hours * 3600)).clamp(0.0, 1.0);
-
-  int hoursLeft(DateTime now) => isReady(now) ? 0 : (ready.difference(now).inSeconds / 3600).ceil();
 }

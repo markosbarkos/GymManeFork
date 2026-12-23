@@ -11,7 +11,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   static const healthKept = 365;
 
   final Set<HealthMetric> healthShown = {};
-  final List<HealthMetric> healthPinned = [];
+
   Set<HealthMetric> healthGranted = {};
   final Set<HealthMetric> healthFailed = {};
   final Map<HealthMetric, Map<String, List<double>>> healthByDay = {};
@@ -660,31 +660,6 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     return (low: mean - wide, high: mean + wide);
   }
 
-  List<HealthMetric> get healthTop {
-    final pinned = [for (final m in healthPinned) if (healthShown.contains(m) && !healthWaiting(m)) m];
-    if (pinned.isNotEmpty) return pinned;
-    const preferred = [HealthMetric.sleep, HealthMetric.restingHr, HealthMetric.activeKcal];
-    return [
-      ...[for (final m in preferred) if (healthShown.contains(m) && !healthWaiting(m)) m],
-      ...[for (final m in healthMetrics) if (!preferred.contains(m)) m],
-    ].take(3).toList();
-  }
-
-  void toggleHealthPin(HealthMetric m) {
-    final current = healthTop;
-    healthPinned
-      ..clear()
-      ..addAll(current);
-    if (healthPinned.contains(m)) {
-      if (healthPinned.length > 1) healthPinned.remove(m);
-    } else {
-      if (healthPinned.length >= 3) healthPinned.removeAt(0);
-      healthPinned.add(m);
-    }
-    _persist();
-    notifyListeners();
-  }
-
   Future<bool> allowAllHealth() async {
     final missing = [for (final m in HealthMetric.offered) if (!healthGranted.contains(m)) m.name];
     if (!(await HealthMetrics.grantedKeys()).contains('steps')) missing.add('steps');
@@ -726,9 +701,6 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       ..addAll([for (final k in (j?['on'] as List?) ?? const []) ?byName[k]].where(HealthMetric.listed.contains));
     if (j?['hr'] == true) healthShown.add(HealthMetric.heartRate);
     if (healthShown.isNotEmpty && j?['stress'] != true) healthShown.add(HealthMetric.stress);
-    healthPinned
-      ..clear()
-      ..addAll([for (final k in (j?['pin'] as List?) ?? const []) ?byName[k]]);
     healthByDay.clear();
     ((j?['days'] as Map?) ?? const {}).forEach((k, v) {
       final m = byName[k];
@@ -768,7 +740,6 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   Map<String, dynamic> healthJson() => {
         if (healthShown.isNotEmpty) 'on': [for (final m in _healthOn) m.name],
         if (healthShown.isNotEmpty) 'stress': true,
-        if (healthPinned.isNotEmpty) 'pin': [for (final m in healthPinned) m.name],
         if (healthByDay.isNotEmpty) 'days': {for (final e in healthByDay.entries) e.key.name: e.value},
         if (healthNights.isNotEmpty) 'nights': _nightsJson(healthNights),
         if (healthReadings.isNotEmpty)

@@ -107,10 +107,7 @@ class NavTile extends StatelessWidget {
             ),
             const SizedBox(width: 13),
             Expanded(
-              child: Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.f(16, weight: FontWeight.w700, color: gc.text)),
+              child: FitText(label, style: AppTheme.f(16, weight: FontWeight.w700, color: gc.text)),
             ),
             if (note case final text?) ...[
               const SizedBox(width: 10),

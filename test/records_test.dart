@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/l10n/l10n.dart';
-import 'package:gymmane/models/profile.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -111,42 +110,6 @@ void main() {
       expect(fit.nextTarget(pull)!.weightKg, 0);
       expect(fit.goalFits(pull), isFalse);
       expect(fit.bestLift(pull), 0);
-    });
-  });
-
-  group('fuerza relativa', () {
-    setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      await Store.instance.init();
-      fit.resetAllData();
-      fit.onboarded = true;
-      fit.setUnits('kg');
-    });
-
-    void lift(String name, int reps, double kg) {
-      final ex = fit.matchExerciseByName(name)!;
-      fit.sessions.add(LoggedSession(DateTime.now().subtract(const Duration(days: 2)), 1800,
-          [LoggedExercise(ex.id, ex.name, ex.primary, [LoggedSet(reps, kg)])]));
-    }
-
-    test('press banca a 1,0× el peso es intermedio en hombre y muy avanzado en mujer', () {
-      fit.profile = Profile(weightKg: 80);
-      lift('Barbell Bench Press', 1, 80);
-      final id = fit.matchExerciseByName('Barbell Bench Press')!.id;
-      final rel = fit.relativeStrength(id)!;
-      expect(rel.ratio, closeTo(1.03, 0.01));
-      expect(rel.level, 1);
-      fit.profile = Profile(weightKg: 80, sex: 'female');
-      expect(fit.relativeStrength(id)!.level, 3);
-    });
-
-    test('solo para los básicos y con marcas de los últimos 90 días', () {
-      lift('Dumbbell Biceps Curl', 10, 15);
-      expect(fit.relativeStrength(fit.matchExerciseByName('Dumbbell Biceps Curl')!.id), isNull);
-      final ex = fit.matchExerciseByName('Barbell Deadlift')!;
-      fit.sessions.add(LoggedSession(DateTime.now().subtract(const Duration(days: 200)), 1800,
-          [LoggedExercise(ex.id, ex.name, ex.primary, [LoggedSet(5, 140)])]));
-      expect(fit.relativeStrength(ex.id), isNull);
     });
   });
 

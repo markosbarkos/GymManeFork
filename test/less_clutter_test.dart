@@ -79,15 +79,15 @@ void main() {
     expect(find.text('markosbarkos/GymManeFork'), findsOneWidget);
   });
 
-  testWidgets('nutrition does not invent a body weight and starts with two small buttons', (tester) async {
+  testWidgets('nutrition does not invent a body weight', (tester) async {
     await open(tester, 'nutrition', still: false);
-    expect(find.text(t.weightAdd), findsOneWidget);
-    expect(find.text(t.prepEmpty), findsOneWidget);
-    expect(find.text(t.planNewHint), findsOneWidget);
+    await tester.tap(find.text(t.weekAverage));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Weight'), findsOneWidget);
+    expect(find.textContaining(' kg'), findsNothing);
     fit.addBodyweight(82);
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text(t.weightAdd), findsNothing);
-    expect(find.textContaining('82', findRichText: true), findsWidgets);
+    expect(find.text('82 kg'), findsOneWidget);
   });
 
   test('changing the weight in the profile is a weigh-in everywhere', () {

@@ -9,6 +9,7 @@ import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
+import 'package:gymmane/widgets/body_map.dart';
 import 'package:gymmane/widgets/charts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -51,42 +52,19 @@ void main() {
     return tester.getTopLeft(finder.first).dy;
   }
 
-  testWidgets('the numbers come first, then the grid, then the body', (tester) async {
+  testWidgets('time comes first, then the body, the grid, strength and body', (tester) async {
     logSessions();
     fit.route = 'progress';
     await pumpTall(tester);
     await tester.pumpAndSettle();
 
-    final volume = await yOf(tester, t.tileVolume30.toUpperCase());
-    final heat = await yOf(tester, t.consistency.toUpperCase());
-    final body = await yOf(tester, t.muscleMap);
+    final time = await yOf(tester, t.weekTab);
+    final body = tester.getTopLeft(find.byType(BodyTintMap)).dy;
+    final grid = await yOf(tester, t.gridWeeks(12));
+    final strength = await yOf(tester, t.progressStrength);
+    final last = await yOf(tester, t.progressBody);
 
-    expect(volume, lessThan(heat));
-    expect(heat, lessThan(body));
-  });
-
-  testWidgets('a card with nothing in it is not drawn at all', (tester) async {
-    logSessions();
-    fit.route = 'progress';
-    await pumpTall(tester);
-    await tester.pumpAndSettle();
-
-    expect(find.text(t.measures), findsNothing, reason: 'sin medidas, no hay tarjeta de medidas');
-    expect(find.text(t.setupMeasures), findsOneWidget,
-        reason: 'lo que falta se cuenta una sola vez, en la tarjeta de arranque');
-  });
-
-  testWidgets('the card shows up as soon as there is something to show', (tester) async {
-    logSessions();
-    fit.addMeasure('chest', 100);
-    fit.persistNow();
-    fit.route = 'progress';
-    await pumpTall(tester);
-    await tester.pumpAndSettle();
-
-    expect(find.text(t.measures), findsWidgets);
-    expect(find.text(t.setupMeasures), findsNothing, reason: 'what is done is not listed again');
-    expect(find.text(t.setupPhoto), findsOneWidget);
+    expect([time, body, grid, strength, last], orderedEquals([time, body, grid, strength, last]..sort()));
     expect(find.text(t.setupTitle), findsNothing, reason: 'the guide is only for the first workout');
   });
 
@@ -96,11 +74,11 @@ void main() {
     await tester.pumpAndSettle();
 
     final setup = await yOf(tester, t.setupTitle);
-    final volume = await yOf(tester, t.tileVolume30.toUpperCase());
+    final time = await yOf(tester, t.weekTab);
 
-    expect(setup, lessThan(volume));
-    expect(find.text(t.consistency.toUpperCase()), findsOneWidget,
-        reason: 'la rejilla vacía invita a rellenarla');
+    expect(setup, lessThan(time));
+    expect(find.text(t.gridWeeks(12)), findsOneWidget, reason: 'la rejilla vacía invita a rellenarla');
+    expect(find.text(t.progressStrength), findsNothing, reason: 'no records yet');
   });
   testWidgets('the weight scale shows clean numbers, not float noise', (tester) async {
     final labels = <String>[];

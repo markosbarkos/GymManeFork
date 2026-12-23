@@ -52,9 +52,8 @@ mixin RestState on FitCore, SettingsState, LibraryState, StatsState, HealthState
     final out = <String, MuscleRest>{};
     List<RestNight>? nights;
     List<RestDay>? days;
-    for (final s in sessions.reversed) {
-      if (s.date.isAfter(at)) continue;
-      if (at.difference(s.date).inHours >= kRestMost) break;
+    for (final s in sessions) {
+      if (s.date.isAfter(at) || at.difference(s.date).inHours >= kRestMost) continue;
       final own = <String, List<LoggedExercise>>{};
       final helped = <String, LoggedExercise>{};
       for (final e in s.exercises) {
@@ -94,11 +93,6 @@ mixin RestState on FitCore, SettingsState, LibraryState, StatsState, HealthState
   int overallRecovery({DateTime? now}) {
     final r = muscleRecovery(now: now);
     return (r.values.reduce((a, b) => a + b) / r.length * 100).round();
-  }
-
-  List<String> stillRecovering({DateTime? now}) {
-    final rests = muscleRests(now: now);
-    return rests.keys.toList()..sort((a, b) => rests[a]!.ready.compareTo(rests[b]!.ready));
   }
 
   List<RestRow> restRows({DateTime? now}) {

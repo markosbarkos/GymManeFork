@@ -50,7 +50,7 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   String autoProgress = 'off';
   static const autoProgressModes = ['off', 'weight', 'reps'];
   bool heatmapLabels = true;
-  bool hideShots = false;
+
   bool keepScreenOn = true;
   bool wearHeart = true;
   String strapId = '';
@@ -723,12 +723,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
 
   void toggleHeatmapLabels() {
     heatmapLabels = !heatmapLabels;
-    _persist();
-    notifyListeners();
-  }
-
-  void toggleHideShots() {
-    hideShots = !hideShots;
     _persist();
     notifyListeners();
   }

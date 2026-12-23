@@ -32,10 +32,9 @@ mixin TimeState on FitCore, SettingsState, LibraryState, StatsState, LevelState 
   }
 
   List<LoggedSession> sessionsFrom(DateTime from, DateTime to) {
-    final a = _dayKey(from), b = _dayKey(to);
+    final last = _dayKey(to);
     return [
-      for (final s in sessions)
-        if (_dayKey(s.day) case final d when !d.isBefore(a) && !d.isAfter(b)) s,
+      for (var day = _dayKey(from); !day.isAfter(last); day = shiftDays(day, 1)) ..._sessionsOnDay(day),
     ];
   }
 

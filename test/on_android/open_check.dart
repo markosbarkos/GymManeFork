@@ -36,6 +36,7 @@ Future<void> main() async {
   await const MethodChannel('gymmane/xiaomi').invokeMethod<bool>('save', {'keys': jsonEncode(keys.toJson())});
   _count();
   _answer();
+  FlutterError.onError = (d) => debugPrint('check error: ${d.exceptionAsString().replaceAll('\n', ' ')}');
   await app.main();
 }
 
@@ -88,6 +89,15 @@ Map<String, Object?> _state() {
     'elapsed': s == null ? null : fit.sessionElapsed,
     'clock': DateTime.now().millisecondsSinceEpoch,
     'saved': fit.sessions.length,
+    'year': fit.sessionsFrom(DateTime(DateTime.now().year), DateTime.now()).length,
+    'rests': {
+      for (final r in fit.muscleRests().entries)
+        r.key: '${r.value.hours} h: ${[for (final p in r.value.parts.entries) '${p.key.name} ${p.value}'].join(', ')}',
+    },
+    'eaten': [
+      for (final e in fit.entriesOn(todayDate())) '${e.meal.id} ${e.name} ${e.totalGrams.round()} g',
+    ],
+    'water': fit.waterOn(todayDate()),
     'last': last == null
         ? null
         : {
@@ -337,6 +347,25 @@ Map<String, dynamic> _sample() {
             },
           ],
         },
+      {
+        'd': at(1, 18),
+        'dur': 1800,
+        'lv': 2,
+        'ex': [
+          for (final (id, name, muscle) in const [
+            ('qXTaZnJ', 'Barbell Full Squat', 'quads'),
+            ('EIeI8Vf', 'Barbell Bench Press', 'chest'),
+          ])
+            {
+              'id': id,
+              'n': name,
+              'p': muscle,
+              's': [
+                for (var set = 0; set < 3; set++) {'r': 10, 'w': 60, 't': 40},
+              ],
+            },
+        ],
+      },
     ],
   };
 }

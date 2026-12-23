@@ -456,6 +456,10 @@ class _GridCardState extends State<_GridCard> {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final day = _day;
+    final words = Text(
+        day == null ? (fit.heatmapYear ? t.yearTab : t.gridWeeks(kHeatmapDays ~/ 7)) : _note(day),
+        maxLines: 1,
+        style: AppTheme.f(14.5, weight: FontWeight.w700, color: day == null ? gc.textSecondary : softInk(gc)));
     final card = Container(
       padding: const EdgeInsets.fromLTRB(18, 17, 18, 6),
       decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
@@ -474,41 +478,31 @@ class _GridCardState extends State<_GridCard> {
           Icon(PhosphorIconsFill.fire, size: 18, color: Tone.orange.color),
           const SizedBox(width: 7),
           Expanded(
-            child: Text(t.streakDays(fit.currentStreak),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            child: FitText(t.streakDays(fit.currentStreak),
                 style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
           ),
           const SizedBox(width: 10),
-          Flexible(
-            flex: 2,
-            child: Semantics(
-              button: day != null,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: day == null ? null : () => showDaySheet(context, day),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                            day == null ? (fit.heatmapYear ? t.yearTab : t.gridWeeks(kHeatmapDays ~/ 7)) : _note(day),
-                            maxLines: 1,
-                            style: AppTheme.f(14.5,
-                                weight: FontWeight.w700, color: day == null ? gc.textSecondary : softInk(gc))),
-                      ),
-                    ),
-                    if (day != null) ...[
+          if (day == null)
+            Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: words)
+          else
+            Flexible(
+              flex: 2,
+              child: Semantics(
+                button: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => showDaySheet(context, day),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: words)),
                       const SizedBox(width: 6),
                       Icon(PhosphorIconsBold.caretRight, size: 12, color: gc.textTertiary),
-                    ],
-                  ]),
+                    ]),
+                  ),
                 ),
               ),
             ),
-          ),
         ]),
       ]),
     );

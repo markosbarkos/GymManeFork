@@ -37,7 +37,8 @@ void main() {
     expect(fit.currentStreak, 1);
     expect(fit.weekMask[fit.todayIndex], true, reason: 'today should be checked');
     expect(fit.personalRecords, isNotEmpty);
-    expect(fit.muscleSplit, isNotEmpty);
+    expect(fit.muscleSecondsFrom(todayDate(), todayDate()).values.any((s) => s > 0), isTrue);
+    expect(fit.muscleRests(), isNotEmpty);
 
     fit.saveAndExit();
   });

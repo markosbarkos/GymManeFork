@@ -115,37 +115,12 @@ void main() {
       expect(fit.averageSession, const Duration(minutes: 45));
     });
 
-    test('the muscle split adds up to 100 and never counts a muscle twice', () {
-      fit.sessions.add(LoggedSession(DateTime.now().copyWith(hour: 12), 1800, [
-        LoggedExercise('a', 'A', 'chest', [LoggedSet(10, 50)]),
-        LoggedExercise('b', 'B', 'quads', [LoggedSet(10, 50)]),
-      ]));
-
-      final split = fit.muscleSplit;
-      expect(split.fold(0, (a, e) => a + e.pct), closeTo(100, 1));
-      expect(split.map((e) => e.name).toSet().length, split.length);
-    });
-
     test('the weekly goal never reads over 100%', () {
       fit.profile.weeklyGoal = 1;
       for (int i = 0; i < 6; i++) {
         fit.sessions.add(LoggedSession(DateTime.now(), 600, const []));
       }
       expect(fit.goalPct, 100);
-    });
-
-    test('the volume chart only ever climbs and ends at the 30-day total', () {
-      for (int i = 0; i < 10; i++) {
-        fit.sessions.add(LoggedSession(shiftDays(DateTime.now(), -i * 2), 1800, [
-          LoggedExercise('a', 'A', 'chest', [LoggedSet(10, 50)]),
-        ]));
-      }
-
-      final points = fit.volumeChartPoints;
-      for (int i = 1; i < points.length; i++) {
-        expect(points[i], greaterThanOrEqualTo(points[i - 1]));
-      }
-      expect(points.last, closeTo(fit.volume30dKg, 0.01));
     });
 
     test('the heatmap lights the days that were trained and nothing else', () {

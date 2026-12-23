@@ -43,17 +43,6 @@ void main() {
     expect(fit.muscleHeatOver(28)['glutes'], closeTo(0.25, 0.001));
   });
 
-  test('untouched muscles are called out, trained ones are not', () {
-    fit.sessions.add(session(1, 'x1', 'chest', 12));
-    final behind = fit.neglectedMuscles(7);
-    expect(behind, isNot(contains('chest')));
-    expect(behind.length, 3);
-    expect(fit.neglectedMuscles(7), isNotEmpty);
-
-    fit.sessions.clear();
-    expect(fit.neglectedMuscles(7), isEmpty, reason: 'sin datos no se señala nada');
-  });
-
   test('#280 la semana cuenta desde el día en que empieza, no los últimos 7', () {
     fit.weekStartDay = DateTime.monday;
     final start = fit.weekStartDate;
@@ -65,7 +54,6 @@ void main() {
 
     expect(fit.muscleSetsThisWeek['back'], isNull);
     expect(fit.muscleSetsThisWeek['chest'], 6);
-    expect(fit.muscleHeatThisWeek['chest'], closeTo(0.5, 0.001), reason: 'objetivo semanal entero');
   });
 
   group('#433 metas de series por músculo', () {
@@ -99,14 +87,11 @@ void main() {
       expect(fit.muscleGoalWeek('chest'), 14);
     });
 
-    test('un músculo que no entrenas no sale como olvidado ni en la lista', () {
+    test('un músculo que no entrenas no sale en la lista', () {
       fit.sessions.add(session(1, 'x1', 'chest', 12));
       for (final m in ['back', 'quads', 'calves', 'forearm']) {
         fit.setMuscleGoal(m, 0);
       }
-      final behind = fit.neglectedMuscles(7);
-      expect(behind, isNot(contains('forearm')));
-      expect(behind, isNot(contains('calves')));
       final rows = fit.muscleProgress(7);
       expect(rows.map((r) => r.id), isNot(contains('forearm')));
       expect(rows.first.id, 'chest', reason: 'lo más cerca de su meta va primero');

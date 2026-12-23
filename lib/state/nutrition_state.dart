@@ -309,34 +309,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   double get nutritionWeightKg => _nutritionWeight;
 
-  ({int days, int kcal, int protein, int kcalMet, int proteinMet})? weekNutrition([DateTime? anyDay]) {
-    final ref = anyDay ?? nutritionDay;
-    final start = weekStartOf(ref);
-    final today = todayDate();
-    var days = 0, kcalMet = 0, proteinMet = 0;
-    var kcal = 0.0, protein = 0.0;
-    for (var i = 0; i < 7; i++) {
-      final d = shiftDays(start, i);
-      if (d.isAfter(today) || entriesOn(d).isEmpty) continue;
-      final total = totalOn(d);
-      final goal = goalsFor(d);
-      final budget = kcalBudgetOn(d);
-      days++;
-      kcal += total.kcal;
-      protein += total.protein;
-      if (budget > 0 && (total.kcal - budget).abs() <= budget * 0.1) kcalMet++;
-      if (goal.protein > 0 && total.protein >= goal.protein * 0.9) proteinMet++;
-    }
-    if (days == 0) return null;
-    return (
-      days: days,
-      kcal: (kcal / days).round(),
-      protein: (protein / days).round(),
-      kcalMet: kcalMet,
-      proteinMet: proteinMet,
-    );
-  }
-
   Map<DateTime, List<FoodEntry>>? _foodByDay;
   int _foodByDayLen = -1;
   Map<DateTime, int>? _waterByDay;

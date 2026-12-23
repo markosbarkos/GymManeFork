@@ -148,30 +148,6 @@ class BodyMap extends StatelessWidget {
   }
 }
 
-class BodyHeatMap extends StatelessWidget {
-  const BodyHeatMap({super.key, required this.intensity, this.focus, this.onTap});
-
-  final Map<String, double> intensity;
-  final String? focus;
-  final ValueChanged<String>? onTap;
-
-  String get _token => '${heatToken(intensity)}|${fit.heatTone}';
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    return _BodyCanvas(
-      onTap: onTap,
-      painter: BodyPainter(
-        gc: gc,
-        token: _token,
-        color: (id) => heatColor(gc, intensity[id] ?? 0),
-        outline: focus,
-      ),
-    );
-  }
-}
-
 class BodyTintMap extends StatelessWidget {
   const BodyTintMap({super.key, required this.tints, this.onTap});
 
@@ -299,37 +275,6 @@ class BodyPainter extends CustomPainter {
       old.crop != crop ||
       old.quiet != quiet ||
       old.art != art;
-}
-
-Color untrainedColor(GymColors gc, int? days) {
-  final idle = idleMuscle(gc);
-  if (days == null || days >= 14) return gc.danger;
-  if (days >= 7) return Color.lerp(gc.warn, gc.danger, (days - 7) / 7)!;
-  if (days >= 4) return Color.lerp(idle, gc.warn, 0.35 + (days - 4) * 0.2)!;
-  return Color.lerp(idle, gc.sage, 0.35)!;
-}
-
-class BodyUntrainedMap extends StatelessWidget {
-  const BodyUntrainedMap({super.key, required this.days, this.focus, this.onTap});
-
-  final Map<String, int?> days;
-  final String? focus;
-  final ValueChanged<String>? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final keys = days.keys.toList()..sort();
-    return _BodyCanvas(
-      onTap: onTap,
-      painter: BodyPainter(
-        gc: gc,
-        token: 'u${keys.map((k) => '$k${days[k] ?? 'n'}').join(',')}',
-        color: (id) => untrainedColor(gc, days[id]),
-        outline: focus,
-      ),
-    );
-  }
 }
 
 final Map<String, Rect> _zoneViews = {};
