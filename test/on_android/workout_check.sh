@@ -106,13 +106,17 @@ ring() {
 }
 
 drawing() {
-  local l t r b moved
+  local l t r b moved now pause
   read -r _ _ l t r b <<< "$(ask GuideArt)"
   [ -n "$b" ] || { wrong "the drawing is on the screen"; return 1; }
   shot one
-  sleep "$2"
-  shot two
-  moved=$(look moved "$work/one.raw" "$work/two.raw" "$l" "$t" "$r" "$b")
+  moved=0
+  for pause in 0.7 "$2"; do
+    sleep "$pause"
+    shot two
+    now=$(look moved "$work/one.raw" "$work/two.raw" "$l" "$t" "$r" "$b")
+    [ "$now" -gt "$moved" ] && moved=$now
+  done
   echo "       drawing: $(look inked "$work/two.raw" "$l" "$t" "$r" "$b") dots drawn, $moved moved"
   case $3 in
     moves) [ "$moved" -gt 60 ] && right "$1" || wrong "$1" "$moved dots moved" ;;
@@ -376,6 +380,7 @@ back_in 14
 fine "after that"
 
 say "Cardio"
+shell cmd statusbar collapse > /dev/null
 a uninstall "$app" > /dev/null
 put "$now"
 open_app "a new install" 40 || exit 1
