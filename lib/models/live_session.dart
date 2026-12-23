@@ -1,3 +1,4 @@
+import 'guide.dart';
 import 'workout.dart';
 
 class SessionSet {
@@ -11,6 +12,8 @@ class SessionSet {
   double weight;
   bool done;
   bool half = false;
+  bool passed = false;
+  int? work;
   SetKind kind;
   double? rpe;
   int? sec;
@@ -18,16 +21,25 @@ class SessionSet {
 
   bool get counts => kind != SetKind.warmup;
 
+  bool get open => !done && !passed;
+
   int get weakReps {
     final right = repsR;
     return right == null || right > reps ? reps : right;
   }
 
   LoggedSet get logged => LoggedSet(weakReps, weight,
-      kind: kind, rpe: rpe, sec: sec, km: km, note: note.trim(), left: repsR == null ? null : reps, right: repsR);
+      kind: kind,
+      rpe: rpe,
+      sec: sec,
+      km: km,
+      note: note.trim(),
+      left: repsR == null ? null : reps,
+      right: repsR,
+      work: work);
 
   SessionSet copy({bool done = false}) =>
-      SessionSet(reps, weight, done, kind: kind, rpe: rpe, sec: sec, km: km, repsR: repsR, goal: goal);
+      SessionSet(reps, weight, done, kind: kind, rpe: rpe, sec: sec, km: km, repsR: repsR, goal: goal)..work = work;
 
   Map<String, dynamic> toJson() => {
         'r': reps,
@@ -36,6 +48,8 @@ class SessionSet {
         'w': weight,
         'd': done,
         if (half && !done) 'h': true,
+        if (passed) 'p': true,
+        if (work != null) 'wk': work,
         if (kind != SetKind.normal) 'k': kind.index,
         if (rpe != null) 'e': rpe,
         if (sec != null) 't': sec,
@@ -55,7 +69,10 @@ class SessionSet {
         note: j['n'] as String? ?? '',
         repsR: (j['rr'] as num?)?.toInt(),
         goal: j['g'] as String?,
-      )..half = j['h'] as bool? ?? false;
+      )
+        ..half = j['h'] as bool? ?? false
+        ..passed = j['p'] as bool? ?? false
+        ..work = (j['wk'] as num?)?.toInt();
 }
 
 class SessionExercise {
@@ -116,6 +133,8 @@ class WorkoutSession {
   int? summaryDuration;
   DateTime? lastDoneAt;
   int? lastDoneElapsed;
+  GuideClock? guide;
+  List<SetSpot> trail = [];
 
   int? get restRemaining {
     final frozen = restFrozen;
@@ -150,6 +169,8 @@ class WorkoutSession {
         'sd': summaryDuration,
         if (lastDoneAt != null) 'ld': lastDoneAt!.toIso8601String(),
         if (lastDoneElapsed != null) 'le': lastDoneElapsed,
+        if (guide != null) 'gd': guide!.toJson(),
+        if (trail.isNotEmpty) 'tr': [for (final t in trail) [t.ex, t.set]],
       };
 
   factory WorkoutSession.fromJson(Map<String, dynamic> j) => WorkoutSession()
@@ -170,5 +191,10 @@ class WorkoutSession {
     ..summarySets = (j['ss'] as num?)?.toInt()
     ..summaryDuration = (j['sd'] as num?)?.toInt()
     ..lastDoneAt = DateTime.tryParse((j['ld'] as String?) ?? '')
-    ..lastDoneElapsed = (j['le'] as num?)?.toInt();
+    ..lastDoneElapsed = (j['le'] as num?)?.toInt()
+    ..guide = GuideClock.fromJson(j['gd'])
+    ..trail = [
+      for (final t in j['tr'] is List ? j['tr'] as List : const [])
+        if (t is List && t.length == 2 && t[0] is num && t[1] is num) (ex: (t[0] as num).toInt(), set: (t[1] as num).toInt()),
+    ];
 }

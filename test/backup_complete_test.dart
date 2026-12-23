@@ -121,7 +121,7 @@ void main() {
     fit.setTrainReminder(19 * 60 + 15);
     fit.setSmartReminder(true);
     fit.toggleLogRpe();
-    fit.toggleAutoAdvance();
+    fit.setLevel(2);
     fit.toggleFocusCard();
 
     fit.setProfileHandle('inlitx');
@@ -219,7 +219,7 @@ void main() {
     expect(fit.bgPattern, 'photo');
     expect(fit.bgDim, 0.72);
     expect(fit.showFocus, isFalse);
-    expect(fit.autoAdvance, isFalse);
+    expect(fit.level, 2);
     expect(fit.logRpe, isTrue);
     expect(fit.smartReminder, isTrue);
     expect(fit.trainReminderMin, 19 * 60 + 15);
@@ -287,7 +287,7 @@ void main() {
     fit.setAlarmStyle('vibrate');
     fit.setEffortMode('rir');
     fit.setWeekStart(DateTime.sunday);
-    fit.setDemoSize('small');
+    fit.keepCardio('running', 2400);
     fit.toggleArchived(pushUp.id);
     fit.setExerciseMode(squat.id, 'time');
     fit.setExerciseBar(bench.id, 15);
@@ -313,7 +313,7 @@ void main() {
     expect(fit.alarmStyle, 'vibrate');
     expect(fit.usesRir, isTrue);
     expect(fit.weekStartDay, DateTime.sunday);
-    expect(fit.demoSize, 'small');
+    expect(fit.cardioSeconds('running'), 2400);
     expect(fit.isArchived(pushUp.id), isTrue);
     expect(fit.modeOf(squat.id), 'time');
     expect(fit.hasOwnBar(bench.id), isTrue);

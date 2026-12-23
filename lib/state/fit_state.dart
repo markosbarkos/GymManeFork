@@ -12,10 +12,12 @@ import 'package:sync/detailed_muscles.dart';
 import '../widgets/glass.dart';
 import '../catalog/detailed_muscles.dart';
 import '../catalog/exercise_catalog.dart';
+import '../catalog/guide_moves.dart';
 import '../catalog/program_templates.dart';
 import '../l10n/l10n.dart';
 import '../models/band_workout.dart';
 import '../models/exercise.dart';
+import '../models/guide.dart';
 import '../models/gym_pass.dart';
 import '../models/live_session.dart';
 import '../models/circuit.dart';
@@ -67,8 +69,10 @@ part 'awards_state.dart';
 part 'circuit_state.dart';
 part 'detailed_muscle_state.dart';
 part 'fit_core.dart';
+part 'guide_state.dart';
 part 'gym_pass_state.dart';
 part 'health_state.dart';
+part 'level_state.dart';
 part 'library_state.dart';
 part 'measures_state.dart';
 part 'moments_state.dart';
@@ -87,7 +91,7 @@ part 'workout_state.dart';
 part 'xiaomi_state.dart';
 
 class FitState extends FitCore
-    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, ReportState, AwardsState, RoutinesState, WorkoutState {
+    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, ReportState, AwardsState, RoutinesState, LevelState, WorkoutState, GuideState {
   FitState() {
     setLoad = loadOf;
   }
@@ -192,7 +196,7 @@ class FitState extends FitCore
       units = data['units'] as String? ?? 'kg';
       lengthUnits = FitCore._lengthFrom(data['lengthUnits']);
 
-      restSeconds = (data['rest'] as num?)?.toInt() ?? 90;
+      restSeconds = _restFrom(data);
       miniRestSeconds = (data['miniRest'] as num?)?.toInt() ?? 20;
       changeRestSeconds = (data['changeRest'] as num?)?.toInt() ?? 0;
       sideRestSeconds = (data['sideRest'] as num?)?.toInt() ?? 0;
@@ -304,9 +308,11 @@ class FitState extends FitCore
   }
 
   void _loadToggles(Map<String, dynamic> data) {
-    demoSize = data['demo'] as String? ?? 'large';
-    demoLoop = data['demoLoop'] as String? ?? 'always';
-    sessionLayout = data['layout'] == 'list' ? 'list' : 'cards';
+    level = ((data['level'] as num?)?.toInt() ?? kMediumLevel).clamp(0, 2);
+    cardioBase.clear();
+    ((data['cardioTime'] as Map?) ?? const {}).forEach((k, v) {
+      if (k is String && v is num) cardioBase[k] = v.toInt().clamp(300, 18000);
+    });
     heatmapRange = data['heatRange'] == 'year' ? 'year' : 'weeks';
     alarmStyle = data['alarmStyle'] as String? ?? 'quiet';
     RestAlarm.instance.style = alarmStyle;
@@ -401,8 +407,6 @@ class FitState extends FitCore
     final weekStart = data['weekStart'];
     weekStartDay = SettingsState.weekStarts.contains(weekStart) ? weekStart as int : DateTime.monday;
     dayCutoffHour = ((data['dayCutoff'] as num?)?.toInt() ?? 0).clamp(0, kMaxDayCutoff);
-    autoAdvance = data['autoAdvance'] as bool? ?? true;
-    autoHold = data['autoHold'] as bool? ?? false;
     keepScreenOn = data['keepAwake'] as bool? ?? true;
     wearHeart = data['wearHeart'] as bool? ?? true;
     strapId = data['strapId'] as String? ?? '';
@@ -426,7 +430,6 @@ class FitState extends FitCore
     deloadFrom = deloadEvery > 0 ? DateTime.tryParse((data['deloadFrom'] as String?) ?? '') ?? DateTime.now() : null;
     blurEffects = blurOn;
     lowEndAsked = data['lowEndAsked'] as bool? ?? false;
-    startCountdown = data['countdown'] as bool? ?? true;
     gamification = data['gamify'] as bool? ?? true;
     passOn = data['pass'] as bool? ?? true;
     logRpe = data['rpe'] as bool? ?? false;
@@ -484,6 +487,11 @@ class FitState extends FitCore
           .map((k, v) => MapEntry(k as String, (v as List).cast<String>().toList())));
   }
 
+  static int _restFrom(Map<String, dynamic> data) {
+    final rest = (data['rest'] as num?)?.toInt() ?? 0;
+    return data['level'] == null && rest == 90 ? 0 : rest;
+  }
+
   bool get trackingWorkout => isSessionActive && session?.manual == false;
 
   bool get screenStaysOn => (keepScreenOn && trackingWorkout) || recoveryLive != null;
@@ -496,6 +504,15 @@ class FitState extends FitCore
     sessionPaused = data['livePaused'] as bool? ?? false;
     final started = data['liveStart'] as String?;
     final since = started == null ? null : DateTime.tryParse(started);
+    if (guiding) {
+      _elapsedBefore = (data['liveSpent'] as num?)?.toInt() ?? math.max(_elapsedBefore, session!.lastDoneElapsed ?? 0);
+      sessionPaused = true;
+      _runningSince = null;
+      if (guide == null) startGuide(run: false);
+      final stale = since != null && DateTime.now().difference(since) > FitCore.liveStaleAfter;
+      resetRoute(stale ? 'home' : 'session');
+      return;
+    }
     if (!sessionPaused && since != null && DateTime.now().difference(since) > FitCore.liveStaleAfter) {
       _elapsedBefore += const Duration(hours: 3).inSeconds;
       sessionPaused = true;
@@ -718,8 +735,6 @@ class FitState extends FitCore
         if (hideShots) 'hideShots': true,
         'weekStart': weekStartDay,
         if (dayCutoffHour > 0) 'dayCutoff': dayCutoffHour,
-        'autoAdvance': autoAdvance,
-        if (autoHold) 'autoHold': true,
         'keepAwake': keepScreenOn,
         if (!wearHeart) 'wearHeart': false,
         if (strapId.isNotEmpty) 'strapId': strapId,
@@ -738,16 +753,14 @@ class FitState extends FitCore
         if (deloadEvery > 0) 'deload': deloadEvery,
         if (deloadFrom != null) 'deloadFrom': deloadFrom!.toIso8601String(),
         if (lowEndAsked) 'lowEndAsked': true,
-        'countdown': startCountdown,
         'gamify': gamification,
         'pass': passOn,
         'rpe': logRpe,
         'effort': effortScale,
         'stepKg': stepKg,
         'stepLb': stepLb,
-        'demo': demoSize,
-        'demoLoop': demoLoop,
-        'layout': sessionLayout,
+        'level': level,
+        if (cardioBase.isNotEmpty) 'cardioTime': cardioBase,
         'heatRange': heatmapRange,
         'alarmStyle': alarmStyle,
         'noSuggest': noSuggest.toList(),
@@ -839,6 +852,7 @@ class FitState extends FitCore
           'live': session!.toJson(),
           'liveStart': _runningSince?.toIso8601String(),
           'liveElapsed': _elapsedBefore,
+          'liveSpent': sessionElapsed,
           'livePaused': sessionPaused,
         },
       };
@@ -983,9 +997,12 @@ class FitState extends FitCore
     modeOverride.clear();
     secondaryOverride.clear();
     _builtInExercises = null;
-    demoSize = 'large';
-    demoLoop = 'always';
-    sessionLayout = 'cards';
+    level = kMediumLevel;
+    cardioBase.clear();
+    restSeconds = 0;
+    miniRestSeconds = 20;
+    changeRestSeconds = 0;
+    sideRestSeconds = 0;
     heatmapRange = 'weeks';
     MediaStore.clearAll();
     favorites.clear();
@@ -1020,9 +1037,6 @@ class FitState extends FitCore
     hideShots = false;
     weekStartDay = DateTime.monday;
     dayCutoffHour = 0;
-    autoAdvance = true;
-    autoHold = false;
-    startCountdown = true;
     gamification = true;
     passOn = true;
     logRpe = false;
@@ -1095,7 +1109,7 @@ class FitState extends FitCore
     themePref = _themeFrom(map, fallback: themePref);
     units = map['units'] as String? ?? units;
     lengthUnits = map.containsKey('lengthUnits') ? FitCore._lengthFrom(map['lengthUnits']) : lengthUnits;
-    restSeconds = (map['rest'] as num?)?.toInt() ?? restSeconds;
+    if (map['rest'] is num) restSeconds = _restFrom(map);
     miniRestSeconds = (map['miniRest'] as num?)?.toInt() ?? miniRestSeconds;
     changeRestSeconds = (map['changeRest'] as num?)?.toInt() ?? changeRestSeconds;
     sideRestSeconds = (map['sideRest'] as num?)?.toInt() ?? sideRestSeconds;

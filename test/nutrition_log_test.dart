@@ -151,7 +151,6 @@ void main() {
       fit.resetAllData();
       fit.onboarded = true;
       fit.setUnits('kg');
-      fit.autoAdvance = false;
     });
 
     tearDown(() {

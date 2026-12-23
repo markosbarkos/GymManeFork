@@ -399,7 +399,6 @@ void main() {
       final id = fit.createRoutine('Pecho');
       fit.toggleRoutineExercise(id, bench);
       fit.startRoutine(fit.routines.firstWhere((r) => r.id == id));
-      fit.endCountdown();
       fit.setSessionReps(0, 0, 8);
       fit.setSessionWeight(0, 0, 85);
       expect(fit.liveSetIsRecord(0, 0), isFalse, reason: 'aún sin marcar');

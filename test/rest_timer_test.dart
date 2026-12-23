@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => fit.guided = false);
+  tearDown(() => fit.guided = true);
 
   group('#204 descanso a mano', () {
     setUp(() async {
@@ -24,28 +26,18 @@ void main() {
       return fit.routines.firstWhere((r) => r.id == id);
     }
 
-    void rest() {
-      final bench = fit.matchExerciseByName('Bench Press')!.id;
-      fit.startRoutine(routineOf([bench]));
-      fit.endCountdown();
-      fit.toggleSet(0, 0);
-      expect(fit.session!.restRemaining, isNotNull);
-    }
-
     test('una serie puede llevar su propio descanso solo hoy', () {
       final bench = fit.matchExerciseByName('Bench Press')!.id;
       fit.startRoutine(routineOf([bench]));
-      fit.endCountdown();
-      final normal = fit.normalRestAfter(0, 0);
-      fit.setSetRest(0, 0, 240);
+      final normal = fit.restFor(bench);
+      final sets = fit.session!.exercises.single.sets;
+      sets[0].rest = 240;
       fit.toggleSet(0, 0);
       expect(fit.restTotal, 240);
       fit.skipRest();
-      fit.setSetRest(0, 1, 0);
+      sets[1].rest = 0;
       fit.toggleSet(0, 1);
       expect(fit.session!.restRemaining, isNull);
-      fit.setSetRest(0, 2, 30);
-      fit.setSetRest(0, 2, null);
       fit.toggleSet(0, 2);
       expect(fit.restTotal, normal);
       fit.skipRest();
@@ -58,17 +50,15 @@ void main() {
       final bench = fit.matchExerciseByName('Bench Press')!.id;
       final squat = fit.matchExerciseByName('Squat')!.id;
       fit.startRoutine(routineOf([bench, squat]));
-      fit.endCountdown();
       fit.setChangeRest(150);
       final n = fit.session!.exercises[0].sets.length;
-      final normal = fit.normalRestAfter(0, 0);
+      final normal = fit.restFor(bench);
       expect(normal, isNot(150));
       for (var i = 0; i < n - 1; i++) {
         fit.toggleSet(0, i);
         expect(fit.restTotal, normal);
         fit.skipRest();
       }
-      expect(fit.normalRestAfter(0, n - 1), 150);
       fit.toggleSet(0, n - 1);
       expect(fit.restTotal, 150);
       fit.skipRest();
@@ -80,7 +70,6 @@ void main() {
       final curl = fit.matchExerciseByName('Dumbbell Curl')!.id;
       if (!fit.isSidedReps(curl)) fit.toggleSidedReps(curl);
       fit.startRoutine(routineOf([curl]));
-      fit.endCountdown();
       fit.setSideRest(30);
       final st = fit.session!.exercises[0].sets.firstWhere((x) => x.repsR != null);
       final j = fit.session!.exercises[0].sets.indexOf(st);
@@ -103,32 +92,6 @@ void main() {
       fit.saveAndExit();
     });
 
-    test('fija el descanso al tiempo elegido', () {
-      rest();
-      fit.setRest(200);
-      expect(fit.restTotal, 200);
-      expect(fit.session!.restRemaining, inInclusiveRange(199, 200));
-      fit.skipRest();
-    });
-
-    test('cero lo salta y el tope es de diez minutos', () {
-      rest();
-      fit.setRest(5000);
-      expect(fit.session!.restRemaining, inInclusiveRange(599, 600));
-      fit.setRest(0);
-      expect(fit.session!.restRemaining, isNull);
-    });
-
-    test('con la sesión en pausa se queda congelado en el tiempo nuevo', () {
-      rest();
-      fit.toggleSessionPause();
-      fit.setRest(90);
-      expect(fit.session!.restFrozen, 90);
-      expect(fit.session!.restRemaining, 90);
-      fit.toggleSessionPause();
-      expect(fit.session!.restRemaining, inInclusiveRange(89, 90));
-      fit.skipRest();
-    });
   });
 
   group('descanso', () {
@@ -153,7 +116,6 @@ void main() {
       final r = routine('A');
       fit.setRoutineRest(r.id, bench(), 120);
       fit.startRoutine(r);
-      fit.endCountdown();
       fit.toggleSet(0, 0);
       expect(fit.restTotal, 120);
       fit.nudgeRest(-15);
@@ -168,7 +130,6 @@ void main() {
     test('cuando el aviso nativo dice que acabó, se cierra el descanso', () {
       final r = routine('A');
       fit.startRoutine(r);
-      fit.endCountdown();
       fit.toggleSet(0, 0);
       final s = fit.session!;
       s.restEndsAt = DateTime.now().subtract(const Duration(seconds: 1));
@@ -215,7 +176,6 @@ void main() {
       final id = fit.createRoutine('RP');
       fit.toggleRoutineExercise(id, fit.matchExerciseByName('Bench Press')!.id);
       fit.startRoutine(fit.routines.firstWhere((r) => r.id == id));
-      fit.endCountdown();
       fit.addSet(0);
     }
 

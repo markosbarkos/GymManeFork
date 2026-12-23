@@ -34,8 +34,6 @@ mixin ToolsState on FitCore {
     return 1.725;
   }
 
-  List<double> get barOptions => isLb ? const [45, 35, 15] : const [20, 15, 10];
-
   List<double> get plateSizes =>
       isLb ? const [45, 35, 25, 10, 5, 2.5, 1.25] : const [25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5];
 
@@ -72,11 +70,6 @@ mixin ToolsState on FitCore {
       }
     }
     return out;
-  }
-
-  double loadableTotal(double displayTarget, double displayBar) {
-    final parts = platesPerSide(displayTarget, displayBar);
-    return _round1(displayBar + parts.fold<double>(0, (a, p) => a + p.weight * p.count) * 2);
   }
 
   bool hasOwnBar(String id) => exerciseBar.containsKey(id);

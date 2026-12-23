@@ -29,7 +29,6 @@ void main() {
 
     LoggedSession finishFree() {
       fit.startRoutine(routineOf(['running']));
-      fit.endCountdown();
       fit.session!.routineId = null;
       fit.toggleSet(0, 0);
       fit.finishSession();
@@ -67,7 +66,6 @@ void main() {
       final r = routineOf(['running']);
       fit.renameRoutine(r.id, 'Cardio suave');
       fit.startRoutine(fit.routines.firstWhere((x) => x.id == r.id));
-      fit.endCountdown();
       fit.toggleSet(0, 0);
       fit.finishSession();
       expect(fit.sessionTitle(fit.filedSession!), 'Cardio suave');
@@ -95,15 +93,6 @@ void main() {
       return DateTime(n.year, n.month, n.day + offset, 10);
     }
 
-    test('el ajuste se guarda y por defecto son tarjetas', () {
-      expect(fit.sessionLayout, 'cards');
-      fit.setSessionLayout('list');
-      fit.persistNow();
-      fit.sessionLayout = 'cards';
-      fit.loadFromStore();
-      expect(fit.listLayout, isTrue);
-    });
-
     test('marcar una serie de otro ejercicio lo pone delante y descansa con su tiempo', () {
       final id = fit.createRoutine('L');
       final squat = fit.matchExerciseByName('Barbell Squat')!.id;
@@ -111,7 +100,6 @@ void main() {
       fit.toggleRoutineExercise(id, squat);
       fit.setRoutineRest(id, squat, 200);
       fit.startRoutine(fit.routines.firstWhere((r) => r.id == id));
-      fit.endCountdown();
       fit.toggleSetAt(1, 0);
       expect(fit.session!.currentIndex, 1);
       expect(fit.restTotal, 200);
@@ -124,7 +112,6 @@ void main() {
       ]));
       final r = routine('P');
       fit.startRoutine(r);
-      fit.endCountdown();
       fit.copyPreviousSet(0, 0);
       final st = fit.session!.exercises.first.sets.first;
       expect(st.reps, 6);
@@ -246,7 +233,6 @@ void main() {
     group('#67 terminar solo', () {
       test('al marcar la última serie del último ejercicio se abre el resumen', () async {
         fit.startRoutine(oneSetEach(['Barbell Bench Press', 'Barbell Squat']));
-        fit.endCountdown();
         expect(fit.route, 'session');
 
         fit.toggleSet(0, 0);
@@ -262,44 +248,20 @@ void main() {
 
       test('desmarcar a tiempo lo cancela', () async {
         fit.startRoutine(oneSetEach(['Barbell Bench Press']));
-        fit.endCountdown();
         fit.toggleSet(0, 0);
         fit.toggleSet(0, 0);
         await wait(WorkoutState.finishDelay);
         expect(fit.isSessionComplete, isFalse);
-      });
-
-      test('con el paso automático apagado espera al botón', () async {
-        fit.toggleAutoAdvance();
-        fit.startRoutine(oneSetEach(['Barbell Bench Press']));
-        fit.endCountdown();
-        fit.toggleSet(0, 0);
-        await wait(WorkoutState.finishDelay);
-        expect(fit.isSessionComplete, isFalse);
-        fit.toggleAutoAdvance();
       });
 
       test('si quedan series atrás, vuelve a ellas en vez de terminar', () async {
         fit.startRoutine(oneSetEach(['Barbell Bench Press', 'Barbell Squat']));
-        fit.endCountdown();
         fit.goToExercise(1);
         fit.toggleSet(1, 0);
         await wait(WorkoutState.finishDelay);
         expect(fit.isSessionComplete, isFalse);
         expect(fit.session!.currentIndex, 0);
       });
-    });
-
-    test('#58 el paso automático queda contado para avisar del cambio', () async {
-      fit.startRoutine(oneSetEach(['Barbell Bench Press', 'Barbell Squat']));
-      fit.endCountdown();
-      final before = fit.autoMoves;
-      fit.goToExercise(1);
-      expect(fit.autoMoves, before, reason: 'moverse a mano no avisa');
-      fit.goToExercise(0);
-      fit.toggleSet(0, 0);
-      await wait(WorkoutState.advanceDelay);
-      expect(fit.autoMoves, before + 1);
     });
 
     test('el check puesto a mano se quita con otro toque', () {
@@ -443,10 +405,11 @@ void main() {
     }
 
     test('salir no pausa y deja volver donde estabas #598', () {
+      fit.guided = false;
+      addTearDown(() => fit.guided = true);
       fit.startRoutine(routineOf(['Barbell Bench Press']));
-      fit.endCountdown();
       fit.startRest(seconds: 90);
-      fit.stepOutOfSession();
+      fit.parkSession();
       expect(fit.route, 'home');
       expect(fit.sessionPaused, isFalse);
       expect(fit.sessionParked, isTrue);
@@ -460,19 +423,19 @@ void main() {
     });
 
     test('pausado a mano sigue pausado al salir y volver', () {
+      fit.guided = false;
+      addTearDown(() => fit.guided = true);
       fit.startRoutine(routineOf(['Barbell Bench Press']));
-      fit.endCountdown();
       fit.toggleSessionPause();
-      fit.stepOutOfSession();
+      fit.parkSession();
       fit.stepBackIntoSession();
       expect(fit.sessionPaused, isTrue);
     });
 
     test('empezar otra cosa con uno aparcado vuelve al aparcado', () {
       fit.startRoutine(routineOf(['Barbell Bench Press']));
-      fit.endCountdown();
       final session = fit.session;
-      fit.stepOutOfSession();
+      fit.parkSession();
       fit.startRoutine(routineOf(['Barbell Squat']));
       expect(fit.session, same(session));
       expect(fit.route, 'session');

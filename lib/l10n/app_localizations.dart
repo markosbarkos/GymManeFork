@@ -226,7 +226,7 @@ abstract class AppLocalizations {
   /// No description provided for @firstSessionHint.
   ///
   /// In en, this message translates to:
-  /// **'Pick your muscles and log your first session'**
+  /// **'Pick your muscles and start your first workout'**
   String get firstSessionHint;
 
   /// No description provided for @exerciseCount.
@@ -283,23 +283,11 @@ abstract class AppLocalizations {
   /// **'STEP 1 OF 2'**
   String get step1;
 
-  /// No description provided for @step2.
-  ///
-  /// In en, this message translates to:
-  /// **'STEP 2 OF 2'**
-  String get step2;
-
   /// No description provided for @chooseFocus.
   ///
   /// In en, this message translates to:
   /// **'CHOOSE YOUR FOCUS'**
   String get chooseFocus;
-
-  /// No description provided for @buildSession.
-  ///
-  /// In en, this message translates to:
-  /// **'BUILD YOUR SESSION'**
-  String get buildSession;
 
   /// No description provided for @tapMuscles.
   ///
@@ -313,53 +301,11 @@ abstract class AppLocalizations {
   /// **'CONTINUE'**
   String get continueBtn;
 
-  /// No description provided for @nothingForFocus.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing for this focus yet'**
-  String get nothingForFocus;
-
-  /// No description provided for @goBackPick.
-  ///
-  /// In en, this message translates to:
-  /// **'Go back and pick another muscle.'**
-  String get goBackPick;
-
-  /// No description provided for @pickedHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to add or drop any of the {n}'**
-  String pickedHint(int n);
-
-  /// No description provided for @pickAnExercise.
-  ///
-  /// In en, this message translates to:
-  /// **'PICK AN EXERCISE'**
-  String get pickAnExercise;
-
   /// No description provided for @searchAllExercises.
   ///
   /// In en, this message translates to:
   /// **'Search any exercise…'**
   String get searchAllExercises;
-
-  /// No description provided for @noExercisesMatch.
-  ///
-  /// In en, this message translates to:
-  /// **'No exercises match'**
-  String get noExercisesMatch;
-
-  /// No description provided for @createItInstead.
-  ///
-  /// In en, this message translates to:
-  /// **'Create it as your own instead'**
-  String get createItInstead;
-
-  /// No description provided for @startCount.
-  ///
-  /// In en, this message translates to:
-  /// **'START · {n, plural, one{{n} EXERCISE} other{{n} EXERCISES}}'**
-  String startCount(int n);
 
   /// No description provided for @inProgress.
   ///
@@ -702,12 +648,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SETS'**
   String get setsCaps;
-
-  /// No description provided for @exerciseXofY.
-  ///
-  /// In en, this message translates to:
-  /// **'EXERCISE {i} OF {n}'**
-  String exerciseXofY(int i, int n);
 
   /// No description provided for @decrease.
   ///
@@ -2023,12 +1963,6 @@ abstract class AppLocalizations {
   /// **'New routine'**
   String get newRoutineName;
 
-  /// No description provided for @dragToReorder.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag the dots to reorder'**
-  String get dragToReorder;
-
   /// No description provided for @reorderHandle.
   ///
   /// In en, this message translates to:
@@ -2551,24 +2485,6 @@ abstract class AppLocalizations {
   /// **'PER SIDE'**
   String get perSide;
 
-  /// No description provided for @justTheBar.
-  ///
-  /// In en, this message translates to:
-  /// **'Just the bar.'**
-  String get justTheBar;
-
-  /// No description provided for @perSideCount.
-  ///
-  /// In en, this message translates to:
-  /// **'× {n} per side'**
-  String perSideCount(int n);
-
-  /// No description provided for @toolTitlePlate.
-  ///
-  /// In en, this message translates to:
-  /// **'Plate Calculator'**
-  String get toolTitlePlate;
-
   /// No description provided for @actSedentary.
   ///
   /// In en, this message translates to:
@@ -3061,12 +2977,6 @@ abstract class AppLocalizations {
   /// **'Today’s focus'**
   String get focusCard;
 
-  /// No description provided for @autoAdvance.
-  ///
-  /// In en, this message translates to:
-  /// **'Open the next exercise by itself'**
-  String get autoAdvance;
-
   /// No description provided for @keepScreenOn.
   ///
   /// In en, this message translates to:
@@ -3109,24 +3019,6 @@ abstract class AppLocalizations {
   /// **'Forget'**
   String get hrStrapForget;
 
-  /// No description provided for @lockWorkout.
-  ///
-  /// In en, this message translates to:
-  /// **'Lock the screen'**
-  String get lockWorkout;
-
-  /// No description provided for @unlockWorkout.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock'**
-  String get unlockWorkout;
-
-  /// No description provided for @holdToUnlock.
-  ///
-  /// In en, this message translates to:
-  /// **'Hold to unlock'**
-  String get holdToUnlock;
-
   /// No description provided for @liveChannel.
   ///
   /// In en, this message translates to:
@@ -3144,12 +3036,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set {n} of {total}'**
   String liveSet(int n, int total);
-
-  /// No description provided for @liveResting.
-  ///
-  /// In en, this message translates to:
-  /// **'Resting'**
-  String get liveResting;
 
   /// No description provided for @liveAllDone.
   ///
@@ -3180,12 +3066,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'PAIRS'**
   String get platePairs;
-
-  /// No description provided for @plateAchievable.
-  ///
-  /// In en, this message translates to:
-  /// **'Closest you can load: {w}'**
-  String plateAchievable(String w);
 
   /// No description provided for @autoWarmup.
   ///
@@ -3886,7 +3766,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupWorkout.
   ///
   /// In en, this message translates to:
-  /// **'Log your first workout'**
+  /// **'Do your first workout'**
   String get setupWorkout;
 
   /// No description provided for @setupWeight.
@@ -4495,29 +4375,11 @@ abstract class AppLocalizations {
   /// **'Add weight'**
   String get addWeightAction;
 
-  /// No description provided for @workoutOverview.
-  ///
-  /// In en, this message translates to:
-  /// **'This workout'**
-  String get workoutOverview;
-
   /// No description provided for @allExercisesShort.
   ///
   /// In en, this message translates to:
   /// **'All'**
   String get allExercisesShort;
-
-  /// No description provided for @setsDoneOf.
-  ///
-  /// In en, this message translates to:
-  /// **'{done}/{total} sets'**
-  String setsDoneOf(int done, int total);
-
-  /// No description provided for @nowLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Now'**
-  String get nowLabel;
 
   /// No description provided for @deleteWorkout.
   ///
@@ -4542,54 +4404,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Follows your phone'**
   String get themeAutoHint;
-
-  /// No description provided for @demoSizeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Exercise demo'**
-  String get demoSizeTitle;
-
-  /// No description provided for @demoLarge.
-  ///
-  /// In en, this message translates to:
-  /// **'Large'**
-  String get demoLarge;
-
-  /// No description provided for @demoSmall.
-  ///
-  /// In en, this message translates to:
-  /// **'Small'**
-  String get demoSmall;
-
-  /// No description provided for @demoOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Hidden'**
-  String get demoOff;
-
-  /// No description provided for @demoLoopTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Demo animation'**
-  String get demoLoopTitle;
-
-  /// No description provided for @demoLoopAlways.
-  ///
-  /// In en, this message translates to:
-  /// **'Loop'**
-  String get demoLoopAlways;
-
-  /// No description provided for @demoLoopShort.
-  ///
-  /// In en, this message translates to:
-  /// **'10 seconds'**
-  String get demoLoopShort;
-
-  /// No description provided for @demoLoopHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Plays for 10 seconds, then stops. Tap it to watch again.'**
-  String get demoLoopHint;
 
   /// No description provided for @alarmStyleTitle.
   ///
@@ -4620,12 +4434,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Always ring works even on silent. Follow silent mode only vibrates when your phone is muted.'**
   String get alarmStyleHint;
-
-  /// No description provided for @suggestedPicks.
-  ///
-  /// In en, this message translates to:
-  /// **'Suggested for you'**
-  String get suggestedPicks;
 
   /// No description provided for @moreOptions.
   ///
@@ -4698,12 +4506,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Distance ({unit})'**
   String distanceTitle(String unit);
-
-  /// No description provided for @holdLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Hold'**
-  String get holdLabel;
 
   /// No description provided for @stopLabel.
   ///
@@ -4810,7 +4612,7 @@ abstract class AppLocalizations {
   /// No description provided for @setTypeFailureInfo.
   ///
   /// In en, this message translates to:
-  /// **'Keep going until you can\'t do another clean rep. Log the reps you actually did.'**
+  /// **'Keep going until you can't do another clean rep.'**
   String get setTypeFailureInfo;
 
   /// No description provided for @setTypeRestPauseInfo.
@@ -5065,48 +4867,6 @@ abstract class AppLocalizations {
   /// **'Five days, one muscle group each: chest, back, legs, shoulders, arms.'**
   String get tplAbcde;
 
-  /// No description provided for @elapsedCaps.
-  ///
-  /// In en, this message translates to:
-  /// **'ELAPSED'**
-  String get elapsedCaps;
-
-  /// No description provided for @tapToChange.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to change'**
-  String get tapToChange;
-
-  /// No description provided for @swipeToSkipHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Swipe the timer sideways to skip the rest.'**
-  String get swipeToSkipHint;
-
-  /// No description provided for @screenLocked.
-  ///
-  /// In en, this message translates to:
-  /// **'Screen locked'**
-  String get screenLocked;
-
-  /// No description provided for @lockedHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Press and hold the fingerprint at the top to unlock'**
-  String get lockedHint;
-
-  /// No description provided for @liveDoneSet.
-  ///
-  /// In en, this message translates to:
-  /// **'Set done'**
-  String get liveDoneSet;
-
-  /// No description provided for @liveSkipRest.
-  ///
-  /// In en, this message translates to:
-  /// **'Skip rest'**
-  String get liveSkipRest;
-
   /// No description provided for @livePause.
   ///
   /// In en, this message translates to:
@@ -5118,12 +4878,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Resume'**
   String get liveResume;
-
-  /// No description provided for @liveNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Next'**
-  String get liveNext;
 
   /// No description provided for @liveUpNext.
   ///
@@ -5268,24 +5022,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Needs more: {list}'**
   String radarFocus(String list);
-
-  /// No description provided for @countdownReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Get ready'**
-  String get countdownReady;
-
-  /// No description provided for @countdownSkip.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to start now'**
-  String get countdownSkip;
-
-  /// No description provided for @countdownSetting.
-  ///
-  /// In en, this message translates to:
-  /// **'Countdown before starting'**
-  String get countdownSetting;
 
   /// No description provided for @effortSetting.
   ///
@@ -5695,24 +5431,6 @@ abstract class AppLocalizations {
   /// **'No workouts to export yet.'**
   String get stravaEmpty;
 
-  /// No description provided for @tapToPause.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to pause'**
-  String get tapToPause;
-
-  /// No description provided for @holdPausedHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Paused · tap to resume'**
-  String get holdPausedHint;
-
-  /// No description provided for @finishHoldNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Finish set now'**
-  String get finishHoldNow;
-
   /// No description provided for @barWeightExercise.
   ///
   /// In en, this message translates to:
@@ -5722,7 +5440,7 @@ abstract class AppLocalizations {
   /// No description provided for @barWeightHint.
   ///
   /// In en, this message translates to:
-  /// **'Used by the plate calculator'**
+  /// **'Used to work out the plates per side'**
   String get barWeightHint;
 
   /// No description provided for @barWeightCustom.
@@ -5947,35 +5665,11 @@ abstract class AppLocalizations {
   /// **'Only here · tap to undo'**
   String get restInRoutineReset;
 
-  /// No description provided for @swapExercise.
-  ///
-  /// In en, this message translates to:
-  /// **'Swap exercise'**
-  String get swapExercise;
-
   /// No description provided for @swapShort.
   ///
   /// In en, this message translates to:
   /// **'Swap'**
   String get swapShort;
-
-  /// No description provided for @swapHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Instead of {name}, only for today'**
-  String swapHint(String name);
-
-  /// No description provided for @swapKeepsDone.
-  ///
-  /// In en, this message translates to:
-  /// **'The sets you did stay logged.'**
-  String get swapKeepsDone;
-
-  /// No description provided for @swapSameMuscle.
-  ///
-  /// In en, this message translates to:
-  /// **'Same muscle · {muscle}'**
-  String swapSameMuscle(String muscle);
 
   /// No description provided for @swapDoneBefore.
   ///
@@ -6270,54 +5964,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get nfcRetry;
-
-  /// No description provided for @raceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Against your last session'**
-  String get raceTitle;
-
-  /// No description provided for @raceSince.
-  ///
-  /// In en, this message translates to:
-  /// **'Compared with {date}'**
-  String raceSince(String date);
-
-  /// No description provided for @raceAhead.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re ahead'**
-  String get raceAhead;
-
-  /// No description provided for @raceBehind.
-  ///
-  /// In en, this message translates to:
-  /// **'Still catching up'**
-  String get raceBehind;
-
-  /// No description provided for @raceEven.
-  ///
-  /// In en, this message translates to:
-  /// **'Neck and neck'**
-  String get raceEven;
-
-  /// No description provided for @raceToday.
-  ///
-  /// In en, this message translates to:
-  /// **'Today'**
-  String get raceToday;
-
-  /// No description provided for @raceThen.
-  ///
-  /// In en, this message translates to:
-  /// **'Then'**
-  String get raceThen;
-
-  /// No description provided for @raceHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Set by set against last time'**
-  String get raceHint;
 
   /// No description provided for @placeActiveNow.
   ///
@@ -8161,30 +7807,6 @@ abstract class AppLocalizations {
   /// **'Not trained yet'**
   String get neverTrained;
 
-  /// No description provided for @layoutSetting.
-  ///
-  /// In en, this message translates to:
-  /// **'Workout layout'**
-  String get layoutSetting;
-
-  /// No description provided for @layoutCards.
-  ///
-  /// In en, this message translates to:
-  /// **'Cards'**
-  String get layoutCards;
-
-  /// No description provided for @layoutList.
-  ///
-  /// In en, this message translates to:
-  /// **'List'**
-  String get layoutList;
-
-  /// No description provided for @layoutHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Cards: one exercise at a time. List: the whole workout on one screen.'**
-  String get layoutHint;
-
   /// No description provided for @previousCol.
   ///
   /// In en, this message translates to:
@@ -9397,53 +9019,11 @@ abstract class AppLocalizations {
   /// **'Ready to train it again'**
   String get recoveryReadyNow;
 
-  /// No description provided for @restAfterThisSet.
-  ///
-  /// In en, this message translates to:
-  /// **'Rest after this set'**
-  String get restAfterThisSet;
-
-  /// No description provided for @restUsual.
-  ///
-  /// In en, this message translates to:
-  /// **'Usual: {time}'**
-  String restUsual(String time);
-
-  /// No description provided for @restJustToday.
-  ///
-  /// In en, this message translates to:
-  /// **'Only for this set, today'**
-  String get restJustToday;
-
-  /// No description provided for @restUseUsual.
-  ///
-  /// In en, this message translates to:
-  /// **'Back to the usual rest'**
-  String get restUseUsual;
-
-  /// No description provided for @restChange.
-  ///
-  /// In en, this message translates to:
-  /// **'Change'**
-  String get restChange;
-
   /// No description provided for @noRestTimer.
   ///
   /// In en, this message translates to:
   /// **'No timer'**
   String get noRestTimer;
-
-  /// No description provided for @sessionMuscles.
-  ///
-  /// In en, this message translates to:
-  /// **'Muscles in this workout'**
-  String get sessionMuscles;
-
-  /// No description provided for @sessionMusclesHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Bright is done, faint is still to come.'**
-  String get sessionMusclesHint;
 
   /// No description provided for @miniBodySetting.
   ///
@@ -10140,12 +9720,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'While you train'**
   String get settingsDuring;
-
-  /// No description provided for @settingsLook.
-  ///
-  /// In en, this message translates to:
-  /// **'How it looks'**
-  String get settingsLook;
 
   /// No description provided for @importCardTitle.
   ///
@@ -11665,12 +11239,6 @@ abstract class AppLocalizations {
   /// **'Deload week'**
   String get deloadNow;
 
-  /// No description provided for @deloadNowHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Today, half the sets and 10 % less weight'**
-  String get deloadNowHint;
-
   /// No description provided for @deloadIn.
   ///
   /// In en, this message translates to:
@@ -11761,12 +11329,6 @@ abstract class AppLocalizations {
   /// **'Light session'**
   String get lightSession;
 
-  /// No description provided for @lightSessionHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Won't change your next targets'**
-  String get lightSessionHint;
-
   /// No description provided for @lightSessionNote.
   ///
   /// In en, this message translates to:
@@ -11778,12 +11340,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn off'**
   String get lightSessionOff;
-
-  /// No description provided for @eachSideRepsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Log left and right apart. The weaker side leads.'**
-  String get eachSideRepsHint;
 
   /// No description provided for @repsLeftCol.
   ///
@@ -12673,12 +12229,6 @@ abstract class AppLocalizations {
   /// **'Can I use lb for just one exercise?'**
   String get helpLbQ;
 
-  /// No description provided for @helpLbA.
-  ///
-  /// In en, this message translates to:
-  /// **'Yes. During the workout, open the exercise’s ⋯ menu and pick “{option}”.'**
-  String helpLbA(String option);
-
   /// No description provided for @helpSupersetQ.
   ///
   /// In en, this message translates to:
@@ -12748,7 +12298,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpKeepA.
   ///
   /// In en, this message translates to:
-  /// **'Yes: turn on “{keep}” in the exercise’s settings. It beeps at your time and keeps counting until you stop it.'**
+  /// **'Yes: turn on “{keep}” in the exercise’s settings. It beeps at your time and keeps counting until you go on.'**
   String helpKeepA(String keep);
 
   /// No description provided for @helpDayOffQ.
@@ -12816,18 +12366,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How many plates go on the bar?'**
   String get helpPlatesQ;
-
-  /// No description provided for @helpRaceQ.
-  ///
-  /// In en, this message translates to:
-  /// **'How do I compare with my last workout?'**
-  String get helpRaceQ;
-
-  /// No description provided for @helpRaceA.
-  ///
-  /// In en, this message translates to:
-  /// **'During the workout, tap the pill at the top: “{race}”.'**
-  String helpRaceA(String race);
 
   /// No description provided for @helpFastQ.
   ///
@@ -12918,12 +12456,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In Nutrition, tap the sliders button at the top (“{button}”) and turn off whatever you don’t track.'**
   String helpCleanA(String button);
-
-  /// No description provided for @alsoWorksMuscles.
-  ///
-  /// In en, this message translates to:
-  /// **'Also works {muscles}'**
-  String alsoWorksMuscles(String muscles);
 
   /// No description provided for @wearSyncAllow.
   ///
@@ -13260,12 +12792,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'+ Pulse'**
   String get bpPulseAdd;
-
-  /// No description provided for @autoHold.
-  ///
-  /// In en, this message translates to:
-  /// **'Start timed sets by themselves'**
-  String get autoHold;
 
   /// No description provided for @recoveryTitle.
   ///
@@ -14911,12 +14437,6 @@ abstract class AppLocalizations {
   /// **'light week: the cycle closes here'**
   String get nextWaveLight;
 
-  /// No description provided for @repOfN.
-  ///
-  /// In en, this message translates to:
-  /// **'Rep {n} of {total}'**
-  String repOfN(int n, int total);
-
   /// No description provided for @repHold.
   ///
   /// In en, this message translates to:
@@ -14928,18 +14448,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For rehab and control'**
   String get repHoldHint;
-
-  /// No description provided for @repHoldOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Counts every hold for you'**
-  String get repHoldOn;
-
-  /// No description provided for @startRepHold.
-  ///
-  /// In en, this message translates to:
-  /// **'Start · {reps} × {s} s'**
-  String startRepHold(int reps, int s);
 
   /// No description provided for @detailTargetPectoralisMajor.
   ///
@@ -16216,7 +15724,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpPlatesA.
   ///
   /// In en, this message translates to:
-  /// **'In a workout, tap the plates under a barbell set to see what goes on each side. Your gym's plates and bar are set in “{places}”.'**
+  /// **'During a workout, tap the weight to see what goes on each side. Your gym's plates and bar are set in “{places}”.'**
   String helpPlatesA(Object places);
 
   /// No description provided for @helpWarmupA.
@@ -17286,6 +16794,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'with an {time} nap'**
   String sleepWithNapAn(String time);
+
+  /// No description provided for @levelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Difficulty'**
+  String get levelTitle;
+
+  /// No description provided for @levelEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy'**
+  String get levelEasy;
+
+  /// No description provided for @levelMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get levelMedium;
+
+  /// No description provided for @levelHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard'**
+  String get levelHard;
+
+  /// No description provided for @planOne.
+  ///
+  /// In en, this message translates to:
+  /// **'1 exercise · {minutes} min'**
+  String planOne(int minutes);
+
+  /// No description provided for @planMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} exercises · {minutes} min'**
+  String planMany(int n, int minutes);
+
+  /// No description provided for @doseMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String doseMinutes(int minutes);
+
+  /// No description provided for @doseSides.
+  ///
+  /// In en, this message translates to:
+  /// **'{dose} each side'**
+  String doseSides(String dose);
+
+  /// No description provided for @minutesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min left'**
+  String minutesLeft(int minutes);
+
+  /// No description provided for @setNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {n} of {total}'**
+  String setNow(int n, int total);
+
+  /// No description provided for @warmupNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm-up {n} of {total}'**
+  String warmupNow(int n, int total);
+
+  /// No description provided for @nextSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: set {n} of {total}'**
+  String nextSet(int n, int total);
+
+  /// No description provided for @nextWarmup.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: warm-up {n} of {total}'**
+  String nextWarmup(int n, int total);
+
+  /// No description provided for @nextMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {name}'**
+  String nextMove(String name);
+
+  /// No description provided for @leftSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Left side'**
+  String get leftSide;
+
+  /// No description provided for @rightSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Right side'**
+  String get rightSide;
+
+  /// No description provided for @rightSideNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Right side next'**
+  String get rightSideNext;
+
+  /// No description provided for @backOneSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Back one set'**
+  String get backOneSet;
+
+  /// No description provided for @skipAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip ahead'**
+  String get skipAhead;
+
+  /// No description provided for @changeWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the weight'**
+  String get changeWeight;
+
+  /// No description provided for @changeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the time'**
+  String get changeTime;
+
+  /// No description provided for @doneOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String doneOf(int done, int total);
+
+  /// No description provided for @endWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'End workout'**
+  String get endWorkout;
+
+  /// No description provided for @twoMuscles.
+  ///
+  /// In en, this message translates to:
+  /// **'{a} and {b}'**
+  String twoMuscles(String a, String b);
+
+  /// No description provided for @yourWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Your workout'**
+  String get yourWorkout;
+
+  /// No description provided for @fullBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Full body'**
+  String get fullBody;
+
+  /// No description provided for @removePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removePick;
+
+  /// No description provided for @swapNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap {name}'**
+  String swapNamed(String name);
+
+  /// No description provided for @doseOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String doseOnce(int seconds);
+
+  /// No description provided for @helpLevelQ.
+  ///
+  /// In en, this message translates to:
+  /// **'What do Easy, Medium and Hard change?'**
+  String get helpLevelQ;
+
+  /// No description provided for @helpLevelA.
+  ///
+  /// In en, this message translates to:
+  /// **'How many sets you do and how long each one lasts. Pick one before you start.'**
+  String get helpLevelA;
+
+  /// No description provided for @helpRepsQ.
+  ///
+  /// In en, this message translates to:
+  /// **'How are my reps counted?'**
+  String get helpRepsQ;
+
+  /// No description provided for @helpRepsA.
+  ///
+  /// In en, this message translates to:
+  /// **'By time. The drawing sets the pace: usually one rep every 4 seconds with weights and every 3 without. So 40 seconds with weights is 10 reps.'**
+  String get helpRepsA;
+
+  /// No description provided for @helpLbA.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes: open the exercise › {settings} › “{option}”.'**
+  String helpLbA(String settings, String option);
+
+  /// No description provided for @exerciseUnitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For weights marked in {unit}'**
+  String exerciseUnitHint(String unit);
+
+  /// No description provided for @effortRowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When you add a past workout'**
+  String get effortRowHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

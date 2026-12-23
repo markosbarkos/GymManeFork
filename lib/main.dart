@@ -47,6 +47,9 @@ Future<void> main() async {
   ]);
   GraphicsMode.load();
   AppIcon.load();
+  final watch = await watchCheck;
+  _onWatch = watch;
+  fit.guided = !watch;
   fit.openStore();
   NfcTags.load();
   fit.syncPhotoReminder();
@@ -54,8 +57,6 @@ Future<void> main() async {
   fit.syncTrainReminder();
   fit.syncRecoveryNotice();
 
-  final watch = await watchCheck;
-  _onWatch = watch;
   fit.addListener(_sessionSideEffects);
   _sessionSideEffects();
 

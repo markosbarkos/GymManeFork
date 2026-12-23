@@ -171,9 +171,5 @@ void main() {
     fit.finishSession();
     expect(fit.session!.summaryVolume, 180);
     expect(fit.filedSession!.volume, 180);
-    fit.saveAndExit();
-    start(right: 10);
-    expect(fit.raceRows.single.then, 180);
-    expect(fit.raceRows.single.now, 200);
   });
 }

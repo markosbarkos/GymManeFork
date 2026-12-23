@@ -163,6 +163,11 @@ if [ "$kind" = slow ]; then
   exit "$failed"
 fi
 
+if [ "$kind" = workout ]; then
+  . "$(dirname "$0")/workout_check.sh"
+  exit "$failed"
+fi
+
 if [ -n "$older" ]; then
   say "The older version"
   put "$older"

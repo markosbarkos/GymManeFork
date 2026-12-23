@@ -100,7 +100,7 @@ class MainActivity : FlutterActivity() {
                 result.notImplemented()
                 return@setMethodCallHandler
             }
-            buzz()
+            buzz(call.argument<Boolean>("brief") == true)
             result.success(null)
         }
 
@@ -461,13 +461,13 @@ class MainActivity : FlutterActivity() {
     }
 
     @Suppress("DEPRECATION")
-    private fun buzz() {
+    private fun buzz(brief: Boolean) {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
         } else {
             getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         }
-        val pattern = longArrayOf(0, 350, 180, 350, 180, 600)
+        val pattern = if (brief) longArrayOf(0, 380) else longArrayOf(0, 350, 180, 350, 180, 600)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
         } else {

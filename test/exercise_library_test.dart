@@ -62,16 +62,6 @@ void main() {
       expect(fit.recommendedExercises(20).map((e) => e.id), isNot(contains(first)));
     });
 
-    test('the suggested picks come first in the review list', () {
-      fit.selectedMuscles
-        ..clear()
-        ..addAll(['chest', 'triceps']);
-      fit.trainContinue();
-      final list = fit.reviewExercises();
-      final seeded = list.take(fit.pickSeed.length).map((e) => e.id).toSet();
-      expect(seeded, fit.pickSeed);
-    });
-
     test('hidden exercises survive a restart', () {
       fit.toggleSuggest(idOf('Barbell Bench Press'));
       fit.persistNow();
@@ -221,9 +211,9 @@ void main() {
         fit.startWorkout();
         fit.startKindWorkout('warmup');
         expect(fit.sessionPicks, isNotEmpty);
-        expect(fit.reviewExercises().where((e) => const ['Machine', 'Cable'].contains(e.equipment)), isEmpty);
+        expect(fit.pickPool().where((e) => const ['Machine', 'Cable'].contains(e.equipment)), isEmpty);
         fit.startKindWorkout('cardio');
-        final cardio = fit.reviewExercises().map((e) => e.id).toSet();
+        final cardio = fit.pickPool().map((e) => e.id).toSet();
         expect(cardio, containsAll(['skierg', 'battle-ropes', 'running']));
         expect(cardio.every((id) => fit.isCardio(id) || kCardioExtras.contains(id)), isTrue);
         fit.closeTrain();

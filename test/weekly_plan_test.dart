@@ -421,7 +421,6 @@ void main() {
       final a = routine('Upper');
       fit.assignRoutineToDay(day(2).weekday, a.id);
       fit.startRoutine(a);
-      fit.endCountdown();
       fit.toggleSet(0, 0);
       fit.finishSession();
       expect(fit.restingToday, isFalse);

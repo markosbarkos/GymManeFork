@@ -14,7 +14,6 @@ void main() {
     await Store.instance.init();
     fit.resetAllData();
     fit.setUnits('kg');
-    fit.autoAdvance = false;
   });
 
   tearDown(() {
@@ -56,7 +55,6 @@ void main() {
     Routine fresh() => fit.routines.firstWhere((x) => x.id == r.id);
     fit.startRoutine(fresh());
     expect(fit.session!.exercises.first.sets.map((s) => s.weight), [50, 50, 50]);
-    fit.endCountdown();
     for (final (i, kg) in [(0, 55.0), (1, 55.0), (2, 50.0)]) {
       fit.setSessionReps(0, i, 10);
       fit.setSessionWeight(0, i, kg);
@@ -77,7 +75,6 @@ void main() {
     fit.setPlannedSets(r.id, bench, const [PlannedSet(reps: 8, weightKg: 60)]);
     Routine fresh() => fit.routines.firstWhere((x) => x.id == r.id);
     fit.startRoutine(fresh());
-    fit.endCountdown();
     fit.setSessionWeight(0, 0, 40);
     fit.toggleSet(0, 0);
     fit.finishSession();
@@ -89,7 +86,6 @@ void main() {
 
   test('finishing by mistake can be undone and nothing is lost', () {
     fit.startRoutine(routine(['Barbell Bench Press', 'Barbell Squat']));
-    fit.endCountdown();
     fit.toggleSet(0, 0);
     final pending = fit.session!.exercises.expand((e) => e.sets).where((s) => !s.done).length;
     expect(pending, greaterThan(0));
@@ -107,7 +103,6 @@ void main() {
 
   test('finishing again leaves a single workout for the day', () {
     fit.startRoutine(routine(['Barbell Bench Press']));
-    fit.endCountdown();
     fit.toggleSet(0, 0);
     fit.finishSession();
     fit.continueSession();
@@ -120,7 +115,6 @@ void main() {
 
   test('the clock carries on from where it stopped', () {
     fit.startRoutine(routine(['Barbell Bench Press']));
-    fit.endCountdown();
     fit.toggleSet(0, 0);
     fit.finishSession();
     final before = fit.session!.summaryDuration!;
@@ -134,7 +128,6 @@ void main() {
     ]);
     fit.sessions.add(old);
     fit.startRoutine(routine(['Barbell Squat']));
-    fit.endCountdown();
     fit.finishSession();
     fit.continueSession();
     expect(fit.sessions, [old]);
@@ -143,7 +136,6 @@ void main() {
 
   test('after save and exit there is nothing to continue', () {
     fit.startRoutine(routine(['Barbell Bench Press']));
-    fit.endCountdown();
     fit.toggleSet(0, 0);
     fit.finishSession();
     fit.saveAndExit();
@@ -154,7 +146,6 @@ void main() {
 
   test('#264 las fotos del entreno siguen a la sesión aunque se siga entrenando', () async {
     fit.startRoutine(routine(['Barbell Bench Press']));
-    fit.endCountdown();
     fit.toggleSet(0, 0);
     fit.finishSession();
     final first = fit.filedSession!;

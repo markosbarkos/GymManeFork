@@ -3,9 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show HitTestResult;
+import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:gymmane/main.dart' as app;
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/xiaomi_cloud.dart';
@@ -34,7 +35,132 @@ Future<void> main() async {
   );
   await const MethodChannel('gymmane/xiaomi').invokeMethod<bool>('save', {'keys': jsonEncode(keys.toJson())});
   _count();
+  _answer();
   await app.main();
+}
+
+void _answer() {
+  final file = File('/data/data/com.gymmane.app/cache/ask');
+  var last = '';
+  Timer.periodic(const Duration(milliseconds: 100), (_) {
+    String ask;
+    try {
+      ask = file.readAsStringSync().trim();
+    } catch (_) {
+      return;
+    }
+    final cut = ask.indexOf(' ');
+    if (cut < 0 || ask == last) return;
+    last = ask;
+    final what = ask.substring(cut + 1);
+    debugPrint('check says ${ask.substring(0, cut)}: ${switch (what) {
+      'state' => jsonEncode(_state()),
+      'words' => _words().join(' | '),
+      _ => _where(what),
+    }}');
+  });
+}
+
+Map<String, Object?> _state() {
+  final s = fit.session, g = fit.guide, last = fit.sessions.lastOrNull;
+  final sets = [for (final e in s?.exercises ?? const []) ...e.sets];
+  return {
+    'route': fit.route,
+    'step': fit.trainStep,
+    'muscles': fit.selectedMuscles.join(','),
+    'picks': fit.sessionPicks.length,
+    'level': fit.level,
+    'live': s != null && !s.complete,
+    'over': s?.complete ?? false,
+    'name': fit.currentExercise?.name,
+    'at': s?.currentIndex,
+    'many': s?.exercises.length,
+    'phase': g?.phase.name,
+    'set': g?.set,
+    'side': g?.side,
+    'left': g?.left,
+    'whole': g?.seconds,
+    'runs': g?.running ?? false,
+    'paused': fit.sessionPaused,
+    'kg': fit.guideSet?.weight,
+    'done': sets.where((st) => st.done).length,
+    'sets': sets.length,
+    'elapsed': s == null ? null : fit.sessionElapsed,
+    'clock': DateTime.now().millisecondsSinceEpoch,
+    'saved': fit.sessions.length,
+    'last': last == null
+        ? null
+        : {
+            'seconds': last.durationSec,
+            'ex': [
+              for (final e in last.exercises)
+                {
+                  'n': e.name,
+                  's': [for (final st in e.sets) '${st.sec ?? st.reps}${st.sec == null ? ' reps' : ' s'} x ${st.weight}'],
+                },
+            ],
+          },
+  };
+}
+
+void _each(void Function(Element e) see) {
+  void look(Element e) {
+    if (e.widget case Offstage(offstage: true)) return;
+    see(e);
+    e.visitChildren(look);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildren(look);
+}
+
+RenderBox? _seen(Element e) {
+  final box = e.findRenderObject();
+  if (box is! RenderBox || !box.attached || !box.hasSize || box.size.isEmpty) return null;
+  final view = View.of(e);
+  final middle = box.localToGlobal(box.size.center(Offset.zero));
+  if (!(Offset.zero & (view.physicalSize / view.devicePixelRatio)).contains(middle)) return null;
+  final hit = HitTestResult();
+  WidgetsBinding.instance.hitTestInView(hit, middle, view.viewId);
+  bool under(RenderObject? o) {
+    for (var at = o; at != null; at = at.parent) {
+      if (at == box) return true;
+    }
+    return false;
+  }
+
+  return hit.path.any((h) => h.target is RenderObject && under(h.target as RenderObject)) ? box : null;
+}
+
+List<String> _words() {
+  final out = <String>[];
+  _each((e) {
+    if (e.widget case Text(:final data?) when data.trim().isNotEmpty && _seen(e) != null) out.add(data);
+  });
+  return out;
+}
+
+String _where(String ask) {
+  final parts = ask.split('@');
+  final what = parts.first;
+  String? found;
+  _each((e) {
+    final hit = switch (e.widget) {
+      Text(:final data) => data == what,
+      Semantics(:final properties) => properties.label == what,
+      final other => '${other.runtimeType}' == what,
+    };
+    if (!hit) return;
+    final box = parts.length > 1 ? e.findRenderObject() : _seen(e);
+    if (box is! RenderBox || !box.hasSize) return;
+    final by = View.of(e).devicePixelRatio;
+    final spot = parts.length > 1 ? parts[1].split(',').map(double.parse).toList() : const [0.5, 0.5];
+    final corner = box.localToGlobal(Offset.zero), size = box.size;
+    final at = corner + Offset(size.width * spot[0], size.height * spot[1]);
+    found = [at.dx, at.dy, corner.dx, corner.dy, corner.dx + size.width, corner.dy + size.height]
+        .map((v) => (v * by).round())
+        .join(' ');
+  });
+  return found ?? 'none';
 }
 
 void _count() {

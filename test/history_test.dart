@@ -300,7 +300,6 @@ void main() {
       fit.resetAllData();
       fit.onboarded = true;
       fit.setUnits('kg');
-      fit.autoAdvance = false;
     });
 
     tearDown(() {
@@ -341,7 +340,7 @@ void main() {
       fit.startRoutine(routineOf(['Barbell Bench Press']), on: day);
       fit.setManualStart(18 * 60 + 30);
       fit.setManualMinutes(45);
-      fit.stepOutOfSession();
+      fit.parkSession();
       fit.stepBackIntoSession();
       expect(fit.manualMinutes, 45, reason: 'salir y volver no toca la duración');
       fit.toggleSet(0, 0);

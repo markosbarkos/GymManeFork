@@ -25,7 +25,6 @@ void main() {
 
     void train(Routine r, {DateTime? on}) {
       fit.startRoutine(r, on: on);
-      fit.endCountdown();
       fit.toggleSet(0, 0);
       fit.finishSession();
     }
@@ -123,7 +122,6 @@ void main() {
 
     void train(Routine r) {
       fit.startRoutine(r);
-      fit.endCountdown();
       fit.toggleSet(0, 0);
       fit.finishSession();
     }
@@ -241,7 +239,6 @@ void main() {
 
     void train(Routine r, {DateTime? on}) {
       fit.startRoutine(r, on: on);
-      fit.endCountdown();
       fit.toggleSet(0, 0);
       fit.finishSession();
       fit.saveAndExit();
@@ -401,7 +398,6 @@ void main() {
       expect(fit.restingToday, isTrue);
 
       fit.startRoutine(push);
-      fit.endCountdown();
       fit.toggleSet(0, 0);
       fit.finishSession();
       expect(fit.restingToday, isFalse);

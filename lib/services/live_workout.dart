@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/l10n.dart';
+import '../models/guide.dart';
 import '../models/live_session.dart';
 import '../state/fit_state.dart';
+import '../widgets/guide_kit.dart';
 import '../widgets/ui_kit.dart';
 import 'host.dart';
 import 'live_channel.dart';
@@ -16,9 +18,6 @@ class LiveWorkout {
   static const _channel = MethodChannel('gymmane/live_activity');
   static final _live = LiveChannel('gymmane/live');
 
-  static int _flashes = 0;
-  static DateTime? _flashAt;
-
   static bool get _supported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   static Future<void> sync() async {
@@ -28,79 +27,34 @@ class LiveWorkout {
   }
 
   static Future<void> _push() async {
-    final s = fit.session;
-    if (s == null || s.complete || s.manual) {
+    final s = fit.session, g = fit.guide, ex = fit.currentExercise;
+    if (s == null || s.complete || s.manual || g == null || ex == null || g.set >= ex.sets.length) {
       await end();
       return;
     }
-    final ex = fit.currentExercise;
     final total = s.exercises.length;
     final (:index, :position) = _where(s);
     final paused = fit.sessionPaused;
-    final restEnd = paused ? null : s.restEndsAt;
-    final resting = restEnd != null && s.restRemaining != null;
-
-    final name = ex == null ? 'GymMane' : ex.name;
-    String detail;
-    if (paused) {
-      detail = titleCase(t.paused);
-    } else if (ex == null) {
-      detail = '';
-    } else {
-      final pending = ex.sets.indexWhere((st) => !st.done);
-      if (pending < 0) {
-        detail = t.liveAllDone;
-      } else {
-        final st = ex.sets[pending];
-        final load = st.sec != null || st.km != null || st.repsR != null
-            ? fit.loggedSetLabel(st.logged)
-            : fit.isRepsOnly(ex.id)
-                ? '${st.reps} ${t.repsCol.toLowerCase()}'
-                : '${st.reps} × ${fit.weightLabel(st.weight)}';
-        detail = '${t.liveSet(pending + 1, ex.sets.length)} · $load';
-      }
-    }
-
-    final nextIdx = fit.pendingAfter(index) ?? (index + 1 < total ? index + 1 : null);
-    final nextEx = nextIdx == null ? null : s.exercises[nextIdx];
-    final nextName = nextEx?.name;
-    final pendingIdx = ex?.sets.indexWhere((st) => !st.done) ?? -1;
-    final chip = ex == null || ex.sets.isEmpty
-        ? null
-        : '${pendingIdx < 0 ? ex.sets.length : pendingIdx + 1}/${ex.sets.length}';
-    final finished = [for (final e in s.exercises) e.sets.isNotEmpty && e.sets.every((st) => st.done)];
-    final flashing = _flashAt != null && DateTime.now().difference(_flashAt!) < const Duration(seconds: 2);
-    List<(String, String)> actionsFor(bool resting) => [
-          if (paused)
-            ('resume', '▶  ${t.liveResume}')
-          else ...[
-            if (resting) ...[
-              ('add', '+15 s'),
-              ('skip', '${t.liveSkipRest}  ›'),
-            ] else if (pendingIdx >= 0)
-              ('done', '✓  ${t.liveDoneSet}')
-            else if (nextEx != null)
-              ('next', '${t.liveNext}  ›'),
-            ('pause', '❚❚  ${t.livePause}'),
-          ],
-        ];
-    final actions = actionsFor(resting);
-
-    final key = [
-      name, detail, index, total, resting ? restEnd.millisecondsSinceEpoch : 0, paused, position,
-      actions.length, finished.join(), _flashes, paused ? fit.sessionElapsed : 0,
-    ].join('|');
+    final until = paused || fit.guideOver ? null : g.endsAt;
+    final at = until?.millisecondsSinceEpoch ?? 0;
+    final weight = g.phase != Phase.rest && g.phase != Phase.turn && fit.takesWeight(ex.id);
+    final title = guideTitle(g, ex);
+    final detail = paused
+        ? titleCase(t.paused)
+        : [guideLine(g, ex, s.currentIndex), if (weight) fit.weightLabelFor(ex.id, ex.sets[g.set].weight)].join(' · ');
+    final finished = [for (final e in s.exercises) e.sets.isNotEmpty && !e.sets.any((st) => st.open)];
+    final key = [title, detail, index, total, at, paused, position, finished.join(), paused ? fit.sessionElapsed : 0].join('|');
     if (!_live.changed(key)) return;
 
     if (onIOS) {
       try {
         await _channel.invokeMethod<void>('update', {
-          'exercise': name,
+          'exercise': title,
           'detail': detail,
           'index': index,
           'total': total,
-          'restEnd': resting ? restEnd.millisecondsSinceEpoch : null,
-          'restLabel': fit.session?.restSwitch == true ? t.switchSides : t.liveResting,
+          'restEnd': until == null ? null : at,
+          'restLabel': '',
           'paused': paused,
         });
       } catch (e) {
@@ -110,13 +64,13 @@ class LiveWorkout {
       return;
     }
     await _live.update({
-      'title': name,
+      'title': title,
       'detail': detail,
-      'restLabel': fit.session?.restSwitch == true ? t.switchSides : t.liveResting,
-      'next': nextName == null ? null : t.liveUpNext(nextName),
-      'resting': resting,
+      'resting': until != null,
       'paused': paused,
-      'restEnd': resting ? restEnd.millisecondsSinceEpoch : 0,
+      'restEnd': at,
+      'awake': until != null,
+      'tone': phaseTone(g.phase).toARGB32(),
       'startedAt': DateTime.now().millisecondsSinceEpoch - fit.sessionElapsed * 1000,
       'elapsed': fit.sessionElapsed,
       'index': index,
@@ -124,16 +78,16 @@ class LiveWorkout {
       'segments': [for (final e in s.exercises) e.sets.length],
       'done': finished,
       'progress': position,
-      'chip': paused ? '❚❚' : chip,
-      'flash': flashing ? '+15 s' : null,
-      'flashId': _flashes,
+      'chip': paused ? '❚❚' : null,
       'channel': t.liveChannel,
       'channelWhy': t.liveChannelWhy,
       'actions': [
-        for (final (id, label) in actions) {'id': id, 'label': label},
-      ],
-      'afterRest': [
-        for (final (id, label) in actionsFor(false)) {'id': id, 'label': label},
+        if (paused)
+          {'id': 'resume', 'label': '▶  ${t.liveResume}'}
+        else ...[
+          {'id': 'pause', 'label': '❚❚  ${t.livePause}'},
+          {'id': 'skip', 'label': '${t.skip2}  ›'},
+        ],
       ],
     });
   }
@@ -145,9 +99,7 @@ class LiveWorkout {
     for (var i = 0; i < index; i++) {
       position += s.exercises[i].sets.length;
     }
-    final sets = total == 0 ? const <SessionSet>[] : s.exercises[index].sets;
-    final pending = sets.indexWhere((st) => !st.done);
-    position += pending < 0 ? sets.length : pending;
+    if (total > 0) position += s.exercises[index].sets.where((st) => !st.open).length;
     return (index: index, position: position);
   }
 
@@ -167,24 +119,14 @@ class LiveWorkout {
     final s = fit.session;
     if (s == null || s.complete) return;
     switch (id) {
-      case 'done':
-        final ex = fit.currentExercise;
-        final pending = ex?.sets.indexWhere((st) => !st.done) ?? -1;
-        if (pending >= 0) fit.toggleSet(s.currentIndex, pending);
-      case 'pause':
+      case 'pause' || 'closed':
         if (!fit.sessionPaused) fit.toggleSessionPause();
       case 'resume':
         if (fit.sessionPaused) fit.toggleSessionPause();
-      case 'add':
-        _flashes++;
-        _flashAt = DateTime.now();
-        fit.nudgeRest(15);
       case 'skip':
-        fit.skipRest();
-      case 'next':
-        fit.goNextPending();
+        fit.guideSkip();
       case 'restEnd':
-        fit.restElapsed();
+        fit.syncGuide();
     }
   }
 

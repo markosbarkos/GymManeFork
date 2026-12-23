@@ -1004,7 +1004,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
                   ],
                   if (mode.isEmpty || mode == 'time') ...[
                     const SizedBox(height: 8),
-                    _sidesRow(gc, routine, slot, mode),
+                    _sidesRow(gc, routine, slot),
                   ],
                   const SizedBox(height: 8),
                   _altsRow(sheet, gc, routine, slot, ex),
@@ -1025,8 +1025,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
     );
   }
 
-  Widget _sidesRow(GymColors gc, Routine routine, String slot, String mode) {
-    final timed = mode == 'time';
+  Widget _sidesRow(GymColors gc, Routine routine, String slot) {
     final on = fit.sidesInRoutine(routine.id, slot);
     return Pressable(
       scale: 0.98,
@@ -1041,7 +1040,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(t.eachSide, style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
               const SizedBox(height: 3),
-              Text(timed ? t.eachSideHint : t.eachSideRepsHint,
+              Text(t.eachSideHint,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),

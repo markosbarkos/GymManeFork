@@ -18,7 +18,6 @@ void main() {
     await Store.instance.init();
     fit.resetAllData();
     fit.setUnits('kg');
-    fit.autoAdvance = false;
   });
 
   tearDown(() {
@@ -35,7 +34,6 @@ void main() {
 
   void workout(Routine r, int reps, {int sets = 3}) {
     fit.startRoutine(r);
-    fit.endCountdown();
     final ex = fit.session!.exercises.first;
     expect(ex.sets.length, greaterThanOrEqualTo(sets));
     for (var i = 0; i < sets; i++) {

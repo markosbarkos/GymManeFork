@@ -197,8 +197,10 @@ class LiveNotifier private constructor(
             dart?.invokeMethod("action", "restEnd")
         }
         val flash = if (now < flashUntil) a["flash"] as? String else null
-        val actions = (a[if (restOver) "afterRest" else "actions"] as? List<*>)?.mapNotNull { it as? Map<*, *> } ?: emptyList()
-        val accent = ctx.getColor(if (paused) R.color.live_pause else R.color.live_accent)
+        val shown = if (restOver && a["afterRest"] != null) "afterRest" else "actions"
+        val actions = (a[shown] as? List<*>)?.mapNotNull { it as? Map<*, *> } ?: emptyList()
+        val tone = (a["tone"] as? Number)?.toInt()
+        val accent = if (paused || tone == null) ctx.getColor(if (paused) R.color.live_pause else R.color.live_accent) else tone
         val green = ctx.getColor(R.color.live_done)
         val left = if (resting) ((restEnd - now + 999) / 1000).coerceAtLeast(0) else 0L
         val frozen = (a["elapsed"] as? Number)?.toLong() ?: 0L
@@ -244,12 +246,13 @@ class LiveNotifier private constructor(
             b.setContentText(if (countdown && restLabel.isNotEmpty()) "$restLabel · $detail" else detail)
             b.setShowWhen(false)
             val (fill, ink) = when {
-                flash != null -> R.color.live_done to R.color.live_on_done
-                paused -> R.color.live_pause to R.color.live_on_pause
-                countdown -> R.color.live_accent to R.color.live_on_accent
-                else -> R.color.live_idle to R.color.live_ink
+                flash != null -> ctx.getColor(R.color.live_done) to ctx.getColor(R.color.live_on_done)
+                paused -> ctx.getColor(R.color.live_pause) to ctx.getColor(R.color.live_on_pause)
+                countdown && tone != null -> tone to TONE_INK
+                countdown -> ctx.getColor(R.color.live_accent) to ctx.getColor(R.color.live_on_accent)
+                else -> ctx.getColor(R.color.live_idle) to ctx.getColor(R.color.live_ink)
             }
-            b.setLargeIcon(badge(ctx, flash ?: clock(if (countdown) left else elapsed), ctx.getColor(fill), ctx.getColor(ink)))
+            b.setLargeIcon(badge(ctx, flash ?: clock(if (countdown) left else elapsed), fill, ink))
             val style = Notification.ProgressStyle()
                 .setStyledByProgress(true)
                 .setProgressTrackerIcon(Icon.createWithResource(ctx, R.drawable.ic_live_tracker))
@@ -278,6 +281,7 @@ class LiveNotifier private constructor(
         nm.notify(id, n)
         LiveService.show(ctx, id, n)
         armRestEnd(ctx, if (resting && !paused) restEnd else 0L)
+        if (this === workout) LiveService.stayAwake(ctx, if (resting && !paused && a["awake"] == true) restEnd else 0L)
 
         var wait = Long.MAX_VALUE
         if (Build.VERSION.SDK_INT >= 36 && !paused) {
@@ -405,6 +409,7 @@ class LiveNotifier private constructor(
         last = null
         armedRest = -1L
         armRestEnd(ctx, 0L)
+        if (this === workout) LiveService.stayAwake(ctx, 0L)
         prefs(ctx).edit().remove("last").remove("pending").apply()
         LiveService.stop(ctx, id)
         ctx.getSystemService(NotificationManager::class.java)?.cancel(id)
@@ -414,6 +419,7 @@ class LiveNotifier private constructor(
         private const val ACTION = "com.gymmane.app.LIVE_ACTION"
         private const val FLASH_MS = 1600L
         private const val REST_END = "restEnd"
+        private const val TONE_INK = 0xFF0A0A0A.toInt()
 
         private val main = Handler(Looper.getMainLooper())
         private var font: Typeface? = null

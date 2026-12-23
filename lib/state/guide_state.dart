@@ -1,0 +1,504 @@
+part of 'fit_state.dart';
+
+mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesState, StatsState, MomentsState, RoutinesState, LevelState, WorkoutState {
+  static const _asleepMs = 10000;
+  static const _againMs = 2000;
+
+  Timer? _guideTimer;
+  int _guideShown = -1;
+
+  GuideClock? get guide => session?.guide;
+
+  bool get guiding => guided && session?.complete == false && session?.manual == false;
+
+  SessionSet? get guideSet {
+    final g = guide, ex = currentExercise;
+    return g == null || ex == null || g.set >= ex.sets.length ? null : ex.sets[g.set];
+  }
+
+  int sidesOf(SessionExercise e) => eachSideIn(e) || sidedRepsIn(e) ? 2 : 1;
+
+  int get turnSeconds => sideRestSeconds > 0 ? sideRestSeconds : kReadySeconds;
+
+  bool get guideOver => guide?.phase == Phase.work && guide!.rawLeftMs <= 0 && _keepsOn(guide!);
+
+  int get guideExtra => guideOver ? -guide!.rawLeftMs ~/ 1000 : 0;
+
+  bool _keepsOn(GuideClock g) {
+    final ex = currentExercise;
+    return ex != null && g.phase == Phase.work && sidesOf(ex) == 1 && keepsCounting(ex.id);
+  }
+
+  int _restBetween(List<SessionExercise> exs, SetSpot done, SetSpot next) {
+    final e = exs[done.ex], to = exs[next.ex].sets[next.set];
+    final chain = chainIn(exs, done.ex);
+    final linked = chain.length > 1 && chain.contains(next.ex);
+    if (linked && next.ex > done.ex && !e.jumpNext) return 0;
+    final own = e.sets[done.set].rest;
+    if (own != null) return own;
+    if (next.ex == done.ex) {
+      if (to.kind == SetKind.drop) return 0;
+      if (to.kind == SetKind.restPause || to.kind == SetKind.cluster) return miniRestSeconds;
+    } else if (!linked && changeRestSeconds > 0) {
+      return changeRestSeconds;
+    }
+    return routineRest(session?.routineId, e.routineSlot) ??
+        (isCardio(e.id) && !hasCustomRest(e.id) ? autoRest(e.id) : restFor(e.id));
+  }
+
+  List<({int own, int seconds})> _ahead(List<SessionExercise> exs, SetSpot? at, OpenSet open) {
+    final out = <({int own, int seconds})>[];
+    final gone = <SetSpot>{};
+    while (at != null) {
+      final spot = at;
+      final e = exs[spot.ex];
+      final sides = sidesOf(e);
+      final work = setSeconds(e.id, e.sets[spot.set]);
+      out.add((own: spot.ex, seconds: work * sides + turnSeconds * (sides - 1)));
+      gone.add(spot);
+      at = nextSpot(exs, spot.ex, (i, j) => open(i, j) && !gone.contains((ex: i, set: j)));
+      if (at != null) out.add((own: spot.ex, seconds: math.max(kReadySeconds, _restBetween(exs, spot, at))));
+    }
+    return out;
+  }
+
+  int secondsFor(List<SessionExercise> exs) =>
+      _ahead(exs, firstSpot(exs, 0, (_, _) => true), (_, _) => true).fold(kReadySeconds, (a, p) => a + p.seconds);
+
+  ({int left, List<double> bars}) get guideProgress {
+    final s = session, g = guide;
+    if (s == null || s.exercises.isEmpty) return (left: 0, bars: const []);
+    final exs = s.exercises;
+    final whole = List.filled(exs.length, 0), ahead = List.filled(exs.length, 0);
+    for (final p in _ahead(exs, firstSpot(exs, 0, (_, _) => true), (_, _) => true)) {
+      whole[p.own] += p.seconds;
+    }
+    if (g != null) {
+      final at = (ex: s.currentIndex, set: g.set);
+      final e = exs[at.ex];
+      final work = setSeconds(e.id, e.sets[at.set]);
+      final rest = _ahead(exs, at, (i, j) => exs[i].sets[j].open);
+      var now = rest.isEmpty ? 0 : rest.first.seconds;
+      if (g.phase == Phase.turn || g.side > 0) now = work;
+      if (g.phase == Phase.work) now -= math.min(work, g.goneMs ~/ 1000);
+      if (g.phase == Phase.turn) now += g.left;
+      ahead[at.ex] += math.max(0, now);
+      for (final p in rest.skip(1)) {
+        ahead[p.own] += p.seconds;
+      }
+      if (g.phase == Phase.rest || g.phase == Phase.ready) {
+        final own = g.own >= 0 && g.own < exs.length ? g.own : at.ex;
+        ahead[own] += g.left;
+      }
+    }
+    return (
+      left: ahead.fold(0, (a, b) => a + b),
+      bars: [
+        for (var i = 0; i < exs.length; i++)
+          whole[i] == 0 ? 0 : (1 - ahead[i] / whole[i]).clamp(0.0, 1.0).toDouble(),
+      ],
+    );
+  }
+
+  @override
+  void startGuide({bool run = true}) {
+    final s = session;
+    if (s == null || !guiding) return;
+    for (final e in s.exercises) {
+      for (final st in e.sets) {
+        st.work ??= setSeconds(e.id, st);
+      }
+    }
+    final at = firstSpot(s.exercises, s.currentIndex, (i, j) => s.exercises[i].sets[j].open);
+    if (at == null) {
+      s.guide = null;
+      return;
+    }
+    s.currentIndex = at.ex;
+    _enter(GuideClock(Phase.ready, kReadySeconds, set: at.set), run: run);
+  }
+
+  void _enter(GuideClock g, {bool run = true}) {
+    final s = session!;
+    s.guide = g;
+    _guideShown = g.left;
+    if (run && !sessionPaused) {
+      g.start();
+      _watchGuide();
+    }
+    _persist();
+    clock.value++;
+    notifyListeners();
+    _tell(g);
+  }
+
+  void _watchGuide() {
+    _guideTimer?.cancel();
+    _guideTimer = Timer.periodic(const Duration(milliseconds: 100), (_) => guideTick());
+  }
+
+  void _tell(GuideClock g) {
+    if (!voiceCoach || sessionPaused) return;
+    final next = voiceNext();
+    final line = switch (g.phase) {
+      Phase.ready => next,
+      Phase.rest => next == null ? null : '${t.voiceRest(voiceDuration(g.seconds))} $next',
+      Phase.turn => t.switchSides,
+      Phase.work => t.voiceGo,
+    };
+    if (line != null) VoiceCoach.say(line, voiceLocale);
+  }
+
+  @override
+  String? voiceNext() {
+    final ex = currentExercise, st = guideSet;
+    if (!guiding || ex == null || st == null) return super.voiceNext();
+    final time = voiceDuration(setSeconds(ex.id, st));
+    return t.voiceNext(ex.name, takesWeight(ex.id) && st.weight > 0 ? '$time, ${weightLabelFor(ex.id, st.weight)}' : time);
+  }
+
+  void guideTick() {
+    final g = guide;
+    if (g == null || !g.running || !guiding) {
+      _guideTimer?.cancel();
+      return;
+    }
+    final raw = g.rawLeftMs;
+    if (raw <= 0 && _keepsOn(g)) {
+      final extra = -raw ~/ 1000;
+      if (_guideShown == -extra) return;
+      if (_guideShown > 0) _cue();
+      _guideShown = -extra;
+      clock.value++;
+      return;
+    }
+    if (raw <= 0) {
+      _guideOn(asleepMs: -raw);
+      return;
+    }
+    if (g.left == _guideShown) return;
+    _guideShown = g.left;
+    if (g.left <= 3) {
+      Beeper.instance.tick(sound: alarmStyle != 'vibrate');
+      if (voiceCoach && g.phase != Phase.work) VoiceCoach.say('${g.left}', voiceLocale);
+    }
+    clock.value++;
+  }
+
+  void _cue({bool rested = false}) {
+    if (rested && alarmSound != null) {
+      RestAlarm.instance.fireNow();
+      return;
+    }
+    Beeper.instance.go(sound: alarmStyle != 'vibrate');
+    RestAlarm.instance.nudge();
+  }
+
+  void _guideOn({int asleepMs = 0}) {
+    final g = guide!;
+    final slept = asleepMs > _asleepMs;
+    if (slept) _dropSleep(asleepMs);
+    if (!slept) _cue(rested: g.phase == Phase.rest);
+    if (g.phase == Phase.work) {
+      _closeSide(whole: true);
+    } else {
+      if (g.phase == Phase.rest) restDoneTick++;
+      _startWork(g.set, g.phase == Phase.turn ? 1 : 0);
+    }
+    if (slept && guiding && !sessionPaused) toggleSessionPause();
+  }
+
+  void _dropSleep(int ms) {
+    final since = _runningSince;
+    if (since != null) _runningSince = since.add(Duration(milliseconds: ms));
+  }
+
+  void _startWork(int set, int side) {
+    final ex = currentExercise!;
+    _enter(GuideClock(Phase.work, setSeconds(ex.id, ex.sets[set]), set: set, side: side));
+  }
+
+  void _closeSide({required bool whole}) {
+    final s = session!, g = guide!, ex = currentExercise!, st = ex.sets[g.set];
+    final sides = sidesOf(ex);
+    final ran = whole ? g.seconds : g.goneMs ~/ 1000 + guideExtra;
+    final timed = modeOf(ex.id).isNotEmpty;
+    final reps = whole ? repsIn(ex.id, g.seconds) : (ran / paceOf(ex.id)).floor();
+    final real = whole || _counts(ex, ran);
+    if (timed) {
+      if (real) st.sec = g.side > 0 ? math.min(st.sec ?? ran, ran) : ran;
+    } else if (sides > 1) {
+      g.side > 0 ? st.repsR = reps : st.reps = reps;
+      if (g.side == 0) st.repsR = 0;
+    } else {
+      st.reps = reps;
+    }
+    if (g.side + 1 < sides && real) {
+      _enter(GuideClock(Phase.turn, turnSeconds, set: g.set, side: g.side + 1));
+      return;
+    }
+    final spot = (ex: s.currentIndex, set: g.set);
+    if (real || (g.side > 0 && (timed || st.reps > 0))) {
+      st
+        ..done = true
+        ..passed = false;
+      s
+        ..lastDoneAt = DateTime.now()
+        ..lastDoneElapsed = sessionElapsed;
+    } else {
+      _refill(ex, st);
+      st.passed = true;
+    }
+    s.trail.add(spot);
+    final next = nextSpot(s.exercises, spot.ex, (i, j) => s.exercises[i].sets[j].open);
+    if (next == null) {
+      guideEnd();
+      return;
+    }
+    final rest = _restBetween(s.exercises, spot, next);
+    s.currentIndex = next.ex;
+    _enter(rest > kReadySeconds
+        ? GuideClock(Phase.rest, rest, set: next.set, own: spot.ex)
+        : GuideClock(Phase.ready, kReadySeconds, set: next.set, own: spot.ex));
+  }
+
+  void _refill(SessionExercise ex, SessionSet st) {
+    final work = setSeconds(ex.id, st);
+    if (modeOf(ex.id).isNotEmpty) {
+      st.sec = work;
+    } else {
+      st.reps = repsIn(ex.id, work);
+      if (st.repsR != null) st.repsR = st.reps;
+    }
+  }
+
+  void guideSkip() {
+    final g = guide;
+    if (g == null || !guiding) return;
+    if (g.phase == Phase.work) {
+      _closeSide(whole: false);
+    } else if (g.leftMs > kLeadMs + 200) {
+      g.lead();
+      _guideShown = g.left;
+      clock.value++;
+      notifyListeners();
+    } else {
+      _startWork(g.set, g.phase == Phase.turn ? 1 : 0);
+    }
+    if (guiding && sessionPaused) toggleSessionPause();
+  }
+
+  void guideBack() {
+    final s = session, g = guide;
+    if (s == null || g == null || !guiding) return;
+    if (g.phase == Phase.work && g.goneMs > _againMs) {
+      _startWork(g.set, g.side);
+    } else if (g.side > 0) {
+      _startWork(g.set, 0);
+    } else {
+      final at = _backSpot(s);
+      if (at == null) {
+        _enter(GuideClock(Phase.ready, kReadySeconds, set: g.set));
+      } else {
+        final st = s.exercises[at.ex].sets[at.set]
+          ..done = false
+          ..passed = false;
+        _refill(s.exercises[at.ex], st);
+        s.currentIndex = at.ex;
+        _startWork(at.set, 0);
+      }
+    }
+    if (sessionPaused) toggleSessionPause();
+  }
+
+  SetSpot? _backSpot(WorkoutSession s) {
+    while (s.trail.isNotEmpty) {
+      final at = s.trail.removeLast();
+      if (at.ex >= s.exercises.length) continue;
+      final sets = s.exercises[at.ex].sets;
+      if (at.set < sets.length && !sets[at.set].open) return at;
+    }
+    return null;
+  }
+
+  void _slideTrail(WorkoutSession s, int at) =>
+      s.trail = [for (final p in s.trail) p.ex >= at ? (ex: p.ex + 1, set: p.set) : p];
+
+  void guideJump(int ex) {
+    final s = session;
+    if (s == null || !guiding || ex < 0 || ex >= s.exercises.length) return;
+    final e = s.exercises[ex];
+    if (!e.sets.any((st) => st.open)) {
+      final passed = e.sets.where((st) => st.passed).toList();
+      for (final st in passed) {
+        st.passed = false;
+      }
+      if (passed.isEmpty && e.sets.isNotEmpty) {
+        final again = e.sets.last.copy();
+        _refill(e, again);
+        e.sets.add(again);
+      }
+    }
+    final at = e.sets.indexWhere((st) => st.open);
+    if (at < 0) return;
+    s.currentIndex = ex;
+    for (final st in e.sets) {
+      st.work ??= setSeconds(e.id, st);
+    }
+    _enter(GuideClock(Phase.ready, kReadySeconds, set: at));
+    if (sessionPaused) toggleSessionPause();
+  }
+
+  void guideEnd() => guideDidWork ? finishSession() : discardSession();
+
+  bool get guideDidWork {
+    final s = session, g = guide, ex = currentExercise;
+    if (s == null) return false;
+    if (s.exercises.any((e) => e.sets.any((st) => st.done))) return true;
+    if (g == null || ex == null) return false;
+    return g.side > 0 || (g.phase == Phase.work && _counts(ex, g.goneMs ~/ 1000));
+  }
+
+  bool _counts(SessionExercise ex, int ran) =>
+      modeOf(ex.id).isNotEmpty ? ran >= 3 : (ran / paceOf(ex.id)).floor() > 0;
+
+  Exercise? get guideSwapTo {
+    final s = session, ex = currentExercise;
+    if (s == null || ex == null || !guiding) return null;
+    return turnOver(ex.id, from: ex.swappedFrom, first: sessionAltsFor(s.currentIndex), taken: inSession);
+  }
+
+  void guideSwap() {
+    final s = session, to = guideSwapTo;
+    if (s == null || to == null) return;
+    final many = s.exercises.length;
+    swapSessionExercise(s.currentIndex, to.id);
+    if (s.exercises.length > many) _slideTrail(s, s.currentIndex);
+    guideJump(s.currentIndex);
+  }
+
+  void guideWeigh(int dir) {
+    final s = session, g = guide, st = guideSet;
+    if (s == null || g == null || st == null) return;
+    final id = s.exercises[s.currentIndex].id;
+    if (!isCardio(id)) {
+      bumpSessionWeight(s.currentIndex, g.set, dir);
+      return;
+    }
+    final was = setSeconds(id, st);
+    var to = ((was / 300).round() + dir) * 300;
+    if (g.phase == Phase.work) to = math.max(to, (g.goneMs ~/ 300000 + 1) * 300);
+    to = to.clamp(300, 18000);
+    if (to == was) return;
+    st
+      ..work = to
+      ..sec = to;
+    if (g.phase == Phase.work) g.stretch(to - g.seconds);
+    keepCardio(id, to);
+    _persist();
+    clock.value++;
+    notifyListeners();
+  }
+
+  @override
+  void toggleSessionPause() {
+    final g = guide;
+    if (g == null || !guiding) {
+      super.toggleSessionPause();
+      return;
+    }
+    if (sessionPaused) {
+      g.start();
+      _watchGuide();
+    } else {
+      g.stop();
+      _guideTimer?.cancel();
+    }
+    super.toggleSessionPause();
+  }
+
+  @override
+  void parkSession() {
+    if (guiding && !sessionPaused && route == 'session') toggleSessionPause();
+    super.parkSession();
+  }
+
+  @override
+  void resumeSession() {
+    super.resumeSession();
+    if (guiding && sessionPaused) toggleSessionPause();
+  }
+
+  @override
+  void addExerciseToSession(String id) {
+    final many = session?.exercises.length ?? 0;
+    super.addExerciseToSession(id);
+    final s = session;
+    if (s == null || !guiding) return;
+    final at = s.exercises.indexWhere((e) => e.id == id);
+    if (at < 0) return;
+    if (s.exercises.length > many) _slideTrail(s, at);
+    guideJump(at);
+  }
+
+  @override
+  void finishSession() {
+    _guideTimer?.cancel();
+    final g = guide;
+    if (guiding && g != null && g.phase == Phase.work) _bankRunning(g);
+    session?.guide = null;
+    super.finishSession();
+  }
+
+  void _bankRunning(GuideClock g) {
+    final ex = currentExercise!, st = ex.sets[g.set];
+    if (st.done) return;
+    final ran = g.goneMs ~/ 1000 + guideExtra;
+    if (modeOf(ex.id).isNotEmpty) {
+      if (g.side > 0) {
+        st.done = true;
+      } else if (ran >= 3) {
+        st
+          ..sec = ran
+          ..done = true;
+      }
+      return;
+    }
+    final reps = (ran / paceOf(ex.id)).floor();
+    if (g.side > 0) {
+      st
+        ..repsR = reps
+        ..done = true;
+    } else if (reps > 0) {
+      st
+        ..reps = reps
+        ..done = true;
+      if (st.repsR != null) st.repsR = 0;
+    }
+  }
+
+  @override
+  void continueSession() {
+    super.continueSession();
+    startGuide();
+  }
+
+  @override
+  void skipDeload() {
+    super.skipDeload();
+    if (guiding) startGuide();
+  }
+
+  @override
+  void saveAndExit() {
+    _guideTimer?.cancel();
+    super.saveAndExit();
+  }
+
+  void syncGuide() {
+    if (guide?.running ?? false) {
+      guideTick();
+      if (guide?.running ?? false) _watchGuide();
+    }
+  }
+}

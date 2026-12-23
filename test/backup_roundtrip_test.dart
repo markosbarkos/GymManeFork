@@ -75,7 +75,7 @@ void main() {
     fit.setTrainReminder(7 * 60 + 30);
     fit.setTrainAgain(SettingsState.trainAgainOptions.last);
     fit.toggleLogRpe();
-    fit.toggleAutoAdvance();
+    fit.setLevel(0);
     fit.toggleFocusCard();
     fit.setExerciseGoal(bench.id, 100, DateTime(2026, 12, 1));
 

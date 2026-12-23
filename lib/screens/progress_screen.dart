@@ -35,6 +35,7 @@ import '../widgets/rolling_text.dart';
 import '../widgets/ruler_picker.dart';
 import '../widgets/set_kind.dart';
 import '../widgets/ui_kit.dart';
+import 'exercise_picker.dart';
 import 'session_photos.dart';
 import 'share_sheet.dart';
 import 'sticker_screen.dart';
@@ -2699,6 +2700,12 @@ class _DaySheet extends StatelessWidget {
   }
 
   Future<void> _confirmResume(BuildContext context, LoggedSession s) async {
+    if (fit.guided && s.dayKey == todayDate()) {
+      final host = Navigator.of(context, rootNavigator: true).context;
+      Navigator.of(context).pop();
+      await showAddToSessionSheet(host, before: () => fit.resumeLoggedSession(s));
+      return;
+    }
     final ok = await askConfirm(
       context,
       title: t.continueWorkout,

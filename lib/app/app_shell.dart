@@ -35,7 +35,6 @@ import '../screens/settings_screen.dart';
 import '../screens/timeline_screen.dart';
 import '../screens/train_screen.dart';
 import '../screens/workout_view_screen.dart';
-import '../widgets/timer_panel.dart' show clockLabel;
 import '../services/auto_backup.dart';
 import '../services/device_kind.dart';
 import '../services/health_steps.dart';
@@ -60,7 +59,6 @@ import '../widgets/steps_card.dart';
 import '../widgets/glass.dart';
 import '../widgets/health_cards.dart';
 import '../widgets/liquid_notch.dart';
-import '../widgets/start_countdown.dart';
 import '../widgets/ui_kit.dart';
 import 'desktop.dart';
 
@@ -441,6 +439,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       fit.rollNutritionDay();
       fit.refreshAlarmPermission();
       fit.syncRest();
+      fit.syncGuide();
       fit.freshen();
       _watchBand();
       _watchDay();
@@ -498,12 +497,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
           canPop: false,
           onPopInvokedWithResult: (didPop, _) async {
             if (didPop) return;
-            if (fit.isSessionActive && fit.sessionLocked) {
-              HapticFeedback.mediumImpact();
-              return;
-            }
             if (fit.isSessionActive) {
-              if (await _confirmDiscard(context)) fit.discardSession();
+              if (fit.guiding) {
+                fit.parkSession();
+              } else if (await _confirmDiscard(context)) {
+                fit.discardSession();
+              }
               return;
             }
             if (fit.isSessionComplete) {
@@ -612,10 +611,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                     ),
                   ),
                 ],
-                if (fit.countdownUntil != null && fit.session != null)
-                  Positioned.fill(
-                    child: StartCountdown(key: ValueKey(fit.countdownUntil), until: fit.countdownUntil!),
-                  ),
                 if (fit.route != 'session' && _celebrating != null)
                   Positioned.fill(
                     child: AwardCelebration(
@@ -934,18 +929,8 @@ class _ParkedPill extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ValueListenableBuilder<int>(
-                      valueListenable: fit.clock,
-                      builder: (_, _, _) {
-                        final resting = !fit.sessionPaused && fit.session?.restRemaining != null;
-                        return Text(
-                            fit.sessionPaused ? t.paused : resting ? t.liveResting.toUpperCase() : t.inProgress,
-                            style: AppTheme.f(10.5,
-                                weight: FontWeight.w700,
-                                color: resting ? gc.accent : gc.textTertiary,
-                                letterSpacing: 1.2));
-                      },
-                    ),
+                    Text(fit.sessionPaused ? t.paused : t.inProgress,
+                        style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.2)),
                     const SizedBox(height: 2),
                     Text(ex == null ? '' : ex.name,
                         maxLines: 1,
@@ -957,11 +942,9 @@ class _ParkedPill extends StatelessWidget {
               const SizedBox(width: 12),
               ValueListenableBuilder<int>(
                 valueListenable: fit.clock,
-                builder: (_, _, _) {
-                  final left = fit.sessionPaused ? null : fit.session?.restRemaining;
-                  return Text(left == null ? fit.elapsedLabel : clockLabel(left),
-                      style: AppTheme.f(14, weight: FontWeight.w700, color: left == null ? gc.textSecondary : gc.text));
-                },
+                builder: (_, _, _) => Text(
+                    fit.guiding ? t.minutesLeft(math.max(1, (fit.guideProgress.left / 60).ceil())) : fit.elapsedLabel,
+                    style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary)),
               ),
               const SizedBox(width: 12),
               Container(
@@ -1196,24 +1179,28 @@ class _NavBarState extends State<_NavBar> {
 
   Widget _fab(BuildContext context) {
     final gc = context.gc;
-    return GestureDetector(
-      onTap: () => _play(context),
-      onLongPress: () => showStartSheet(context),
-      child: Container(
-        width: _fabW,
-        height: _fabW,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [gc.accent, gc.brass],
+    return Semantics(
+      button: true,
+      label: fit.sessionParked ? t.resumeWorkout : t.startTitle,
+      child: GestureDetector(
+        onTap: () => _play(context),
+        onLongPress: () => showStartSheet(context),
+        child: Container(
+          width: _fabW,
+          height: _fabW,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [gc.accent, gc.brass],
+            ),
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(color: gc.accent.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 6)),
+            ],
           ),
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(color: gc.accent.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 6)),
-          ],
+          child: Icon(PhosphorIconsFill.play, size: 21, color: gc.bg),
         ),
-        child: Icon(PhosphorIconsFill.play, size: 21, color: gc.bg),
       ),
     );
   }

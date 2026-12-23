@@ -25,8 +25,9 @@ double Function(String id, double weight, DateTime day)? setLoad;
 
 class LoggedSet {
   LoggedSet(this.reps, this.weight,
-      {this.kind = SetKind.normal, this.rpe, this.sec, this.km, this.note = '', this.left, this.right});
+      {this.kind = SetKind.normal, this.rpe, this.sec, this.km, this.note = '', this.left, this.right, this.work});
   final int reps;
+  final int? work;
   final int? left;
   final int? right;
   final String note;
@@ -57,6 +58,7 @@ class LoggedSet {
         if (sec != null) 't': sec,
         if (km != null) 'km': km,
         if (note.isNotEmpty) 'n': note,
+        if (work != null) 'wk': work,
       };
   factory LoggedSet.fromJson(Map<String, dynamic> j) => LoggedSet(
         (j['r'] as num).toInt(),
@@ -68,6 +70,7 @@ class LoggedSet {
         note: j['n'] as String? ?? '',
         left: (j['rl'] as num?)?.toInt(),
         right: (j['rr'] as num?)?.toInt(),
+        work: (j['wk'] as num?)?.toInt(),
       );
 }
 

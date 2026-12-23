@@ -80,7 +80,6 @@ class Ic {
   static const closeThin = [IconPath('M6 6l12 12M18 6L6 18', strokeWidth: 3)];
   static const chevronLeft = [IconPath('M15 18l-6-6 6-6', strokeWidth: 2.5)];
   static const chevronRight = [IconPath('M9 18l6-6-6-6', strokeWidth: 2)];
-  static const chevronRightBold = [IconPath('M9 18l6-6-6-6', strokeWidth: 2.5)];
   static const search = [IconPath('M11 11m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', strokeWidth: 2), IconPath('M21 21l-4.35-4.35', strokeWidth: 2)];
   static const star = [IconPath('M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01z', strokeWidth: 1.8)];
   static const trendUp = [IconPath('M4 16l6-6 4 4 6-8', strokeWidth: 3)];

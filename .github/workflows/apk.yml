@@ -15,6 +15,11 @@ on:
         description: Run whose Android check to open again, without building
         required: false
         default: ''
+      only:
+        description: Which check to run on the phones
+        type: choice
+        default: everything
+        options: [everything, workout]
 
 permissions:
   contents: read
@@ -130,7 +135,7 @@ jobs:
           if [ -n "$BEFORE" ]; then
             git worktree add "$RUNNER_TEMP/older" "$BEFORE"
             mkdir -p "$RUNNER_TEMP/older/test/on_android"
-            cp test/on_android/open_check.dart "$RUNNER_TEMP/older/test/on_android/"
+            git show 7781a5d:test/on_android/open_check.dart > "$RUNNER_TEMP/older/test/on_android/open_check.dart"
             (cd "$RUNNER_TEMP/older" && build 1 "$keep/before.apk")
           fi
 
@@ -145,15 +150,15 @@ jobs:
     needs: check
     if: ${{ !cancelled() && inputs.phones && (needs.check.result == 'success' || inputs.built != '') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { android: 36, kind: update }
-          - { android: 35, kind: update }
-          - { android: 34, kind: update }
-          - { android: 36, kind: slow }
+        include: ${{ fromJSON(inputs.only == 'workout'
+          && '[{"android":36,"kind":"workout"},{"android":35,"kind":"workout"},{"android":34,"kind":"workout"}]'
+          || '[{"android":36,"kind":"workout"},{"android":35,"kind":"workout"},{"android":34,"kind":"workout"},
+          {"android":36,"kind":"update"},{"android":35,"kind":"update"},{"android":34,"kind":"update"},
+          {"android":36,"kind":"slow"}]') }}
     env:
       KIND: ${{ matrix.kind }}
       IMAGE: system-images;android-${{ matrix.android }};google_apis;x86_64

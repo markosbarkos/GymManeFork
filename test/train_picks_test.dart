@@ -1,73 +1,78 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
+import 'package:gymmane/screens/exercise_picker.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+Future<void> open(WidgetTester tester, List<String> muscles) async {
+  tester.view
+    ..devicePixelRatio = 2
+    ..physicalSize = const Size(780, 1688);
+  addTearDown(tester.view.reset);
+  fit.resetAllData();
+  fit.onboarded = true;
+  fit.startWorkout(muscles);
+  fit.trainContinue();
+  await tester.pumpWidget(const GymManeApp());
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('TrainScreen step 2 displays reset picks button and toggles selection', (tester) async {
-    fit.onboarded = true;
-    fit.selectedMuscles.clear();
-    fit.selectedMuscles.addAll(['chest', 'triceps']);
-    fit.trainContinue();
-    fit.route = 'train';
+  tearDown(fit.resetAllData);
 
-    await tester.pumpWidget(const GymManeApp());
+  testWidgets('the workout is ready as soon as the muscles are picked', (tester) async {
+    await open(tester, ['chest', 'triceps']);
+    expect(find.text('Chest and triceps'), findsOneWidget);
+    expect(fit.sessionPicks, hasLength(5));
+    expect(find.textContaining('5 exercises · '), findsOneWidget);
+    for (final id in fit.sessionPicks) {
+      expect(find.text(fit.exerciseById(id)!.name), findsOneWidget);
+    }
+    expect(find.textContaining('3 × '), findsNWidgets(5));
+    await tester.tap(find.text('Easy'));
     await tester.pumpAndSettle();
-
-    final iconFinder = find.byIcon(PhosphorIconsRegular.arrowCounterClockwise);
-    expect(iconFinder, findsOneWidget);
-    final initialIcon = tester.widget<Icon>(iconFinder);
-
-    expect(find.byIcon(PhosphorIconsRegular.plus), findsOneWidget);
-
-    expect(fit.sessionPicks.isNotEmpty, true);
-
-    await tester.tap(iconFinder);
-    await tester.pumpAndSettle();
-    expect(fit.sessionPicks.isEmpty, true);
-    final clearedIcon = tester.widget<Icon>(iconFinder);
-    expect(clearedIcon.color != initialIcon.color, true);
-
-    await tester.tap(iconFinder);
-    await tester.pumpAndSettle();
-    expect(fit.sessionPicks.isNotEmpty, true);
-    final restoredIcon = tester.widget<Icon>(iconFinder);
-    expect(restoredIcon.color == initialIcon.color, true);
-
-    fit.route = 'home';
+    expect(find.textContaining('2 × '), findsNWidgets(5));
   });
 
-  testWidgets('step 2 filters by muscle and keeps secondary exercises apart', (tester) async {
-    fit.onboarded = true;
-    fit.selectedMuscles
-      ..clear()
-      ..addAll(['triceps', 'forearm']);
-    fit.trainContinue();
-    fit.route = 'train';
-
-    final muscles = ['triceps', 'forearm'];
-    final suggested = fit.allExercises.where((e) => fit.sessionPicks.contains(e.id)).toList();
-    final direct = fit.getFilteredExercises(muscles).where((e) => muscles.contains(e.primary) && fit.suggests(e.id));
-    if (direct.length >= suggested.length) {
-      expect(suggested.every((e) => muscles.contains(e.primary)), true);
-    }
-
-    await tester.pumpWidget(const GymManeApp());
+  testWidgets('the arrows change one exercise for a similar one', (tester) async {
+    await open(tester, ['chest']);
+    final first = fit.sessionPicks.first;
+    await tester.tap(find.byIcon(PhosphorIconsRegular.arrowsLeftRight).first);
     await tester.pumpAndSettle();
+    expect(fit.sessionPicks.first, isNot(first));
+    expect(fit.exerciseById(fit.sessionPicks.first)!.primary, 'chest');
+    expect(fit.sessionPicks.toSet(), hasLength(fit.sessionPicks.length));
+  });
 
-    expect(find.text('Triceps'), findsWidgets);
-    expect(find.text('Forearm'), findsWidgets);
-    expect(find.textContaining('ALSO WORKS'), findsOneWidget);
-
-    await tester.tap(find.text('Triceps').first);
+  testWidgets('a tap on an exercise shows what to use instead, or takes it out', (tester) async {
+    await open(tester, ['chest']);
+    final first = fit.exerciseById(fit.sessionPicks.first)!;
+    final many = fit.sessionPicks.length;
+    await tester.tap(find.text(first.name));
     await tester.pumpAndSettle();
-    expect(find.text('ALSO WORKS TRICEPS'), findsOneWidget);
-
-    await tester.tap(find.text('Triceps').first);
+    await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
-    expect(find.text('ALSO WORKS TRICEPS, FOREARM'), findsOneWidget);
+    expect(fit.sessionPicks, hasLength(many - 1));
+    expect(find.text(first.name), findsNothing);
+  });
 
-    fit.route = 'home';
+  testWidgets('Add exercise lists the picked muscles first and adds as many as you like', (tester) async {
+    await open(tester, ['triceps', 'forearm']);
+    final many = fit.sessionPicks.length;
+    await tester.scrollUntilVisible(find.text('Add exercise'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Add exercise'));
+    await tester.pumpAndSettle();
+    final pool = fit.pickPool();
+    expect(['triceps', 'forearm'], contains(pool.first.primary));
+    final free = pool.firstWhere((e) => !fit.isPicked(e.id));
+    await tester.enterText(find.byType(TextField).last, free.name);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(PickRow, free.name));
+    await tester.pumpAndSettle();
+    expect(fit.isPicked(free.id), true);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(fit.sessionPicks, hasLength(many + 1));
   });
 }

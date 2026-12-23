@@ -248,34 +248,21 @@ class SettingsScreen extends StatelessWidget {
         return [
           _subhead(gc, t.settingsRests, top: 6),
           _card(gc, [
-            _restRow(context, gc, PhosphorIconsRegular.timer, t.restTimer, () => fit.restSeconds, fit.setRestSeconds),
+            _restRow(context, gc, PhosphorIconsRegular.timer, t.restTimer, () => fit.restSeconds, fit.setRestSeconds,
+                from: 60, zero: t.autoValue),
           ], more: {
             t.miniRest: _restRow(
                 context, gc, PhosphorIconsRegular.timer, t.miniRest, () => fit.miniRestSeconds, fit.setMiniRest,
                 step: 5, max: 180),
             t.changeRest: _restRow(
                 context, gc, PhosphorIconsRegular.timer, t.changeRest, () => fit.changeRestSeconds, fit.setChangeRest,
-                max: 900, from: fit.restSeconds),
+                max: 900, from: 60),
             t.sideRest: _restRow(context, gc, PhosphorIconsRegular.arrowsLeftRight, t.sideRest,
                 () => fit.sideRestSeconds, fit.setSideRest,
                 step: 5, max: 300, from: 15),
           }),
           _subhead(gc, t.settingsDuring),
           _card(gc, [
-            _choiceRow(
-              context,
-              gc,
-              PhosphorIconsRegular.gauge,
-              t.effortSetting,
-              [
-                ('', t.restOff, PhosphorIconsRegular.prohibit),
-                ('rpe', 'RPE', PhosphorIconsRegular.gauge),
-                ('rir', 'RIR', PhosphorIconsRegular.arrowCounterClockwise),
-              ],
-              () => fit.effortMode,
-              fit.setEffortMode,
-              hint: t.effortHint,
-            ),
             _choiceRow(
               context,
               gc,
@@ -333,15 +320,24 @@ class SettingsScreen extends StatelessWidget {
             }, hint: t.voiceSettingHint),
             _switchRow(gc, PhosphorIconsRegular.sun, t.keepScreenOn, fit.keepScreenOn, fit.toggleKeepScreenOn),
           ], more: {
-            t.countdownSetting: _switchRow(
-                gc, PhosphorIconsRegular.timer, t.countdownSetting, fit.startCountdown, fit.toggleStartCountdown),
-            t.autoAdvance: _switchRow(
-                gc, PhosphorIconsRegular.skipForward, t.autoAdvance, fit.autoAdvance, fit.toggleAutoAdvance),
-            t.autoHold: _switchRow(
-                gc, PhosphorIconsRegular.hourglassMedium, t.autoHold, fit.autoHold, fit.toggleAutoHold),
             t.tuneSetting: _switchRow(
                 gc, PhosphorIconsRegular.equalizer, t.tuneSetting, fit.muscleTune, fit.toggleMuscleTune,
                 hint: t.tuneSettingHint),
+            t.effortSetting: _choiceRow(
+              context,
+              gc,
+              PhosphorIconsRegular.gauge,
+              t.effortSetting,
+              [
+                ('', t.restOff, PhosphorIconsRegular.prohibit),
+                ('rpe', 'RPE', PhosphorIconsRegular.gauge),
+                ('rir', 'RIR', PhosphorIconsRegular.arrowCounterClockwise),
+              ],
+              () => fit.effortMode,
+              fit.setEffortMode,
+              hint: t.effortHint,
+              rowHint: t.effortRowHint,
+            ),
             if (NfcTags.available)
               t.nfcRow: _openRow(
                   gc, PhosphorIconsRegular.contactlessPayment, t.nfcRow, () => showNfcSheet(context),
@@ -350,49 +346,6 @@ class SettingsScreen extends StatelessWidget {
               t.qsRow: _openRow(gc, PhosphorIconsRegular.squaresFour, t.qsRow, () => showQuickTilesSheet(context),
                   hint: t.qsRowHint),
           }),
-          _subhead(gc, t.settingsLook),
-          _card(gc, [
-            _choiceRow(
-              context,
-              gc,
-              PhosphorIconsRegular.rows,
-              t.layoutSetting,
-              [
-                ('cards', t.layoutCards, PhosphorIconsRegular.cards),
-                ('list', t.layoutList, PhosphorIconsRegular.listBullets),
-              ],
-              () => fit.sessionLayout,
-              fit.setSessionLayout,
-              hint: t.layoutHint,
-            ),
-            _choiceRow(
-              context,
-              gc,
-              PhosphorIconsRegular.filmStrip,
-              t.demoSizeTitle,
-              [
-                ('large', t.demoLarge, PhosphorIconsRegular.rectangle),
-                ('small', t.demoSmall, PhosphorIconsRegular.square),
-                ('off', t.demoOff, PhosphorIconsRegular.eyeSlash),
-              ],
-              () => fit.demoSize,
-              fit.setDemoSize,
-            ),
-            if (fit.demoSize != 'off')
-              _choiceRow(
-                context,
-                gc,
-                PhosphorIconsRegular.repeat,
-                t.demoLoopTitle,
-                [
-                  ('always', t.demoLoopAlways, PhosphorIconsRegular.repeat),
-                  ('short', t.demoLoopShort, PhosphorIconsRegular.timer),
-                ],
-                () => fit.demoLoop,
-                fit.setDemoLoop,
-                hint: t.demoLoopHint,
-              ),
-          ]),
           _subhead(gc, t.routines),
           _card(gc, [
             _switchRow(gc, PhosphorIconsRegular.person, t.miniBodySetting, fit.showMiniBody, fit.toggleMiniBody),
@@ -544,14 +497,14 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Widget _restRow(BuildContext context, GymColors gc, IconData icon, String label, int Function() now,
-      void Function(int) set, {int step = 15, int max = 600, int? from}) {
+      void Function(int) set, {int step = 15, int max = 600, int? from, String? zero}) {
     final sec = now();
     return _prefRow(
       gc,
       icon,
       label,
       StepperControl(
-        value: sec == 0 ? t.restOff : clockLabel(sec),
+        value: sec == 0 ? zero ?? t.restOff : clockLabel(sec),
         minWidth: 48,
         btnSize: 28,
         gap: 10,
@@ -620,9 +573,6 @@ class SettingsScreen extends StatelessWidget {
         (t.voiceSetting, PhosphorIconsRegular.waveform),
         if (NfcTags.available) (t.nfcRow, PhosphorIconsRegular.contactlessPayment),
         if (QuickTiles.available) (t.qsRow, PhosphorIconsRegular.squaresFour),
-        (t.autoAdvance, PhosphorIconsRegular.skipForward),
-        (t.autoHold, PhosphorIconsRegular.hourglassMedium),
-        (t.countdownSetting, PhosphorIconsRegular.timer),
         (t.keepScreenOn, PhosphorIconsRegular.sun),
         if (HeartStrap.available) (t.hrStrapSetting, PhosphorIconsRegular.heartbeat),
         if (LibrePodsHrm.found || fit.librePodsHrm) (t.librePodsHrmSetting, PhosphorIconsRegular.headphones),
@@ -630,9 +580,6 @@ class SettingsScreen extends StatelessWidget {
         (t.miniBodySetting, PhosphorIconsRegular.person),
         (t.multiPlanSetting, PhosphorIconsRegular.stack),
         (t.levelHintsSetting, PhosphorIconsRegular.stairs),
-        (t.layoutSetting, PhosphorIconsRegular.rows),
-        (t.demoSizeTitle, PhosphorIconsRegular.filmStrip),
-        (t.demoLoopTitle, PhosphorIconsRegular.repeat),
         (t.placesLabel, PhosphorIconsRegular.mapPin),
       ]),
       _Category('alerts', PhosphorIconsRegular.bellSimple, _sectionTitle('alerts'), [

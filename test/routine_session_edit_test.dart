@@ -256,7 +256,6 @@ void main() {
 
     void trainChest(int sets) {
       fit.startRoutine(fit.routines.single);
-      fit.endCountdown();
       final ex = fit.session!.exercises.first;
       var done = 0;
       for (var i = 0; i < ex.sets.length && done < sets; i++) {

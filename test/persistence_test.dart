@@ -33,7 +33,6 @@ void main() {
     fit.progressStep.clear();
     fit.autoWarmup.clear();
     fit.logRpe = false;
-    fit.autoAdvance = true;
     fit.showFocus = true;
     fit.smartReminder = false;
     fit.trainReminderMin = null;
@@ -59,7 +58,7 @@ void main() {
     fit.toggleProgress(kFirstId);
     fit.toggleAutoWarmup(kFirstId);
     fit.toggleLogRpe();
-    fit.toggleAutoAdvance();
+    fit.setLevel(2);
     fit.toggleFocusCard();
     fit.setBgDim(0.72);
     fit.setTrainReminder(7 * 60 + 45);
@@ -98,7 +97,7 @@ void main() {
     expect(fit.hasProgress(kFirstId), isTrue);
     expect(fit.warmsUp(kFirstId), isTrue);
     expect(fit.logRpe, isTrue);
-    expect(fit.autoAdvance, isFalse);
+    expect(fit.level, 2);
     expect(fit.showFocus, isFalse);
     expect(fit.bgDim, 0.72);
     expect(fit.trainReminderMin, 7 * 60 + 45);

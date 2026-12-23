@@ -188,6 +188,14 @@ class RestAlarm {
     }
   }
 
+  Future<void> nudge() async {
+    final visible = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    if (visible && style != 'vibrate') return;
+    try {
+      await _haptics.invokeMethod<void>('buzz', {'brief': true});
+    } catch (_) {}
+  }
+
   Future<void> _buzz() async {
     try {
       await _haptics.invokeMethod<void>('buzz');

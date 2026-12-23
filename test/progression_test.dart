@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => fit.guided = false);
+  tearDown(() => fit.guided = true);
 
   group('descarga automática', () {
     setUp(() async {

@@ -427,12 +427,16 @@ mixin LibraryState on FitCore {
     if (repsOnly.contains(id)) return true;
     if (repsOnlyOff.contains(id)) return false;
     final equipment = exerciseById(id)?.equipment;
-    final bare = modeOf(id) == 'time' ? !_loadedHolds.contains(equipment) : equipment == 'Bodyweight';
+    final bare = kNoLoad.contains(id) ||
+        (modeOf(id) == 'time' ? !_loadedHolds.contains(equipment) : _bareGear.contains(equipment) && !isCustom(id));
     if (!bare) return false;
     return !_hasLoadedHistory(id);
   }
 
   static const _loadedHolds = {'Dumbbell', 'Kettlebell', 'Cable', 'Machine', 'Weighted'};
+  static const _bareGear = {'Bodyweight', 'Band', 'Rings', 'Other'};
+
+  bool takesWeight(String id) => modeOf(id) != 'cardio' && !isRepsOnly(id);
 
   bool _hasLoadedHistory(String id) {
     for (final s in sessions) {
@@ -459,7 +463,18 @@ mixin LibraryState on FitCore {
     return _sidedByDefault.contains(id);
   }
 
-  bool isSidedReps(String id) => !isTimed(id) && modeOf(id) != 'cardio' && eachSide.contains(id);
+  bool isSidedReps(String id) {
+    if (isTimed(id) || modeOf(id) == 'cardio') return false;
+    if (eachSide.contains(id)) return true;
+    return kOneSide.contains(id) && !eachSideOff.contains(id);
+  }
+
+  void flipSidedReps(String id) {
+    final on = !isSidedReps(id);
+    eachSide.remove(id);
+    eachSideOff.remove(id);
+    if (on != kOneSide.contains(id)) (on ? eachSide : eachSideOff).add(id);
+  }
 
   void toggleEachSide(String id) {
     final on = !isEachSide(id);

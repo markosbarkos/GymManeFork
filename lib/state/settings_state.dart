@@ -19,12 +19,9 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
         _ => ThemeMode.dark,
       };
 
-  String demoSize = 'large';
-  String demoLoop = 'always';
-  String sessionLayout = 'cards';
   String heatmapRange = 'weeks';
   String alarmStyle = 'quiet';
-  int restSeconds = 90;
+  int restSeconds = 0;
   int miniRestSeconds = 20;
   int changeRestSeconds = 0;
   int sideRestSeconds = 0;
@@ -54,8 +51,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   static const autoProgressModes = ['off', 'weight', 'reps'];
   bool heatmapLabels = true;
   bool hideShots = false;
-  bool autoAdvance = true;
-  bool autoHold = false;
   bool keepScreenOn = true;
   bool wearHeart = true;
   String strapId = '';
@@ -142,7 +137,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   }
 
   bool lowEndAsked = false;
-  bool startCountdown = true;
   bool gamification = true;
   bool passOn = true;
   bool logRpe = false;
@@ -167,34 +161,11 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     notifyListeners();
   }
 
-  void setDemoSize(String size) {
-    if (!const ['large', 'small', 'off'].contains(size)) return;
-    demoSize = size;
-    _persist();
-    notifyListeners();
-  }
-
-  bool get listLayout => sessionLayout == 'list';
-
   bool get heatmapYear => heatmapRange == 'year';
 
   void setHeatmapRange(String range) {
     if (!const ['weeks', 'year'].contains(range)) return;
     heatmapRange = range;
-    _persist();
-    notifyListeners();
-  }
-
-  void setSessionLayout(String layout) {
-    if (!const ['cards', 'list'].contains(layout)) return;
-    sessionLayout = layout;
-    _persist();
-    notifyListeners();
-  }
-
-  void setDemoLoop(String loop) {
-    if (!const ['always', 'short'].contains(loop)) return;
-    demoLoop = loop;
     _persist();
     notifyListeners();
   }
@@ -368,9 +339,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     notifyListeners();
   }
 
-  int restFor(String exerciseId) =>
-      exerciseRest[exerciseId] ?? (modeOf(exerciseId) == 'cardio' ? 0 : restSeconds);
-
   bool hasCustomRest(String exerciseId) => exerciseRest.containsKey(exerciseId);
 
   void setExerciseRest(String exerciseId, int? seconds) {
@@ -452,24 +420,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   String effortLabel(double rpe) => usesRir ? 'RIR ${fmt(10 - rpe)}' : 'RPE ${fmt(rpe)}';
 
   String effortTag(double rpe) => usesRir ? 'R${fmt(10 - rpe)}' : '@${fmt(rpe)}';
-
-  void toggleAutoAdvance() {
-    autoAdvance = !autoAdvance;
-    _persist();
-    notifyListeners();
-  }
-
-  void toggleAutoHold() {
-    autoHold = !autoHold;
-    _persist();
-    notifyListeners();
-  }
-
-  void toggleStartCountdown() {
-    startCountdown = !startCountdown;
-    _persist();
-    notifyListeners();
-  }
 
   void toggleKeepScreenOn() {
     keepScreenOn = !keepScreenOn;

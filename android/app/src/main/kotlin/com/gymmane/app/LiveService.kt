@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 
 class LiveService : Service() {
@@ -22,6 +23,11 @@ class LiveService : Service() {
         return START_NOT_STICKY
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        LiveNotifier.workout.dart?.invokeMethod("action", "closed")
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         running = false
         current = null
@@ -34,6 +40,21 @@ class LiveService : Service() {
         @Volatile private var current: LiveService? = null
         @Volatile private var lastShown: Pair<Int, Notification>? = null
         private val shown = LinkedHashMap<Int, Notification>()
+        private var lock: PowerManager.WakeLock? = null
+        private const val SPARE_MS = 30_000L
+
+        fun stayAwake(ctx: Context, until: Long) {
+            val left = until - System.currentTimeMillis()
+            if (left <= 0L) {
+                lock?.let { if (it.isHeld) it.release() }
+                return
+            }
+            val held = lock ?: ctx.applicationContext.getSystemService(PowerManager::class.java)
+                ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gymmane:workout")
+                ?.apply { setReferenceCounted(false) }
+                ?.also { lock = it }
+            held?.acquire(left + SPARE_MS)
+        }
 
         private fun promote(service: LiveService): Boolean {
             val first = synchronized(shown) { shown.entries.firstOrNull()?.toPair() }

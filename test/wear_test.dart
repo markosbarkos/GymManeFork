@@ -36,7 +36,6 @@ void _reset() {
   fit.setUnits('kg');
   fit.setRestSeconds(90);
   fit.keepScreenOn = true;
-  fit.startCountdown = true;
 }
 
 Finder _label(String text) => find.text(sentenceCase(text));
@@ -80,6 +79,9 @@ Future<void> _openSession(WidgetTester tester) async {
 }
 
 void main() {
+  setUp(() => fit.guided = false);
+  tearDown(() => fit.guided = true);
+
   setUp(_reset);
   tearDown(_reset);
 
@@ -311,7 +313,6 @@ void main() {
   testWidgets('the screen dims after a while and wakes on touch', (tester) async {
     _push();
     fit.startRoutine(fit.routines.first);
-    fit.endCountdown();
     await _pump(tester);
     expect(find.byType(WearDim), findsNothing);
 

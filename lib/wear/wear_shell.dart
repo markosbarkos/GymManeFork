@@ -100,7 +100,6 @@ class _WearShellState extends State<WearShell> with WidgetsBindingObserver {
     final planned = fit.todayRoutine;
     if (planned != null && planned.exerciseIds.isNotEmpty) {
       fit.startRoutine(planned);
-      fit.endCountdown();
     } else {
       fit.goRoutines();
     }
@@ -492,7 +491,6 @@ class WearHome extends StatelessWidget {
             fit.resumeSession();
           } else if (canStart) {
             fit.startRoutine(planned);
-            fit.endCountdown();
           } else {
             fit.goRoutines();
           }
@@ -822,7 +820,6 @@ class WearRoutines extends StatelessWidget {
                 ? null
                 : () {
                     fit.startRoutine(r);
-                    fit.endCountdown();
                   }),
     ]);
   }
@@ -924,9 +921,9 @@ class WearSettings extends StatelessWidget {
       const SizedBox(height: 12),
       _label(gc, t.restTimer),
       _WearStepper(
-        value: durationLabel(fit.restSeconds),
+        value: fit.restSeconds == 0 ? t.autoValue : durationLabel(fit.restSeconds),
         onDec: () => fit.setRestSeconds(fit.restSeconds - 15),
-        onInc: () => fit.setRestSeconds(fit.restSeconds + 15),
+        onInc: () => fit.setRestSeconds(fit.restSeconds == 0 ? 60 : fit.restSeconds + 15),
       ),
       const SizedBox(height: 12),
       _label(gc, t.weeklyGoal),

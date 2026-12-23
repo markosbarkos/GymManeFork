@@ -21,12 +21,12 @@ void main() {
     setUp(() {
       heard = VoiceCoach.heard = [];
       fit.voiceCoach = true;
+      fit.guided = false;
     });
     tearDown(() {
       VoiceCoach.heard = null;
       fit.voiceCoach = false;
-      fit.restSeconds = 90;
-      fit.startCountdown = true;
+      fit.guided = true;
     });
 
     String bench() => fit.matchExerciseByName('Barbell Bench Press')!.id;
@@ -38,23 +38,15 @@ void main() {
       return fit.routines.firstWhere((r) => r.id == id);
     }
 
-    test('says the first set when the countdown ends', () {
-      fit.startRoutine(routine());
-      expect(heard, isEmpty, reason: 'nothing over the countdown');
-      fit.endCountdown();
-      expect(heard.single, startsWith(t.voiceNext('Barbell Bench Press', '').split(',').first));
-    });
-
-    test('says the first set right away without a countdown', () {
-      fit.startCountdown = false;
+    test('says the first set right away', () {
       fit.startRoutine(routine());
       expect(heard, hasLength(1));
     });
 
     test('without rest it still says the next set', () {
-      fit.restSeconds = 0;
+      fit.setExerciseRest(bench(), 0);
+      addTearDown(() => fit.setExerciseRest(bench(), null));
       fit.startRoutine(routine());
-      fit.endCountdown();
       heard.clear();
       fit.toggleSet(0, 0);
       expect(fit.session!.restEndsAt, isNull);
@@ -63,15 +55,13 @@ void main() {
 
     test('with rest it says the rest and the next set once', () {
       fit.startRoutine(routine());
-      fit.endCountdown();
       heard.clear();
       fit.toggleSet(0, 0);
       expect(heard, hasLength(1));
-      expect(heard.single, startsWith(t.voiceRest(fit.voiceDuration(fit.restSeconds))));
+      expect(heard.single, startsWith(t.voiceRest(fit.voiceDuration(fit.restFor(bench())))));
     });
 
     test('the last set of the workout says nothing', () {
-      fit.startCountdown = false;
       final id = fit.createRoutine('One');
       fit.toggleRoutineExercise(id, bench());
       fit.setRoutineSetCount(id, bench(), 1);
@@ -85,7 +75,6 @@ void main() {
 
     test('logging a past day stays quiet', () {
       fit.startRoutine(routine(), on: DateTime.now().subtract(const Duration(days: 2)));
-      fit.endCountdown();
       fit.toggleSet(0, 0);
       expect(heard, isEmpty);
     });
@@ -324,10 +313,11 @@ void strengthTests() {
   });
 
   test('la voz del entreno dice el ejercicio y la carga de la serie que toca', () {
+    fit.guided = false;
+    addTearDown(() => fit.guided = true);
     final id = fit.createRoutine('Voz');
     fit.toggleRoutineExercise(id, 'EIeI8Vf');
     fit.startRoutine(fit.routines.firstWhere((r) => r.id == id));
-    fit.endCountdown();
     final ex = fit.session!.exercises.first;
     ex.sets.first
       ..reps = 8
@@ -341,11 +331,12 @@ void strengthTests() {
     fit.sessions.clear();
     fit.favorites.clear();
     fit.startPicking();
-    expect(fit.reviewExercises(), isNotEmpty);
+    expect(fit.pickPool(), isNotEmpty);
     final bench = fit.matchExerciseByName('Bench Press')!;
     fit.sessions.add(LoggedSession(DateTime.now(), 600, [LoggedExercise(bench.id, bench.name, bench.primary, [LoggedSet(8, 60)])]));
     fit.startPicking();
-    expect(fit.reviewExercises().map((e) => e.id), [bench.id]);
+    expect(fit.pickPool().first.id, bench.id);
+    expect(fit.pickPool().length, greaterThan(1), reason: 'the rest comes after it');
     fit.sessions.clear();
   });
 

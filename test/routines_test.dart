@@ -98,7 +98,6 @@ void main() {
 
     void train(Routine r) {
       fit.startRoutine(r);
-      fit.endCountdown();
       fit.toggleSet(0, 0);
       fit.finishSession();
     }
@@ -107,7 +106,6 @@ void main() {
       final r = routine('A', [bench(), squat()]);
       expect(fit.routineSets(r, bench()), 3);
       fit.startRoutine(r);
-      fit.endCountdown();
       fit.addSet(0);
       fit.removeSet(1, 2);
       fit.toggleSet(0, 0);
@@ -130,7 +128,6 @@ void main() {
         PlannedSet(reps: 6, weightKg: 70),
       ]);
       fit.startRoutine(r);
-      fit.endCountdown();
       fit.addSet(0);
       fit.toggleSet(0, 0);
       fit.finishSession();
@@ -202,6 +199,8 @@ void main() {
     });
 
     test('#474 las reps fijas que cambias se proponen y se guardan', () {
+      fit.guided = false;
+      addTearDown(() => fit.guided = true);
       final r = routineOf(['Barbell Bench Press']);
       final bench = idOf('Barbell Bench Press');
       fit.setPlannedSets(r.id, bench, const [PlannedSet(reps: 10), PlannedSet(reps: 10), PlannedSet(reps: 10)]);
@@ -220,6 +219,8 @@ void main() {
     });
 
     test('#474 bajar reps sale desmarcado y lo desmarcado no se guarda', () {
+      fit.guided = false;
+      addTearDown(() => fit.guided = true);
       final r = routineOf(['Barbell Bench Press', 'Barbell Squat', 'Barbell Deadlift']);
       final bench = idOf('Barbell Bench Press');
       final dead = idOf('Barbell Deadlift');
@@ -309,17 +310,6 @@ void main() {
         expect(fit.session!.currentIndex, 0);
       });
 
-      test('con el salto apagado se queda donde estaba', () async {
-        fit.toggleAutoAdvance();
-        final squat = fit.matchExerciseByName('Barbell Squat') ?? fit.allExercises[1];
-        final r = routineWith([bench(), squat.id]);
-        fit.bumpRoutineSets(r.id, bench(), -2);
-        fit.startRoutine(r);
-        fit.toggleSet(0, 0);
-        await Future<void>.delayed(WorkoutState.advanceDelay + const Duration(milliseconds: 200));
-        expect(fit.session!.currentIndex, 0);
-        fit.toggleAutoAdvance();
-      });
     });
 
     group('calentamiento pegado al ejercicio', () {
@@ -450,6 +440,8 @@ void main() {
   });
 
   group('#378 el mismo ejercicio varias veces', () {
+    setUp(() => fit.guided = false);
+    tearDown(() => fit.guided = true);
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       await Store.instance.init();
@@ -495,7 +487,6 @@ void main() {
       expect(fit.jumpsToNext(r, bench()), isFalse);
       expect(fit.chainsToNext(r, bench()), isFalse);
       fit.startRoutine(r);
-      fit.endCountdown();
       final exs = fit.session!.exercises;
       expect([for (final e in exs) e.jumpNext], [false, false, true, false]);
       expect([for (final e in exs) e.linkedNext], [false, false, true, false]);
@@ -580,7 +571,7 @@ void main() {
       expect(ex[2].sets.where((s) => s.counts).length, 2);
       expect(ex[0].linkedNext, isFalse);
       expect(ex[2].linkedNext, isTrue);
-      expect(fit.normalRestAfter(2, 0), 45);
+      expect(fit.routineRest(r.id, ex[2].routineSlot), 45);
       expect(fit.nthInSession(ex[0]), 0);
       expect(fit.nthInSession(ex[2]), 1);
       expect(fit.sessionEditedRoutine, isFalse);
@@ -609,7 +600,6 @@ void main() {
         LoggedExercise(bench(), 'Bench', 'chest', [LoggedSet(5, 80)]),
       ]));
       fit.startRoutine(r);
-      fit.endCountdown();
       final ex = fit.session!.exercises;
       for (final i in [0, 2]) {
         for (var k = 0; k < ex[i].sets.length; k++) {

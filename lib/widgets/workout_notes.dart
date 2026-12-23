@@ -12,11 +12,12 @@ import 'glass.dart';
 import 'ui_kit.dart';
 
 class WorkoutNoteStrip extends StatelessWidget {
-  const WorkoutNoteStrip({super.key, required this.exerciseId, this.slot, this.onDark = false});
+  const WorkoutNoteStrip({super.key, required this.exerciseId, this.slot, this.fill, this.max});
 
   final String exerciseId;
   final String? slot;
-  final bool onDark;
+  final Color? fill;
+  final int? max;
 
   static String? _routineNote(String exerciseId, [String? slot]) =>
       fit.routineExerciseNote(fit.session?.routineId, slot ?? exerciseId);
@@ -26,8 +27,9 @@ class WorkoutNoteStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final notes = fit.workoutNotesFor(exerciseId);
     final routineNote = _routineNote(exerciseId, slot);
+    final all = fit.workoutNotesFor(exerciseId), room = max;
+    final notes = room == null ? all : all.take(routineNote == null ? room : room - 1).toList();
     final gc = context.gc;
     if (notes.isEmpty && routineNote == null) return const SizedBox.shrink();
     return Semantics(
@@ -40,7 +42,7 @@ class WorkoutNoteStrip extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
           decoration: BoxDecoration(
-            color: onDark ? gc.bgRaised2 : gc.bgRaised,
+            color: fill ?? gc.bgRaised2,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

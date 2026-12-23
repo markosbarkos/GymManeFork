@@ -75,7 +75,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tools => 'TOOLS';
 
   @override
-  String get firstSessionHint => 'Pick your muscles and log your first session';
+  String get firstSessionHint =>
+      'Pick your muscles and start your first workout';
 
   @override
   String exerciseCount(int n) {
@@ -108,13 +109,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get step1 => 'STEP 1 OF 2';
 
   @override
-  String get step2 => 'STEP 2 OF 2';
-
-  @override
   String get chooseFocus => 'CHOOSE YOUR FOCUS';
-
-  @override
-  String get buildSession => 'BUILD YOUR SESSION';
 
   @override
   String get tapMuscles => 'Tap what you want to train';
@@ -123,33 +118,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueBtn => 'CONTINUE';
 
   @override
-  String get nothingForFocus => 'Nothing for this focus yet';
-
-  @override
-  String get goBackPick => 'Go back and pick another muscle.';
-
-  @override
-  String pickedHint(int n) {
-    return 'Tap to add or drop any of the $n';
-  }
-
-  @override
-  String get pickAnExercise => 'PICK AN EXERCISE';
-
-  @override
   String get searchAllExercises => 'Search any exercise…';
-
-  @override
-  String get noExercisesMatch => 'No exercises match';
-
-  @override
-  String get createItInstead => 'Create it as your own instead';
-
-  @override
-  String startCount(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n EXERCISES', one: '$n EXERCISE');
-    return 'START · $_temp0';
-  }
 
   @override
   String get inProgress => 'IN PROGRESS';
@@ -345,11 +314,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setsCaps => 'SETS';
-
-  @override
-  String exerciseXofY(int i, int n) {
-    return 'EXERCISE $i OF $n';
-  }
 
   @override
   String get decrease => 'Decrease';
@@ -1121,9 +1085,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newRoutineName => 'New routine';
 
   @override
-  String get dragToReorder => 'Drag the dots to reorder';
-
-  @override
   String reorderHandle(String name) {
     return 'Reorder $name';
   }
@@ -1409,17 +1370,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get perSide => 'PER SIDE';
 
   @override
-  String get justTheBar => 'Just the bar.';
-
-  @override
-  String perSideCount(int n) {
-    return '× $n per side';
-  }
-
-  @override
-  String get toolTitlePlate => 'Plate Calculator';
-
-  @override
   String get actSedentary => 'Sedentary';
 
   @override
@@ -1684,9 +1634,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get focusCard => 'Today’s focus';
 
   @override
-  String get autoAdvance => 'Open the next exercise by itself';
-
-  @override
   String get keepScreenOn => 'Keep the screen on';
 
   @override
@@ -1708,15 +1655,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hrStrapForget => 'Forget';
 
   @override
-  String get lockWorkout => 'Lock the screen';
-
-  @override
-  String get unlockWorkout => 'Unlock';
-
-  @override
-  String get holdToUnlock => 'Hold to unlock';
-
-  @override
   String get liveChannel => 'Ongoing workout';
 
   @override
@@ -1726,9 +1664,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String liveSet(int n, int total) {
     return 'Set $n of $total';
   }
-
-  @override
-  String get liveResting => 'Resting';
 
   @override
   String get liveAllDone => 'All sets done';
@@ -1747,11 +1682,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get platePairs => 'PAIRS';
-
-  @override
-  String plateAchievable(String w) {
-    return 'Closest you can load: $w';
-  }
 
   @override
   String get autoWarmup => 'Start with warm-up sets';
@@ -2126,7 +2056,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupTitle => 'Get started';
 
   @override
-  String get setupWorkout => 'Log your first workout';
+  String get setupWorkout => 'Do your first workout';
 
   @override
   String get setupWeight => 'Add your weight';
@@ -2470,18 +2400,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addWeightAction => 'Add weight';
 
   @override
-  String get workoutOverview => 'This workout';
-
-  @override
   String get allExercisesShort => 'All';
-
-  @override
-  String setsDoneOf(int done, int total) {
-    return '$done/$total sets';
-  }
-
-  @override
-  String get nowLabel => 'Now';
 
   @override
   String get deleteWorkout => 'Delete workout';
@@ -2494,31 +2413,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themeAutoHint => 'Follows your phone';
-
-  @override
-  String get demoSizeTitle => 'Exercise demo';
-
-  @override
-  String get demoLarge => 'Large';
-
-  @override
-  String get demoSmall => 'Small';
-
-  @override
-  String get demoOff => 'Hidden';
-
-  @override
-  String get demoLoopTitle => 'Demo animation';
-
-  @override
-  String get demoLoopAlways => 'Loop';
-
-  @override
-  String get demoLoopShort => '10 seconds';
-
-  @override
-  String get demoLoopHint =>
-      'Plays for 10 seconds, then stops. Tap it to watch again.';
 
   @override
   String get alarmStyleTitle => 'When rest ends';
@@ -2535,9 +2429,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get alarmStyleHint =>
       'Always ring works even on silent. Follow silent mode only vibrates when your phone is muted.';
-
-  @override
-  String get suggestedPicks => 'Suggested for you';
 
   @override
   String get moreOptions => 'More options';
@@ -2579,9 +2470,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String distanceTitle(String unit) {
     return 'Distance ($unit)';
   }
-
-  @override
-  String get holdLabel => 'Hold';
 
   @override
   String get stopLabel => 'Stop';
@@ -2639,7 +2527,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setTypeFailureInfo =>
-      'Keep going until you can\'t do another clean rep. Log the reps you actually did.';
+      'Keep going until you can\'t do another clean rep.';
 
   @override
   String get setTypeRestPauseInfo => 'Rest 10 to 20 seconds after the set, then squeeze out a few more reps.';
@@ -2789,34 +2677,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tplAbcde => 'Five days, one muscle group each: chest, back, legs, shoulders, arms.';
 
   @override
-  String get elapsedCaps => 'ELAPSED';
-
-  @override
-  String get tapToChange => 'Tap to change';
-
-  @override
-  String get swipeToSkipHint => 'Swipe the timer sideways to skip the rest.';
-
-  @override
-  String get screenLocked => 'Screen locked';
-
-  @override
-  String get lockedHint => 'Press and hold the fingerprint at the top to unlock';
-
-  @override
-  String get liveDoneSet => 'Set done';
-
-  @override
-  String get liveSkipRest => 'Skip rest';
-
-  @override
   String get livePause => 'Pause';
 
   @override
   String get liveResume => 'Resume';
-
-  @override
-  String get liveNext => 'Next';
 
   @override
   String liveUpNext(String name) {
@@ -2896,15 +2760,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String radarFocus(String list) {
     return 'Needs more: $list';
   }
-
-  @override
-  String get countdownReady => 'Get ready';
-
-  @override
-  String get countdownSkip => 'Tap to start now';
-
-  @override
-  String get countdownSetting => 'Countdown before starting';
 
   @override
   String get effortSetting => 'Log effort per set';
@@ -3151,19 +3006,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stravaEmpty => 'No workouts to export yet.';
 
   @override
-  String get tapToPause => 'Tap to pause';
-
-  @override
-  String get holdPausedHint => 'Paused · tap to resume';
-
-  @override
-  String get finishHoldNow => 'Finish set now';
-
-  @override
   String get barWeightExercise => 'Bar or sled weight';
 
   @override
-  String get barWeightHint => 'Used by the plate calculator';
+  String get barWeightHint => 'Used to work out the plates per side';
 
   @override
   String get barWeightCustom => 'Your own · tap to reset';
@@ -3304,23 +3150,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restInRoutineReset => 'Only here · tap to undo';
 
   @override
-  String get swapExercise => 'Swap exercise';
-
-  @override
   String get swapShort => 'Swap';
-
-  @override
-  String swapHint(String name) {
-    return 'Instead of $name, only for today';
-  }
-
-  @override
-  String get swapKeepsDone => 'The sets you did stay logged.';
-
-  @override
-  String swapSameMuscle(String muscle) {
-    return 'Same muscle · $muscle';
-  }
 
   @override
   String get swapDoneBefore => 'Done before';
@@ -3470,32 +3300,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nfcRetry => 'Try again';
-
-  @override
-  String get raceTitle => 'Against your last session';
-
-  @override
-  String raceSince(String date) {
-    return 'Compared with $date';
-  }
-
-  @override
-  String get raceAhead => 'You\'re ahead';
-
-  @override
-  String get raceBehind => 'Still catching up';
-
-  @override
-  String get raceEven => 'Neck and neck';
-
-  @override
-  String get raceToday => 'Today';
-
-  @override
-  String get raceThen => 'Then';
-
-  @override
-  String get raceHint => 'Set by set against last time';
 
   @override
   String get placeActiveNow => 'You’re here';
@@ -4579,19 +4383,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get neverTrained => 'Not trained yet';
 
   @override
-  String get layoutSetting => 'Workout layout';
-
-  @override
-  String get layoutCards => 'Cards';
-
-  @override
-  String get layoutList => 'List';
-
-  @override
-  String get layoutHint =>
-      'Cards: one exercise at a time. List: the whole workout on one screen.';
-
-  @override
   String get previousCol => 'PREVIOUS';
 
   @override
@@ -5245,30 +5036,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recoveryReadyNow => 'Ready to train it again';
 
   @override
-  String get restAfterThisSet => 'Rest after this set';
-
-  @override
-  String restUsual(String time) {
-    return 'Usual: $time';
-  }
-
-  @override
-  String get restJustToday => 'Only for this set, today';
-
-  @override
-  String get restUseUsual => 'Back to the usual rest';
-
-  @override
-  String get restChange => 'Change';
-
-  @override
   String get noRestTimer => 'No timer';
-
-  @override
-  String get sessionMuscles => 'Muscles in this workout';
-
-  @override
-  String get sessionMusclesHint => 'Bright is done, faint is still to come.';
 
   @override
   String get miniBodySetting => 'Small body map on routines';
@@ -5676,9 +5444,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDuring => 'While you train';
-
-  @override
-  String get settingsLook => 'How it looks';
 
   @override
   String get importCardTitle => 'Bring your workouts here';
@@ -6631,9 +6396,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deloadNow => 'Deload week';
 
   @override
-  String get deloadNowHint => 'Today, half the sets and 10 % less weight';
-
-  @override
   String deloadIn(int weeks) {
     String _temp0 = intl.Intl.pluralLogic(
       weeks,
@@ -6704,17 +6466,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lightSession => 'Light session';
 
   @override
-  String get lightSessionHint => 'Won\'t change your next targets';
-
-  @override
   String get lightSessionNote => 'Doesn\'t count for progression';
 
   @override
   String get lightSessionOff => 'Turn off';
-
-  @override
-  String get eachSideRepsHint =>
-      'Log left and right apart. The weaker side leads.';
 
   @override
   String get repsLeftCol => 'REPS L';
@@ -7213,11 +6968,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get helpLbQ => 'Can I use lb for just one exercise?';
 
   @override
-  String helpLbA(String option) {
-    return 'Yes. During the workout, open the exercise’s ⋯ menu and pick “$option”.';
-  }
-
-  @override
   String get helpSupersetQ => 'How do I make a superset?';
 
   @override
@@ -7259,7 +7009,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String helpKeepA(String keep) {
-    return 'Yes: turn on “$keep” in the exercise’s settings. It beeps at your time and keeps counting until you stop it.';
+    return 'Yes: turn on “$keep” in the exercise’s settings. It beeps at your time and keeps counting until you go on.';
   }
 
   @override
@@ -7303,14 +7053,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpPlatesQ => 'How many plates go on the bar?';
-
-  @override
-  String get helpRaceQ => 'How do I compare with my last workout?';
-
-  @override
-  String helpRaceA(String race) {
-    return 'During the workout, tap the pill at the top: “$race”.';
-  }
 
   @override
   String get helpFastQ => 'I forgot to end my fast';
@@ -7367,11 +7109,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String helpCleanA(String button) {
     return 'In Nutrition, tap the sliders button at the top (“$button”) and turn off whatever you don’t track.';
-  }
-
-  @override
-  String alsoWorksMuscles(String muscles) {
-    return 'Also works $muscles';
   }
 
   @override
@@ -7550,9 +7287,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bpPulseAdd => '+ Pulse';
-
-  @override
-  String get autoHold => 'Start timed sets by themselves';
 
   @override
   String get recoveryTitle => 'Recovery';
@@ -8467,23 +8201,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nextWaveLight => 'light week: the cycle closes here';
 
   @override
-  String repOfN(int n, int total) {
-    return 'Rep $n of $total';
-  }
-
-  @override
   String get repHold => 'Hold each rep';
 
   @override
   String get repHoldHint => 'For rehab and control';
-
-  @override
-  String get repHoldOn => 'Counts every hold for you';
-
-  @override
-  String startRepHold(int reps, int s) {
-    return 'Start · $reps × $s s';
-  }
 
   @override
   String get detailTargetPectoralisMajor => 'Pectoralis major';
@@ -9147,7 +8868,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String helpPlatesA(Object places) {
-    return 'In a workout, tap the plates under a barbell set to see what goes on each side. Your gym\'s plates and bar are set in “$places”.';
+    return 'During a workout, tap the weight to see what goes on each side. Your gym\'s plates and bar are set in “$places”.';
   }
 
   @override
@@ -9758,4 +9479,146 @@ class AppLocalizationsEn extends AppLocalizations {
   String sleepWithNapAn(String time) {
     return 'with an $time nap';
   }
+
+  @override
+  String get levelTitle => 'Difficulty';
+
+  @override
+  String get levelEasy => 'Easy';
+
+  @override
+  String get levelMedium => 'Medium';
+
+  @override
+  String get levelHard => 'Hard';
+
+  @override
+  String planOne(int minutes) {
+    return '1 exercise · $minutes min';
+  }
+
+  @override
+  String planMany(int n, int minutes) {
+    return '$n exercises · $minutes min';
+  }
+
+  @override
+  String doseMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String doseSides(String dose) {
+    return '$dose each side';
+  }
+
+  @override
+  String minutesLeft(int minutes) {
+    return '$minutes min left';
+  }
+
+  @override
+  String setNow(int n, int total) {
+    return 'Set $n of $total';
+  }
+
+  @override
+  String warmupNow(int n, int total) {
+    return 'Warm-up $n of $total';
+  }
+
+  @override
+  String nextSet(int n, int total) {
+    return 'Next: set $n of $total';
+  }
+
+  @override
+  String nextWarmup(int n, int total) {
+    return 'Next: warm-up $n of $total';
+  }
+
+  @override
+  String nextMove(String name) {
+    return 'Next: $name';
+  }
+
+  @override
+  String get leftSide => 'Left side';
+
+  @override
+  String get rightSide => 'Right side';
+
+  @override
+  String get rightSideNext => 'Right side next';
+
+  @override
+  String get backOneSet => 'Back one set';
+
+  @override
+  String get skipAhead => 'Skip ahead';
+
+  @override
+  String get changeWeight => 'Change the weight';
+
+  @override
+  String get changeTime => 'Change the time';
+
+  @override
+  String doneOf(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get endWorkout => 'End workout';
+
+  @override
+  String twoMuscles(String a, String b) {
+    return '$a and $b';
+  }
+
+  @override
+  String get yourWorkout => 'Your workout';
+
+  @override
+  String get fullBody => 'Full body';
+
+  @override
+  String get removePick => 'Remove';
+
+  @override
+  String swapNamed(String name) {
+    return 'Swap $name';
+  }
+
+  @override
+  String doseOnce(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get helpLevelQ => 'What do Easy, Medium and Hard change?';
+
+  @override
+  String get helpLevelA =>
+      'How many sets you do and how long each one lasts. Pick one before you start.';
+
+  @override
+  String get helpRepsQ => 'How are my reps counted?';
+
+  @override
+  String get helpRepsA =>
+      'By time. The drawing sets the pace: usually one rep every 4 seconds with weights and every 3 without. So 40 seconds with weights is 10 reps.';
+
+  @override
+  String helpLbA(String settings, String option) {
+    return 'Yes: open the exercise › $settings › “$option”.';
+  }
+
+  @override
+  String exerciseUnitHint(String unit) {
+    return 'For weights marked in $unit';
+  }
+
+  @override
+  String get effortRowHint => 'When you add a past workout';
 }

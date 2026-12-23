@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
@@ -8,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => fit.guided = false);
+  tearDown(() => fit.guided = true);
 
   group('#183 ejercicio por tiempo sin peso', () {
     setUp(() async {
@@ -83,90 +84,12 @@ void main() {
 
     test('una carrera larga no se corta a la hora', () {
       fit.startRoutine(routineOf(['running']));
-      fit.endCountdown();
       fit.session!.exercises.first.sets.first.sec = 90 * 60;
       fit.startHold(0, 0);
       expect(fit.holdTotal, 90 * 60);
       fit.stopHold();
     });
 
-    test('terminar antes guarda el tiempo que se ha corrido', () {
-      fit.startRoutine(routineOf(['running']));
-      fit.endCountdown();
-      fit.session!.exercises.first.sets.first.sec = 1200;
-      fit.startHold(0, 0);
-      final start = DateTime.now().subtract(const Duration(seconds: 300));
-      fit.holdStartsAt = start;
-      fit.holdEndsAt = start.add(const Duration(seconds: 1200));
-      fit.toggleHoldPause();
-      fit.completeHold();
-      final set = fit.session!.exercises.first.sets.first;
-      expect(set.done, isTrue);
-      expect(set.sec, inInclusiveRange(299, 301));
-    });
-
-    test('un aguante terminado antes guarda lo aguantado (#404)', () {
-      final plank = fit.matchExerciseByName('Plank')!.id;
-      fit.startRoutine(routineOf([plank]));
-      fit.endCountdown();
-      fit.setExerciseMode(plank, 'time');
-      fit.session!.exercises.first.sets.first.sec = 30;
-      fit.startHold(0, 0);
-      final start = DateTime.now().subtract(const Duration(seconds: 19));
-      fit.holdStartsAt = start;
-      fit.holdEndsAt = start.add(Duration(seconds: fit.holdTotal));
-      fit.toggleHoldPause();
-      fit.completeHold();
-      expect(fit.session!.exercises.first.sets.first.sec, inInclusiveRange(18, 20));
-    });
-
-    test('con «Encadenar series por tiempo», tras el descanso arranca la siguiente sola', () {
-      final plank = fit.matchExerciseByName('Plank')!.id;
-      fit.startRoutine(routineOf([plank]));
-      fit.endCountdown();
-      fit.setExerciseMode(plank, 'time');
-      for (final st in fit.session!.exercises.first.sets) {
-        st.sec = 30;
-      }
-      expect(fit.session!.exercises.first.sets.length, greaterThan(1));
-      fit.toggleAutoHold();
-      fit.startHold(0, 0);
-      fit.completeHold();
-      expect(fit.session!.exercises.first.sets.first.done, isTrue);
-      expect(fit.holding, isFalse, reason: 'primero descansa');
-      fit.session!.restEndsAt = DateTime.now().subtract(const Duration(seconds: 1));
-      fit.restElapsed();
-      expect(fit.holding, isTrue);
-      expect(fit.holdSet, 1);
-      fit.stopHold();
-    });
-
-    test('sin el ajuste, tras el descanso no arranca nada', () {
-      final plank = fit.matchExerciseByName('Plank')!.id;
-      fit.startRoutine(routineOf([plank]));
-      fit.endCountdown();
-      fit.setExerciseMode(plank, 'time');
-      fit.startHold(0, 0);
-      fit.completeHold();
-      fit.session!.restEndsAt = DateTime.now().subtract(const Duration(seconds: 1));
-      fit.restElapsed();
-      expect(fit.holding, isFalse);
-    });
-
-    test('a un segundo del final cuenta como completo', () {
-      final plank = fit.matchExerciseByName('Plank')!.id;
-      fit.startRoutine(routineOf([plank]));
-      fit.endCountdown();
-      fit.setExerciseMode(plank, 'time');
-      fit.session!.exercises.first.sets.first.sec = 30;
-      fit.startHold(0, 0);
-      final start = DateTime.now().subtract(const Duration(seconds: 29));
-      fit.holdStartsAt = start;
-      fit.holdEndsAt = start.add(Duration(seconds: fit.holdTotal));
-      fit.toggleHoldPause();
-      fit.completeHold();
-      expect(fit.session!.exercises.first.sets.first.sec, 30);
-    });
   });
 
   group('#213 cada lado', () {
@@ -221,7 +144,6 @@ void main() {
 
     test('corre un lado, avisa de cambiar y descansa solo tras el segundo', () async {
       fit.startRoutine(routineOf(['side-plank-hold']));
-      fit.endCountdown();
       final set = fit.session!.exercises.first.sets.first;
       fit.startHold(0, 0);
       expect(fit.holdSides, 2);
@@ -243,7 +165,6 @@ void main() {
 
     test('un aguante normal sigue siendo de una vez', () async {
       fit.startRoutine(routineOf(['plank-hold']));
-      fit.endCountdown();
       fit.startHold(0, 0);
       expect(fit.holdSides, 1);
       await endSide();
@@ -255,7 +176,6 @@ void main() {
     test('#390 seguir contando: suena, sigue y guarda el tiempo real al parar', () async {
       fit.toggleKeepCounting('plank-hold');
       fit.startRoutine(routineOf(['plank-hold']));
-      fit.endCountdown();
       final set = fit.session!.exercises.first.sets.first;
       final planned = fit.holdTotal;
       fit.startHold(0, 0);
@@ -281,7 +201,6 @@ void main() {
     test('#390 sin el ajuste, o por lados, para al llegar como siempre', () async {
       fit.toggleKeepCounting('side-plank-hold');
       fit.startRoutine(routineOf(['plank-hold', 'side-plank-hold']));
-      fit.endCountdown();
       fit.startHold(0, 0);
       await endSide();
       expect(fit.holding, isFalse);
@@ -296,7 +215,6 @@ void main() {
 
     test('pararlo deja todo como al principio', () {
       fit.startRoutine(routineOf(['side-plank-hold']));
-      fit.endCountdown();
       fit.startHold(0, 0);
       fit.stopHold();
       expect(fit.holdSide, 0);
@@ -521,9 +439,8 @@ void main() {
       return fit.routines.firstWhere((r) => r.id == id);
     }
 
-    test('pausar guarda lo que queda y terminar ya marca la serie', () {
+    test('pausar guarda lo que queda', () {
       fit.startRoutine(routineOf(['Plank']));
-      fit.endCountdown();
       fit.setExerciseMode(idOf('Plank'), 'time');
       fit.startHold(0, 0);
       final lead = fit.holdLead;
@@ -532,9 +449,7 @@ void main() {
       expect(fit.holdLead, lead);
       fit.toggleHoldPause();
       expect(fit.holdPaused, isFalse);
-      fit.toggleHoldPause();
-      fit.completeHold();
-      expect(fit.session!.exercises.first.sets.first.done, isTrue);
+      fit.stopHold();
       expect(fit.holding, isFalse);
     });
   });
@@ -614,26 +529,10 @@ void main() {
       await Store.instance.init();
       fit.resetAllData();
       fit.onboarded = true;
-      fit.startCountdown = false;
       fit.restSeconds = 0;
     });
 
     String bench() => fit.matchExerciseByName('Bench Press')!.id;
-
-    void start(String id) {
-      final r = fit.createRoutine('Rehab');
-      fit.toggleRoutineExercise(r, id);
-      fit.startRoutine(fit.routines.firstWhere((x) => x.id == r));
-    }
-
-    Future<void> endRep() async {
-      final past = DateTime.now().subtract(const Duration(milliseconds: 50));
-      fit.holdStartsAt = past.subtract(Duration(seconds: fit.holdTotal));
-      fit.holdEndsAt = past;
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    }
-
-    int working() => fit.session!.exercises.first.sets.indexWhere((st) => st.counts && !st.done);
 
     test('se elige por ejercicio entre apagado y 10 s y solo vale para series con peso', () {
       final id = bench();
@@ -642,48 +541,12 @@ void main() {
       expect(fit.repHoldFor(id), 2);
       fit.cycleRepHold(id, 9);
       expect(fit.repHoldFor(id), 10);
-      expect(fit.repHolds(id), isTrue);
+      fit.guided = true;
+      expect(fit.paceOf(id), 12, reason: 'the clock gives every rep its hold');
       fit.cycleRepHold(id, -9);
-      expect(fit.repHolds(id), isFalse);
+      expect(fit.paceOf(id), 4);
       expect(fit.toJson().containsKey('repHold'), isFalse);
     });
 
-    test('cuenta cada repe con su pausa y al acabar marca la serie', () async {
-      final id = bench();
-      fit.repHold[id] = 3;
-      start(id);
-      final j = working();
-      fit.session!.exercises.first.sets[j].reps = 3;
-      fit.startRepHold(0, j);
-      expect(fit.holdTotal, 3);
-      expect(fit.holdRepLabel, t.repOfN(1, 3));
-      await endRep();
-      expect(fit.holdRep, 1);
-      expect(fit.holdLead, greaterThan(0), reason: 'a short gap to move between holds');
-      await endRep();
-      await endRep();
-      expect(fit.holding, isFalse);
-      final st = fit.session!.exercises.first.sets[j];
-      expect(st.done, isTrue);
-      expect(st.reps, 3);
-      fit.saveAndExit();
-    });
-
-    test('pararla a medias guarda las repes hechas', () async {
-      final id = bench();
-      fit.repHold[id] = 5;
-      start(id);
-      final j = working();
-      fit.session!.exercises.first.sets[j].reps = 10;
-      fit.startRepHold(0, j);
-      await endRep();
-      await endRep();
-      fit.toggleHoldPause();
-      fit.completeHold();
-      final st = fit.session!.exercises.first.sets[j];
-      expect(st.done, isTrue);
-      expect(st.reps, 2);
-      fit.saveAndExit();
-    });
   });
 }

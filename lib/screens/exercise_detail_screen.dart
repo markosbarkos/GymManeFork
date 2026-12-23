@@ -465,7 +465,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           gc,
           PhosphorIconsRegular.arrowsLeftRight,
           t.eachSide,
-          t.eachSideRepsHint,
+          t.eachSideHint,
           fit.isSidedReps(ex.id),
           () => fit.toggleSidedReps(ex.id),
         ),
@@ -476,6 +476,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       if (ex.equipment == 'Barbell' || ex.equipment == 'Machine') _barRow(gc, ex),
       if ((ex.equipment == 'Machine' || ex.equipment == 'Cable') && mode.isEmpty && !repsOnly)
         _stackRow(context, gc, ex.id),
+      if (fit.takesWeight(ex.id)) _unitRow(gc, ex.id),
       _switchRow(
         gc,
         PhosphorIconsRegular.sparkle,
@@ -1315,6 +1316,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
     );
   }
 
+  Widget _unitRow(GymColors gc, String id) {
+    final other = fit.units == 'kg' ? 'lb' : 'kg';
+    final on = fit.unitsFor(id) == other;
+    return _switchRow(gc, PhosphorIconsRegular.scales, t.exerciseUnitSwitch(other), t.exerciseUnitHint(other), on,
+        () => fit.setExerciseUnits(id, on ? fit.units : other));
+  }
+
   Widget _repHoldRow(GymColors gc, String id) {
     final secs = fit.repHoldFor(id);
     return Padding(
@@ -1325,8 +1333,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t.repHold, style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
             const SizedBox(height: 3),
-            Text(secs > 0 ? t.repHoldOn : t.repHoldHint,
-                style: AppTheme.f(11.5, weight: FontWeight.w500, color: secs > 0 ? gc.accent : gc.textSecondary)),
+            Text(t.repHoldHint, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary)),
           ]),
         ),
         const SizedBox(width: 12),
@@ -1805,7 +1812,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               child: Text(t.progression, style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
             ),
             const SizedBox(width: 12),
-            Flexible(
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 170),
               child: Text(progressRuleName(fit.progressRule(id)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

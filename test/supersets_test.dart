@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => fit.guided = false);
+  tearDown(() => fit.guided = true);
 
   group('#177 saltar dentro de una superserie', () {
     late List<String> ids;
@@ -82,7 +84,6 @@ void main() {
       fit.resetAllData();
       fit.onboarded = true;
       fit.setUnits('kg');
-      fit.autoAdvance = false;
     });
 
     tearDown(() {
@@ -170,8 +171,7 @@ void main() {
     test('a rest set by hand on the last set of a round is respected', () {
       final pair = chainedPair();
       fit.startRoutine(pair.routine);
-      fit.endCountdown();
-      fit.setSetRest(1, 0, 45);
+      fit.session!.exercises[1].sets[0].rest = 45;
       fit.toggleSet(0, 0);
       fit.toggleSet(1, 0);
       expect(fit.restTotal, 45);
@@ -183,7 +183,6 @@ void main() {
       fit.toggleJump(pair.routine.id, pair.a);
       expect(fit.jumpsToNext(pair.routine, pair.a), isTrue);
       fit.startRoutine(pair.routine);
-      expect(fit.inJumpSet, isTrue);
 
       fit.toggleSet(0, 0);
       expect(fit.session!.currentIndex, 1);
@@ -210,14 +209,11 @@ void main() {
       fit.toggleJump(r.id, ids[1]);
       fit.startRoutine(r);
       final s = fit.session!;
-      expect(fit.inJumpSet, isFalse, reason: 'A → B va sin descanso');
-      s.currentIndex = 1;
-      expect(fit.inJumpSet, isTrue, reason: 'B → C descansa');
+      expect(s.exercises[0].jumpNext, isFalse, reason: 'A → B va sin descanso');
+      expect(s.exercises[1].jumpNext, isTrue, reason: 'B → C descansa');
 
       fit.toggleSessionLink(1);
       expect(s.exercises[1].jumpNext, isFalse, reason: 'separar la cadena apaga el jump');
-      fit.toggleSessionJump(1);
-      expect(s.exercises[1].jumpNext, isFalse, reason: 'sin cadena no hay jump');
 
       fit.removeSessionExercise(2);
       expect(s.exercises[1].linkedNext, isFalse, reason: 'el último no enlaza con nada');

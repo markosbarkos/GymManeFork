@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/services/live_workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -6,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => fit.guided = false);
+  tearDown(() => fit.guided = true);
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -136,37 +139,44 @@ void main() {
     return p + s.exercises[s.currentIndex].sets.indexWhere((st) => !st.done);
   }
 
-  test('a set ticked off from the notification while the app was killed counts', () {
-    startAndLog();
-    killAndReopen();
-    final at = position();
+  group('taps on the notification', () {
+    setUp(() {
+      fit.guided = true;
+      fit.startWorkout();
+      fit.toggleMuscle('chest');
+      fit.trainContinue();
+      fit.startSession();
+    });
 
-    LiveWorkout.replayPending({'index': 1, 'progress': at, 'ids': ['done']});
+    test('skip counts when the app was killed before it could act', () {
+      killAndReopen();
+      final g = fit.guide!;
+      expect(g.phase, Phase.ready);
 
-    expect(fit.session!.exercises[1].sets[0].done, true);
-    expect(position(), at + 1);
-  });
+      LiveWorkout.replayPending({'index': 0, 'progress': position(), 'ids': ['skip']});
 
-  test('notification taps from an older point of the workout are dropped', () {
-    startAndLog();
-    killAndReopen();
-    final at = position();
+      expect(fit.guide!.leftMs, lessThanOrEqualTo(kLeadMs), reason: 'three seconds and it starts');
+      expect(fit.sessionPaused, false, reason: 'skip also goes on');
+    });
 
-    LiveWorkout.replayPending({'index': 1, 'progress': at - 1, 'ids': ['done']});
-    LiveWorkout.replayPending({'index': 0, 'progress': at, 'ids': ['done']});
+    test('taps from an older point of the workout are dropped', () {
+      killAndReopen();
+      final at = position(), left = fit.guide!.left;
 
-    expect(fit.session!.exercises[1].sets[0].done, false,
-        reason: 'the workout moved on since the tap, so it would tick the wrong set');
-  });
+      LiveWorkout.replayPending({'index': 0, 'progress': at + 1, 'ids': ['skip']});
+      LiveWorkout.replayPending({'index': 1, 'progress': at, 'ids': ['skip']});
 
-  test('skip rest from the notification ends the rest on reopen', () {
-    startAndLog();
-    fit.session!.restEndsAt = DateTime.now().add(const Duration(seconds: 60));
-    killAndReopen();
+      expect(fit.guide!.left, left, reason: 'the workout moved on since the tap');
+      expect(fit.sessionPaused, true);
+    });
 
-    LiveWorkout.replayPending({'index': 1, 'progress': position(), 'ids': ['skip']});
-
-    expect(fit.session!.restEndsAt, isNull);
+    test('a button from the old notification does nothing', () {
+      killAndReopen();
+      final left = fit.guide!.left;
+      LiveWorkout.replayPending({'index': 0, 'progress': position(), 'ids': ['done', 'add', 'next']});
+      expect(fit.guide!.left, left);
+      expect(fit.session!.exercises.every((e) => e.sets.every((st) => !st.done)), true);
+    });
   });
 
   test('pause and resume from the notification never flip the wrong way', () {
