@@ -5,33 +5,40 @@ app=com.gymmane.app
 band=com.xiaomi.wearable
 now=$1
 older=${2:-}
+kind=${KIND:-update}
+data=/data/data/$app
+graphics=$data/shared_prefs/gymmane_graphics.xml
 work=$(mktemp -d)
 failed=0
 
-say() { printf '\n=== %s\n' "$*"; }
+say() { printf '\n=== %s  [%s]\n' "$*" "$(date -u +%H:%M:%S)"; }
 a() { timeout "${patience:-60}" adb "$@"; }
 shell() { a shell "$@" 2>&1 | tr -d '\r'; }
-crashes() { a logcat -b crash -d -v brief 2>/dev/null | grep -cE "Process: $app[, ]|>>> $app"; }
-pid() { shell pidof "$app"; }
+crashes() { a logcat -b crash -d -v brief 2> /dev/null | grep -cE "Process: $app[, ]|>>> $app"; }
+pid() { shell pidof "$app" | grep -oE '^[0-9]+' | head -1; }
+must() { "$@" || failed=1; }
+
+here() {
+  [ "$(timeout 15 adb get-state 2> /dev/null)" = device ] && return 0
+  say "The test phone itself is gone"
+  tail -30 "${EMULATOR_LOG:-/dev/null}" | cut -c1-300
+  free -m
+  df -h / | tail -1
+  sudo dmesg 2> /dev/null | grep -iE 'oom|killed|segfault|qemu' | tail -5
+  exit 2
+}
 
 still_open() {
   local seen ended
   seen=$(pid)
   ended=$(crashes)
+  here
   if [ -n "$seen" ] && [ "$ended" = 0 ]; then
     echo "OK     $1"
     return 0
   fi
   echo "CRASH  $1 (crashes: $ended, process: ${seen:-gone})"
   return 1
-}
-
-here() {
-  [ "$(timeout 15 adb get-state 2>/dev/null)" = device ] && return 0
-  say "The test phone itself is gone"
-  tail -25 "${EMULATOR_LOG:-/dev/null}"
-  free -m
-  exit 2
 }
 
 open_app() {
@@ -42,7 +49,26 @@ open_app() {
   still_open "$1"
 }
 
-must() { "$@" || failed=1; }
+load() {
+  shell dumpsys meminfo "$app" | grep -E 'TOTAL PSS|Graphics:|Native Heap:' | head -3
+  shell top -b -n 1 -m 4 | tail -4
+}
+
+inside() {
+  shell cat "$graphics" | grep -E 'stuck|strikes|mode' || echo "graphics: normal"
+  echo "Workouts saved: $(shell cat "$data/shared_prefs/FlutterSharedPreferences.xml" | grep -o 'Barbell Bench Press' | wc -l)"
+}
+
+screen() {
+  shell uiautomator dump /sdcard/ui.xml > /dev/null
+  echo "On the screen:"
+  shell cat /sdcard/ui.xml | grep -oE '(text|content-desc)="[^"]+"' | head -"${1:-30}"
+}
+
+put() {
+  patience=200 a install -r "$1" || { here; exit 1; }
+  shell pm grant "$app" android.permission.POST_NOTIFICATIONS
+}
 
 stand_in() {
   local tools jar
@@ -98,27 +124,52 @@ a wait-for-device
 sleep 3
 a logcat -G 8M
 
+if [ "$kind" = older ]; then
+  say "The older version, again and again"
+  put "$older"
+  for turn in 1 2 3 4 5; do
+    a logcat -c
+    open_app "older version, start $turn" 25
+    a logcat -d -v time | grep -E ' [IWE]/WM-|FATAL|SecurityException|JobScheduler.*gymmane' | cut -c1-230 | head -14
+    shell am force-stop "$app"
+    shell "sed -i '/stuck/d; /strikes/d' $graphics"
+  done
+  exit 0
+fi
+
+if [ "$kind" = slow ]; then
+  say "This version in its slow graphics mode"
+  put "$now"
+  shell am start -n "$app/.MainActivity" > /dev/null
+  sleep 15
+  shell am force-stop "$app"
+  shell "sed -i 's#</map>#<string name=\"mode\">compat</string></map>#' $graphics"
+  inside
+  for turn in 1 2 3; do
+    must open_app "slow graphics, start $turn" 25
+    load
+    shell am force-stop "$app"
+  done
+  exit "$failed"
+fi
+
 if [ -n "$older" ]; then
   say "The older version"
-  patience=200 a install -r "$older"
-  shell pm grant "$app" android.permission.POST_NOTIFICATIONS
-  open_app "older version, start 1" 12
-  a logcat -b crash -d -v brief | head -45
-  for turn in 2 3 4; do open_app "older version, start $turn" 10; done
-  shell dumpsys activity exit-info "$app" | grep -E 'reason=' | head -6
-  shell cat "/data/data/$app/shared_prefs/gymmane_graphics.xml"
-  echo "Workouts saved: $(shell cat "/data/data/$app/shared_prefs/FlutterSharedPreferences.xml" | grep -o 'Barbell Bench Press' | wc -l)"
+  put "$older"
+  open_app "older version, start 1" 15
+  a logcat -b crash -d -v brief | head -24
+  open_app "older version, start 2" 15
+  shell am force-stop "$app"
+  shell "sed -i '/stuck/d; /strikes/d; s#</map>#<int name=\"strikes\" value=\"2\" /><boolean name=\"stuck\" value=\"true\" /></map>#' $graphics"
+  inside
 fi
 
 say "This version"
-patience=200 a install -r "$now" || exit 1
-shell pm grant "$app" android.permission.POST_NOTIFICATIONS
+put "$now"
 must open_app "first start" 50
-shell cat "/data/data/$app/shared_prefs/gymmane_graphics.xml"
-echo "Workouts saved: $(shell cat "/data/data/$app/shared_prefs/FlutterSharedPreferences.xml" | grep -o 'Barbell Bench Press' | wc -l)"
-shell uiautomator dump /sdcard/ui.xml > /dev/null
-echo "On the screen:"
-shell cat /sdcard/ui.xml | grep -oE '(text|content-desc)="[^"]+"' | head -40
+inside
+load
+screen 40
 
 for turn in 2 3 4; do
   shell am force-stop "$app"
@@ -145,6 +196,7 @@ a logcat -b crash -c
 a logcat -c
 shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler "$app" "${job:-0}"
 sleep 45
+here
 a logcat -d -v brief -s 'WM-WorkerWrapper:*' 'WM-Processor:*' 'GymMane:*' 'flutter:*' 'AndroidRuntime:*' | tail -15
 if [ "$(crashes)" = 0 ]; then echo "OK     hourly check"; else echo "CRASH  hourly check"; a logcat -b crash -d | head -40; failed=1; fi
 
@@ -167,11 +219,12 @@ shell am start -n "$app/.MainActivity" > /dev/null
 sleep 6
 patience=150 shell monkey -p "$app" --throttle 60 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 7 900 | tail -3
 sleep 3
+here
 if [ "$(crashes)" = 0 ]; then echo "OK     random taps"; else echo "CRASH  random taps"; a logcat -b crash -d | head -60; failed=1; fi
 
 say "A first install"
 a uninstall "$app" > /dev/null
-patience=200 a install "$now"
+put "$now"
 must open_app "first install" 20
 
 if [ "$failed" != 0 ]; then
