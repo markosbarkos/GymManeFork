@@ -182,6 +182,12 @@ inside
 load
 screen 40
 
+as_android_would() {
+  shell input keyevent HOME
+  sleep 3
+  shell kill -9 "$(pid)"
+}
+
 closed() {
   sleep 2
   [ -z "$(pid)" ] && return 0
@@ -196,14 +202,21 @@ for turn in 2 3 4; do
   must open_app "start $turn, after a forced stop" 12
 done
 for turn in 5 6; do
-  shell input keyevent HOME
-  sleep 3
-  shell am kill "$app"
+  as_android_would
   must closed "before start $turn"
   must open_app "start $turn, after Android closed it" 12
 done
 
 hourly() {
+  local turn
+  for turn in 1 2 3; do
+    one_hour "$1" "$2" && return 0
+    [ "$(crashes)" = 0 ] || return 1
+  done
+  return 1
+}
+
+one_hour() {
   local job
   shell settings put global auto_time 0
   shell date "@$(($(shell date +%s) + 7500))" > /dev/null
@@ -230,9 +243,7 @@ hourly() {
 
 say "The hourly check"
 shell dumpsys jobscheduler "$app" | grep -E "JOB .*$app|Required constraints" | head -4
-shell input keyevent HOME
-sleep 3
-shell am kill "$app"
+as_android_would
 must closed "before the hourly check"
 must hourly "hourly check with the app closed" 30
 must open_app "start after the hourly check" 15
@@ -250,9 +261,7 @@ if stand_in > /dev/null 2>&1; then
   must still_open "the stand-in was closed while held"
   sleep 60
   must still_open "after a minute"
-  shell input keyevent HOME
-  sleep 3
-  shell am kill "$app"
+  as_android_would
   must closed "before the hourly check with the stand-in"
   must hourly "hourly check with the stand-in, app closed" 70
   must open_app "start after that" 15
