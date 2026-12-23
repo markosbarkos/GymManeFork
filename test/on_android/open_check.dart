@@ -55,6 +55,7 @@ void _count() {
 @pragma('vm:entry-point')
 Future<void> bandSync() async {
   await _MadeUpXiaomi.open();
+  Timer.periodic(const Duration(seconds: 1), (_) => debugPrint('check hourly: asked ${_MadeUpXiaomi.asked}'));
   return app.bandSync();
 }
 
@@ -137,7 +138,7 @@ class _MadeUpXiaomi extends HttpOverrides {
       'resting_heart_rate' => each(_day, (t) => {'date_time': t, 'bpm': 54 + t ~/ _day % 5}),
       'sleep' => [
           for (final t in _every(_day, from, to))
-            if (t + 23400 <= to) _row(key, t + 23400, _night(t - 3600, t + 23400)),
+            if (math.min(t + 23400, _now - 600) case final wake) _row(key, wake, _night(wake - 27000, wake)),
         ],
       _ => const [],
     };

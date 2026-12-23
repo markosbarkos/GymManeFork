@@ -115,27 +115,26 @@ jobs:
 
       - name: Build it
         run: |
-          mkdir -p "$RUNNER_TEMP/check"
+          keep="$GITHUB_WORKSPACE/android-check"
+          mkdir -p "$keep"
           build() {
             flutter pub get > /dev/null
             flutter build apk --release --target-platform android-x64 --build-number="$1" -t test/on_android/open_check.dart
             cp build/app/outputs/flutter-apk/app-release.apk "$2"
           }
-          (build 2 "$RUNNER_TEMP/check/now.apk")
+          (build 2 "$keep/now.apk")
           if [ -n "$BEFORE" ]; then
             git worktree add "$RUNNER_TEMP/older" "$BEFORE"
             mkdir -p "$RUNNER_TEMP/older/test/on_android"
             cp test/on_android/open_check.dart "$RUNNER_TEMP/older/test/on_android/"
-            (cd "$RUNNER_TEMP/older" && build 1 "$RUNNER_TEMP/check/before.apk")
+            (cd "$RUNNER_TEMP/older" && build 1 "$keep/before.apk")
           fi
 
       - name: Keep it for the next step
-        uses: actions/upload-artifact@v4
+        uses: actions/cache/save@v4
         with:
-          name: android-check
-          path: ${{ runner.temp }}/check
-          retention-days: 3
-          if-no-files-found: error
+          path: android-check
+          key: android-check-${{ github.run_id }}
 
   open:
     name: Open it on Android
@@ -143,20 +142,14 @@ jobs:
     if: ${{ !cancelled() && (needs.check.result == 'success' || inputs.built != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      actions: read
-      contents: read
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { android: 36, gpu: swiftshader_indirect, more: -feature -Vulkan, size: 480x1040, kind: update }
-          - { android: 36, gpu: swangle_indirect, more: -feature -Vulkan, size: 480x1040, kind: update }
-          - { android: 36, gpu: host, more: '', size: 480x1040, kind: update }
-          - { android: 36, gpu: host, more: -feature -Vulkan, size: 480x1040, kind: update }
-          - { android: 36, gpu: lavapipe, more: '', size: 480x1040, kind: update }
-          - { android: 34, gpu: swiftshader_indirect, more: -feature -Vulkan, size: 480x1040, kind: update }
-          - { android: 34, gpu: host, more: '', size: 480x1040, kind: update }
+          - { android: 36, kind: update }
+          - { android: 35, kind: update }
+          - { android: 34, kind: update }
+          - { android: 36, kind: slow }
     env:
       KIND: ${{ matrix.kind }}
       IMAGE: system-images;android-${{ matrix.android }};google_apis;x86_64
@@ -166,12 +159,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Get the check
-        uses: actions/download-artifact@v4
+        uses: actions/cache/restore@v4
         with:
-          name: android-check
-          path: ${{ runner.temp }}/check
-          run-id: ${{ inputs.built || github.run_id }}
-          github-token: ${{ github.token }}
+          path: android-check
+          key: android-check-${{ inputs.built || github.run_id }}
+          fail-on-cache-miss: true
 
       - name: Start Android
         run: |
@@ -186,16 +178,12 @@ jobs:
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes 2> /dev/null | "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
           echo no | "$tools/avdmanager" create avd -n check -k "$IMAGE" -d pixel_7
-          size=${{ matrix.size }}
           sed -i "/hw.lcd/d" "$ANDROID_AVD_HOME/check.avd/config.ini"
-          printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\n' \
-            "${size%x*}" "${size#*x}" "$((${size%x*} * 420 / 1080))" >> "$ANDROID_AVD_HOME/check.avd/config.ini"
+          printf 'hw.lcd.width=480\nhw.lcd.height=1040\nhw.lcd.density=186\n' >> "$ANDROID_AVD_HOME/check.avd/config.ini"
           sudo apt-get update -qq > /dev/null 2>&1
           sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libgl1-mesa-dri libegl1 libglx-mesa0 > /dev/null 2>&1
-          "$ANDROID_HOME/emulator/emulator" -version | head -1
-          "$ANDROID_HOME/emulator/emulator" -help-gpu | head -40
           nohup xvfb-run -a bash -c '"$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot \
-            -no-skin -gpu ${{ matrix.gpu }} ${{ matrix.more }} -memory 4096 -cores 3; echo "The test phone ended with $?"' \
+            -no-skin -gpu host -memory 4096 -cores 3; echo "The test phone ended with $?"' \
             > "$RUNNER_TEMP/emulator.log" 2>&1 &
           timeout 420 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
             'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' ||
@@ -203,5 +191,5 @@ jobs:
 
       - name: Open it
         run: |
-          cd "$RUNNER_TEMP/check"
+          cd android-check
           bash "$GITHUB_WORKSPACE/test/on_android/open_check.sh" now.apk $(ls before.apk 2> /dev/null)

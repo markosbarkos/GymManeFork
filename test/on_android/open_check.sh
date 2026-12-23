@@ -59,6 +59,7 @@ load() {
 
 inside() {
   shell cat "$graphics" | grep -E 'stuck|strikes|mode' || echo "graphics: normal"
+  shell dumpsys package "$app" | grep -m1 'ACCESS_NETWORK_STATE: granted' || echo "network state: not allowed"
   echo "Workouts saved: $(shell cat "$data/shared_prefs/FlutterSharedPreferences.xml" | grep -o 'Barbell Bench Press' | wc -l)"
 }
 
@@ -207,18 +208,27 @@ shell input keyevent HOME
 sleep 3
 shell am kill "$app"
 must closed "before the hourly check"
-shell dumpsys jobscheduler "$app" | grep -E "JOB .*$app|Required constraints|Requires: network" | head -8
-job=$(shell dumpsys jobscheduler "$app" | grep -oE '#u[0-9]+a[0-9]+/[0-9]+' | head -1 | cut -d/ -f2)
+shell dumpsys jobscheduler "$app" | grep -E "JOB .*$app|Required constraints" | head -4
+job=$(shell dumpsys jobscheduler "$app" | grep -E "JOB .*$app" | grep -oE 'u[0-9]+a[0-9]+/[0-9]+' | head -1 | cut -d/ -f2)
 a logcat -b crash -c
 a logcat -c
 shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler "$app" "${job:-0}"
 sleep 45
 here
-a logcat -d -v brief -s 'WM-WorkerWrapper:*' 'WM-Processor:*' 'GymMane:*' 'flutter:*' 'AndroidRuntime:*' | tail -15
-if [ "$(crashes)" = 0 ]; then echo "OK     hourly check"; else echo "CRASH  hourly check"; a logcat -b crash -d | head -40; failed=1; fi
+a logcat -d -v time | grep -E "check hourly|GymMane|Worker result .*BandSync|gymmane.*Worker result" | cut -c1-200 | tail -8
+if [ "$(crashes)" != 0 ]; then
+  echo "CRASH  hourly check"
+  a logcat -b crash -d | head -40
+  failed=1
+elif a logcat -d | grep -q 'check hourly: asked [1-9]'; then
+  echo "OK     hourly check"
+else
+  echo "STUCK  the hourly check did not run"
+  failed=1
+fi
 
 say "With a stand-in for Mi Fitness"
-if stand_in; then
+if stand_in > /dev/null 2>&1; then
   shell am force-stop "$app"
   must open_app "start with the stand-in" 20
   echo "Stand-in woken: $(shell pidof "$band:device" | grep -cE '[0-9]')"
