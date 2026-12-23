@@ -13,9 +13,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  SharedPreferences? kept;
+
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await Store.instance.init();
+    kept ??= await SharedPreferences.getInstance();
     fit.saveAndExit();
     fit.sessions.clear();
     fit.bodyweight.clear();
@@ -146,9 +149,7 @@ void main() {
     final data = Store.instance.load();
     expect(data['sessions'], isNotEmpty);
     final bad = jsonEncode({...data, 'routines': [5], 'weeklyPlan': {'x': 3}});
-    SharedPreferences.setMockInitialValues({'gymmane_v1': bad});
-    await (await SharedPreferences.getInstance()).reload();
-    await (await SharedPreferences.getInstance()).setString('gymmane_v1', bad);
+    await kept!.setString('gymmane_v1', bad);
     fit.sessions.clear();
     fit.openStore();
     expect(fit.dataLost, isTrue);
@@ -160,7 +161,7 @@ void main() {
   });
 
   test('data that cannot be read at all is set aside before starting again', () async {
-    await (await SharedPreferences.getInstance()).setString('gymmane_v1', '{"sessions":[{"d":');
+    await kept!.setString('gymmane_v1', '{"sessions":[{"d":');
     expect(Store.instance.unreadable, isTrue);
     fit.openStore();
     expect(fit.dataLost, isTrue);
