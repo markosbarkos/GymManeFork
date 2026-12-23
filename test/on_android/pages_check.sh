@@ -125,7 +125,7 @@ hold Egg 2.5
 ask words
 back
 says "holding a food opens it, back closes it" Favourites Done
-press "What did you eat?" 3
+press _SearchInput 3
 keyboard "the keyboard opens" true
 shell input text banana > /dev/null
 sleep 2.5
