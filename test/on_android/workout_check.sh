@@ -168,8 +168,19 @@ shade() {
 }
 
 medals() {
-  for _ in 1 2 3 4 5 6; do
-    case "$(ask words)" in *Awesome!*) press Awesome! 2 ;; *) return 0 ;; esac
+  local quiet=0
+  for _ in $(seq 60); do
+    case "$(ask words)" in
+      *Awesome!*)
+        press Awesome! 1.5
+        quiet=0
+        ;;
+      *)
+        quiet=$((quiet + 1))
+        [ "$quiet" = 6 ] && return 0
+        sleep 1
+        ;;
+    esac
   done
 }
 
@@ -201,6 +212,7 @@ press Start 1
 
 say "The running page"
 is "it starts by itself with a countdown" '.live and .route == "session" and .phase == "ready" and .runs and .left <= 5'
+[ "$(value .live)" = true ] || exit 1
 ring
 ask words
 until_is "the first set starts by itself" '.phase == "work" and .set == 0' 14
