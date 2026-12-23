@@ -46,7 +46,7 @@ press() {
     sleep 1
   done
   if [ "$at" = none ]; then
-    wrong "there is no \"$1\" on the screen" "$(ask words)"
+    wrong "there is no \"$1\" on the screen" "$(ask words) $(shell dumpsys window | grep -m1 mCurrentFocus)"
     return 1
   fi
   set -- "$1" "${2:-1}" $at
@@ -213,6 +213,7 @@ back_in() { shell am start -n "$app/.MainActivity" > /dev/null; sleep "${1:-3}";
 fine() { must still_open "$1"; }
 
 say "This version"
+shell settings put system screen_off_timeout 1800000
 put "$now"
 open_app "first start" 50 || exit 1
 medals
