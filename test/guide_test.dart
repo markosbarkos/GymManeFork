@@ -36,6 +36,8 @@ Phase get phase => fit.guide!.phase;
 String here() => '${phase.name} ${fit.session!.currentIndex}.${fit.guide!.set}.${fit.guide!.side}';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUp(() {
     guideNow = () => at;
     fit.resetAllData();

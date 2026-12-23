@@ -96,6 +96,7 @@ ring() {
     phase=$(value .phase)
     case $phase in work) tone=3DDC84 ;; rest) tone=61C7FF ;; *) tone=FFD24A ;; esac
     read -r x y l _ <<< "$(ask GuideRing)"
+    [ -n "$l" ] || { wrong "the ring is on the screen"; return 1; }
     r=$(((x - l) * 45 / 50))
     shot ring
     seen=$(look near "$work/ring.raw" $((x - r * 42 / 100)) $((y - r * 91 / 100)) "$tone")
@@ -107,6 +108,7 @@ ring() {
 drawing() {
   local l t r b moved
   read -r _ _ l t r b <<< "$(ask GuideArt)"
+  [ -n "$b" ] || { wrong "the drawing is on the screen"; return 1; }
   shot one
   sleep "$2"
   shot two
@@ -165,6 +167,12 @@ shade() {
   sleep 1
 }
 
+medals() {
+  for _ in 1 2 3 4 5 6; do
+    case "$(ask words)" in *Awesome!*) press Awesome! 2 ;; *) return 0 ;; esac
+  done
+}
+
 home() { shell input keyevent HOME > /dev/null; }
 back_in() { shell am start -n "$app/.MainActivity" > /dev/null; sleep "${1:-3}"; }
 fine() { must still_open "$1"; }
@@ -172,6 +180,7 @@ fine() { must still_open "$1"; }
 say "This version"
 put "$now"
 open_app "first start" 50 || exit 1
+medals
 saved=$(value .saved)
 
 say "Picking"
@@ -333,6 +342,7 @@ say "Cardio"
 a uninstall "$app" > /dev/null
 put "$now"
 open_app "a new install" 40 || exit 1
+medals
 saved=$(value .saved)
 press "Start workout" 2
 press "Choose a focus" 2
@@ -344,6 +354,7 @@ is "cardio runs in minutes" '.phase == "work" and .whole >= 300'
 press "More options" 1.5
 press "End workout" 2
 is "ending saves what was done" ".over and .saved == $((saved + 1))"
+medals
 ask words
 press Done 2
 saved=$(value .saved)
@@ -372,6 +383,7 @@ took=$(($(date +%s) - begun))
 echo "       it took $took s, the page said $minutes min on medium"
 is "it ended by itself with every set done" ".over and .done == $many and .saved == $((saved + 1))"
 ask state | jq -c .last
+medals
 ask words
 press Done 2
 is "and it is in the history" ".saved == $((saved + 1)) and .route == \"home\""

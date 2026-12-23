@@ -199,9 +199,10 @@ void main() {
 
       fit.parkSession();
       expect(fit.route, 'home');
-      expect(fit.isWorkoutRunning, isTrue, reason: 'leaving the screen does not end the workout');
+      expect(fit.isWorkoutRunning, isFalse, reason: 'leaving pauses it');
 
       fit.resumeSession();
+      expect(fit.isWorkoutRunning, isTrue, reason: 'coming back goes on');
       fit.toggleSessionPause();
       expect(fit.isWorkoutRunning, isFalse, reason: 'paused');
       fit.toggleSessionPause();
