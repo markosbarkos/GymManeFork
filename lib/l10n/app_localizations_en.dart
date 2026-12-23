@@ -1661,14 +1661,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveChannelWhy => 'Shows the current exercise, set and rest timer while you train';
 
   @override
-  String liveSet(int n, int total) {
-    return 'Set $n of $total';
-  }
-
-  @override
-  String get liveAllDone => 'All sets done';
-
-  @override
   String get placePlates => 'Plates and bar';
 
   @override

@@ -136,8 +136,32 @@ on_time() {
 
 noted() {
   shell dumpsys notification --noredact |
-    awk -v app="pkg=$app" '/NotificationRecord\(/ {on = index($0, app) > 0} on' |
-    grep -E 'android.title=|android.text=|android.subText=|flags=|\[[0-9]\] "' | sort -u | head -14
+    awk -v app="pkg=$app" '/NotificationRecord\(/ {on = index($0, app) > 0} /NotificationChannel\{/ {on = 0} on' |
+    grep -oE 'android\.(title|text|subText)=.*|\[[0-9]\] "[^"]+"' | sort -u
+}
+
+button() {
+  shell am broadcast -n "$app/.LiveActionReceiver" -a "$app.LIVE_ACTION.workout.$1" --es live workout --es id "$1" > /dev/null
+  sleep 1.5
+}
+
+in_recents() { shell dumpsys activity recents | grep -E 'Recent #' | grep -q "$app"; }
+
+swipe_away() {
+  local from task
+  for from in 520 640 760; do
+    shell input keyevent APP_SWITCH > /dev/null
+    sleep 3
+    shell input swipe 240 "$from" 240 30 180 > /dev/null
+    sleep 2
+    home
+    sleep 1
+    in_recents || { echo "       swiped away from $from"; return 0; }
+  done
+  task=$(shell dumpsys activity recents | grep -E 'Recent #' | grep "$app" | grep -oE '#[0-9]+ type' | grep -oE '[0-9]+' | head -1)
+  shell am stack remove "$task" > /dev/null
+  sleep 2
+  in_recents && echo "       still in the recent apps" || echo "       closed as task $task"
 }
 
 shade() {
@@ -276,17 +300,23 @@ shell dumpsys vibrator_manager 2> /dev/null | grep -i "$app" | tail -3 | cut -c1
 shell input keyevent WAKEUP > /dev/null
 shell wm dismiss-keyguard > /dev/null
 sleep 2
-shade Pause
+case "$(noted | paste -sd' ')" in
+  *Pause*Skip*) right "the notification has Pause and Skip" ;;
+  *) wrong "the notification has Pause and Skip" "$(noted)" ;;
+esac
+button pause
 is "Pause in the notification" .paused
 noted
 shade Resume
-is "Resume in the notification" '.paused | not'
+is "Resume, tapped in the notification" '.paused | not'
+until_is "a rest or a set with time left" '.runs and .left > 6' 30
 was=$(value '[.at,.set,.phase]|tojson')
-shade Skip
+button skip
 is "Skip in the notification" "([.at,.set,.phase]|tojson) != $(jq -n --arg w "$was" '$w') or .left <= 3"
 back_in
 is "opening the app shows the same workout" '.route == "session" and .live and .runs'
 ask words
+case "$(ask words)" in *"Rest over"*) wrong "nothing covers the page" ;; *) right "nothing covers the page" ;; esac
 fine "in the background"
 
 say "Leaving and coming back"
@@ -312,13 +342,7 @@ sleep 3
 fine "turning the phone and large letters"
 
 say "Swiped away"
-shell input keyevent APP_SWITCH > /dev/null
-sleep 3
-shell input swipe 240 520 240 40 250 > /dev/null
-sleep 3
-home
-sleep 1
-shell dumpsys activity activities | grep -cE "ActivityRecord.*$app/.MainActivity" | sed 's/^/       pages still open: /'
+swipe_away
 if [ -n "$(pid)" ]; then is "closing the app pauses the workout" '.paused and .live'; else echo "       the app is closed"; fi
 was=$(value '[.at,.set]|tojson')
 back_in 8

@@ -3031,18 +3031,6 @@ abstract class AppLocalizations {
   /// **'Shows the current exercise, set and rest timer while you train'**
   String get liveChannelWhy;
 
-  /// No description provided for @liveSet.
-  ///
-  /// In en, this message translates to:
-  /// **'Set {n} of {total}'**
-  String liveSet(int n, int total);
-
-  /// No description provided for @liveAllDone.
-  ///
-  /// In en, this message translates to:
-  /// **'All sets done'**
-  String get liveAllDone;
-
   /// No description provided for @placePlates.
   ///
   /// In en, this message translates to:

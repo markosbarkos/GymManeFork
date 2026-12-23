@@ -98,7 +98,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   String? _incoming;
   late final AnimationController _collapse;
   bool _collapsed = false;
-  int _restTick = fit.restDoneTick;
   final _snap = SnapshotController();
   final _appKey = GlobalKey();
   ui.Image? _blurred;
@@ -119,7 +118,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     fit.refreshAlarmPermission();
     fit.addListener(_queueCelebration);
     fit.addListener(_offerIncoming);
-    fit.addListener(_restOver);
     fit.addListener(_xiaomiDone);
     _queueCelebration();
     IncomingShare.listen(_receive);
@@ -233,24 +231,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) showXiaomiArrived(context);
     });
-  }
-
-  void _restOver() {
-    if (fit.restDoneTick == _restTick) return;
-    _restTick = fit.restDoneTick;
-    final s = fit.session;
-    final ex = fit.currentExercise;
-    if (!mounted || s == null || ex == null) return;
-    final done = ex.sets.where((st) => st.done).length;
-    final next = done < ex.sets.length ? t.liveSet(done + 1, ex.sets.length) : t.liveAllDone;
-    showNotchToast(
-      context,
-      t.restOverTitle,
-      subtitle: '${ex.name} · $next',
-      icon: PhosphorIconsFill.timer,
-      accent: context.gc.sage,
-      sound: false,
-    );
   }
 
   Future<void> _offerLiteMode() async {
@@ -378,7 +358,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     fit.removeListener(_fitChanged);
     _snap.dispose();
     _collapse.dispose();
-    fit.removeListener(_restOver);
     fit.removeListener(_xiaomiDone);
     fit.removeListener(_offerIncoming);
     fit.removeListener(_queueCelebration);

@@ -83,10 +83,12 @@ void main() {
     await tap(tester, find.byIcon(PhosphorIconsFill.skipForward));
     expect(find.text('Rest'), findsOneWidget);
     expect(find.text('Next: set 2 of 4'), findsOneWidget);
+    expect(find.text('Rest over'), findsNothing);
     expect(fit.session!.exercises.first.sets.first.done, true);
 
     await tap(tester, find.byIcon(PhosphorIconsFill.skipForward), 3.2);
     expect(find.text('Set 2 of 4'), findsOneWidget);
+    expect(find.text('Rest over'), findsNothing, reason: 'the page itself says it');
     await tap(tester, find.byIcon(PhosphorIconsFill.skipBack), 0.4);
     expect(find.text('Set 1 of 4'), findsOneWidget, reason: 'back right away means the set before');
     await wait(tester, 6);

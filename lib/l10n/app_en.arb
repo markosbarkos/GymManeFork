@@ -577,9 +577,6 @@
   "hrStrapForget": "Forget",
   "liveChannel": "Ongoing workout",
   "liveChannelWhy": "Shows the current exercise, set and rest timer while you train",
-  "liveSet": "Set {n} of {total}",
-  "@liveSet": { "placeholders": { "n": { "type": "int" }, "total": { "type": "int" } } },
-  "liveAllDone": "All sets done",
 
   "placePlates": "Plates and bar",
   "platesAll": "Everything available",
