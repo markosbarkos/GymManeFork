@@ -74,6 +74,7 @@ Free, for Android, and it reads your Mi Band through your Xiaomi account.
 ### Exercises and tools
 
 - **600+ exercises** with smooth moving drawings and instructions
+- **200 of them need no equipment**, for training at home
 - Browse by muscle, equipment or level, or add **your own**
 - Use **your own photo, GIF or video** for any exercise
 - **Places**: tell it your kit and it only suggests what fits

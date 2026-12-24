@@ -165,6 +165,7 @@ const Set<String> kOneSide = {
   'kettlebell-front-squat',
   'kettlebell-push-press',
   'kettlebell-high-pull',
+  'self-resisted-curl',
 };
 
 const List<(String, String)> _families = [

@@ -95,4 +95,29 @@ void main() {
     expect(ex.steps.first.toLowerCase(), contains('dip belt'));
     expect(ex.steps[1].toLowerCase(), contains('parallel bars'));
   });
+
+  test('a place without equipment only gets moves that need none', () {
+    fit.activePlaceId = fit.addPlace('Home');
+    for (final muscle in kFilterMuscles) {
+      fit.startWorkout([muscle]);
+      fit.trainContinue();
+      expect(fit.sessionPicks.length, greaterThanOrEqualTo(3), reason: muscle);
+      for (final id in fit.sessionPicks) {
+        final e = fit.exerciseById(id)!;
+        expect(isNoKit(e), isTrue, reason: '$muscle: ${e.name}');
+        expect(e.difficulty, isNot('Advanced'), reason: '$muscle: ${e.name}');
+        final others = fit.alikes(e, n: 60).where((o) => !kStretchIds.contains(o.id)).map(isNoKit).toList();
+        final kit = others.indexOf(false);
+        if (kit >= 0) expect(others.skip(kit), everyElement(isFalse), reason: e.name);
+      }
+    }
+  });
+
+  test('a pull-up bar move at home comes back once it is a favourite', () {
+    fit.activePlaceId = fit.addPlace('Home');
+    fit.toggleFavorite('dead-hang-hold');
+    fit.startWorkout(['forearm']);
+    fit.trainContinue();
+    expect(fit.sessionPicks, contains('dead-hang-hold'));
+  });
 }

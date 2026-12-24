@@ -1217,4 +1217,15 @@ const kDetailedDefaults = <String, List<DetailedTarget>>{
   ],
   'deep-squat-hold': [DetailedTarget.hipAdductors, DetailedTarget.gluteusMaximus],
   'wrist-flexor-stretch': [DetailedTarget.wristFlexors],
+  'self-resisted-curl': [DetailedTarget.bicepsBrachii, DetailedTarget.brachialis],
+  'towel-biceps-curl': [
+    DetailedTarget.bicepsBrachii,
+    DetailedTarget.brachialis,
+    DetailedTarget.brachioradialis,
+  ],
+  'towel-twist': [
+    DetailedTarget.wristFlexors,
+    DetailedTarget.wristExtensors,
+    DetailedTarget.extrinsicFingerFlexors,
+  ],
 };

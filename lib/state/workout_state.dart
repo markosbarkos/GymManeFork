@@ -145,12 +145,21 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     'press', 'push-up', 'dip', 'row', 'pull-up', 'squat', 'leg press', 'lunge', 'deadlift', 'hinge', 'bridge', 'swing',
   };
 
+  bool _outOfReach(Exercise e) =>
+      activePlace != null &&
+      gearHere.length == 1 &&
+      kNeedsKit.contains(e.id) &&
+      favorites[e.id] != true &&
+      exerciseHistory(e.id).isEmpty;
+
   List<Exercise> _defaultPicks(List<String> muscles) {
     if (muscles.isEmpty) return const [];
     final pool = getFilteredExercises(muscles).where((e) => suggests(e.id) && !isCardio(e.id)).toList();
-    final want = math.min(pool.length, const [4, 5, 6][math.min(muscles.length, 3) - 1]);
     final picks = <Exercise>[];
     int known(Exercise e) => favorites[e.id] == true ? 0 : (exerciseHistory(e.id).isNotEmpty ? 1 : 2);
+    final fair = pool.where((e) => !_outOfReach(e) && (known(e) < 2 || e.difficulty != 'Advanced')).length;
+    final most = const [4, 5, 6][math.min(muscles.length, 3) - 1];
+    final want = math.min(fair > 0 ? fair : pool.length, most);
     int again(Exercise e) {
       final family = moveFamily(e.name);
       if (family.isEmpty || favorites[e.id] == true) return 0;
@@ -158,6 +167,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     }
 
     List<int> order(Exercise e, String muscle) => [
+          _outOfReach(e) ? 1 : 0,
           e.primary == muscle ? 0 : (muscles.contains(e.primary) ? 1 : 2),
           known(e) < 2 ? 0 : (e.difficulty == 'Advanced' ? 2 : (kRarePicks.contains(e.id) ? 1 : 0)),
           kStretchIds.contains(e.id) ? 1 : 0,
@@ -211,6 +221,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
         (e.equipment == from.equipment ? 1 : 0) +
         (e.secondary.any(shared.contains) ? 1 : 0) -
         (e.difficulty == 'Advanced' && from.difficulty != 'Advanced' ? 6 : 0) -
+        (_outOfReach(e) ? 30 : 0) -
         (kStretchIds.contains(e.id) != stretch ? 20 : 0);
     final pool = [
       for (final e in allExercises)

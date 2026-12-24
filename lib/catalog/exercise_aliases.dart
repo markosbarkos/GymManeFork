@@ -574,4 +574,12 @@ const Map<String, List<String>> kExerciseAliases = {
   'Standing Side Stretch': ['Side Bend Stretch', 'Standing Side Bend', 'Overhead Side Reach'],
   'Deep Squat Hold': ['Garland Pose', 'Malasana', 'Prayer Squat', 'Deep Squat Stretch'],
   'Wrist Flexor Stretch': ['Forearm Stretch', 'Wrist Extension Stretch', 'Prayer Forearm Stretch'],
+  'Self-Resisted Curl': [
+    'Self-Resisted Biceps Curl',
+    'Hand-Resisted Curl',
+    'Manual Resistance Curl',
+    'Bodyweight Biceps Curl',
+  ],
+  'Towel Biceps Curl': ['Towel Curl', 'Leg-Resisted Curl', 'Bodyweight Towel Curl', 'Foot Towel Curl'],
+  'Towel Twist': ['Towel Wring', 'Towel Wringing', 'Towel Grip Twist'],
 };
