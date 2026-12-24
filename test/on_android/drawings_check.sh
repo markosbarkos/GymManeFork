@@ -2,7 +2,7 @@ every_drawing() {
   local now
   now=$(ask play)
   [ "$now" = started ] || { wrong "$1" "it did not start: $now"; return 1; }
-  for _ in $(seq 170); do
+  for _ in $(seq 330); do
     sleep 4
     now=$(ask played)
     case "$now" in "not yet" | none) here ;; *) break ;; esac

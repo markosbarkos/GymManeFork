@@ -7,6 +7,8 @@ import 'package:gymmane/catalog/exercise_catalog.dart';
 import 'package:gymmane/catalog/guide_moves.dart';
 import 'package:gymmane/figure/figure_data.dart';
 import 'package:gymmane/figure/figure_engine.dart';
+import 'package:gymmane/models/guide.dart';
+import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/figure_view.dart';
 import 'package:gymmane/widgets/guide_art.dart';
 
@@ -91,6 +93,17 @@ void main() {
         expect(mode, isNot(FigureMode.hold), reason: e.name);
       }
     }
+  });
+
+  test('the counter goes at the tempo of the drawing', () {
+    final off = <String>[];
+    for (final e in drawn) {
+      if (fit.moveKind(e.id) != MoveKind.reps) continue;
+      final m = moves.read(e.art)!, pace = fit.paceOf(e.id), loop = m.mode == FigureMode.loop;
+      final least = [for (final reps in loop ? const [1, 2] : const [1]) (m.seconds / reps / pace - 1).abs()].reduce(math.min);
+      if (least > (loop ? 0.02 : 0.35)) off.add('${e.id} drawing ${m.seconds} counter $pace');
+    }
+    expect(off, isEmpty);
   });
 
   group('the workout drawing', () {

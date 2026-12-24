@@ -119,7 +119,8 @@ class _GuideArtState extends State<GuideArt> {
     final holds =
         motion.mode == FigureMode.hold || fit.moveKind(id) == MoveKind.hold && !kSlowFlows.contains(id);
     if (gone > 0 && gone < _longestGap) {
-      final own = motion.mode == FigureMode.rep ? fit.paceOf(id) : motion.seconds;
+      final counted = motion.mode == FigureMode.rep && fit.moveKind(id) == MoveKind.reps;
+      final own = counted ? fit.paceOf(id) : motion.seconds;
       _beat.move(gone, left: clock.leftMs / 1000, own: own, holds: holds && motion.mode != FigureMode.loop);
       _seconds += gone;
     }

@@ -22,6 +22,14 @@ class FigureEdge {
   FigureEdge(this.points, this.left, this.right, this.light);
   final Float32List points, left, right;
   final bool light;
+  late final bool closed = _joined();
+
+  bool _joined() {
+    final n = points.length;
+    if (n < 12) return false;
+    final x = points[0] - points[n - 3], y = points[1] - points[n - 2], z = points[2] - points[n - 1];
+    return x * x + y * y + z * z < 1e-7;
+  }
 }
 
 class FigureMesh {

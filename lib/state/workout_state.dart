@@ -2715,7 +2715,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       final from = exerciseById(e.id);
       final to = exerciseById(next);
       if (from == null || to == null) continue;
-      final reps = kSlowReps.contains(e.id) ? 5 : 8;
+      final reps = kSlowReps.contains(e.id) || (kRepPace[e.id] ?? 0) > 4 ? 5 : 8;
       if (!_clearsLevel(e.sets, reps)) continue;
       LoggedExercise? before;
       for (final s in sessions.reversed) {

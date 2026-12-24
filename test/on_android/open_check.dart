@@ -201,6 +201,7 @@ Future<void> _show(OverlayState over) async {
     ..sort();
   final figures = await Figures.load(), shown = ValueNotifier(''), board = GlobalKey();
   final entry = OverlayEntry(
+    opaque: true,
     builder: (_) => Material(
       child: Center(
         child: RepaintBoundary(

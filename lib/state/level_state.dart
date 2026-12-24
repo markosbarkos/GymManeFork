@@ -24,6 +24,8 @@ mixin LevelState on FitCore, ToolsState, LibraryState, SettingsState {
     if (kSlowFlows.contains(id)) return 5;
     final hold = repHoldFor(id);
     if (hold > 0) return hold + 2;
+    final own = kRepPace[id];
+    if (own != null) return own;
     if (kSlowReps.contains(id)) return 6;
     return takesWeight(id) ? 4 : 3;
   }

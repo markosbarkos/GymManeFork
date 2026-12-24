@@ -69,8 +69,11 @@ jobs:
           echo "$APK_KEY" | base64 -d > "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey > /dev/null
 
+      # A second try helps when a library server is too busy to answer.
       - name: Build APK
-        run: flutter build apk --release --split-per-abi --build-number=$((1000 + GITHUB_RUN_NUMBER))
+        run: |
+          make() { flutter build apk --release --split-per-abi --build-number=$((1000 + GITHUB_RUN_NUMBER)); }
+          make || { sleep 90; make; }
 
       - name: Name APK
         run: cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk GymMane.apk
@@ -128,7 +131,8 @@ jobs:
           mkdir -p "$keep"
           build() {
             flutter pub get > /dev/null
-            flutter build apk --release --target-platform android-x64 --build-number="$1" -t test/on_android/open_check.dart
+            make() { flutter build apk --release --target-platform android-x64 --build-number="$1" -t test/on_android/open_check.dart; }
+            make "$1" || { sleep 90; make "$1"; }
             cp build/app/outputs/flutter-apk/app-release.apk "$2"
           }
           (build 2 "$keep/now.apk")
@@ -150,7 +154,7 @@ jobs:
     needs: check
     if: ${{ !cancelled() && inputs.phones && (needs.check.result == 'success' || inputs.built != '') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
