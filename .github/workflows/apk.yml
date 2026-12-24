@@ -19,7 +19,7 @@ on:
         description: Which check to run on the phones
         type: choice
         default: everything
-        options: [everything, workout, pages]
+        options: [everything, workout, pages, drawings]
 
 permissions:
   contents: read
@@ -158,8 +158,11 @@ jobs:
           && '[{"android":36,"kind":"workout"},{"android":35,"kind":"workout"},{"android":34,"kind":"workout"}]'
           || inputs.only == 'pages'
           && '[{"android":36,"kind":"pages"},{"android":35,"kind":"pages"},{"android":34,"kind":"pages"}]'
+          || inputs.only == 'drawings'
+          && '[{"android":36,"kind":"drawings"},{"android":35,"kind":"drawings"},{"android":34,"kind":"drawings"}]'
           || '[{"android":36,"kind":"workout"},{"android":35,"kind":"workout"},{"android":34,"kind":"workout"},
           {"android":36,"kind":"pages"},{"android":35,"kind":"pages"},{"android":34,"kind":"pages"},
+          {"android":36,"kind":"drawings"},{"android":35,"kind":"drawings"},{"android":34,"kind":"drawings"},
           {"android":36,"kind":"update"},{"android":35,"kind":"update"},{"android":34,"kind":"update"},
           {"android":36,"kind":"slow"}]') }}
     env:

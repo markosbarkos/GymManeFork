@@ -55,7 +55,7 @@ flutter:
 
   assets:
     - assets/img/
-    - assets/art/
+    - assets/figure/
     - assets/audio/
     - assets/badges/
     - assets/badges3d/

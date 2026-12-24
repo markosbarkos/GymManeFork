@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -24,6 +26,19 @@ class ScreenAwake {
       await _channel.invokeMethod<void>('dim', {'on': on});
     } catch (e) {
       _dimmed = null;
+      debugPrint('ScreenAwake unavailable: $e');
+    }
+  }
+
+  static int _moving = 0;
+
+  static Future<void> smooth(bool on) async {
+    final was = _moving > 0;
+    _moving = math.max(0, _moving + (on ? 1 : -1));
+    if (kIsWeb || was == _moving > 0) return;
+    try {
+      await _channel.invokeMethod<void>('smooth', {'on': _moving > 0});
+    } catch (e) {
       debugPrint('ScreenAwake unavailable: $e');
     }
   }

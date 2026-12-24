@@ -1,42 +1,36 @@
 # Credits
 
-## Exercise illustrations
+## Exercise drawings
 
-The exercise art in `assets/art/` comes from
-[Workout Guide](https://github.com/bryllim/workout-guide) by
-[Bryl Lim](https://bryllim.com), which builds on pose artwork from
-[Everkinetic](https://github.com/everkinetic/data).
+The moving exercise drawings in `assets/figure/` were made for this version of
+GymMane. One body with a full skeleton is posed for every moment of a movement,
+and the app draws only its outlines and muscle lines, again for every frame the
+screen shows. The body itself is never shown.
 
-Both are licensed under
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and GymMane's
-copy stays under that same license — the rest of the app is GPLv3.
+- The body shape starts from the base mesh of
+  [MakeHuman](https://github.com/makehumancommunity/makehuman), which its
+  authors released under
+  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- The look follows the drawings GymMane used before:
+  [Workout Guide](https://github.com/bryllim/workout-guide) by
+  [Bryl Lim](https://bryllim.com), which builds on pose artwork from
+  [Everkinetic](https://github.com/everkinetic/data). Both are licensed under
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), so the new
+  drawings are shared under that same license. The rest of the app is GPLv3.
 
-**Changes made.** Each Workout Guide frame is a 512 × 512 SVG holding a single
-`<path>`. That path data was lifted into one plain-text file per exercise —
-three lines, one per frame — so the app draws it with `path_drawing` and tints
-it with the current theme instead of shipping a fixed-colour image. The
-geometry is untouched.
+`body.bin` holds the body, `gear.bin` the equipment and `moves.bin` the
+movements. Every exercise in the catalogue names its movement in its `art:`
+field, so several exercises can share one.
 
-Every exercise in the catalogue names the illustration it uses in its `art:`
-field, and the files under `assets/art/` are named after the Workout Guide
-exercise they come from, so any frame can be traced back to its original.
-Several exercises share one illustration when they are the same movement done
-with different equipment.
+## No-equipment exercises
 
-**Taken straight from Everkinetic.** 88 illustrations that Workout Guide does
-not use come directly from the Everkinetic `dist/svg/` drawings: each
-exercise's two poses (`NNNN-relaxation.svg` and `NNNN-tension.svg`) were
-rasterized, cropped to the same box so they stay aligned, recoloured for
-monochrome display and vector-traced with potrace into a single path per pose,
-the same treatment Workout Guide gives its Everkinetic frames. Those files hold
-two lines instead of three.
-
-**From Open Exercise Art.** `reverse-pec-deck` and `bayesian-cable-curl` start from
-single drawings of [Open Exercise Art](https://github.com/AlexMollard/Open-Exercise-Art)
-by Alex Mollard, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/):
-`reverse-pec-deck.svg` and `one-arm-cable-curl.svg`. The other two frames of each were made
-by moving the arms and the machine parts of that same drawing; the body and the line weight
-are unchanged.
+The home exercises without equipment were picked and described from the public
+exercise pages of the American Council on Exercise (ACE Exercise Library), the
+American Academy of Orthopaedic Surgeons (OrthoInfo conditioning programs for
+the hip, knee and spine), the NHS (strength, balance and flexibility
+exercises), Mayo Clinic (core and back exercises) and Harvard Health
+Publishing. The words are GymMane's own. None of these organisations is linked
+to GymMane or endorses it.
 
 ## Vitamins and minerals in the food list
 

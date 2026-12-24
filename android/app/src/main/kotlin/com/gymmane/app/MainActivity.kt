@@ -142,6 +142,11 @@ class MainActivity : FlutterActivity() {
                     applyWindow()
                     result.success(null)
                 }
+                "smooth" -> {
+                    fastest = on
+                    applyWindow()
+                    result.success(null)
+                }
                 "bright" -> {
                     brightness = if (on) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                     applyWindow()
@@ -258,7 +263,17 @@ class MainActivity : FlutterActivity() {
         }
         val params = window.attributes
         params.screenBrightness = brightness
+        params.preferredRefreshRate = if (fastest) topRate() else 0f
         window.attributes = params
+    }
+
+    private fun topRate(): Float {
+        @Suppress("DEPRECATION")
+        val shown = windowManager.defaultDisplay ?: return 0f
+        val now = shown.mode
+        return shown.supportedModes
+            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
+            .maxOfOrNull { it.refreshRate } ?: 0f
     }
 
     private fun currentDisplay(): android.view.Display? =
@@ -510,6 +525,7 @@ class MainActivity : FlutterActivity() {
 
         private var kept: FlutterEngine? = null
         private var keepScreenOn = false
+        private var fastest = false
         private var brightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         private var highRefresh = false
 

@@ -41,7 +41,7 @@ Future<void> shareReport(RangeReport r,
 String _isoDay(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
 
 class _ReportDoc extends _PlanDoc {
-  _ReportDoc(ui.Image runner) : super(runner, const {});
+  _ReportDoc(super.runner);
 
   void layBlocks(List<ReportBlock> blocks) {
     _newPage();

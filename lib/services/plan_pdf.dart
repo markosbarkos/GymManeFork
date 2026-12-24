@@ -8,12 +8,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../figure/figure_data.dart';
 import '../l10n/l10n.dart';
 import '../models/exercise.dart';
 import '../models/report_doc.dart';
 import '../models/workout.dart';
 import '../state/fit_state.dart';
-import '../widgets/exercise_art.dart';
+import '../widgets/figure_view.dart';
 import '../widgets/routine_folder.dart';
 import '../widgets/ui_kit.dart';
 import 'file_share.dart';
@@ -54,17 +55,16 @@ String _slug(String s) =>
 
 Future<Uint8List> buildPlanPdf(List<Routine> routines, {bool week = false, DateTime? now}) async {
   final runner = await _loadImage('assets/img/runner.png');
-  final arts = <String, ExerciseArtData>{};
+  final figures = await Figures.load();
+  final arts = <String, FigureMotion>{};
   for (final r in routines) {
     for (final id in r.exerciseIds) {
       final slug = fit.exerciseById(slotExercise(id))?.art ?? '';
-      if (slug.isEmpty || arts.containsKey(slug)) continue;
-      try {
-        arts[slug] = await loadExerciseArt(slug, still: true);
-      } catch (_) {}
+      final motion = arts[slug] ?? figures.motion(slug);
+      if (motion != null) arts[slug] = motion;
     }
   }
-  final doc = _PlanDoc(runner, arts);
+  final doc = _PlanDoc(runner, FigureView(figures), arts);
   doc.lay(routines, week: week, now: now ?? DateTime.now());
   final pages = await _rasterize(doc);
   runner.dispose();
@@ -111,10 +111,11 @@ Future<ui.Image> _loadImage(String asset) async {
 }
 
 class _PlanDoc {
-  _PlanDoc(this.runner, this.arts);
+  _PlanDoc(this.runner, [this.pen, this.arts = const {}]);
 
   final ui.Image runner;
-  final Map<String, ExerciseArtData> arts;
+  final FigureView? pen;
+  final Map<String, FigureMotion> arts;
   final pages = <List<_Op>>[];
   final _painters = <TextPainter>[];
   double _y = _margin;
@@ -526,14 +527,10 @@ class _PlanDoc {
     _y += 1;
   }
 
-  void _drawArt(Canvas c, ExerciseArtData art, Rect box) {
-    final b = art.bounds;
-    if (b.width <= 0 || b.height <= 0) return;
-    final k = math.min(box.width / b.width, box.height / b.height);
+  void _drawArt(Canvas c, FigureMotion art, Rect box) {
     c.save();
-    c.translate(box.center.dx - b.center.dx * k, box.center.dy - b.center.dy * k);
-    c.scale(k);
-    c.drawPath(art.frames.first, Paint()..color = _ink);
+    c.translate(box.left, box.top);
+    pen?.paint(c, box.size, art, art.still, _ink, pad: 0, dpr: _scale, still: true);
     c.restore();
   }
 

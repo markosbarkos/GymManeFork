@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/guide_moves.dart';
+import 'package:gymmane/figure/figure_data.dart';
 import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/models/progression.dart';
 import 'package:gymmane/models/workout.dart';
@@ -534,12 +535,12 @@ void main() {
         var steps = 0;
         while (!fit.session!.complete && steps++ < 60) {
           final g = fit.guide!;
-          for (final part in [0.0, 0.31, 0.97]) {
-            final p = poseAt(g, 3, holds: true, backwards: kHoldDrawnFirst.contains(ex.id), pace: fit.paceOf(ex.id));
-            expect(p.from >= 0 && p.from < 3 && p.to >= 0 && p.to < 3 && p.blend >= 0 && p.blend <= 1, isTrue);
-            final q = poseAt(g, 3, holds: false, backwards: false, pace: fit.paceOf(ex.id));
-            expect(q.from >= 0 && q.from < 3 && q.to >= 0 && q.to < 3 && q.blend >= 0 && q.blend <= 1, isTrue);
-            at = at.add(Duration(milliseconds: (g.seconds * 1000 * part / 3).round()));
+          for (final holds in const [true, false]) {
+            final beat = FigureBeat();
+            for (var i = 0; i < 9; i++) {
+              beat.move(0.2, left: g.leftMs / 1000 - i * 0.2, own: fit.paceOf(ex.id), holds: holds);
+              expect(beat.phase(FigureMode.rep, holds: holds), inInclusiveRange(0, 1), reason: reason);
+            }
           }
           expect(guideLine(g, e, 0), isNotEmpty);
           at = at.add(Duration(milliseconds: g.leftMs));

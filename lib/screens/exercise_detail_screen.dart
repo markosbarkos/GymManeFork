@@ -1066,9 +1066,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         ]),
         const SizedBox(height: 5),
         Text(value,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text)),
+            style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text, height: 1.3)),
       ],
     );
     return Flexible(

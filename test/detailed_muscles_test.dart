@@ -52,9 +52,9 @@ void main() {
   test('reviewed catalogue includes the nine approved scope extensions', () {
     final source = kExercises.map((exercise) => exercise.id).toSet();
     final seeded = kDetailedDefaults.values.expand((targets) => targets).toSet();
-    expect(source, hasLength(515));
-    expect(kDetailedDefaults, hasLength(419));
-    expect(seeded, hasLength(45));
+    expect(source, hasLength(603));
+    expect(kDetailedDefaults, hasLength(507));
+    expect(seeded, hasLength(57));
     expect(DetailedTarget.byId, hasLength(154));
     expect(DetailedTarget.values, hasLength(154));
     expect(kDetailedDefaults.keys.every(source.contains), isTrue);
@@ -89,7 +89,7 @@ void main() {
       expect(fit.detailedTargetsOf(id), ['group:hip-adductors'], reason: id);
     }
     expect(DetailedTarget.byId[_lowerTrap]?.type, DetailedTargetType.part);
-    expect(seeded, isNot(contains(DetailedTarget.byId[_lowerTrap])));
+    expect(fit.detailedTargetsOf('prone-y-raise'), contains(_lowerTrap));
     expect(DetailedTarget.tricepsBrachii.type, DetailedTargetType.wholeMuscle);
     expect(DetailedTarget.tricepsBrachiiLong.type, DetailedTargetType.head);
     expect(DetailedTarget.vasti.type, DetailedTargetType.group);

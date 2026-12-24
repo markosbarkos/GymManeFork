@@ -14,6 +14,15 @@ const Set<String> kFastMoves = {
   'battle-ropes',
   'kettlebell-swing',
   'kettlebell-farmer-carry',
+  'jumping-lunge',
+  'squat-jack',
+  'side-hops',
+  'pogo-hops',
+  'butt-kicks',
+  'marching',
+  'step-jack',
+  'shadow-boxing',
+  'cross-body-mountain-climber',
 };
 
 const Set<String> kRarePicks = {
@@ -40,14 +49,12 @@ const Set<String> kRarePicks = {
   'VBAWRPG',
 };
 
-const Set<String> kSlowFlows = {'cat-cow-stretch'};
-
-const Set<String> kHoldDrawnFirst = {
-  'childs-pose',
-  'cross-body-shoulder-stretch',
-  'doorway-chest-stretch',
-  'standing-quad-stretch',
-  'hamstring-stretch',
+const Set<String> kSlowFlows = {
+  'cat-cow-stretch',
+  'hip-switch',
+  'shoulder-rolls',
+  'lying-knee-rolls',
+  'standing-side-stretch',
 };
 
 const Set<String> kOneSide = {
@@ -129,6 +136,35 @@ const Set<String> kOneSide = {
   'kettlebell-side-bend',
   'kettlebell-windmill',
   'handgrip',
+  'bodyweight-step-up',
+  'single-leg-wall-sit',
+  'standing-leg-kickback',
+  'standing-side-leg-lift',
+  'one-leg-stand',
+  'side-lying-inner-thigh-raise',
+  'knee-side-plank',
+  'side-plank-leg-lift',
+  'side-plank-rotation',
+  'staggered-push-up',
+  'single-leg-push-up',
+  'figure-four-stretch',
+  'knee-to-chest-stretch',
+  'thread-the-needle',
+  'open-book-stretch',
+  'overhead-triceps-stretch',
+  'neck-side-stretch',
+  'wrist-flexor-stretch',
+  'doorway-chest-stretch',
+  'cross-body-shoulder-stretch',
+  'standing-quad-stretch',
+  'kneeling-hip-flexor-stretch',
+  'wall-calf-stretch',
+  'hamstring-stretch',
+  'worlds-greatest-stretch',
+  'side-plank-hold',
+  'kettlebell-front-squat',
+  'kettlebell-push-press',
+  'kettlebell-high-pull',
 };
 
 const List<(String, String)> _families = [
@@ -162,13 +198,16 @@ const List<(String, String)> _families = [
   ('fly', 'fly'),
   ('leg curl', 'leg curl'),
   ('hamstring curl', 'leg curl'),
+  ('reverse nordic', 'extension'),
   ('nordic', 'leg curl'),
+  ('curl up', 'crunch'),
   ('curl', 'curl'),
   ('leg raise', 'leg raise'),
   ('knee raise', 'leg raise'),
   ('upright row', 'upright row'),
   ('row', 'row'),
   ('face pull', 'raise'),
+  ('inner thigh', 'hip'),
   ('raise', 'raise'),
   ('shrug', 'shrug'),
   ('dip', 'dip'),
@@ -185,6 +224,7 @@ const List<(String, String)> _families = [
   ('pallof', 'twist'),
   ('press', 'press'),
   ('plank', 'plank'),
+  ('leg lift', 'hip'),
   ('crunch', 'crunch'),
   ('sit up', 'crunch'),
   ('v up', 'crunch'),

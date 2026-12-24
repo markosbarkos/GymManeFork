@@ -5,12 +5,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show HitTestResult;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:gymmane/figure/figure_data.dart' show FigureMode;
 import 'package:gymmane/main.dart' as app;
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/xiaomi_cloud.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/widgets/exercise_art.dart';
+import 'package:gymmane/widgets/figure_view.dart';
 
 const _secret = 'MTIzNDU2Nzg5MDEyMzQ1Ng==';
 
@@ -57,6 +61,8 @@ void _answer() {
     debugPrint('check says ${ask.substring(0, cut)}: ${switch (what) {
       'state' => jsonEncode(_state()),
       'words' => _words().join(' | '),
+      'play' => _play(),
+      'played' => _played,
       _ => _where(what),
     }}');
   });
@@ -171,6 +177,111 @@ String _where(String ask) {
         .join(' ');
   });
   return found ?? 'none';
+}
+
+String _played = 'not yet';
+
+String _play() {
+  OverlayState? over;
+  _each((e) {
+    if (e case StatefulElement(state: final OverlayState found)) over ??= found;
+  });
+  if (over == null) return 'none';
+  _played = 'not yet';
+  unawaited(_show(over!));
+  return 'started';
+}
+
+Future<void> _show(OverlayState over) async {
+  final arts = {
+    for (final e in fit.allExercises)
+      if (e.art.isNotEmpty) e.art,
+  }.toList()
+    ..sort();
+  final figures = await Figures.load(), shown = ValueNotifier(''), board = GlobalKey();
+  final entry = OverlayEntry(
+    builder: (_) => Material(
+      child: Center(
+        child: RepaintBoundary(
+          key: board,
+          child: SizedBox.square(
+            dimension: 340,
+            child: ValueListenableBuilder(
+              valueListenable: shown,
+              builder: (_, art, _) => ExerciseArt(slug: art, height: 340, live: true),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  over.insert(entry);
+  final build = <int>[], raster = <int>[];
+  void note(List<FrameTiming> all) {
+    for (final t in all) {
+      build.add(t.buildDuration.inMicroseconds);
+      raster.add(t.rasterDuration.inMicroseconds);
+    }
+  }
+
+  await Future<void>.delayed(const Duration(seconds: 1));
+  final clock = Stopwatch()..start();
+  SchedulerBinding.instance.addTimingsCallback(note);
+  for (final art in arts) {
+    shown.value = art;
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+  }
+  SchedulerBinding.instance.removeTimingsCallback(note);
+  final seconds = clock.elapsedMilliseconds / 1000;
+  final empty = <String>[], still = <String>[];
+  Future<Uint8List> look() async {
+    await WidgetsBinding.instance.endOfFrame;
+    final image = await (board.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: 0.6);
+    final dots = await image.toByteData();
+    image.dispose();
+    return dots!.buffer.asUint8List();
+  }
+
+  int apart(Uint8List a, Uint8List b) {
+    var n = 0;
+    for (var i = 0; i < a.length; i += 4) {
+      if ((a[i] - b[i]).abs() > 40) n++;
+    }
+    return n;
+  }
+
+  shown.value = '';
+  await Future<void>.delayed(const Duration(milliseconds: 400));
+  shown.value = arts.first;
+  await Future<void>.delayed(const Duration(milliseconds: 400));
+  for (final art in arts) {
+    shown.value = art;
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    final first = await look(), blank = Uint8List(first.length);
+    for (var i = 0; i < blank.length; i++) {
+      blank[i] = first[(first.length ~/ 2 + 40) - (first.length ~/ 2 + 40) % 4 + i % 4];
+    }
+    if (apart(first, blank) < 250) empty.add(art);
+    if (figures.motion(art)!.mode == FigureMode.hold) continue;
+    var moved = 0;
+    for (final wait in const [160, 700, 900]) {
+      await Future<void>.delayed(Duration(milliseconds: wait));
+      moved = apart(first, await look());
+      if (moved > 5) break;
+    }
+    if (moved < 3) still.add(art);
+  }
+  entry.remove();
+  double at(List<int> all, double part) => (all..sort())[((all.length - 1) * part).round()] / 1000;
+  _played = jsonEncode({
+    'shown': arts.length,
+    'empty': empty,
+    'still': still,
+    'frames': build.length,
+    'fps': (build.length / seconds).round(),
+    'build': [at(build, 0.5), at(build, 0.95)],
+    'raster': [at(raster, 0.5), at(raster, 0.95)],
+  });
 }
 
 void _count() {

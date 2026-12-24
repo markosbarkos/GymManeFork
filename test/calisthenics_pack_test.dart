@@ -74,7 +74,7 @@ void main() {
 
   test('former dip.txt exercises all point to dedicated art slugs', () {
     const expected = {
-      'X6C6i5Y': 'bench-dip',
+      'X6C6i5Y': 'triceps-dip',
       '7xeukSt': 'scapula-dips',
       'rNG1dip': 'ring-dip',
       'rNGdsup': 'ring-support-hold',

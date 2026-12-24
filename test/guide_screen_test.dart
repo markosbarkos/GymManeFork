@@ -1,8 +1,12 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/widgets/figure_view.dart';
+import 'package:gymmane/widgets/guide_art.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 const fly = 'yz9nUhF';
@@ -42,6 +46,17 @@ Future<void> close(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 30));
   guideNow = DateTime.now;
+}
+
+Future<List<int>> drawing(WidgetTester tester) async {
+  final board = find.descendant(of: find.byType(GuideArt), matching: find.byType(RepaintBoundary)).first;
+  final dots = await tester.runAsync(() async {
+    final image = await tester.renderObject<RenderRepaintBoundary>(board).toImage();
+    final data = await image.toByteData();
+    image.dispose();
+    return data!.buffer.asUint8List();
+  });
+  return dots!;
 }
 
 void run(List<String> ids) {
@@ -171,6 +186,35 @@ void main() {
     expect(fit.sessionPaused, false);
     await wait(tester, 5);
     expect(find.text('Set 1 of 3 · Left side'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('the drawing moves with the clock and stops with it', (tester) async {
+    await open(tester);
+    await tester.runAsync(Figures.load);
+    run(['tuck-jump', push]);
+    await show(tester);
+    await wait(tester, 5.5);
+    expect(fit.guide!.phase, Phase.work);
+
+    final first = await drawing(tester);
+    expect(first.where((v) => v > 200).length, greaterThan(2000), reason: 'something is drawn');
+    await wait(tester, 0.4);
+    final second = await drawing(tester);
+    expect(listEquals(first, second), isFalse, reason: 'it moves');
+
+    await tap(tester, find.byIcon(PhosphorIconsFill.pause), 0.2);
+    expect(tester.takeException(), isNull);
+    final paused = await drawing(tester);
+    await wait(tester, 2);
+    expect(listEquals(paused, await drawing(tester)), isTrue, reason: 'it stops');
+
+    await tap(tester, find.byIcon(PhosphorIconsFill.play), 0.5);
+    expect(listEquals(paused, await drawing(tester)), isFalse, reason: 'it goes on');
+    for (final icon in [PhosphorIconsFill.skipForward, PhosphorIconsFill.skipBack]) {
+      await tap(tester, find.byIcon(icon), 0.3);
+      expect(tester.takeException(), isNull);
+    }
     await close(tester);
   });
 

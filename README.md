@@ -73,7 +73,7 @@ Free, for Android, and it reads your Mi Band through your Xiaomi account.
 
 ### Exercises and tools
 
-- **500+ exercises** with animations and instructions
+- **600+ exercises** with smooth moving drawings and instructions
 - Browse by muscle, equipment or level, or add **your own**
 - Use **your own photo, GIF or video** for any exercise
 - **Places**: tell it your kit and it only suggests what fits
@@ -202,9 +202,8 @@ report helps a lot. If you want to buy me a coffee:
 
 The code is [GPL-3.0](LICENSE), with one [additional term](ADDITIONAL_TERMS.md)
 under its section 7(b): works based on GymMane must credit it as "Based on
-GymMane by InlitX". The exercise art comes from
-[Workout Guide](https://github.com/bryllim/workout-guide) by Bryl Lim and from
-[Everkinetic](https://github.com/everkinetic/data), the drawings Workout Guide
-builds on, and is
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The fonts use
-the SIL Open Font License. [CREDITS.md](CREDITS.md) has the details.
+GymMane by InlitX". The exercise drawings were made for this version in the look
+of [Workout Guide](https://github.com/bryllim/workout-guide) by Bryl Lim and
+[Everkinetic](https://github.com/everkinetic/data), and are
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) like them. The
+fonts use the SIL Open Font License. [CREDITS.md](CREDITS.md) has the details.

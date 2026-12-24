@@ -165,8 +165,8 @@ void main() {
         fit.toggleNoGearFilter();
         final ids = fit.exercisesMatching('').map((e) => e.id).toSet();
         expect(ids, isNot(contains(idOf('Pull-up'))));
-        expect(ids, isNot(contains('seal-jack')), reason: 'su dibujo es una estación de fondos');
-        expect(ids, isNot(contains('outdoor-run')), reason: 'el dibujo es una cinta');
+        expect(ids, isNot(contains('bodyweight-step-up')));
+        expect(ids, containsAll(['seal-jack', 'outdoor-run', 'tuck-jump']));
         expect(ids, contains(idOf('Push-up')));
       });
 

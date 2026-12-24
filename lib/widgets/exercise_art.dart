@@ -1,89 +1,48 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show rootBundle;
-import 'package:path_drawing/path_drawing.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../catalog/exercise_catalog.dart' show kSportIcons;
+import '../figure/figure_data.dart';
+import '../services/screen_awake.dart';
 import '../theme/app_colors.dart';
+import 'figure_view.dart';
 import 'shimmer.dart';
 
 IconData? sportIcon(String id) => switch (kSportIcons[id]) {
-      'soccerBall' => PhosphorIconsRegular.soccerBall,
-      'basketball' => PhosphorIconsRegular.basketball,
-      'volleyball' => PhosphorIconsRegular.volleyball,
-      'tennisBall' => PhosphorIconsRegular.tennisBall,
-      'racquet' => PhosphorIconsRegular.racquet,
-      'pingPong' => PhosphorIconsRegular.pingPong,
-      'personSimpleThrow' => PhosphorIconsRegular.personSimpleThrow,
-      'football' => PhosphorIconsRegular.football,
-      'boxingGlove' => PhosphorIconsRegular.boxingGlove,
-      'handFist' => PhosphorIconsRegular.handFist,
-      'mountains' => PhosphorIconsRegular.mountains,
-      'personSimpleSki' => PhosphorIconsRegular.personSimpleSki,
-      'waves' => PhosphorIconsRegular.waves,
-      'musicNotes' => PhosphorIconsRegular.musicNotes,
-      'golf' => PhosphorIconsRegular.golf,
-      _ => null,
-    };
-
-class ExerciseArtData {
-  const ExerciseArtData(this.frames, this.bounds);
-  final List<Path> frames;
-  final Rect bounds;
-}
-
-const _cacheLimit = 32;
-final _cache = <String, ExerciseArtData>{};
-final _pending = <String, Future<ExerciseArtData>>{};
-
-Future<ExerciseArtData> loadExerciseArt(String slug, {bool still = false}) {
-  final key = still ? '$slug#still' : slug;
-  final hit = _cache.remove(key) ?? (still ? _cache[slug] : null);
-  if (hit != null) {
-    _cache[key] = hit;
-    return SynchronousFuture(hit);
-  }
-  return _pending.putIfAbsent(key, () async {
-    try {
-      final raw = await rootBundle.loadString('assets/art/$slug.txt');
-      final lines = [
-        for (final d in raw.split('\n'))
-          if (d.trim().isNotEmpty) d.trim(),
-      ];
-      final frames = [
-        for (final d in still ? lines.take(1) : lines) parseSvgPathData(d)..fillType = PathFillType.evenOdd,
-      ];
-      if (frames.isEmpty) throw StateError('sin frames');
-      var bounds = frames.first.getBounds();
-      for (final f in frames.skip(1)) {
-        bounds = bounds.expandToInclude(f.getBounds());
-      }
-      final data = ExerciseArtData(frames, bounds);
-      _cache[key] = data;
-      if (_cache.length > _cacheLimit) _cache.remove(_cache.keys.first);
-      return data;
-    } finally {
-      _pending.remove(key);
-    }
-  });
-}
+  'soccerBall' => PhosphorIconsRegular.soccerBall,
+  'basketball' => PhosphorIconsRegular.basketball,
+  'volleyball' => PhosphorIconsRegular.volleyball,
+  'tennisBall' => PhosphorIconsRegular.tennisBall,
+  'racquet' => PhosphorIconsRegular.racquet,
+  'pingPong' => PhosphorIconsRegular.pingPong,
+  'personSimpleThrow' => PhosphorIconsRegular.personSimpleThrow,
+  'football' => PhosphorIconsRegular.football,
+  'boxingGlove' => PhosphorIconsRegular.boxingGlove,
+  'handFist' => PhosphorIconsRegular.handFist,
+  'mountains' => PhosphorIconsRegular.mountains,
+  'personSimpleSki' => PhosphorIconsRegular.personSimpleSki,
+  'waves' => PhosphorIconsRegular.waves,
+  'musicNotes' => PhosphorIconsRegular.musicNotes,
+  'golf' => PhosphorIconsRegular.golf,
+  _ => null,
+};
 
 const _stillLimit = 160;
-final _stills = <(ExerciseArtData, int, int, Color), ui.Image>{};
+final _stills = <(String, int, int, Color), ui.Image>{};
+FigureView? _pen;
 
-ui.Image _still(ExerciseArtData art, Size size, double dpr, Color color) {
+ui.Image _still(Figures figures, String slug, FigureMotion motion, Size size, double dpr, Color color) {
   final w = (size.width * dpr).round();
   final h = (size.height * dpr).round();
-  final key = (art, w, h, color);
+  final key = (slug, w, h, color);
   final hit = _stills.remove(key);
   if (hit != null) return _stills[key] = hit;
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)..scale(dpr);
-  _ArtPainter(art, color, null).paint(canvas, size);
+  (_pen ??= FigureView(figures)).paint(canvas, size, motion, motion.still, color, dpr: dpr, still: true);
   final picture = recorder.endRecording();
   final image = picture.toImageSync(w, h);
   picture.dispose();
@@ -117,96 +76,112 @@ class ExerciseArt extends StatefulWidget {
 }
 
 class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStateMixin {
-  static const _cycle = Duration(milliseconds: 1560);
-
-  AnimationController? _c;
-  ExerciseArtData? _art;
+  final _seconds = ValueNotifier<double>(0);
+  Ticker? _ticker;
+  Figures? _figures;
+  FigureView? _view;
   bool _failed = false;
+
+  FigureMotion? get _motion => _figures?.motion(widget.slug);
 
   @override
   void initState() {
     super.initState();
-    _fetch();
+    _figures = Figures.ready;
+    if (_figures == null) {
+      _fetch();
+    } else {
+      _sync();
+    }
   }
 
   @override
   void didUpdateWidget(ExerciseArt old) {
     super.didUpdateWidget(old);
+    if (old.slug == widget.slug && old.loops == widget.loops && old.live == widget.live) return;
     if (old.slug != widget.slug || old.loops != widget.loops) {
-      _c?.reset();
-      _sync();
+      _stop();
+      _seconds.value = 0;
     }
-    if (old.slug != widget.slug) {
-      _art = null;
-      _failed = false;
-      _fetch();
-    }
-    if (old.live != widget.live) {
-      if (widget.live && (_art?.frames.length ?? 0) < 2) {
-        _fetch();
-      } else {
-        _sync();
-      }
-    }
+    _sync();
   }
 
   Future<void> _fetch() async {
-    if (widget.slug.isEmpty) return;
-    final slug = widget.slug;
     try {
-      final data = await loadExerciseArt(slug, still: !widget.live);
-      if (!mounted || slug != widget.slug) return;
-      setState(() {
-        _art = data;
-        _sync();
-      });
+      final figures = await Figures.load();
+      if (!mounted) return;
+      setState(() => _figures = figures);
+      _sync();
     } catch (_) {
-      if (mounted && slug == widget.slug) setState(() => _failed = true);
+      if (mounted) setState(() => _failed = true);
     }
   }
 
   void _sync() {
-    if (widget.live && (_art?.frames.length ?? 0) > 1) {
-      final c = _c ??= AnimationController(vsync: this, duration: _cycle);
-      if (!c.isAnimating && (widget.loops == null || c.value == 0)) c.repeat(count: widget.loops);
-    } else {
-      _c?.stop();
+    final motion = widget.live ? _motion : null;
+    if (motion == null) {
+      _stop();
+      return;
     }
+    _view ??= FigureView(_figures!);
+    final ticker = _ticker ??= createTicker(_tick);
+    if (ticker.isActive) return;
+    ticker.start();
+    ScreenAwake.smooth(true);
+  }
+
+  void _stop() {
+    if (_ticker?.isActive != true) return;
+    _ticker!.stop();
+    ScreenAwake.smooth(false);
+  }
+
+  void _tick(Duration gone) {
+    final loops = widget.loops, cycle = _motion?.seconds ?? 1;
+    var now = gone.inMicroseconds / Duration.microsecondsPerSecond;
+    if (loops != null && now >= loops * cycle) {
+      now = loops * cycle;
+      _stop();
+    } else if (!_view!.turn(View.of(context).display.refreshRate)) {
+      return;
+    }
+    _seconds.value = now;
   }
 
   @override
   void dispose() {
-    _c?.dispose();
+    _stop();
+    _ticker?.dispose();
+    _seconds.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final art = _art;
+    final figures = _figures, motion = _motion, view = _view;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
     Widget child;
-    if (widget.slug.isEmpty || _failed) {
+    if (widget.slug.isEmpty || _failed || figures != null && motion == null) {
       child = _fallback(gc, widget.height);
-    } else if (art == null) {
+    } else if (figures == null || motion == null) {
       child = Shimmer(radius: widget.radius);
-    } else if (widget.live && art.frames.length > 1 && _c != null) {
-      final c = _c!;
+    } else if (widget.live && view != null) {
       child = RepaintBoundary(
-        child: CustomPaint(
-          painter: _ArtPainter(art, gc.text, c),
-          size: Size.infinite,
-        ),
+        child: CustomPaint(painter: _LivePainter(view, motion, gc.text, dpr, _seconds), size: Size.infinite),
       );
     } else {
-      child = LayoutBuilder(builder: (context, box) {
-        final size = box.biggest;
-        if (!size.isFinite || size.isEmpty) return const SizedBox.shrink();
-        return RawImage(
-          image: _still(art, size, MediaQuery.devicePixelRatioOf(context), gc.text).clone(),
-          width: size.width,
-          height: size.height,
-        );
-      });
+      child = LayoutBuilder(
+        builder: (context, box) {
+          final size = box.biggest;
+          if (!size.isFinite || size.isEmpty) return const SizedBox.shrink();
+          return RawImage(
+            image: _still(figures, widget.slug, motion, size, dpr, gc.text),
+            width: size.width,
+            height: size.height,
+          );
+        },
+      );
     }
 
     return Container(
@@ -222,58 +197,34 @@ class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStat
   }
 
   Widget _fallback(GymColors gc, double height) => Center(
-        child: Icon(widget.icon ?? PhosphorIconsRegular.barbell,
-            size: height * (widget.icon == null ? 0.32 : 0.4), color: widget.icon == null ? gc.textTertiary : gc.textSecondary),
-      );
+    child: Icon(
+      widget.icon ?? PhosphorIconsRegular.barbell,
+      size: height * (widget.icon == null ? 0.32 : 0.4),
+      color: widget.icon == null ? gc.textTertiary : gc.textSecondary,
+    ),
+  );
 }
 
-class _ArtPainter extends CustomPainter {
-  _ArtPainter(this.art, this.color, this.anim) : super(repaint: anim);
+class _LivePainter extends CustomPainter {
+  _LivePainter(this.view, this.motion, this.color, this.dpr, this.seconds) : super(repaint: seconds);
 
-  final ExerciseArtData art;
+  final FigureView view;
+  final FigureMotion motion;
   final Color color;
-  final Animation<double>? anim;
+  final double dpr;
+  final ValueNotifier<double> seconds;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final b = art.bounds;
-    if (b.isEmpty || size.isEmpty) return;
-    final pad = size.shortestSide * 0.07;
-    final scale = math.min((size.width - pad * 2) / b.width, (size.height - pad * 2) / b.height);
-    if (scale <= 0) return;
-
-    canvas.save();
-    canvas.translate(size.width / 2, size.height / 2);
-    canvas.scale(scale);
-    canvas.translate(-b.center.dx, -b.center.dy);
-
-    final t = anim?.value ?? 0;
-    final n = art.frames.length;
-    if (n < 2) {
-      _draw(canvas, art.frames.first, 1);
-      canvas.restore();
-      return;
-    }
-    final steps = (n - 1) * 2;
-    final pos = t * steps;
-    final step = pos.floor() % steps;
-    final f = pos - pos.floor();
-    final ascending = step < n - 1;
-    final from = ascending ? step : steps - step;
-    final to = ascending ? from + 1 : from - 1;
-    final blend = f < 0.72 ? 0.0 : Curves.easeInOut.transform(((f - 0.72) / 0.28).clamp(0.0, 1.0));
-
-    _draw(canvas, art.frames[from], 1 - blend);
-    if (blend > 0) _draw(canvas, art.frames[to], blend);
-    canvas.restore();
-  }
-
-  void _draw(Canvas canvas, Path path, double opacity) {
-    if (opacity <= 0.01) return;
-    canvas.drawPath(path, Paint()..color = color.withValues(alpha: opacity));
+    final now = seconds.value;
+    view.paint(canvas, size, motion, cyclePhase(motion.mode, now / motion.seconds), color, dpr: dpr, at: now);
   }
 
   @override
-  bool shouldRepaint(_ArtPainter old) =>
-      old.art != art || old.color != color || old.anim != anim;
+  bool shouldRepaint(_LivePainter old) =>
+      old.view != view ||
+      old.motion != motion ||
+      old.color != color ||
+      old.dpr != dpr ||
+      old.seconds != seconds;
 }

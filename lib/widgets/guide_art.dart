@@ -1,43 +1,45 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../catalog/guide_moves.dart';
+import '../figure/figure_data.dart';
 import '../models/exercise.dart';
 import '../models/guide.dart';
 import '../services/media_store.dart';
+import '../services/screen_awake.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import 'exercise_art.dart';
 import 'exercise_media.dart';
+import 'figure_view.dart';
 
-typedef Pose = ({int from, int to, double blend, double size});
+const double _settleSeconds = 2.4;
+const double _breathSeconds = 4.2;
+const double _breathDepth = 0.035;
+const double _longestGap = 0.25;
 
-const int _settleMs = 2600;
-const double _hold = 0.62;
+double cycleToEnd(double left, double turns, double own) {
+  final done = turns - turns.floorToDouble();
+  final rest = math.max(1, (left / own + done).round()) - done;
+  return rest <= 0.01 ? own : (left / rest).clamp(own * 0.7, own * 1.4);
+}
 
-double _soft(double t) => t < 0.5 ? 2 * t * t : 1 - math.pow(-2 * t + 2, 2) / 2;
+class FigureBeat {
+  double turns = 0, settled = 0;
 
-Pose poseAt(GuideClock g, int frames, {required bool holds, required bool backwards, required double pace, bool still = false}) {
-  final last = frames - 1;
-  if (last < 1) return (from: 0, to: 0, blend: 0, size: 1);
-  if (holds) {
-    int seat(int i) => backwards ? last - i : i;
-    final set = still || g.phase == Phase.work || g.phase == Phase.turn ? 1.0 : math.min(1.0, g.goneMs / _settleMs);
-    final pos = set * last;
-    final i = math.min(last, pos.floor());
-    final size = g.phase == Phase.work && !still ? 1 + (14 * math.sin(g.goneMs / 640)).round() / 1000 : 1.0;
-    return (from: seat(i), to: seat(math.min(last, i + 1)), blend: _soft(math.max(0, (pos - i - 0.5) * 2)), size: size);
+  void move(double by, {required double left, required double own, required bool holds}) {
+    settled = math.min(1, settled + by / _settleSeconds);
+    turns += by / (holds ? _breathSeconds : cycleToEnd(left, turns, own));
   }
-  if (still) return (from: 0, to: 0, blend: 0, size: 1);
-  final loop = 1000 * (g.phase == Phase.work ? g.seconds / math.max(1, (g.seconds / pace).round()) : pace);
-  final steps = 2 * last;
-  final pos = (g.goneMs % loop) / loop * steps;
-  final i = pos.floor() % steps, into = pos - pos.floor();
-  final from = i < last ? i : steps - i;
-  final blend = into < _hold ? 0.0 : _soft((into - _hold) / (1 - _hold));
-  return (from: from, to: i < last ? from + 1 : from - 1, blend: blend, size: 1);
+
+  double phase(FigureMode mode, {required bool holds}) {
+    if (!holds || mode != FigureMode.rep) return cyclePhase(mode, turns);
+    final ease = settled * settled * (3 - 2 * settled);
+    return ease * (1 - _breathDepth * cyclePhase(FigureMode.rep, turns));
+  }
 }
 
 class GuideArt extends StatefulWidget {
@@ -52,14 +54,24 @@ class GuideArt extends StatefulWidget {
 }
 
 class _GuideArtState extends State<GuideArt> {
-  ExerciseArtData? _art;
-  final _pose = ValueNotifier<Pose>((from: 0, to: 0, blend: 0, size: 1));
+  final _phase = ValueNotifier<double>(0);
+  FigureBeat _beat = FigureBeat();
+  Figures? _figures;
+  FigureView? _view;
+  Duration? _stamp;
+  double _seconds = 0;
+
+  FigureMotion? get _motion => _figures?.motion(widget.ex.art);
+
+  bool get _still => fit.calmMotion || MediaQuery.disableAnimationsOf(context);
 
   @override
   void initState() {
     super.initState();
+    ScreenAwake.smooth(true);
     widget.beat.addListener(_move);
-    _load();
+    _figures = Figures.ready;
+    if (_figures == null) _load();
   }
 
   @override
@@ -69,43 +81,51 @@ class _GuideArtState extends State<GuideArt> {
       old.beat.removeListener(_move);
       widget.beat.addListener(_move);
     }
-    if (old.ex.art != widget.ex.art) {
-      _art = null;
-      _load();
+    if (old.ex.id != widget.ex.id) {
+      _beat = FigureBeat();
+      _stamp = null;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _move());
   }
 
   @override
   void dispose() {
+    ScreenAwake.smooth(false);
     widget.beat.removeListener(_move);
-    _pose.dispose();
+    _phase.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
-    final slug = widget.ex.art;
-    if (slug.isEmpty) return;
     try {
-      final art = await loadExerciseArt(slug);
-      if (!mounted || slug != widget.ex.art) return;
-      setState(() => _art = art);
+      final figures = await Figures.load();
+      if (!mounted) return;
+      setState(() => _figures = figures);
       _move();
     } catch (_) {}
   }
 
   void _move() {
-    final art = _art;
-    if (!mounted || art == null) return;
-    final id = widget.ex.id;
-    _pose.value = poseAt(
-      widget.clock,
-      art.frames.length,
-      holds: fit.moveKind(id) == MoveKind.hold && !kSlowFlows.contains(id),
-      backwards: kHoldDrawnFirst.contains(id),
-      pace: fit.paceOf(id),
-      still: fit.calmMotion || MediaQuery.disableAnimationsOf(context),
-    );
+    final motion = _motion;
+    if (!mounted || motion == null) return;
+    final id = widget.ex.id, clock = widget.clock;
+    if (_still) {
+      _phase.value = motion.still;
+      return;
+    }
+    final stamp = SchedulerBinding.instance.currentSystemFrameTimeStamp, was = _stamp;
+    _stamp = clock.running ? stamp : null;
+    final gone = was == null ? 0.0 : (stamp - was).inMicroseconds / Duration.microsecondsPerSecond;
+    final holds =
+        motion.mode == FigureMode.hold || fit.moveKind(id) == MoveKind.hold && !kSlowFlows.contains(id);
+    if (gone > 0 && gone < _longestGap) {
+      final own = motion.mode == FigureMode.rep ? fit.paceOf(id) : motion.seconds;
+      _beat.move(gone, left: clock.leftMs / 1000, own: own, holds: holds && motion.mode != FigureMode.loop);
+      _seconds += gone;
+    }
+    if (_view?.turn(View.of(context).display.refreshRate) != false) {
+      _phase.value = _beat.phase(motion.mode, holds: holds);
+    }
   }
 
   @override
@@ -124,51 +144,72 @@ class _GuideArtState extends State<GuideArt> {
         ),
       );
     }
-    final art = _art;
-    if (ex.art.isEmpty) {
+    final figures = _figures, motion = _motion;
+    if (ex.art.isEmpty || figures != null && motion == null) {
       return LayoutBuilder(
         builder: (_, box) => Center(
-          child: Icon(sportIcon(ex.id) ?? PhosphorIconsRegular.barbell, size: box.biggest.shortestSide * 0.62, color: gc.text),
+          child: Icon(
+            sportIcon(ex.id) ?? PhosphorIconsRegular.barbell,
+            size: box.biggest.shortestSide * 0.62,
+            color: gc.text,
+          ),
         ),
       );
     }
     return Semantics(
       image: true,
       label: exerciseName(ex),
-      child: art == null
+      child: figures == null || motion == null
           ? const SizedBox.expand()
-          : RepaintBoundary(child: CustomPaint(size: Size.infinite, painter: _PosePainter(art, gc.text, _pose))),
+          : RepaintBoundary(
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: _GuidePainter(
+                  this,
+                  _view ??= FigureView(figures),
+                  motion,
+                  gc.text,
+                  MediaQuery.devicePixelRatioOf(context),
+                  _still,
+                  widget.clock.side.isOdd,
+                ),
+              ),
+            ),
     );
   }
 }
 
-class _PosePainter extends CustomPainter {
-  _PosePainter(this.art, this.color, this.pose) : super(repaint: pose);
+class _GuidePainter extends CustomPainter {
+  _GuidePainter(this.owner, this.view, this.motion, this.color, this.dpr, this.still, this.mirrored)
+    : super(repaint: owner._phase);
 
-  final ExerciseArtData art;
+  final _GuideArtState owner;
+  final FigureView view;
+  final FigureMotion motion;
   final Color color;
-  final ValueNotifier<Pose> pose;
+  final double dpr;
+  final bool still, mirrored;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final b = art.bounds;
-    if (b.isEmpty || size.isEmpty) return;
-    final p = pose.value;
-    final scale = math.min(size.width / b.width, size.height / b.height) * p.size;
-    canvas.save();
-    canvas.translate(size.width / 2, size.height / 2);
-    canvas.scale(scale);
-    canvas.translate(-b.center.dx, -b.center.dy);
-    _draw(canvas, p.from, 1 - p.blend);
-    _draw(canvas, p.to, p.blend);
-    canvas.restore();
-  }
-
-  void _draw(Canvas canvas, int frame, double shade) {
-    if (shade <= 0.01 || frame < 0 || frame >= art.frames.length) return;
-    canvas.drawPath(art.frames[frame], Paint()..color = color.withValues(alpha: shade));
-  }
+  void paint(Canvas canvas, Size size) => view.paint(
+    canvas,
+    size,
+    motion,
+    owner._phase.value,
+    color,
+    pad: 0.02,
+    dpr: dpr,
+    at: owner._seconds,
+    still: still,
+    mirrored: mirrored,
+  );
 
   @override
-  bool shouldRepaint(_PosePainter old) => old.art != art || old.color != color || old.pose != pose;
+  bool shouldRepaint(_GuidePainter old) =>
+      old.view != view ||
+      old.motion != motion ||
+      old.color != color ||
+      old.dpr != dpr ||
+      old.still != still ||
+      old.mirrored != mirrored;
 }
