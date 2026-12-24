@@ -1557,7 +1557,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
         ],
       ),
     );
-    controller.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 600), controller.dispose);
     if (name != null && name.trim().isNotEmpty) fit.setRoutineGroup(_id, name);
   }
 

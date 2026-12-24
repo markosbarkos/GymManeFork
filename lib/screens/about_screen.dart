@@ -10,7 +10,7 @@ import '../theme/app_theme.dart';
 import '../widgets/entrance.dart';
 import '../widgets/ui_kit.dart';
 
-const kAppVersion = '1.0.4';
+const kAppVersion = '1.0.5';
 const _kSource = 'markosbarkos/GymManeFork';
 const _kOriginal = 'InlitX/GymMane';
 
