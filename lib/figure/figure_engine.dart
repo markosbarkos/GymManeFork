@@ -1066,8 +1066,7 @@ class FigureEngine {
     var k = 1;
     for (var i = 1; i < n - 1; i++) {
       final dx = x[i] - x[k - 1], dy = y[i] - y[k - 1];
-      if (dx * dx + dy * dy < near * near && !(w[i] <= 0 && w[k - 1] > 0) && !(w[i] > 0 && w[k - 1] <= 0))
-        continue;
+      if (dx * dx + dy * dy < near * near && (w[i] <= 0) == (w[k - 1] <= 0)) continue;
       x[k] = x[i];
       y[k] = y[i];
       w[k++] = w[i];

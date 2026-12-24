@@ -29,9 +29,9 @@ class Figures {
 
   static Future<Figures> _open() async {
     try {
-      final files = await Future.wait([
-        for (final name in const ['body', 'gear', 'moves']) rootBundle.load('assets/figure/$name.bin'),
-      ]);
+      final files = [
+        for (final name in const ['body', 'gear', 'moves']) await rootBundle.load('assets/figure/$name.bin'),
+      ];
       final body = FigureBody.read(files[0]);
       return _ready = Figures._(body, FigureMoves.read(files[2], body.joints, FigureGear.read(files[1])));
     } finally {

@@ -74,8 +74,9 @@ void main() {
         expect(out.points, lessThan(1 << 16), reason: '$slug $phase');
         for (var i = 0; i < out.points; i++) {
           final x = out.xy[i * 2], y = out.xy[i * 2 + 1];
-          if (!(x > -4 && x < w + 4 && y > -4 && y < h + 4))
+          if (x <= -4 || x >= w + 4 || y <= -4 || y >= h + 4) {
             fail('$slug $phase leaves its frame at $x, $y of $w, $h');
+          }
         }
       }
     }
