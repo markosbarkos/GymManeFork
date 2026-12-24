@@ -163,6 +163,7 @@ String _where(String ask) {
     final hit = switch (e.widget) {
       Text(:final data) => data == what,
       Semantics(:final properties) => properties.label == what,
+      ExerciseArt(live: true) => what == 'Drawing',
       final other => '${other.runtimeType}' == what,
     };
     if (!hit) return;

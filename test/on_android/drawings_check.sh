@@ -23,7 +23,7 @@ screen_speed() {
 }
 
 find_exercise() {
-  press _SearchInput 2
+  press SearchField 2.5
   shell input text "$1" > /dev/null
   sleep 2.5
   shell input keyevent BACK > /dev/null
@@ -33,7 +33,7 @@ find_exercise() {
 
 page_drawing() {
   local l t r b moved now pause
-  read -r _ _ l t r b <<< "$(ask ExerciseArt@0.5,0.5)"
+  read -r _ _ l t r b <<< "$(ask Drawing@0.5,0.5)"
   [ -n "$b" ] || { wrong "$1" "there is no drawing"; return 1; }
   shot one
   moved=0
@@ -68,9 +68,12 @@ back 2
 screen_speed "and lets go of it again" plain
 fine "the new exercises"
 
+no_errors "the new exercises"
+
 say "Every drawing"
 every_drawing "every drawing is there and moves"
 fine "after every drawing"
+no_errors "every drawing"
 
 say "Every drawing with the slow graphics"
 shell am force-stop "$app"
@@ -80,4 +83,5 @@ open_app "slow graphics" 25 || exit 1
 medals
 every_drawing "every drawing is there and moves, slow graphics"
 fine "after every drawing with the slow graphics"
+no_errors "every drawing with the slow graphics"
 counted 4

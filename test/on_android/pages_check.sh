@@ -25,16 +25,6 @@ keyboard() {
   [ "$shown" = "$2" ] && right "$1" || wrong "$1" "shown: ${shown:-unknown}"
 }
 
-no_errors() {
-  local many
-  many=$(grep -a -cE 'check error|Unhandled Exception' "$work/log.txt")
-  if [ "$many" = 0 ]; then
-    right "$1: no errors in the log"
-  else
-    wrong "$1: $many errors in the log" "$(grep -a -A4 -E 'check error|Unhandled Exception' "$work/log.txt" | cut -c1-260 | head -12)"
-  fi
-}
-
 say "This version"
 shell settings put system screen_off_timeout 1800000
 put "$now"
