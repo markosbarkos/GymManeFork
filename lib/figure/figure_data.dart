@@ -290,7 +290,7 @@ class FigureMotion {
     r.at++;
     final pelvis = r.shorts((flags & 1 != 0 ? 1 : keys) * 3, 10000),
         root = r.shorts((flags & 2 != 0 ? 1 : keys) * 4, 32000);
-    final bits = r.bytes(8), turns = <Float32List>[Float32List(0)];
+    final bits = r.bytes((joints + 7) >> 3), turns = <Float32List>[Float32List(0)];
     for (var j = 1; j < joints; j++) {
       final n = bits[j >> 3] >> (j & 7) & 1 != 0 ? keys : 1, out = Float32List(n * 4);
       for (var i = 0; i < n; i++) {

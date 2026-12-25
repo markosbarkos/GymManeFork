@@ -713,7 +713,7 @@ class FigureEngine {
       if (up[j] >= 0) kids[up[j]]++;
     }
     for (var j = 0; j < joints; j++) {
-      if (kids[j] >= 4 || up[j] >= 0 && hand[up[j]] == 1) hand[j] = 1;
+      if (up[j] >= 0 && (kids[j] >= 4 || hand[up[j]] == 1)) hand[j] = 1;
     }
     final to = Uint8List(body.mesh.count);
     for (var i = 0, o = 0; i < to.length; i++) {
