@@ -44,6 +44,11 @@ DateTime _at(int ago, int hour, [int minute = 0]) {
 
 String _key(int ago) => HealthMetrics.dayKey(_at(ago, 0));
 
+Finder _weekday(int ago) {
+  String letter(int d) => t.weekdayInitial(_at(d, 0).weekday);
+  return find.text(letter(ago)).at([for (var d = 6; d > ago; d--) letter(d)].where((l) => l == letter(ago)).length);
+}
+
 SleepNight _night(int ago, {List<SleepSpan> naps = const []}) {
   final start = _at(ago, 0, 30), end = _at(ago, 6, 30);
   final asleep = naps.fold(0, (n, s) => n + s.end.difference(s.start).inMinutes);
@@ -624,11 +629,11 @@ void main() {
       await _choose(tester, t.sleepStageDeep);
       shows('2:40', '2:40', '${t.sleepStageRem} + ${t.sleepStageDeep}');
       expect(find.text('47%'), findsOneWidget);
-      await tester.tap(find.text(t.weekdayInitial(_at(5, 0).weekday)).first);
+      await tester.tap(_weekday(5));
       await tester.pump(const Duration(seconds: 1));
       shows('6:00', '5:44', t.sleepNoStages);
       expect(fit.nightStages, isEmpty, reason: 'nothing to pick from on a night without stages');
-      await tester.tap(find.text(t.weekdayInitial(_at(0, 0).weekday)).last);
+      await tester.tap(_weekday(0));
       await tester.pump(const Duration(seconds: 1));
       await _choose(tester, t.sleepStageRem);
       Navigator.of(tester.element(find.byType(SleepGraph))).pop();
@@ -654,7 +659,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('6:00'), findsNWidgets(2));
       expect(find.text('with a 20 min nap'), findsOneWidget);
-      final week = find.text(t.weekdayInitial(_at(1, 0).weekday)).last;
+      final week = _weekday(1);
       await tester.tap(week);
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('with an 18 min nap'), findsOneWidget);
