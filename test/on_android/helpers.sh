@@ -207,7 +207,8 @@ medals() {
   for _ in $(seq 60); do
     case "$(ask words)" in
       *Awesome!*)
-        press Awesome! 1.5
+        sleep 0.7
+        case "$(ask words)" in *Awesome!*) press Awesome! 1.5 ;; esac
         quiet=0
         ;;
       *)
