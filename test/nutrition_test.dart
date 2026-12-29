@@ -378,6 +378,28 @@ void main() {
       expect(fit.servingLabel(rice), '5.3 oz');
     });
 
+    test('dry foods share one exact grams switch, any other food has its own', () {
+      String shown(String slug, double grams) =>
+          fit.amountOf(fit.entryFor(fit.foodById('$kLibraryPrefix$slug')!, servings: grams / 100, meal: Meal.lunch));
+      bool on(String slug) => fit.exactGrams('$kLibraryPrefix$slug');
+      expect(shown('cocoa-powder', 11), t.amountTbsp('2'));
+      fit.setExactGrams('${kLibraryPrefix}flour', true);
+      expect([for (final s in ['flour', 'cocoa-powder', 'sugar', 'oats', 'rice', 'banana', 'olive-oil']) on(s)],
+          [true, true, true, true, true, false, false]);
+      expect(shown('cocoa-powder', 11), '11 g');
+      expect(shown('banana', 120), t.amountCount('1', 'banana'));
+      fit.setExactGrams('${kLibraryPrefix}banana', true);
+      fit.setUnits('lb');
+      expect([shown('flour', 137), shown('banana', 137)], ['137 g', '137 g'], reason: 'grams even where weights are in pounds');
+      expect(shown('chicken-breast', 137), endsWith('oz'));
+      final saved = fit.nutritionJson();
+      fit.setExactGrams('${kLibraryPrefix}sugar', false);
+      expect(on('flour'), isFalse);
+      fit.loadNutrition(saved);
+      expect([on('flour'), on('banana'), on('apple')], [true, true, false]);
+      fit.setUnits('kg');
+    });
+
     test('ready meals list their eggs and fruit by count', () {
       ReadyDish dish(String id) => FoodLibrary.dishes.firstWhere((d) => d.id == id);
       String line(String id, String slug) =>

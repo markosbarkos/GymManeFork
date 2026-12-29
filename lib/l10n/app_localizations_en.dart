@@ -9463,4 +9463,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startAddHint => 'It goes into the workout you have open';
+
+  @override
+  String get exactGrams => 'Exact grams';
 }

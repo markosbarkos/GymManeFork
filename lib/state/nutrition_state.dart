@@ -473,13 +473,30 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     return '${fmt((grams / oz * 10).round() / 10)} ${liquid ? 'fl oz' : 'oz'}';
   }
 
-  String amountOf(FoodEntry e) => e.cooked > 0
-      ? amountLabel(e.shownGrams, e.liquid)
-      : FoodMeasure.of(e.foodId, e.totalGrams) ?? amountLabel(e.totalGrams, e.liquid);
+  static const _dryCats = {FoodCat.grain, FoodCat.legume, FoodCat.nut, FoodCat.pantry, FoodCat.spice};
+
+  final Set<String> exactFoods = {};
+
+  String _exactKey(String foodId) => _dryCats.contains(foodById(foodId)?.cat) ? 'dry' : foodId;
+
+  bool exactGrams(String foodId) => foodId.isNotEmpty && exactFoods.contains(_exactKey(foodId));
+
+  void setExactGrams(String foodId, bool on) {
+    final key = _exactKey(foodId);
+    on ? exactFoods.add(key) : exactFoods.remove(key);
+    _persist();
+    notifyListeners();
+  }
+
+  String amountOf(FoodEntry e) => !e.liquid && exactGrams(e.foodId)
+      ? '${e.shownGrams.round()} g'
+      : e.cooked > 0
+          ? amountLabel(e.shownGrams, e.liquid)
+          : FoodMeasure.of(e.foodId, e.totalGrams) ?? amountLabel(e.totalGrams, e.liquid);
 
   String servingLabel(FoodEntry e) {
     if (e.grams > 0) {
-      return e.cooked > 0 ? '${amountLabel(e.shownGrams, e.liquid)} · ${t.cookedLabel.toLowerCase()}' : amountOf(e);
+      return e.cooked > 0 ? '${amountOf(e)} · ${t.cookedLabel.toLowerCase()}' : amountOf(e);
     }
     final serving = foodById(e.foodId)?.serving ?? '';
     if (serving.isEmpty) return e.servings == 1 ? '' : '${fmt(e.servings)} ×';
@@ -1795,6 +1812,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     if (shakeFoodId == id) shakeFoodId = '';
     shakeFoods.remove(id);
     favoriteFoods.remove(id);
+    exactFoods.remove(id);
     archivedFoods.remove(id);
     final gone = foods.removeAt(i);
     if (gone.photo.isNotEmpty && !isAssetPhoto(gone.photo)) MediaStore.delete(gone.photo);
@@ -2164,6 +2182,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
         if (archivedFoods.isNotEmpty) 'foodArch': archivedFoods.toList(),
         if (archivedPlans.isNotEmpty) 'planArch': archivedPlans.toList(),
         if (favoriteFoods.isNotEmpty) 'fav': favoriteFoods,
+        if (exactFoods.isNotEmpty) 'exact': exactFoods.toList(),
         if (batches.isNotEmpty) 'batches': batches.map((b) => b.toJson()).toList(),
         'meals': mealSlots.map((m) => m.toJson()).toList(),
         if (mealPlans.isNotEmpty) 'plans': mealPlans.map((p) => p.toJson()).toList(),
@@ -2254,6 +2273,9 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     favoriteFoods
       ..clear()
       ..addAll({...((j?['fav'] as List?) ?? const []).whereType<String>()});
+    exactFoods
+      ..clear()
+      ..addAll(((j?['exact'] as List?) ?? const []).whereType<String>());
     final slots = list('meals').map(MealSlot.fromJson).nonNulls.toList();
     final ids = <String>{};
     mealSlots

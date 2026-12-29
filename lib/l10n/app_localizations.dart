@@ -16680,6 +16680,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It goes into the workout you have open'**
   String get startAddHint;
+
+  /// No description provided for @exactGrams.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact grams'**
+  String get exactGrams;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

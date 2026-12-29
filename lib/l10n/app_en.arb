@@ -3358,5 +3358,6 @@
   "startNow": "Start now",
   "startNowHint": "Just this exercise",
   "startAdd": "Add to the workout",
-  "startAddHint": "It goes into the workout you have open"
+  "startAddHint": "It goes into the workout you have open",
+  "exactGrams": "Exact grams"
 }
