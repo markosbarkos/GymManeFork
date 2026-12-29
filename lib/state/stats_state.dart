@@ -857,6 +857,20 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   int get weekSetCount => _thisWeekSessions.fold(
       0, (a, s) => a + s.exercises.where((e) => countsForMuscles(e.id)).fold(0, (n, e) => n + e.workingSets.length));
 
+  ({int workouts, int sets}) trainedOver(int days) {
+    final today = todayDate();
+    var workouts = 0, sets = 0;
+    for (var i = 0; i < days; i++) {
+      for (final s in _sessionsOnDay(shiftDays(today, -i))) {
+        workouts++;
+        for (final e in s.exercises) {
+          if (countsForMuscles(e.id)) sets += e.workingSets.length;
+        }
+      }
+    }
+    return (workouts: workouts, sets: sets);
+  }
+
   int get setsToday {
     return _sessionsOnDay(todayDate()).fold(0, (a, s) => a + s.setCount);
   }

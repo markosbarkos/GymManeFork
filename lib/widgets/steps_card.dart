@@ -240,6 +240,7 @@ class _StepsSheetState extends State<_StepsSheet> {
     final week = fit.stepsWeekDays;
     final counts = [for (final d in week) fit.stepsOnDay(d)];
     final walked = counts.where((n) => n > 0);
+    final whole = endedDays([for (final (i, n) in counts.indexed) if (n > 0) week[i]]);
     final day = _chosen ?? today;
     return AppSheet(children: [
       SheetTitle(t.homeCardSteps,
@@ -249,7 +250,7 @@ class _StepsSheetState extends State<_StepsSheet> {
       if (walked.length > 1) ...[
         const SizedBox(height: 20),
         WeekHead(
-          average: stepCount((walked.reduce((a, b) => a + b) / walked.length).round()),
+          average: stepCount((whole.fold(0, (s, d) => s + fit.stepsOnDay(d)) / whole.length).round()),
           onFull: () => openStepsTrend(context),
         ),
         const SizedBox(height: 10),

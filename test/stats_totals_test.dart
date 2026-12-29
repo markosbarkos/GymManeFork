@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/nutrition.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/trend_math.dart';
@@ -38,6 +39,57 @@ void main() {
       expect(shiftDays(DateTime(2026, 3, 28), 1), DateTime(2026, 3, 29));
       expect(shiftDays(DateTime(2026, 12, 31), 1), DateTime(2027, 1, 1));
       expect(shiftDays(DateTime(2028, 2, 28), 1), DateTime(2028, 2, 29));
+    });
+  });
+
+  group('what the share card says about the last 7 days', () {
+    void train(int daysAgo) => fit.sessions.add(LoggedSession(
+          shiftDays(DateTime.now(), -daysAgo).add(const Duration(hours: 12)),
+          1800,
+          [
+            LoggedExercise('EIeI8Vf', 'Bench', 'chest', [LoggedSet(8, 60), LoggedSet(8, 60), LoggedSet(8, 20, kind: SetKind.warmup)]),
+            LoggedExercise('outdoor-run', 'Run', 'quads', [LoggedSet(1, 0, sec: 600)]),
+          ],
+        ));
+
+    test('counts the same days as the body beside it, not since Monday', () {
+      for (final ago in [0, 3, 6, 7, 20]) {
+        train(ago);
+      }
+      expect(fit.trainedOver(7), (workouts: 3, sets: 6));
+      expect(fit.muscleSetsOver(7)['chest'], 6);
+      expect(fit.trainedOver(30), (workouts: 5, sets: 10));
+      expect(fit.trainedOver(1), (workouts: 1, sets: 2));
+    });
+  });
+
+  group('averages leave the unfinished day out', () {
+    test('unless it is the only one', () {
+      final today = todayDate(), before = shiftDays(today, -1), first = shiftDays(today, -5);
+      expect(endedDays([first, before, today]), [first, before]);
+      expect(endedDays([today]), [today]);
+      expect(endedDays([]), isEmpty);
+    });
+
+    test('in the report too', () {
+      fit.nutritionBeta = true;
+      final today = todayDate();
+      void eat(int daysAgo, double kcal, int water) {
+        fit.setNutritionDay(shiftDays(today, -daysAgo));
+        fit.logFood(fit.saveFood(name: 'Food $daysAgo', serving: '1', macros: Macros(kcal: kcal, protein: 10)), servings: 1, meal: Meal.lunch);
+        fit.addWater(water);
+      }
+
+      eat(0, 100, 250);
+      final from = shiftDays(today, -29);
+      expect(fit.rangeReport(from, today).food!.kcal, closeTo(100, 0.01));
+      eat(1, 2000, 2000);
+      eat(2, 2400, 3000);
+      final food = fit.rangeReport(from, today).food!;
+      expect(food.days, 3);
+      expect(food.kcal, closeTo(2200, 0.01));
+      expect(food.waterMl, 2500);
+      fit.setNutritionDay(today);
     });
   });
 

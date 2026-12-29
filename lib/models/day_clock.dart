@@ -12,6 +12,11 @@ DateTime dayOf(DateTime t) {
 
 DateTime todayDate() => dayOf(DateTime.now());
 
+List<DateTime> endedDays(Iterable<DateTime> days) {
+  final today = todayDate(), ended = [for (final d in days) if (d != today) d];
+  return ended.isEmpty ? [...days] : ended;
+}
+
 DateTime atClock(DateTime day, int hour, int minute) {
   final at = DateTime(day.year, day.month, day.day, hour, minute);
   return dayCutoffHour > 0 && hour < dayCutoffHour ? DateTime(day.year, day.month, day.day + 1, hour, minute) : at;

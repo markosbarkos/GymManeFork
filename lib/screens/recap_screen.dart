@@ -1335,10 +1335,10 @@ RecapExtras recapExtras(MonthRecap recap) {
           bestDay = days[i];
         }
       }
-      final total = walked.fold(0, (a, b) => a + b);
+      final whole = endedDays([for (final (i, n) in perDay.indexed) if (n > 0) days[i]]);
       steps = (
-        total: total,
-        avg: total ~/ walked.length,
+        total: walked.fold(0, (a, b) => a + b),
+        avg: whole.fold(0, (s, d) => s + fit.stepsOnDay(d)) ~/ whole.length,
         best: best,
         bestDay: bestDay,
         perDay: recap.year ? _byMonth(days, perDay) : perDay,
@@ -1368,25 +1368,18 @@ RecapExtras recapExtras(MonthRecap recap) {
     }
   }
 
-  var logged = 0, hit = 0, waterDays = 0, water = 0;
-  var kcal = 0.0, protein = 0.0;
+  var hit = 0;
+  final eaten = <DateTime>[], drunk = <DateTime>[];
   final foods = <String, int>{};
   final photos = <String, String>{};
   if (fit.nutritionBeta) {
     for (final d in days) {
       final entries = fit.entriesOn(d);
       final sips = fit.waterOn(d);
-      if (sips > 0) {
-        waterDays++;
-        water += sips;
-      }
+      if (sips > 0) drunk.add(d);
       if (entries.isEmpty) continue;
-      logged++;
-      final m = fit.totalOn(d);
-      kcal += m.kcal;
-      protein += m.protein;
-      final reached = m.protein >= fit.goalsFor(d).protein;
-      if (reached) hit++;
+      eaten.add(d);
+      if (fit.totalOn(d).protein >= fit.goalsFor(d).protein) hit++;
       for (final e in entries) {
         if ((photos[e.name] ?? '').isEmpty) photos[e.name] = fit.photoForEntry(e);
       }
@@ -1395,6 +1388,7 @@ RecapExtras recapExtras(MonthRecap recap) {
       }
     }
   }
+  final ate = [for (final d in endedDays(eaten)) fit.totalOn(d)], drank = endedDays(drunk);
   final favs = foods.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
 
   final medals = !fit.gamification
@@ -1443,18 +1437,18 @@ RecapExtras recapExtras(MonthRecap recap) {
     cardio: count == 0 || (km <= 0 && sec <= 0) ? null : (km: km, sec: sec, count: count, topId: topCardio),
     steps: steps,
     sleep: sleep,
-    food: logged < 1
+    food: eaten.isEmpty
         ? null
         : (
-            days: logged,
-            kcal: (kcal / logged).round(),
-            protein: (protein / logged).round(),
+            days: eaten.length,
+            kcal: (ate.fold(0.0, (s, m) => s + m.kcal) / ate.length).round(),
+            protein: (ate.fold(0.0, (s, m) => s + m.protein) / ate.length).round(),
             goal: fit.activeGoals.protein,
             hit: hit,
             top: [for (final e in favs.take(5)) (name: e.key, photo: photos[e.key] ?? '', days: e.value)],
             star: favs.isEmpty || favs.first.value < 2 ? null : favs.first.key,
             starTimes: favs.isEmpty ? 0 : favs.first.value,
-            water: waterDays == 0 ? 0 : water ~/ waterDays,
+            water: drank.isEmpty ? 0 : drank.fold(0, (s, d) => s + fit.waterOn(d)) ~/ drank.length,
           ),
     medals: medals,
     peak: peak,

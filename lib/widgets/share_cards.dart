@@ -160,7 +160,7 @@ class ShareCard extends StatelessWidget {
         _stats([
           (t.shareSessionsLabel, '${fit.totalSessions}', null),
           (t.statTrained, fit.trainedSpan.$1, fit.trainedSpan.$2),
-          (t.shareVolumeLabel, fit.volumeValue(fit.volume30dKg), fit.volumeUnit),
+          (t.shareVolumeLabel, fit.volumeValue(fit.totalVolumeKg), fit.volumeUnit),
         ]),
         const SizedBox(height: 20),
       ],
@@ -168,7 +168,7 @@ class ShareCard extends StatelessWidget {
   }
 
   Widget _bodyMap() {
-    final heat = fit.muscleHeatOver(7);
+    final heat = fit.muscleHeatOver(7), week = fit.trainedOver(7);
     final top = (heat.entries.where((e) => e.value > 0).toList()..sort((a, b) => b.value.compareTo(a.value)))
         .take(3)
         .map((e) => muscleLabel(e.key))
@@ -195,8 +195,8 @@ class ShareCard extends StatelessWidget {
           ),
         ),
         _stats([
-          (t.shareSessionsLabel, '${fit.sessionsThisWeek}', null),
-          (t.allTimeSets, '${fit.weekSetCount}', null),
+          (t.shareSessionsLabel, '${week.workouts}', null),
+          (t.allTimeSets, '${week.sets}', null),
           (t.shareStreakLabel, '${fit.currentStreak}', null),
         ]),
         const SizedBox(height: 20),

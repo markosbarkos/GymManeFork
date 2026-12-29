@@ -116,19 +116,13 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
 
     ReportFood? food;
     if (nutritionBeta) {
-      var n = 0;
-      var water = 0;
-      var total = Macros.zero;
-      for (var d = a; !d.isAfter(b); d = shiftDays(d, 1)) {
-        final list = entriesOn(d);
-        if (list.isEmpty) continue;
-        n++;
-        total = total + totalOn(d);
-        water += waterOn(d);
-      }
-      if (n > 0) {
+      final logged = [for (var d = a; !d.isAfter(b); d = shiftDays(d, 1)) if (entriesOn(d).isNotEmpty) d];
+      if (logged.isNotEmpty) {
+        final whole = endedDays(logged), n = whole.length;
+        final total = whole.fold(Macros.zero, (s, d) => s + totalOn(d));
+        final water = whole.fold(0, (s, d) => s + waterOn(d));
         food = (
-          days: n,
+          days: logged.length,
           kcal: total.kcal / n,
           protein: total.protein / n,
           carbs: total.carbs / n,
