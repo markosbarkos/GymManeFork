@@ -910,25 +910,12 @@
   "liveUpNext": "Up next: {name}",
   "@liveUpNext": {"placeholders": {"name": {"type": "String"}}},
 
-  "stickerOpen": "Share on a photo",
-  "stickerNoPhoto": "No photo",
-  "stickerWorkout": "Workout",
-  "stickerStreak": "Streak",
-  "stickerDate": "Date",
-  "stickerHint": "Drag to move it, pinch to resize or turn it",
-  "stickerSaved": "Saved to your gallery",
-  "stickerAnimated": "Animated",
-  "stickerMakingVideo": "Making the video…",
-  "stickerVideoSaved": "Video saved to your gallery",
-  "stickerWeek": "This week",
 
   "getReady": "Get ready",
   "sideOfTwo": "Side {n} of 2",
   "@sideOfTwo": {"placeholders": {"n": {"type": "String"}}},
   "switchSides": "Switch sides",
 
-  "stickerGallery": "Gallery",
-  "stickerCamera": "Camera",
   "shareIntroTitle": "Share this routine",
   "shareIntroBody": "They open the file in GymMane and it's added in one tap.",
   "removedFromRoutine": "Removed from the routine",
@@ -977,10 +964,7 @@
   "lastDoneAgo": "{n, plural, =0{Done today} one{Done yesterday} other{{n} days ago}}",
   "@lastDoneAgo": {"placeholders": {"n": {"type": "int"}}},
   "archivedFilter": "Archived",
-  "archiveExercise": "Archive exercise",
   "restoreExercise": "Restore",
-  "archivedToast": "Exercise archived",
-  "archivedToastHint": "Find it under Exercises › Archived",
   "archivedBanner": "Archived. It stays out of lists and suggestions; your history is kept.",
   "videoMarksHint": "Tap the pin to jump back here next time",
   "videoMarkHere": "Mark this step here",
@@ -1040,7 +1024,6 @@
   "levelUpStayed": "No more step-up tips for this one",
   "levelHintsSetting": "Suggest harder versions",
   "heatmapLabelsSetting": "Labels on the activity map",
-  "copyWorkout": "Copy as text",
   "goalSet": "Set a goal",
   "goalTargetReps": "TARGET REPS",
   "goalToGo": "{value} to go",
@@ -1603,9 +1586,6 @@
   "muscleSetsList": "Sets per muscle",
   "fatTrans": "Trans",
   "fatTypesHint": "Optional",
-  "sessionPhotos": "Workout photos",
-  "sessionPhotosAdd": "Add photos",
-  "sessionPhotosHint": "They're also kept in Your photos.",
   "ladderTitle": "Progression",
   "ladderHint": "Easiest to hardest. After 3 sets of 8 twice in a row (5 on slow ones), it offers the next step.",
   "ladderBuiltIn": "Change it and it becomes this routine's own.",
@@ -2310,9 +2290,6 @@
   "webPhoneError": "Couldn't read the folder: {error}",
   "@webPhoneError": {"placeholders": {"error": {"type": "String"}}},
 
-  "duplicateExercise": "Duplicate",
-  "exerciseCopyName": "{name} (copy)",
-  "@exerciseCopyName": { "placeholders": { "name": { "type": "String" } } },
 
   "foodAiRow": "Fill in with an AI",
   "foodAiRowHint": "From a label, a screenshot or a link",
@@ -2700,10 +2677,6 @@
 
   "saveChangesPickBody": "Pick the changes to keep for next time.",
 
-  "stretchStartNow": "Start now",
-  "stretchStartHint": "A session with just this stretch, to log it",
-  "stretchAddToSession": "Add to the workout",
-  "stretchAddHint": "It goes into the workout you have open",
 
   "hevyPasteRow": "Paste a workout from Hevy",
   "hevyPasteHint": "In Hevy, share the workout as text, copy it and paste it here.",
@@ -2724,7 +2697,6 @@
   "strainLevel4": "Very hard",
   "strainLevel5": "All out",
 
-  "stickerAdd": "Add another",
 
   "inYourRoutines": "In your routines",
 
@@ -2732,8 +2704,6 @@
   "nextTough": "same weight: last time went past {cap}",
   "@nextTough": {"placeholders": {"cap": {"type": "String"}}},
 
-  "colorPickTitle": "Your colour",
-  "colorPickUse": "Use this colour",
 
   "tplCalisPush": "5-level bodyweight push progression from negatives to one-arm push-ups",
   "tplCalisPull": "Warm-up plus 5 levels from rows and hangs to strict pull-ups",
@@ -2799,7 +2769,6 @@
   "progSchemeDrop": "Lighter sets",
   "progSchemeNext": "Next time",
 
-  "shareInstagramStory": "Share to your Instagram story",
 
   "progWave": "5/3/1",
   "progWaveHint": "4 weeks: 5s, 3s, 5/3/1 and a light one, on a training max. Hit the last set and it goes up.",
@@ -3385,5 +3354,9 @@
   "homeStress": "{word} stress",
   "@homeStress": {"placeholders": {"word": {"type": "String"}}},
   "trendUp": "Going up in this period",
-  "trendDown": "Going down in this period"
+  "trendDown": "Going down in this period",
+  "startNow": "Start now",
+  "startNowHint": "Just this exercise",
+  "startAdd": "Add to the workout",
+  "startAddHint": "It goes into the workout you have open"
 }

@@ -2604,39 +2604,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get stickerOpen => 'Share on a photo';
-
-  @override
-  String get stickerNoPhoto => 'No photo';
-
-  @override
-  String get stickerWorkout => 'Workout';
-
-  @override
-  String get stickerStreak => 'Streak';
-
-  @override
-  String get stickerDate => 'Date';
-
-  @override
-  String get stickerHint => 'Drag to move it, pinch to resize or turn it';
-
-  @override
-  String get stickerSaved => 'Saved to your gallery';
-
-  @override
-  String get stickerAnimated => 'Animated';
-
-  @override
-  String get stickerMakingVideo => 'Making the video…';
-
-  @override
-  String get stickerVideoSaved => 'Video saved to your gallery';
-
-  @override
-  String get stickerWeek => 'This week';
-
-  @override
   String get getReady => 'Get ready';
 
   @override
@@ -2646,12 +2613,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get switchSides => 'Switch sides';
-
-  @override
-  String get stickerGallery => 'Gallery';
-
-  @override
-  String get stickerCamera => 'Camera';
 
   @override
   String get shareIntroTitle => 'Share this routine';
@@ -2789,16 +2750,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get archivedFilter => 'Archived';
 
   @override
-  String get archiveExercise => 'Archive exercise';
-
-  @override
   String get restoreExercise => 'Restore';
-
-  @override
-  String get archivedToast => 'Exercise archived';
-
-  @override
-  String get archivedToastHint => 'Find it under Exercises › Archived';
 
   @override
   String get archivedBanner => 'Archived. It stays out of lists and suggestions; your history is kept.';
@@ -2977,9 +2929,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get heatmapLabelsSetting => 'Labels on the activity map';
-
-  @override
-  String get copyWorkout => 'Copy as text';
 
   @override
   String get goalSet => 'Set a goal';
@@ -4661,15 +4610,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fatTypesHint => 'Optional';
-
-  @override
-  String get sessionPhotos => 'Workout photos';
-
-  @override
-  String get sessionPhotosAdd => 'Add photos';
-
-  @override
-  String get sessionPhotosHint => 'They\'re also kept in Your photos.';
 
   @override
   String get ladderTitle => 'Progression';
@@ -6597,14 +6537,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get duplicateExercise => 'Duplicate';
-
-  @override
-  String exerciseCopyName(String name) {
-    return '$name (copy)';
-  }
-
-  @override
   String get foodAiRow => 'Fill in with an AI';
 
   @override
@@ -7603,18 +7535,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveChangesPickBody => 'Pick the changes to keep for next time.';
 
   @override
-  String get stretchStartNow => 'Start now';
-
-  @override
-  String get stretchStartHint => 'A session with just this stretch, to log it';
-
-  @override
-  String get stretchAddToSession => 'Add to the workout';
-
-  @override
-  String get stretchAddHint => 'It goes into the workout you have open';
-
-  @override
   String get hevyPasteRow => 'Paste a workout from Hevy';
 
   @override
@@ -7658,9 +7578,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get strainLevel5 => 'All out';
 
   @override
-  String get stickerAdd => 'Add another';
-
-  @override
   String get inYourRoutines => 'In your routines';
 
   @override
@@ -7670,12 +7587,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String nextTough(String cap) {
     return 'same weight: last time went past $cap';
   }
-
-  @override
-  String get colorPickTitle => 'Your colour';
-
-  @override
-  String get colorPickUse => 'Use this colour';
 
   @override
   String get tplCalisPush => '5-level bodyweight push progression from negatives to one-arm push-ups';
@@ -7844,9 +7755,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get progSchemeNext => 'Next time';
-
-  @override
-  String get shareInstagramStory => 'Share to your Instagram story';
 
   @override
   String get progWave => '5/3/1';
@@ -9543,4 +9451,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trendDown => 'Going down in this period';
+
+  @override
+  String get startNow => 'Start now';
+
+  @override
+  String get startNowHint => 'Just this exercise';
+
+  @override
+  String get startAdd => 'Add to the workout';
+
+  @override
+  String get startAddHint => 'It goes into the workout you have open';
 }

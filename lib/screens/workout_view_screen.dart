@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
@@ -11,13 +10,11 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/entrance.dart';
 import '../widgets/exercise_history_sheet.dart';
-import '../widgets/liquid_notch.dart';
 import '../widgets/set_kind.dart';
 import '../widgets/sheet_page.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/workout_heart.dart';
 import 'progress_screen.dart';
-import 'sticker_screen.dart';
 
 class WorkoutViewScreen extends StatelessWidget {
   const WorkoutViewScreen({super.key});
@@ -39,19 +36,6 @@ class WorkoutViewScreen extends StatelessWidget {
         eyebrow: t.longDate(s.dayKey),
         onBack: fit.popRoute,
         actions: [
-          RoundAction(
-            label: t.copyWorkout,
-            onTap: () {
-              Clipboard.setData(ClipboardData(text: fit.workoutText(s)));
-              showNotchToast(context, t.copiedDone, icon: PhosphorIconsRegular.copy, accent: gc.accent);
-            },
-            child: Icon(PhosphorIconsRegular.copy, size: 17, color: gc.text),
-          ),
-          RoundAction(
-            label: t.stickerOpen,
-            onTap: () => showStickerEditor(context, s, prs: broke),
-            child: Icon(PhosphorIconsRegular.imageSquare, size: 17, color: gc.text),
-          ),
           RoundAction(
             label: t.editEntry,
             onTap: () => showDaySheet(context, s.day),

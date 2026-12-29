@@ -193,26 +193,6 @@ void main() {
       expect(fit.goalKind('I4hDWkc'), PrKind.reps);
       expect(fit.goalBest('I4hDWkc'), 12);
     });
-
-    test('el entreno se copia como texto con sus series y totales', () {
-      final s = logged(DateTime(2026, 9, 29, 18), [LoggedSet(8, 60), LoggedSet(6, 70)]);
-      final text = fit.workoutText(s);
-      expect(text, contains('60 kg × 8'));
-      expect(text, contains('70 kg × 6'));
-      expect(text, contains('30 min'));
-      expect(text.split('\n').last, contains('14'));
-    });
-
-    test('#429 el texto copiado lleva el RPE, el tipo de serie y la nota', () {
-      final s = logged(DateTime(2026, 9, 29, 18), [
-        LoggedSet(10, 40, kind: SetKind.warmup),
-        LoggedSet(8, 60, rpe: 8, note: 'Codo bien'),
-      ]);
-      final lines = fit.workoutText(s).split('\n');
-      expect(lines, contains('  1. 40 kg × 10 (${t.setTypeWarmup})'));
-      expect(lines, contains('  2. 60 kg × 8 ${fit.effortTag(8)}'));
-      expect(lines, contains('     Codo bien'));
-    });
   });
 
   group('finish screen tells the truth', () {

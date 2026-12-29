@@ -498,6 +498,7 @@ void main() {
       expect(fit.recovery.last.sec, inInclusiveRange(60, 63));
       expect(tester.takeException(), isNull);
       fit.recovery.clear();
+      await tester.pump(const Duration(milliseconds: 500));
     });
 
     testWidgets('a day that cannot be loaded says so and can be tried again', (tester) async {

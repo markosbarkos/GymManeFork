@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -41,20 +40,11 @@ class ExerciseDetailScreen extends StatefulWidget {
 }
 
 class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
-  String get _exId => fit.activeExercise.id;
   String? _foldFor;
   bool _howOpen = true;
   bool _similarOpen = false;
 
   String _fmtDate(DateTime d) => t.shortDate(d);
-
-  Future<void> _pickMedia() async {
-    try {
-      final res = await FilePicker.platform.pickFiles(type: FileType.media);
-      final path = res?.files.single.path;
-      if (path != null) await fit.attachExerciseMedia(_exId, path);
-    } catch (_) {}
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,19 +101,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               ],
             ],
             RoundAction(
-              label: t.duplicateExercise,
-              onTap: () => showCreateExerciseSheet(context, copyOf: ex),
-              child: Icon(PhosphorIconsRegular.copy, size: 16, color: gc.textSecondary),
-            ),
-            const SizedBox(width: 10),
-            RoundAction(
-              label: archived ? t.restoreExercise : t.archiveExercise,
-              onTap: () => _toggleArchived(context, ex),
-              child: Icon(archived ? PhosphorIconsFill.archive : PhosphorIconsRegular.archive,
-                  size: 16, color: archived ? gc.accent : gc.textSecondary),
-            ),
-            const SizedBox(width: 10),
-            RoundAction(
               onTap: () => fit.toggleFavorite(ex.id),
               child: _star(gc, fav),
             ),
@@ -143,25 +120,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                   ex: ex, height: 220, radius: 22, live: true, bordered: false),
             ),
           ),
-          Positioned(
-            bottom: 10,
-            right: 10,
-            child: Row(
-              children: [
-                if (hasMedia) ...[
-                  _mediaBtn(gc, PhosphorIconsRegular.arrowCounterClockwise, t.useDefaultArt,
-                      () => fit.clearExerciseMedia(ex.id)),
-                  const SizedBox(width: 8),
-                ],
-                _mediaBtn(
-                  gc,
-                  hasMedia ? PhosphorIconsRegular.pencilSimple : PhosphorIconsRegular.uploadSimple,
-                  hasMedia ? t.changeMedia : t.addMedia,
-                  _pickMedia,
-                ),
-              ],
+          if (hasMedia && !custom)
+            Positioned(
+              bottom: 10,
+              right: 10,
+              child: _mediaBtn(gc, PhosphorIconsRegular.arrowCounterClockwise, t.useDefaultArt,
+                  () => fit.clearExerciseMedia(ex.id)),
             ),
-          ),
         ],
       ),
     );
@@ -212,10 +177,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         ),
       ],
       const SizedBox(height: 18),
-      if (fit.kindOf(ex) == 'stretch') ...[
-        _startNowRow(gc, ex),
-        const SizedBox(height: 10),
-      ],
+      _startNowRow(gc, ex),
+      const SizedBox(height: 10),
       _addToRoutineRow(context, gc, ex),
       if (!desktop) ...[
         const SizedBox(height: 10),
@@ -867,7 +830,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   }
 
   Widget _startNowRow(GymColors gc, Exercise ex) {
-    final open = fit.sessionOpen;
+    final open = fit.sessionOpen, running = open && fit.inSession(ex.id);
+    final add = open && !running;
+    final hint = add ? t.startAddHint : (running ? null : t.startNowHint);
     return Semantics(
       button: true,
       child: Pressable(
@@ -884,29 +849,31 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           ),
           child: Row(
             children: [
-              _rowIcon(gc, PhosphorIconsRegular.personSimpleTaiChi, true),
+              _rowIcon(gc, PhosphorIconsRegular.timer, true),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(open ? t.stretchAddToSession : t.stretchStartNow,
+                    Text(add ? t.startAdd : (running ? t.resumeWorkout : t.startNow),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text)),
-                    const SizedBox(height: 3),
-                    Text(open ? t.stretchAddHint : t.stretchStartHint,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary)),
+                    if (hint != null) ...[
+                      const SizedBox(height: 3),
+                      Text(hint,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary)),
+                    ],
                   ],
                 ),
               ),
               const SizedBox(width: 12),
               Container(
-                width: 32,
-                height: 32,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(color: gc.accent, shape: BoxShape.circle),
-                child: Icon(open ? PhosphorIconsBold.plus : PhosphorIconsFill.play, size: 14, color: gc.onEmber),
+                child: Icon(add ? PhosphorIconsBold.plus : PhosphorIconsFill.play, size: 16, color: gc.onEmber),
               ),
             ],
           ),
@@ -1180,21 +1147,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       subtitle: exerciseName(to),
       icon: PhosphorIconsRegular.gitMerge,
       accent: context.gc.accent,
-    );
-  }
-
-  void _toggleArchived(BuildContext context, Exercise ex) {
-    fit.toggleArchived(ex.id);
-    if (!fit.isArchived(ex.id)) return;
-    showNotchToast(
-      context,
-      t.archivedToast,
-      subtitle: t.archivedToastHint,
-      icon: PhosphorIconsFill.archive,
-      accent: context.gc.accent,
-      action: t.undo,
-      onTap: () => fit.toggleArchived(ex.id),
-      duration: const Duration(milliseconds: 3600),
     );
   }
 

@@ -37,7 +37,6 @@ import '../widgets/ui_kit.dart';
 import 'exercise_picker.dart';
 import 'session_photos.dart';
 import 'share_sheet.dart';
-import 'sticker_screen.dart';
 import 'start_sheet.dart';
 import 'trend_screen.dart';
 import '../widgets/muscle_goals_sheet.dart';
@@ -888,7 +887,7 @@ class _DaySheet extends StatelessWidget {
         if (fit.momentsOf(s).isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 2, bottom: 12),
-            child: SessionPhotos(s, framed: false),
+            child: SessionPhotos(s),
           ),
       ],
     );
@@ -923,15 +922,6 @@ class _DaySheet extends StatelessWidget {
             if (!fit.isSessionActive)
               OptionItem(t.continueWorkout,
                   icon: PhosphorIconsRegular.play, onTap: () => go(sheet, () => _confirmResume(context, s))),
-            OptionItem(t.stickerOpen,
-                icon: PhosphorIconsRegular.imageSquare,
-                onTap: () => go(sheet, () => showStickerEditor(context, s, prs: fit.recordsIn(s)))),
-            OptionItem(t.copyWorkout, icon: PhosphorIconsRegular.copy, onTap: () {
-              go(sheet, () {
-                Clipboard.setData(ClipboardData(text: fit.workoutText(s)));
-                showNotchToast(context, t.copiedDone, icon: PhosphorIconsRegular.copy, accent: gc.accent);
-              });
-            }),
             OptionItem(t.editDuration,
                 icon: PhosphorIconsRegular.timer, onTap: () => go(sheet, () => _editDuration(context, s))),
             OptionItem(t.historyAsRoutine,

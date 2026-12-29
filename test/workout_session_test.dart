@@ -42,7 +42,6 @@ void main() {
       expect(s.name, 'Pierna');
       expect(fit.sessionTitle(s), 'Pierna');
       expect(LoggedSession.fromJson(s.toJson()).name, 'Pierna');
-      expect(fit.workoutText(s).split('\n').first, 'Pierna');
     });
 
     test('seguir entrenando y volver a acabar no pierde el nombre', () {

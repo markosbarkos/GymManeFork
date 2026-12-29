@@ -602,33 +602,27 @@ class _FilterChipData {
 }
 
 void showCreateExerciseSheet(BuildContext context,
-    {void Function(String id)? onCreated, Exercise? editing, Exercise? copyOf, String initialName = ''}) {
+    {void Function(String id)? onCreated, Exercise? editing, String initialName = ''}) {
   final gc = context.gc;
-  final src = editing ?? copyOf;
-  DetailedMuscleSelection? detail = copyOf == null
-      ? null
-      : (targets: fit.detailedTargetsOf(copyOf.id), labels: const {}, inherit: false);
-  final nameCtrl = TextEditingController(
-      text: editing?.name ?? (copyOf != null ? t.exerciseCopyName(exerciseName(copyOf)) : initialName.trim()));
-  final stepsCtrl = TextEditingController(
-      text: editing?.steps.join('\n') ?? (copyOf != null ? exerciseSteps(copyOf).join('\n') : ''));
-  final aliasCtrl = TextEditingController(
-      text: editing?.aliases.join(', ') ??
-          (copyOf != null ? {...copyOf.aliases, if (copyOf.name != exerciseName(copyOf)) copyOf.name}.join(', ') : ''));
+  DetailedMuscleSelection? detail;
+  final nameCtrl = TextEditingController(text: editing?.name ?? initialName.trim());
+  final stepsCtrl = TextEditingController(text: editing?.steps.join('\n') ?? '');
+  final aliasCtrl = TextEditingController(text: editing?.aliases.join(', ') ?? '');
   final nameFocus = FocusNode();
   final scroll = ScrollController();
   bool nameMissing = false;
   int shakes = 0;
-  String muscle = src?.primary ?? kMuscles.first.id;
-  final secondary = <String>{...?src?.secondary};
-  String equipment = src?.equipment ?? kEquipment.first;
-  String difficulty = src?.difficulty ?? kDifficulties.first;
-  String mode = editing?.mode ?? (copyOf != null ? fit.modeOf(copyOf.id) : '');
-  String kind = src?.kind ?? '';
+  String muscle = editing?.primary ?? kMuscles.first.id;
+  final secondary = <String>{...?editing?.secondary};
+  String equipment = editing?.equipment ?? kEquipment.first;
+  String difficulty = editing?.difficulty ?? kDifficulties.first;
+  String mode = editing?.mode ?? '';
+  String kind = editing?.kind ?? '';
   bool advanced = false;
   bool allEquipment = false;
   String? openZone = kBodyZones.entries.firstWhere((z) => z.value.contains(muscle), orElse: () => kBodyZones.entries.first).key;
-  String? mediaPath;
+  final mediaBefore = editing == null ? null : MediaStore.pathFor(fit.mediaFor(editing.id));
+  String? mediaPath = mediaBefore;
   bool busy = false;
   showAppSheet<void>(
     context: context,
@@ -693,7 +687,7 @@ void showCreateExerciseSheet(BuildContext context,
                     child: TextField(
                       controller: nameCtrl,
                       focusNode: nameFocus,
-                      autofocus: editing == null && copyOf == null,
+                      autofocus: editing == null,
                       style: AppTheme.f(15, weight: FontWeight.w500, color: gc.text),
                       cursorColor: nameMissing ? gc.danger : gc.accent,
                       textCapitalization: TextCapitalization.words,
@@ -925,13 +919,13 @@ void showCreateExerciseSheet(BuildContext context,
                             if (canEditDetail) ...[
                               DetailedTargetField(
                                 boxed: true,
-                                targets: detail?.targets ?? (src == null ? const [] : fit.detailedTargetsOf(src.id)),
+                                targets: detail?.targets ?? (editing == null ? const [] : fit.detailedTargetsOf(editing.id)),
                                 labels: {...fit.detailedLabels, ...?detail?.labels},
                                 onTap: () async {
                                   final selection = await showDetailedTargets(
                                     sheetCtx,
                                     targets: detail?.targets ??
-                                        (src == null ? const [] : fit.detailedTargetsOf(src.id)),
+                                        (editing == null ? const [] : fit.detailedTargetsOf(editing.id)),
                                     stagedLabels: detail?.labels ?? const {},
                                     title: nameCtrl.text.trim().isEmpty ? null : nameCtrl.text.trim(),
                                   );
@@ -1026,82 +1020,80 @@ void showCreateExerciseSheet(BuildContext context,
                                     borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: gc.accent)),
                               ),
                             ),
-                            if (editing == null) ...[
-                              const SizedBox(height: 18),
-                              _filterLabel(gc, t.demoMedia),
-                              const SizedBox(height: 8),
-                    if (mediaPath == null)
-                                GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: pickMedia,
-                                  child: Container(
-                                    height: 120,
+                            const SizedBox(height: 18),
+                            _filterLabel(gc, t.demoMedia),
+                            const SizedBox(height: 8),
+                            if (mediaPath == null)
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: pickMedia,
+                                child: Container(
+                                  height: 120,
+                                  decoration: BoxDecoration(
+                                    color: gc.bgRaised2,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(color: gc.border),
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(PhosphorIconsRegular.uploadSimple, size: 26, color: gc.textSecondary),
+                                      const SizedBox(height: 8),
+                                      Text(t.addMedia, style: AppTheme.f(13.5, weight: FontWeight.w600, color: gc.textSecondary)),
+                                      const SizedBox(height: 2),
+                                      Text(t.mediaHint, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            else
+                              Stack(
+                                children: [
+                                  Container(
+                                    height: 160,
                                     decoration: BoxDecoration(
                                       color: gc.bgRaised2,
                                       borderRadius: BorderRadius.circular(16),
                                       border: Border.all(color: gc.border),
                                     ),
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(PhosphorIconsRegular.uploadSimple, size: 26, color: gc.textSecondary),
-                                        const SizedBox(height: 8),
-                                        Text(t.addMedia, style: AppTheme.f(13.5, weight: FontWeight.w600, color: gc.textSecondary)),
-                                        const SizedBox(height: 2),
-                                        Text(t.mediaHint, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
-                                      ],
+                                    clipBehavior: Clip.antiAlias,
+                                    child: mediaIsVideo
+                                        ? Center(
+                                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                              Icon(PhosphorIconsFill.playCircle, size: 40, color: gc.textSecondary),
+                                              const SizedBox(height: 6),
+                                              Text(t.videoSelected,
+                                                  style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary)),
+                                            ]),
+                                          )
+                                        : Center(child: Image(image: localImage(mediaPath!), fit: BoxFit.contain, alignment: Alignment.center)),
+                                  ),
+                                  Positioned(
+                                    top: 8,
+                                    right: 8,
+                                    child: GestureDetector(
+                                      onTap: () => setSheet(() => mediaPath = null),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(6),
+                                        decoration: BoxDecoration(color: gc.bg.withValues(alpha: 0.8), shape: BoxShape.circle),
+                                        child: Icon(PhosphorIconsRegular.x, size: 14, color: gc.text),
+                                      ),
                                     ),
                                   ),
-                                )
-                              else
-                                Stack(
-                                  children: [
-                                    Container(
-                                      height: 160,
-                                      decoration: BoxDecoration(
-                                        color: gc.bgRaised2,
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(color: gc.border),
-                                      ),
-                                      clipBehavior: Clip.antiAlias,
-                                      child: mediaIsVideo
-                                          ? Center(
-                                              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                                Icon(PhosphorIconsFill.playCircle, size: 40, color: gc.textSecondary),
-                                                const SizedBox(height: 6),
-                                                Text(t.videoSelected,
-                                                    style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary)),
-                                              ]),
-                                            )
-                                          : Center(child: Image(image: localImage(mediaPath!), fit: BoxFit.contain, alignment: Alignment.center)),
-                                    ),
-                                    Positioned(
-                                      top: 8,
-                                      right: 8,
-                                      child: GestureDetector(
-                                        onTap: () => setSheet(() => mediaPath = null),
-                                        child: Container(
-                                          padding: const EdgeInsets.all(6),
-                                          decoration: BoxDecoration(color: gc.bg.withValues(alpha: 0.8), shape: BoxShape.circle),
-                                          child: Icon(PhosphorIconsRegular.x, size: 14, color: gc.text),
-                                        ),
+                                  Positioned(
+                                    bottom: 8,
+                                    right: 8,
+                                    child: GestureDetector(
+                                      onTap: pickMedia,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                        decoration: BoxDecoration(color: gc.bg.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(100)),
+                                        child: Text(t.changeMedia, style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.text)),
                                       ),
                                     ),
-                                    Positioned(
-                                      bottom: 8,
-                                      right: 8,
-                                      child: GestureDetector(
-                                        onTap: pickMedia,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                          decoration: BoxDecoration(color: gc.bg.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(100)),
-                                          child: Text(t.changeMedia, style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.text)),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                            ],
+                                  ),
+                                ],
+                              ),
                           ]),
                   ),
                   const SizedBox(height: 20),
@@ -1125,7 +1117,13 @@ void showCreateExerciseSheet(BuildContext context,
                             aliases: aliases,
                             kind: kind,
                             detail: canEditDetail ? detail : null);
-                        Navigator.pop(sheetCtx);
+                        final picture = mediaPath;
+                        if (picture == null && mediaBefore != null) {
+                          fit.clearExerciseMedia(editing.id);
+                        } else if (picture != null && picture != mediaBefore) {
+                          await fit.attachExerciseMedia(editing.id, picture);
+                        }
+                        if (sheetCtx.mounted) Navigator.pop(sheetCtx);
                         return;
                       }
                       final id = fit.addCustomExercise(
@@ -1138,7 +1136,6 @@ void showCreateExerciseSheet(BuildContext context,
                           secondary: secondary.toList(),
                           aliases: aliases,
                           kind: kind,
-                          art: copyOf?.art ?? '',
                           detail: canEditDetail ? detail : null);
                       if (mediaPath != null) {
                         await fit.attachExerciseMedia(id, mediaPath!);

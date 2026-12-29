@@ -23,9 +23,7 @@ import '../widgets/workout_heart.dart';
 import 'exercise_picker.dart';
 import 'guide_screen.dart';
 import 'log_screen.dart';
-import 'session_photos.dart';
 import 'share_sheet.dart';
-import 'sticker_screen.dart';
 
 class SessionScreen extends StatelessWidget {
   const SessionScreen({super.key});
@@ -126,10 +124,6 @@ class SessionScreen extends StatelessWidget {
               const SizedBox(height: 10),
               const Rise(index: 3, child: _ExtrasCard()),
             ],
-            if (fit.filedSession case final filed?) ...[
-              const SizedBox(height: 10),
-              Rise(index: 3, child: SessionPhotos(filed)),
-            ],
             if (next != null) ...[
               const SizedBox(height: 18),
               Rise(index: 3, child: _nextRoutineCard(gc, next)),
@@ -180,21 +174,10 @@ class SessionScreen extends StatelessWidget {
                 onTap: () => _goOn(context),
               ),
             ),
-            if (sets > 0 && fit.sessions.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Rise(
-                index: 5,
-                child: GhostButton(
-                  label: t.stickerOpen,
-                  icon: PhosphorIconsRegular.imageSquare,
-                  onTap: () => showStickerEditor(context, fit.sessions.last, prs: prs),
-                ),
-              ),
-            ],
             if (fit.sessionRoutine == null) ...[
               const SizedBox(height: 10),
               Rise(
-                index: 6,
+                index: 5,
                 child: GhostButton(
                   label: t.saveAsRoutine,
                   icon: PhosphorIconsRegular.listChecks,

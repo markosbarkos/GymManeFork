@@ -401,32 +401,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     return [line(), if (x.rpe != null) effortTag(x.rpe!), if (kind != null) '($kind)'].join(' ');
   }
 
-  String workoutText(LoggedSession s) {
-    String full(LoggedSet x) => setText(x);
-
-    final title = sessionTitle(s);
-    final out = [
-      ?title,
-      s.durationSec > 0 ? '${t.longDate(s.dayKey)} · ${s.durationSec ~/ 60} min' : t.longDate(s.dayKey),
-    ];
-    var reps = 0;
-    for (final e in s.exercises) {
-      out
-        ..add('')
-        ..add(e.name);
-      for (var i = 0; i < e.sets.length; i++) {
-        final x = e.sets[i];
-        if (x.counts) reps += x.reps;
-        out.add('  ${i + 1}. ${full(x)}');
-        if (x.note.isNotEmpty) out.add('     ${x.note.replaceAll('\n', ' ')}');
-      }
-    }
-    out
-      ..add('')
-      ..add('${t.setCount(s.setCount)} · ${t.repCount(reps)} · ${volumeLabel(s.volume)}');
-    return out.join('\n');
-  }
-
   double? strengthToWeight(String id, PersonalRecord? pr) {
     if (pr == null || pr.kind != PrKind.weight || pr.oneRm <= 0) return null;
     if (isAssisted(id) || carriesBody(id) || isRepsOnly(id) || modeOf(id).isNotEmpty) return null;

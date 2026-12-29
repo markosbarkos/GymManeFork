@@ -4741,72 +4741,6 @@ abstract class AppLocalizations {
   /// **'Up next: {name}'**
   String liveUpNext(String name);
 
-  /// No description provided for @stickerOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Share on a photo'**
-  String get stickerOpen;
-
-  /// No description provided for @stickerNoPhoto.
-  ///
-  /// In en, this message translates to:
-  /// **'No photo'**
-  String get stickerNoPhoto;
-
-  /// No description provided for @stickerWorkout.
-  ///
-  /// In en, this message translates to:
-  /// **'Workout'**
-  String get stickerWorkout;
-
-  /// No description provided for @stickerStreak.
-  ///
-  /// In en, this message translates to:
-  /// **'Streak'**
-  String get stickerStreak;
-
-  /// No description provided for @stickerDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Date'**
-  String get stickerDate;
-
-  /// No description provided for @stickerHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag to move it, pinch to resize or turn it'**
-  String get stickerHint;
-
-  /// No description provided for @stickerSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved to your gallery'**
-  String get stickerSaved;
-
-  /// No description provided for @stickerAnimated.
-  ///
-  /// In en, this message translates to:
-  /// **'Animated'**
-  String get stickerAnimated;
-
-  /// No description provided for @stickerMakingVideo.
-  ///
-  /// In en, this message translates to:
-  /// **'Making the video…'**
-  String get stickerMakingVideo;
-
-  /// No description provided for @stickerVideoSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Video saved to your gallery'**
-  String get stickerVideoSaved;
-
-  /// No description provided for @stickerWeek.
-  ///
-  /// In en, this message translates to:
-  /// **'This week'**
-  String get stickerWeek;
-
   /// No description provided for @getReady.
   ///
   /// In en, this message translates to:
@@ -4824,18 +4758,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switch sides'**
   String get switchSides;
-
-  /// No description provided for @stickerGallery.
-  ///
-  /// In en, this message translates to:
-  /// **'Gallery'**
-  String get stickerGallery;
-
-  /// No description provided for @stickerCamera.
-  ///
-  /// In en, this message translates to:
-  /// **'Camera'**
-  String get stickerCamera;
 
   /// No description provided for @shareIntroTitle.
   ///
@@ -5065,29 +4987,11 @@ abstract class AppLocalizations {
   /// **'Archived'**
   String get archivedFilter;
 
-  /// No description provided for @archiveExercise.
-  ///
-  /// In en, this message translates to:
-  /// **'Archive exercise'**
-  String get archiveExercise;
-
   /// No description provided for @restoreExercise.
   ///
   /// In en, this message translates to:
   /// **'Restore'**
   String get restoreExercise;
-
-  /// No description provided for @archivedToast.
-  ///
-  /// In en, this message translates to:
-  /// **'Exercise archived'**
-  String get archivedToast;
-
-  /// No description provided for @archivedToastHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Find it under Exercises › Archived'**
-  String get archivedToastHint;
 
   /// No description provided for @archivedBanner.
   ///
@@ -5382,12 +5286,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Labels on the activity map'**
   String get heatmapLabelsSetting;
-
-  /// No description provided for @copyWorkout.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy as text'**
-  String get copyWorkout;
 
   /// No description provided for @goalSet.
   ///
@@ -8376,24 +8274,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Optional'**
   String get fatTypesHint;
-
-  /// No description provided for @sessionPhotos.
-  ///
-  /// In en, this message translates to:
-  /// **'Workout photos'**
-  String get sessionPhotos;
-
-  /// No description provided for @sessionPhotosAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add photos'**
-  String get sessionPhotosAdd;
-
-  /// No description provided for @sessionPhotosHint.
-  ///
-  /// In en, this message translates to:
-  /// **'They\'re also kept in Your photos.'**
-  String get sessionPhotosHint;
 
   /// No description provided for @ladderTitle.
   ///
@@ -11593,18 +11473,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t read the folder: {error}'**
   String webPhoneError(String error);
 
-  /// No description provided for @duplicateExercise.
-  ///
-  /// In en, this message translates to:
-  /// **'Duplicate'**
-  String get duplicateExercise;
-
-  /// No description provided for @exerciseCopyName.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} (copy)'**
-  String exerciseCopyName(String name);
-
   /// No description provided for @foodAiRow.
   ///
   /// In en, this message translates to:
@@ -13405,30 +13273,6 @@ abstract class AppLocalizations {
   /// **'Pick the changes to keep for next time.'**
   String get saveChangesPickBody;
 
-  /// No description provided for @stretchStartNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Start now'**
-  String get stretchStartNow;
-
-  /// No description provided for @stretchStartHint.
-  ///
-  /// In en, this message translates to:
-  /// **'A session with just this stretch, to log it'**
-  String get stretchStartHint;
-
-  /// No description provided for @stretchAddToSession.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to the workout'**
-  String get stretchAddToSession;
-
-  /// No description provided for @stretchAddHint.
-  ///
-  /// In en, this message translates to:
-  /// **'It goes into the workout you have open'**
-  String get stretchAddHint;
-
   /// No description provided for @hevyPasteRow.
   ///
   /// In en, this message translates to:
@@ -13513,12 +13357,6 @@ abstract class AppLocalizations {
   /// **'All out'**
   String get strainLevel5;
 
-  /// No description provided for @stickerAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add another'**
-  String get stickerAdd;
-
   /// No description provided for @inYourRoutines.
   ///
   /// In en, this message translates to:
@@ -13536,18 +13374,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'same weight: last time went past {cap}'**
   String nextTough(String cap);
-
-  /// No description provided for @colorPickTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your colour'**
-  String get colorPickTitle;
-
-  /// No description provided for @colorPickUse.
-  ///
-  /// In en, this message translates to:
-  /// **'Use this colour'**
-  String get colorPickUse;
 
   /// No description provided for @tplCalisPush.
   ///
@@ -13842,12 +13668,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next time'**
   String get progSchemeNext;
-
-  /// No description provided for @shareInstagramStory.
-  ///
-  /// In en, this message translates to:
-  /// **'Share to your Instagram story'**
-  String get shareInstagramStory;
 
   /// No description provided for @progWave.
   ///
@@ -16836,6 +16656,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Going down in this period'**
   String get trendDown;
+
+  /// No description provided for @startNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Start now'**
+  String get startNow;
+
+  /// No description provided for @startNowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Just this exercise'**
+  String get startNowHint;
+
+  /// No description provided for @startAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the workout'**
+  String get startAdd;
+
+  /// No description provided for @startAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes into the workout you have open'**
+  String get startAddHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
