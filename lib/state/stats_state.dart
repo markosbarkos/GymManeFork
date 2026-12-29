@@ -17,8 +17,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     return picks.take(n).toList();
   }
 
-  int get athleteLevel => 1 + totalSessions ~/ 10;
-
   List<BodyweightEntry> get bodyweightTrend {
     final list = [...bodyweight]..sort((a, b) => a.date.compareTo(b.date));
     final out = <BodyweightEntry>[];
@@ -764,7 +762,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     }
     _persist();
     syncTrainReminder();
-    refreshAwards();
     notifyListeners();
   }
 
@@ -778,7 +775,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       checkins.remove(id);
     }
     _persist();
-    refreshAwards();
     notifyListeners();
   }
 
@@ -820,7 +816,6 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       daysOff.remove(id);
     }
     _persist();
-    refreshAwards();
     notifyListeners();
   }
 

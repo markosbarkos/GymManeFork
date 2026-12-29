@@ -99,7 +99,6 @@ void main() {
         ..add(at(atClock(shiftDays(today, -3), 19, 0)))
         ..add(at(atClock(shiftDays(today, -2), 1, 0)))
         ..add(at(atClock(shiftDays(today, -1), 2, 0)));
-      fit.refreshAwards(silent: true);
       expect([for (var i = 3; i >= 1; i--) fit.sessionsOn(shiftDays(today, -i)).length], [1, 1, 1]);
       expect(fit.currentStreak, 3);
       fit.setDayCutoff(0);

@@ -202,24 +202,6 @@ shade() {
   sleep 1
 }
 
-medals() {
-  local quiet=0
-  for _ in $(seq 60); do
-    case "$(ask words)" in
-      *Awesome!*)
-        sleep 0.7
-        case "$(ask words)" in *Awesome!*) press Awesome! 1.5 ;; esac
-        quiet=0
-        ;;
-      *)
-        quiet=$((quiet + 1))
-        [ "$quiet" = 6 ] && return 0
-        sleep 1
-        ;;
-    esac
-  done
-}
-
 home() { shell input keyevent HOME > /dev/null; }
 back_in() { shell am start -n "$app/.MainActivity" > /dev/null; sleep "${1:-3}"; }
 fine() { must still_open "$1"; }

@@ -57,15 +57,12 @@ flutter:
     - assets/img/
     - assets/figure/
     - assets/audio/
-    - assets/badges/
-    - assets/badges3d/
     - assets/seasonal/
     - assets/data/
     - assets/food/
     - assets/icon/variants/
 
   shaders:
-    - assets/shaders/medal3d.frag
     - assets/shaders/edge_fade.frag
 
   fonts:
@@ -89,20 +86,3 @@ flutter:
           weight: 800
         - asset: assets/fonts/Nunito-Black.ttf
           weight: 900
-    - family: Anton
-      fonts:
-        - asset: assets/fonts/Anton-Regular.ttf
-    - family: Archivo
-      fonts:
-        - asset: assets/fonts/Archivo-Variable.ttf
-    - family: SpaceMono
-      fonts:
-        - asset: assets/fonts/SpaceMono-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/SpaceMono-Bold.ttf
-          weight: 700
-    - family: InstrumentSerif
-      fonts:
-        - asset: assets/fonts/InstrumentSerif-Regular.ttf
-        - asset: assets/fonts/InstrumentSerif-Italic.ttf
-          style: italic

@@ -27,7 +27,6 @@ import '../screens/routine_edit_screen.dart';
 import '../screens/routines_screen.dart';
 import '../screens/session_screen.dart';
 import '../screens/start_sheet.dart';
-import '../screens/awards_screen.dart';
 import '../screens/moments_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/settings_screen.dart';
@@ -48,10 +47,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/nfc_sheet.dart';
 import '../widgets/app_background.dart';
-import '../widgets/award_celebration.dart';
 import '../widgets/band_sheet.dart' show showXiaomiArrived;
 import '../widgets/snow.dart';
-import '../widgets/medal.dart' show prepareMedalSpin;
 import '../widgets/dialogs.dart';
 import '../widgets/rest_glow.dart';
 import '../widgets/steps_card.dart';
@@ -84,16 +81,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
 
   static const _pillSpace = 68.0;
   static const _pillAlone = 86.0;
-  static const _firstAwardWait = Duration(milliseconds: 4000);
-  static const _nextAwardWait = Duration(milliseconds: 6000);
 
   String _lastRoute = fit.route;
   int _lastDepth = fit.routeDepth;
   bool _sideways = false;
   bool _forward = true;
-  AwardId? _celebrating;
-  bool _celebratedOne = false;
-  Timer? _awardWait;
   String? _incoming;
   late final AnimationController _collapse;
   bool _collapsed = false;
@@ -115,10 +107,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     sheetRecede.addListener(_syncBlurSnap);
     fit.addListener(_fitChanged);
     fit.refreshAlarmPermission();
-    fit.addListener(_queueCelebration);
     fit.addListener(_offerIncoming);
     fit.addListener(_xiaomiDone);
-    _queueCelebration();
     IncomingShare.listen(_receive);
     OpenRequests.listen(_open);
     if (kIsWeb) {
@@ -362,8 +352,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     _collapse.dispose();
     fit.removeListener(_xiaomiDone);
     fit.removeListener(_offerIncoming);
-    fit.removeListener(_queueCelebration);
-    _awardWait?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _bandPoll?.cancel();
     _nextDay?.cancel();
@@ -378,28 +366,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     final size = MediaQuery.sizeOf(context);
     final bottom = size.height - 18 - MediaQuery.viewPaddingOf(context).bottom;
     return Rect.fromLTRB(24, bottom - _NavBarState.height, size.width - 24, bottom);
-  }
-
-  void _queueCelebration() {
-    if (fit.nextCelebration == null) {
-      _celebratedOne = false;
-      return;
-    }
-    if (_celebrating != null || _awardWait != null || fit.route == 'session') return;
-    final ready = prepareMedalSpin(fit.nextCelebration!);
-    _awardWait = Timer(_celebratedOne ? _nextAwardWait : _firstAwardWait, () async {
-      await ready.timeout(const Duration(milliseconds: 400), onTimeout: () {});
-      final next = fit.nextCelebration;
-      _awardWait = null;
-      if (!mounted || next == null || fit.route == 'session') return;
-      setState(() => _celebrating = next);
-    });
-  }
-
-  void _closeCelebration() {
-    setState(() => _celebrating = null);
-    _celebratedOne = true;
-    fit.celebrationShown();
   }
 
   @override
@@ -479,10 +445,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
           canPop: false,
           onPopInvokedWithResult: (didPop, _) async {
             if (didPop) return;
-            if (_celebrating != null && fit.route != 'session') {
-              _closeCelebration();
-              return;
-            }
             if (fit.isSessionActive) {
               if (fit.guiding) {
                 fit.parkSession();
@@ -606,14 +568,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                       ),
                     ),
                   ),
-                if (fit.route != 'session' && _celebrating != null)
-                  Positioned.fill(
-                    child: AwardCelebration(
-                      key: ValueKey(_celebrating),
-                      id: _celebrating!,
-                      onClose: _closeCelebration,
-                    ),
-                  ),
               ],
               ),
             ),
@@ -734,7 +688,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         'exercises' => t.exercises,
         'preferences' => t.settings,
         'routines' => t.routines,
-        'awards' => t.awardsTitle,
         'about' => t.about,
         'health' => t.healthTitle,
         'nutrition' => t.nutrition,
@@ -761,8 +714,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         return SettingsScreen();
       case 'moments':
         return MomentsScreen();
-      case 'awards':
-        return AwardsScreen();
       case 'passes':
         return GymPassScreen();
       case 'about':
@@ -1403,7 +1354,7 @@ class _Sidebar extends StatelessWidget {
     if (r == 'routine-edit' || r == 'ai-plan') return 'routines';
     if (r == 'exercise-detail') return 'exercises';
     if (const ['history', 'workout', 'timeline', 'compare', 'health'].contains(r)) return 'progress';
-    if (const ['awards', 'moments', 'passes', 'about', 'places'].contains(r)) return 'settings';
+    if (const ['moments', 'passes', 'about', 'places'].contains(r)) return 'settings';
     return r;
   }
 
@@ -1621,16 +1572,14 @@ class _DesktopPage extends StatelessWidget {
   final String route;
   final Widget child;
 
-  static const _sheets = {'history', 'awards'};
-
-  static const _flow = {'home', 'progress', 'settings', 'nutrition', 'preferences', 'routines', 'exercises', 'history', 'workout', 'awards', 'exercise-detail', 'recovery'};
+  static const _flow = {'home', 'progress', 'settings', 'nutrition', 'preferences', 'routines', 'exercises', 'history', 'workout', 'exercise-detail', 'recovery'};
 
   @override
   Widget build(BuildContext context) {
     if (!DesktopScope.of(context)) return child;
     final max = _flow.contains(route) ? DesktopScope.flowWidth : DesktopScope.readingWidth;
     return LayoutBuilder(builder: (context, box) {
-      final inset = _sheets.contains(route) ? 24.0 : 0.0;
+      final inset = route == 'history' ? 24.0 : 0.0;
       final width = (box.maxWidth - inset * 2) < max ? box.maxWidth - inset * 2 : max;
       final media = MediaQuery.of(context);
       return Center(

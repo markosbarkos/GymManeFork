@@ -1807,118 +1807,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Adds your workouts. Nothing is replaced or repeated.';
 
   @override
-  String get awardFirstStepName => 'First step';
-
-  @override
-  String get awardFirstStepLine => 'Welcome to GymMane. This one is on the house.';
-
-  @override
-  String get awardFirstWorkoutName => 'First workout';
-
-  @override
-  String get awardFirstWorkoutLine => 'The first one is logged. That is the hard one.';
-
-  @override
-  String get awardFirstRoutineName => 'First routine';
-
-  @override
-  String get awardFirstRoutineLine => 'You have a plan to come back to.';
-
-  @override
-  String get awardFirstRecordName => 'First record';
-
-  @override
-  String get awardFirstRecordLine => 'You beat your best lift on an exercise.';
-
-  @override
-  String get awardStreak3Name => 'Three in a row';
-
-  @override
-  String get awardStreak3Line => 'Three days straight. This is how it starts.';
-
-  @override
-  String get awardTonne1Name => 'One tonne';
-
-  @override
-  String get awardTonne1Line => 'A thousand kilos lifted across your sets.';
-
-  @override
-  String get awardSets100Name => 'One hundred sets';
-
-  @override
-  String get awardSets100Line => 'A hundred sets finished, one at a time.';
-
-  @override
-  String get awardHours10Name => 'Ten hours';
-
-  @override
-  String get awardHours10Line => 'Ten hours of training on the clock.';
-
-  @override
-  String get awardWorkouts50Name => 'Fifty workouts';
-
-  @override
-  String get awardWorkouts50Line => 'Fifty sessions behind you.';
-
-  @override
-  String get awardHours50Name => 'Fifty hours';
-
-  @override
-  String get awardHours50Line => 'Fifty hours inside the gym.';
-
-  @override
-  String get awardsTitle => 'Medals';
-
-  @override
   String get yearBestMonth => 'Best month';
 
   @override
   String get yearMonths => 'months';
-
-  @override
-  String get awardSpinHint => 'Drag the medal to spin it';
-
-  @override
-  String get awardUnlocked => 'New achievement unlocked';
-
-  @override
-  String get awardNice => 'Awesome!';
-
-  @override
-  String get awardSaveImage => 'Save image';
-
-  @override
-  String get awardSaved => 'Saved to your gallery';
-
-  @override
-  String get awardStreak7Name => 'Seven days';
-
-  @override
-  String get awardStreak7Line => 'A full week without missing a day.';
-
-  @override
-  String get awardStreak30Name => 'Thirty days';
-
-  @override
-  String get awardStreak30Line => 'A month straight. This is a habit now.';
-
-  @override
-  String get awardWorkouts100Name => 'One hundred workouts';
-
-  @override
-  String get awardWorkouts100Line => 'A hundred sessions logged, start to finish.';
-
-  @override
-  String get awardTonnes100Name => 'One hundred tonnes';
-
-  @override
-  String get awardTonnes100Line => 'Everything you have lifted adds up to 100,000 kg.';
-
-  @override
-  String get awardSets1000Name => 'A thousand sets';
-
-  @override
-  String get awardSets1000Line => 'One set at a time, a thousand of them.';
 
   @override
   String get profile => 'Profile';
@@ -1990,153 +1882,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deletePhotoBody => 'It goes for good.';
 
   @override
-  String get awardsEarned => 'Earned';
-
-  @override
-  String get awardsLocked => 'Locked';
-
-  @override
-  String get awardStreak100Name => 'One hundred days';
-
-  @override
-  String get awardWorkouts10Name => 'Ten workouts';
-
-  @override
-  String get awardWorkouts10Line => 'The first ten are the ones that decide it.';
-
-  @override
-  String get awardWorkouts365Name => 'Three hundred and sixty-five';
-
-  @override
-  String get awardWorkouts365Line => 'A workout for every day of a year, logged one by one.';
-
-  @override
-  String get awardFood1Name => 'First bite';
-
-  @override
-  String get awardFood1Line => 'Your first meal logged.';
-
-  @override
-  String get awardFood7Name => 'A week on the plate';
-
-  @override
-  String get awardFood7Line => 'Food logged on seven different days.';
-
-  @override
-  String get awardWater30Name => 'Well watered';
-
-  @override
-  String get awardWater30Line => 'Water logged on thirty different days.';
-
-  @override
-  String get awardFood30Name => 'Kitchen habit';
-
-  @override
-  String get awardFood30Line => 'Food logged on thirty different days.';
-
-  @override
-  String get awardFood100Name => 'Fuel keeper';
-
-  @override
-  String get awardFood100Line => 'A hundred days of meals logged.';
-
-  @override
-  String get awardKm5Name => 'First 5K';
-
-  @override
-  String get awardKm5Line => 'Five kilometres of cardio in total.';
-
-  @override
-  String get awardKm21Name => 'Half marathon';
-
-  @override
-  String get awardKm21Line => 'Twenty-one kilometres covered in total.';
-
-  @override
-  String get awardKm42Name => 'Marathon';
-
-  @override
-  String get awardKm42Line => 'A full marathon of distance, piece by piece.';
-
-  @override
-  String get awardKm100Name => 'The hundred';
-
-  @override
-  String get awardKm100Line => 'A hundred kilometres behind you.';
-
-  @override
-  String get awardKm250Name => 'Long road';
-
-  @override
-  String get awardKm250Line => 'Two hundred and fifty kilometres covered.';
-
-  @override
-  String get awardStreak365Name => 'A whole year';
-
-  @override
-  String get awardStreak365Line => 'A streak of 365 days. Few ever get here.';
-
-  @override
-  String get awardWorkouts500Name => 'Five hundred';
-
-  @override
-  String get awardWorkouts500Line => 'Five hundred workouts logged.';
-
-  @override
-  String get awardWorkouts1000Name => 'The thousand';
-
-  @override
-  String get awardWorkouts1000Line => 'A thousand workouts. A life of training.';
-
-  @override
-  String get awardTonnes1000Name => 'A thousand tonnes';
-
-  @override
-  String get awardTonnes1000Line => 'A million kilos lifted across your sets.';
-
-  @override
-  String get awardHours500Name => 'Five hundred hours';
-
-  @override
-  String get awardHours500Line => 'Five hundred hours of training on the clock.';
-
-  @override
-  String get awardRecords100Name => 'Record hunter';
-
-  @override
-  String get awardRecords100Line => 'A hundred personal records broken.';
-
-  @override
-  String get awardHeavyDayName => 'Heavy day';
-
-  @override
-  String get awardHeavyDayLine => 'Ten tonnes moved in a single workout.';
-
-  @override
-  String get awardEarlyBirdName => 'Early bird';
-
-  @override
-  String get awardEarlyBirdLine => 'Twenty-five workouts started before 7 am.';
-
-  @override
-  String get awardExercises75Name => 'Explorer';
-
-  @override
-  String get awardExercises75Line => 'Seventy-five different exercises trained.';
-
-  @override
-  String get awardSets10000Name => 'Ten thousand';
-
-  @override
-  String get awardSets10000Line => 'Ten thousand sets finished, one at a time.';
-
-  @override
-  String get awardWinterName => 'Winter edition';
-
-  @override
-  String get awardWinterLine => 'Five workouts between 20 December and 6 January. Only while winter lasts.';
-
-  @override
   String get festiveSetting => 'Christmas';
 
   @override
@@ -2163,23 +1908,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get awardTonnes10Name => 'Ten tonnes';
-
-  @override
-  String get awardTonnes10Line => 'Ten thousand kilos have gone through your hands.';
-
-  @override
-  String get awardHours100Name => 'One hundred hours';
-
-  @override
-  String get awardHours100Line => 'A hundred hours under the bar, stopwatch in hand.';
-
-  @override
-  String awardWonOn(String date) {
-    return 'Earned on $date';
-  }
-
-  @override
   String badgeName(String id) {
     String _temp0 = intl.Intl.selectLogic(id, {
       'gold': 'Gold',
@@ -2193,11 +1921,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String memberSince(String date) {
     return 'Since $date';
-  }
-
-  @override
-  String levelShort(int n) {
-    return 'Level $n';
   }
 
   @override
@@ -2239,10 +1962,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get momentsEmptyHint => 'Only on your phone';
-
-  @override
-  String get awardStreak100Line =>
-      'A hundred days in a row. That is not motivation any more, that is who you are.';
 
   @override
   String get removeCover => 'Remove cover';
@@ -2588,9 +2307,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rirHint => '0 is nothing left, 2 is two reps left.';
-
-  @override
-  String get gamificationSetting => 'Medals and levels';
 
   @override
   String repCount(int n) {
@@ -4621,12 +4337,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get momentsDays => 'Days with a photo';
 
   @override
-  String get awardsPick => 'Choose for your profile';
-
-  @override
-  String get awardsPickHint => 'Tap the ones you want on your profile';
-
-  @override
   String get gymPassPicture => 'Save a picture of the code';
 
   @override
@@ -5678,19 +5388,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recapTickMedals => 'Medals';
-
-  @override
   String get recapTickSleep => 'Sleep';
-
-  @override
-  String get recapMedalsKicker => 'Medals you won';
-
-  @override
-  String recapMedalsMore(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'And $n more', one: 'And one more');
-    return '$_temp0';
-  }
 
   @override
   String get recapSleepKicker => 'You slept';
@@ -9268,4 +8966,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fastNone => 'Not fasting';
+
+  @override
+  String recapMore(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'And $n more',
+      one: 'And one more',
+    );
+    return '$_temp0';
+  }
 }

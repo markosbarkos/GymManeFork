@@ -592,7 +592,6 @@ mixin RoutinesState on FitCore, LibraryState {
   String createRoutine([String name = '']) {
     final id = 'r${DateTime.now().microsecondsSinceEpoch}-${_routineSeq++}';
     routines.add(Routine(id, name.trim(), []));
-    refreshAwards();
     _persist();
     notifyListeners();
     return id;

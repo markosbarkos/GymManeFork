@@ -30,8 +30,6 @@ void main() {
         LoggedExercise('x', 'x', 'chest', [LoggedSet(8, 60)]),
       ]));
     }
-    fit.refreshAwards(silent: true);
-    fit.pendingAwards.clear();
     fit.resetRoute('home');
     final c = SnowLayerState.controller;
     tester.view.devicePixelRatio = 2.625;

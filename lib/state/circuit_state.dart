@@ -59,7 +59,6 @@ mixin CircuitState on FitCore, LibraryState {
     sessions.sort((a, b) => a.date.compareTo(b.date));
     healthSave(entry);
     persistNow();
-    refreshAwards();
     notifyListeners();
     return entry;
   }

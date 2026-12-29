@@ -7,7 +7,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../catalog/awards.dart';
 import '../l10n/l10n.dart';
 import '../models/exercise.dart';
 import '../models/workout.dart';
@@ -20,8 +19,6 @@ import '../widgets/body_map.dart';
 import '../widgets/exercise_media.dart';
 import '../widgets/exercise_preview.dart';
 import '../widgets/liquid_notch.dart';
-import '../widgets/medal.dart';
-import '../widgets/medal_shelf.dart';
 import '../widgets/name_ticker.dart';
 import '../widgets/nutrition_art.dart';
 import '../widgets/profile_avatar.dart';
@@ -44,7 +41,7 @@ Future<void> openRecap(BuildContext context, {int? year}) async {
     ));
 }
 
-enum _Page { hello, workouts, time, volume, peak, lift, fresh, muscle, records, medals, cardio, steps, sleep, food, habit, share }
+enum _Page { hello, workouts, time, volume, peak, lift, fresh, muscle, records, cardio, steps, sleep, food, habit, share }
 
 TextStyle _num(double size, Color color) => AppTheme.f(size,
         weight: FontWeight.w900, color: color, letterSpacing: -size * 0.045, height: 1)
@@ -228,7 +225,6 @@ class _RecapScreenState extends State<RecapScreen> {
       if (_extras.fresh.isNotEmpty) _Page.fresh,
       if (_recap.topMuscle != null) _Page.muscle,
       _Page.records,
-      if (_extras.medals.isNotEmpty) _Page.medals,
       if (_extras.cardio != null) _Page.cardio,
       if (_extras.steps != null) _Page.steps,
       if (_extras.sleep != null) _Page.sleep,
@@ -292,7 +288,6 @@ class _RecapScreenState extends State<RecapScreen> {
         _Page.fresh => t.recapTickFresh,
         _Page.muscle => muscleLabel(_recap.topMuscle ?? ''),
         _Page.records => t.recapTickRecords,
-        _Page.medals => t.recapTickMedals,
         _Page.cardio => 'Cardio',
         _Page.steps => t.recapTickSteps,
         _Page.sleep => t.recapTickSleep,
@@ -510,7 +505,6 @@ class _RecapScreenState extends State<RecapScreen> {
         _Page.fresh => _freshPage(gc, tone),
         _Page.muscle => _muscle(gc, tone),
         _Page.records => _records(gc, tone),
-        _Page.medals => _medals(gc, tone),
         _Page.cardio => _cardio(gc, tone),
         _Page.steps => _stepsPage(gc, tone),
         _Page.sleep => _sleepPage(gc, tone),
@@ -753,7 +747,7 @@ class _RecapScreenState extends State<RecapScreen> {
       }),
       if (exs.length > shown.length) ...[
         const SizedBox(height: 10),
-        _line(gc, t.recapMedalsMore(exs.length - shown.length), delay: 1200),
+        _line(gc, t.recapMore(exs.length - shown.length), delay: 1200),
       ],
       const SizedBox(height: 30),
     ]);
@@ -915,43 +909,6 @@ class _RecapScreenState extends State<RecapScreen> {
             ),
             ),
           ),
-      const SizedBox(height: 30),
-    ]);
-  }
-
-  Widget _medals(GymColors gc, Color tone) {
-    final won = _extras.medals;
-    final shown = won.take(9).toList();
-    return _bottom([
-      _kicker(t.recapMedalsKicker, tone),
-      const SizedBox(height: 6),
-      _Count(won.length.toDouble(), style: _num(112, gc.text), duration: 900),
-      const SizedBox(height: 22),
-      Wrap(spacing: 14, runSpacing: 14, children: [
-        for (final (i, id) in shown.indexed)
-          _Pop(
-            delay: 400 + i * 120,
-            child: Pressable(
-              onTap: () => showMedalSheet(context, id),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Medal(id: id, size: 74),
-              const SizedBox(height: 6),
-              SizedBox(
-                width: 80,
-                child: Text(awardName(id),
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textSecondary, height: 1.2)),
-              ),
-            ]),
-            ),
-          ),
-      ]),
-      if (won.length > shown.length) ...[
-        const SizedBox(height: 10),
-        _line(gc, t.recapMedalsMore(won.length - shown.length), delay: 1400),
-      ],
       const SizedBox(height: 30),
     ]);
   }
@@ -1263,7 +1220,6 @@ typedef RecapExtras = ({
     int starTimes,
     int water,
   })? food,
-  List<AwardId> medals,
   LoggedSession? peak,
   List<String> fresh,
   int streak,
@@ -1391,13 +1347,6 @@ RecapExtras recapExtras(MonthRecap recap) {
   final ate = [for (final d in endedDays(eaten)) fit.totalOn(d)], drank = endedDays(drunk);
   final favs = foods.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
 
-  final medals = !fit.gamification
-      ? <AwardId>[]
-      : [
-          for (final id in AwardId.values)
-            if (fit.awardWonAt(id) case final at? when !at.isBefore(from) && at.isBefore(to)) id,
-        ];
-
   final inMonth = [for (final s in fit.sessions) if (!s.dayKey.isBefore(from) && s.dayKey.isBefore(to)) s];
   LoggedSession? peak;
   if (inMonth.length >= 3) {
@@ -1450,7 +1399,6 @@ RecapExtras recapExtras(MonthRecap recap) {
             starTimes: favs.isEmpty ? 0 : favs.first.value,
             water: drank.isEmpty ? 0 : drank.fold(0, (s, d) => s + fit.waterOn(d)) ~/ drank.length,
           ),
-    medals: medals,
     peak: peak,
     fresh: fresh,
     streak: streak,

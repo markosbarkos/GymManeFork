@@ -128,7 +128,6 @@ void main() {
     fit.setProfileBadge('gold');
     fit.setProfilePhoto(png);
     fit.setProfileBanner(mp4);
-    fit.refreshAwards(silent: true);
     await fit.addMoment(await source('moment.png', png), note: 'Primer día');
   }
 
@@ -234,9 +233,8 @@ void main() {
     expect(fit.checkins, isNotEmpty);
   });
 
-  test('vuelven la identidad, las medallas y los momentos', () async {
+  test('vuelven la identidad y los momentos', () async {
     await seedTwoYears();
-    final awardsBefore = fit.awards.length;
     final zip = await buildBackupZip();
 
     fit.resetAllData();
@@ -247,8 +245,6 @@ void main() {
     expect(fit.profile.badge, 'gold');
     expect(fit.profilePhoto, png);
     expect(fit.profileBanner, mp4);
-    expect(fit.awards.length, awardsBefore);
-    expect(awardsBefore, greaterThan(0));
     expect(fit.moments.single.note, 'Primer día');
     expect(File('${tmp.path}/${fit.moments.single.file}').existsSync(), isTrue,
         reason: 'la foto del momento no viajó en la copia');
@@ -384,5 +380,27 @@ void main() {
     expect(fit.muscleGoalAll, 16);
     expect(fit.muscleGoalWeek('calves'), 0);
     expect(fit.muscleGoalWeek('chest'), 20);
+  });
+
+  test('a backup made when there were achievements still comes back, without them', () async {
+    await seedTwoYears();
+    final now = fit.toJson();
+    final old = {
+      ...now,
+      'gamify': true,
+      'awards': {'firstWorkout': '2024-01-03T18:00:00.000', 'aMedalFromAnotherVersion': 'not a date'},
+      'awardsSeen': ['firstWorkout'],
+      'profile': {...now['profile'] as Map<String, dynamic>, 'medals': ['firstWorkout']},
+    };
+    final workouts = fit.sessions.length;
+    fit.resetAllData();
+    fit.applyBackup(old);
+    expect((fit.sessions.length, fit.profile.handle), (workouts, 'inlitx'));
+    fit.persistNow();
+    fit.loadFromStore();
+    final saved = fit.toJson();
+    expect(fit.sessions, hasLength(workouts));
+    expect([for (final k in ['gamify', 'awards', 'awardsSeen']) saved.containsKey(k)], [false, false, false]);
+    expect((saved['profile'] as Map).containsKey('medals'), isFalse);
   });
 }

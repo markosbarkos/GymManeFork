@@ -5,7 +5,6 @@ import '../widgets/body_map.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../app/desktop.dart';
-import '../widgets/medal.dart' show Medal;
 import '../l10n/l10n.dart';
 import '../models/exercise.dart';
 import '../models/workout.dart';
@@ -72,7 +71,6 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _desktop(BuildContext context, GymColors gc, List<Routine> routines, List<Exercise> recommended) {
-    Medal.warm(context);
     final blocks = _blockMap(context, gc, routines, recommended);
     Widget one(List<Widget> b) =>
         b.length == 1 ? b.single : Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: b);

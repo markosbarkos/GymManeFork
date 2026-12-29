@@ -2238,7 +2238,6 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     }
     persistNow();
     syncTrainReminder();
-    refreshAwards();
     notifyListeners();
   }
 

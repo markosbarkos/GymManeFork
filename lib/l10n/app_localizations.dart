@@ -3295,132 +3295,6 @@ abstract class AppLocalizations {
   /// **'Adds your workouts. Nothing is replaced or repeated.'**
   String get importAppsHint;
 
-  /// No description provided for @awardFirstStepName.
-  ///
-  /// In en, this message translates to:
-  /// **'First step'**
-  String get awardFirstStepName;
-
-  /// No description provided for @awardFirstStepLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome to GymMane. This one is on the house.'**
-  String get awardFirstStepLine;
-
-  /// No description provided for @awardFirstWorkoutName.
-  ///
-  /// In en, this message translates to:
-  /// **'First workout'**
-  String get awardFirstWorkoutName;
-
-  /// No description provided for @awardFirstWorkoutLine.
-  ///
-  /// In en, this message translates to:
-  /// **'The first one is logged. That is the hard one.'**
-  String get awardFirstWorkoutLine;
-
-  /// No description provided for @awardFirstRoutineName.
-  ///
-  /// In en, this message translates to:
-  /// **'First routine'**
-  String get awardFirstRoutineName;
-
-  /// No description provided for @awardFirstRoutineLine.
-  ///
-  /// In en, this message translates to:
-  /// **'You have a plan to come back to.'**
-  String get awardFirstRoutineLine;
-
-  /// No description provided for @awardFirstRecordName.
-  ///
-  /// In en, this message translates to:
-  /// **'First record'**
-  String get awardFirstRecordName;
-
-  /// No description provided for @awardFirstRecordLine.
-  ///
-  /// In en, this message translates to:
-  /// **'You beat your best lift on an exercise.'**
-  String get awardFirstRecordLine;
-
-  /// No description provided for @awardStreak3Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Three in a row'**
-  String get awardStreak3Name;
-
-  /// No description provided for @awardStreak3Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Three days straight. This is how it starts.'**
-  String get awardStreak3Line;
-
-  /// No description provided for @awardTonne1Name.
-  ///
-  /// In en, this message translates to:
-  /// **'One tonne'**
-  String get awardTonne1Name;
-
-  /// No description provided for @awardTonne1Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A thousand kilos lifted across your sets.'**
-  String get awardTonne1Line;
-
-  /// No description provided for @awardSets100Name.
-  ///
-  /// In en, this message translates to:
-  /// **'One hundred sets'**
-  String get awardSets100Name;
-
-  /// No description provided for @awardSets100Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A hundred sets finished, one at a time.'**
-  String get awardSets100Line;
-
-  /// No description provided for @awardHours10Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Ten hours'**
-  String get awardHours10Name;
-
-  /// No description provided for @awardHours10Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Ten hours of training on the clock.'**
-  String get awardHours10Line;
-
-  /// No description provided for @awardWorkouts50Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Fifty workouts'**
-  String get awardWorkouts50Name;
-
-  /// No description provided for @awardWorkouts50Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Fifty sessions behind you.'**
-  String get awardWorkouts50Line;
-
-  /// No description provided for @awardHours50Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Fifty hours'**
-  String get awardHours50Name;
-
-  /// No description provided for @awardHours50Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Fifty hours inside the gym.'**
-  String get awardHours50Line;
-
-  /// No description provided for @awardsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Medals'**
-  String get awardsTitle;
-
   /// No description provided for @yearBestMonth.
   ///
   /// In en, this message translates to:
@@ -3432,96 +3306,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'months'**
   String get yearMonths;
-
-  /// No description provided for @awardSpinHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag the medal to spin it'**
-  String get awardSpinHint;
-
-  /// No description provided for @awardUnlocked.
-  ///
-  /// In en, this message translates to:
-  /// **'New achievement unlocked'**
-  String get awardUnlocked;
-
-  /// No description provided for @awardNice.
-  ///
-  /// In en, this message translates to:
-  /// **'Awesome!'**
-  String get awardNice;
-
-  /// No description provided for @awardSaveImage.
-  ///
-  /// In en, this message translates to:
-  /// **'Save image'**
-  String get awardSaveImage;
-
-  /// No description provided for @awardSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved to your gallery'**
-  String get awardSaved;
-
-  /// No description provided for @awardStreak7Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Seven days'**
-  String get awardStreak7Name;
-
-  /// No description provided for @awardStreak7Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A full week without missing a day.'**
-  String get awardStreak7Line;
-
-  /// No description provided for @awardStreak30Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Thirty days'**
-  String get awardStreak30Name;
-
-  /// No description provided for @awardStreak30Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A month straight. This is a habit now.'**
-  String get awardStreak30Line;
-
-  /// No description provided for @awardWorkouts100Name.
-  ///
-  /// In en, this message translates to:
-  /// **'One hundred workouts'**
-  String get awardWorkouts100Name;
-
-  /// No description provided for @awardWorkouts100Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A hundred sessions logged, start to finish.'**
-  String get awardWorkouts100Line;
-
-  /// No description provided for @awardTonnes100Name.
-  ///
-  /// In en, this message translates to:
-  /// **'One hundred tonnes'**
-  String get awardTonnes100Name;
-
-  /// No description provided for @awardTonnes100Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything you have lifted adds up to 100,000 kg.'**
-  String get awardTonnes100Line;
-
-  /// No description provided for @awardSets1000Name.
-  ///
-  /// In en, this message translates to:
-  /// **'A thousand sets'**
-  String get awardSets1000Name;
-
-  /// No description provided for @awardSets1000Line.
-  ///
-  /// In en, this message translates to:
-  /// **'One set at a time, a thousand of them.'**
-  String get awardSets1000Line;
 
   /// No description provided for @profile.
   ///
@@ -3661,300 +3445,6 @@ abstract class AppLocalizations {
   /// **'It goes for good.'**
   String get deletePhotoBody;
 
-  /// No description provided for @awardsEarned.
-  ///
-  /// In en, this message translates to:
-  /// **'Earned'**
-  String get awardsEarned;
-
-  /// No description provided for @awardsLocked.
-  ///
-  /// In en, this message translates to:
-  /// **'Locked'**
-  String get awardsLocked;
-
-  /// No description provided for @awardStreak100Name.
-  ///
-  /// In en, this message translates to:
-  /// **'One hundred days'**
-  String get awardStreak100Name;
-
-  /// No description provided for @awardWorkouts10Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Ten workouts'**
-  String get awardWorkouts10Name;
-
-  /// No description provided for @awardWorkouts10Line.
-  ///
-  /// In en, this message translates to:
-  /// **'The first ten are the ones that decide it.'**
-  String get awardWorkouts10Line;
-
-  /// No description provided for @awardWorkouts365Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Three hundred and sixty-five'**
-  String get awardWorkouts365Name;
-
-  /// No description provided for @awardWorkouts365Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A workout for every day of a year, logged one by one.'**
-  String get awardWorkouts365Line;
-
-  /// No description provided for @awardFood1Name.
-  ///
-  /// In en, this message translates to:
-  /// **'First bite'**
-  String get awardFood1Name;
-
-  /// No description provided for @awardFood1Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Your first meal logged.'**
-  String get awardFood1Line;
-
-  /// No description provided for @awardFood7Name.
-  ///
-  /// In en, this message translates to:
-  /// **'A week on the plate'**
-  String get awardFood7Name;
-
-  /// No description provided for @awardFood7Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Food logged on seven different days.'**
-  String get awardFood7Line;
-
-  /// No description provided for @awardWater30Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Well watered'**
-  String get awardWater30Name;
-
-  /// No description provided for @awardWater30Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Water logged on thirty different days.'**
-  String get awardWater30Line;
-
-  /// No description provided for @awardFood30Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Kitchen habit'**
-  String get awardFood30Name;
-
-  /// No description provided for @awardFood30Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Food logged on thirty different days.'**
-  String get awardFood30Line;
-
-  /// No description provided for @awardFood100Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Fuel keeper'**
-  String get awardFood100Name;
-
-  /// No description provided for @awardFood100Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A hundred days of meals logged.'**
-  String get awardFood100Line;
-
-  /// No description provided for @awardKm5Name.
-  ///
-  /// In en, this message translates to:
-  /// **'First 5K'**
-  String get awardKm5Name;
-
-  /// No description provided for @awardKm5Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Five kilometres of cardio in total.'**
-  String get awardKm5Line;
-
-  /// No description provided for @awardKm21Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Half marathon'**
-  String get awardKm21Name;
-
-  /// No description provided for @awardKm21Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Twenty-one kilometres covered in total.'**
-  String get awardKm21Line;
-
-  /// No description provided for @awardKm42Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Marathon'**
-  String get awardKm42Name;
-
-  /// No description provided for @awardKm42Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A full marathon of distance, piece by piece.'**
-  String get awardKm42Line;
-
-  /// No description provided for @awardKm100Name.
-  ///
-  /// In en, this message translates to:
-  /// **'The hundred'**
-  String get awardKm100Name;
-
-  /// No description provided for @awardKm100Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A hundred kilometres behind you.'**
-  String get awardKm100Line;
-
-  /// No description provided for @awardKm250Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Long road'**
-  String get awardKm250Name;
-
-  /// No description provided for @awardKm250Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Two hundred and fifty kilometres covered.'**
-  String get awardKm250Line;
-
-  /// No description provided for @awardStreak365Name.
-  ///
-  /// In en, this message translates to:
-  /// **'A whole year'**
-  String get awardStreak365Name;
-
-  /// No description provided for @awardStreak365Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A streak of 365 days. Few ever get here.'**
-  String get awardStreak365Line;
-
-  /// No description provided for @awardWorkouts500Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Five hundred'**
-  String get awardWorkouts500Name;
-
-  /// No description provided for @awardWorkouts500Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Five hundred workouts logged.'**
-  String get awardWorkouts500Line;
-
-  /// No description provided for @awardWorkouts1000Name.
-  ///
-  /// In en, this message translates to:
-  /// **'The thousand'**
-  String get awardWorkouts1000Name;
-
-  /// No description provided for @awardWorkouts1000Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A thousand workouts. A life of training.'**
-  String get awardWorkouts1000Line;
-
-  /// No description provided for @awardTonnes1000Name.
-  ///
-  /// In en, this message translates to:
-  /// **'A thousand tonnes'**
-  String get awardTonnes1000Name;
-
-  /// No description provided for @awardTonnes1000Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A million kilos lifted across your sets.'**
-  String get awardTonnes1000Line;
-
-  /// No description provided for @awardHours500Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Five hundred hours'**
-  String get awardHours500Name;
-
-  /// No description provided for @awardHours500Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Five hundred hours of training on the clock.'**
-  String get awardHours500Line;
-
-  /// No description provided for @awardRecords100Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Record hunter'**
-  String get awardRecords100Name;
-
-  /// No description provided for @awardRecords100Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A hundred personal records broken.'**
-  String get awardRecords100Line;
-
-  /// No description provided for @awardHeavyDayName.
-  ///
-  /// In en, this message translates to:
-  /// **'Heavy day'**
-  String get awardHeavyDayName;
-
-  /// No description provided for @awardHeavyDayLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Ten tonnes moved in a single workout.'**
-  String get awardHeavyDayLine;
-
-  /// No description provided for @awardEarlyBirdName.
-  ///
-  /// In en, this message translates to:
-  /// **'Early bird'**
-  String get awardEarlyBirdName;
-
-  /// No description provided for @awardEarlyBirdLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Twenty-five workouts started before 7 am.'**
-  String get awardEarlyBirdLine;
-
-  /// No description provided for @awardExercises75Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Explorer'**
-  String get awardExercises75Name;
-
-  /// No description provided for @awardExercises75Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Seventy-five different exercises trained.'**
-  String get awardExercises75Line;
-
-  /// No description provided for @awardSets10000Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Ten thousand'**
-  String get awardSets10000Name;
-
-  /// No description provided for @awardSets10000Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Ten thousand sets finished, one at a time.'**
-  String get awardSets10000Line;
-
-  /// No description provided for @awardWinterName.
-  ///
-  /// In en, this message translates to:
-  /// **'Winter edition'**
-  String get awardWinterName;
-
-  /// No description provided for @awardWinterLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Five workouts between 20 December and 6 January. Only while winter lasts.'**
-  String get awardWinterLine;
-
   /// No description provided for @festiveSetting.
   ///
   /// In en, this message translates to:
@@ -4003,36 +3493,6 @@ abstract class AppLocalizations {
   /// **'Your {year}'**
   String yearCardTitle(String year);
 
-  /// No description provided for @awardTonnes10Name.
-  ///
-  /// In en, this message translates to:
-  /// **'Ten tonnes'**
-  String get awardTonnes10Name;
-
-  /// No description provided for @awardTonnes10Line.
-  ///
-  /// In en, this message translates to:
-  /// **'Ten thousand kilos have gone through your hands.'**
-  String get awardTonnes10Line;
-
-  /// No description provided for @awardHours100Name.
-  ///
-  /// In en, this message translates to:
-  /// **'One hundred hours'**
-  String get awardHours100Name;
-
-  /// No description provided for @awardHours100Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A hundred hours under the bar, stopwatch in hand.'**
-  String get awardHours100Line;
-
-  /// No description provided for @awardWonOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Earned on {date}'**
-  String awardWonOn(String date);
-
   /// No description provided for @badgeName.
   ///
   /// In en, this message translates to:
@@ -4044,12 +3504,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Since {date}'**
   String memberSince(String date);
-
-  /// No description provided for @levelShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Level {n}'**
-  String levelShort(int n);
 
   /// No description provided for @heightCm.
   ///
@@ -4092,12 +3546,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only on your phone'**
   String get momentsEmptyHint;
-
-  /// No description provided for @awardStreak100Line.
-  ///
-  /// In en, this message translates to:
-  /// **'A hundred days in a row. That is not motivation any more, that is who you are.'**
-  String get awardStreak100Line;
 
   /// No description provided for @removeCover.
   ///
@@ -4722,12 +4170,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'0 is nothing left, 2 is two reps left.'**
   String get rirHint;
-
-  /// No description provided for @gamificationSetting.
-  ///
-  /// In en, this message translates to:
-  /// **'Medals and levels'**
-  String get gamificationSetting;
 
   /// No description provided for @repCount.
   ///
@@ -8305,18 +7747,6 @@ abstract class AppLocalizations {
   /// **'Days with a photo'**
   String get momentsDays;
 
-  /// No description provided for @awardsPick.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose for your profile'**
-  String get awardsPick;
-
-  /// No description provided for @awardsPickHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap the ones you want on your profile'**
-  String get awardsPickHint;
-
   /// No description provided for @gymPassPicture.
   ///
   /// In en, this message translates to:
@@ -10033,29 +9463,11 @@ abstract class AppLocalizations {
   /// **'{value} less than in {month}'**
   String recapLessThan(String value, String month);
 
-  /// No description provided for @recapTickMedals.
-  ///
-  /// In en, this message translates to:
-  /// **'Medals'**
-  String get recapTickMedals;
-
   /// No description provided for @recapTickSleep.
   ///
   /// In en, this message translates to:
   /// **'Sleep'**
   String get recapTickSleep;
-
-  /// No description provided for @recapMedalsKicker.
-  ///
-  /// In en, this message translates to:
-  /// **'Medals you won'**
-  String get recapMedalsKicker;
-
-  /// No description provided for @recapMedalsMore.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, =1{And one more} other{And {n} more}}'**
-  String recapMedalsMore(int n);
 
   /// No description provided for @recapSleepKicker.
   ///
@@ -16350,6 +15762,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not fasting'**
   String get fastNone;
+
+  /// No description provided for @recapMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{And one more} other{And {n} more}}'**
+  String recapMore(int n);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

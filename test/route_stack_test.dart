@@ -197,7 +197,6 @@ void main() {
     for (final open in <(String, void Function())>[
       ('preferences', fit.goPreferences),
       ('moments', fit.goMoments),
-      ('awards', fit.goAwards),
     ]) {
       fit.goSettings();
       open.$2();

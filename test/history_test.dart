@@ -192,8 +192,6 @@ void main() {
     });
 
     testWidgets('el historial cambia de mes en la app de verdad', (tester) async {
-      fit.refreshAwards(silent: true);
-      fit.pendingAwards.clear();
       fit.resetRoute('settings');
       fit.goHistory();
       await tester.pumpWidget(const GymManeApp());
@@ -520,8 +518,6 @@ void main() {
         ]),
       ]);
       fit.sessions.add(s);
-      fit.refreshAwards(silent: true);
-      fit.pendingAwards.clear();
       fit.resetRoute('history');
       fit.openWorkout(s);
       await tester.pumpWidget(const GymManeApp());

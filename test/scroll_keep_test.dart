@@ -13,7 +13,6 @@ void main() {
     await tester.runAsync(() => Store.instance.init());
     fit.resetAllData();
     fit.onboarded = true;
-    fit.pendingAwards.clear();
     fit.goExercises();
     await tester.pumpWidget(const GymManeApp());
     for (var i = 0; i < 10; i++) {

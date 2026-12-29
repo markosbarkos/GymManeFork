@@ -14,11 +14,9 @@ import '../services/media_store.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
-import '../widgets/fairy_lights.dart';
 import '../widgets/entrance.dart';
 import '../widgets/file_thumb.dart';
 import '../widgets/glass.dart';
-import '../widgets/medal_shelf.dart';
 import '../widgets/name_ticker.dart';
 import '../widgets/photo_source_sheet.dart';
 import '../widgets/profile_avatar.dart';
@@ -181,38 +179,20 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 child: _boxes(
                   context,
                   children: [
-                    if (fit.gamification) ...[
-                      Rise(
-                        index: 1,
-                        child: _box(gc,
-                            title: t.awardsTitle,
-                            count: '${fit.awardCount}',
-                            onMore: fit.goAwards,
-                            child: fit.festive
-                                ? FairyLights(
-                                    items: fit.profileMedals.length,
-                                    child: const SizedBox(height: 82, child: MedalShelf(size: 54)))
-                                : const SizedBox(height: 82, child: MedalShelf(size: 54))),
-                      ),
-                      const SizedBox(height: 30),
-                    ],
-                    _photosTile(
-                      context,
-                      Rise(
-                        index: 2,
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          _heading(gc, t.snapshots,
-                              count: fit.momentCount > 0 ? '${fit.momentCount}' : null,
-                              onMore: fit.momentCount > 0 ? fit.goMoments : null),
-                          const SizedBox(height: 16),
-                          _photoCards(context, gc),
-                        ]),
-                      ),
+                    Rise(
+                      index: 1,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        _heading(gc, t.snapshots,
+                            count: fit.momentCount > 0 ? '${fit.momentCount}' : null,
+                            onMore: fit.momentCount > 0 ? fit.goMoments : null),
+                        const SizedBox(height: 16),
+                        _photoCards(context, gc),
+                      ]),
                     ),
                     const SizedBox(height: 30),
                     if (fit.passOn) ...[
                       Rise(
-                        index: 3,
+                        index: 2,
                         child: _box(gc,
                             title: t.gymPass,
                             count: fit.gymPasses.length > 1 ? '${fit.gymPasses.length}' : null,
@@ -227,7 +207,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                       const SizedBox(height: 30),
                     ],
                     Rise(
-                      index: 4,
+                      index: 3,
                       child: _box(gc,
                           title: t.historyTitle,
                           count: fit.sessions.isEmpty ? null : '${fit.sessions.length}',
@@ -284,11 +264,6 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       ),
     );
   }
-
-  Widget _photosTile(BuildContext context, Widget tile) =>
-      DesktopScope.of(context) && fit.gamification && MediaQuery.sizeOf(context).width >= 1350
-          ? FlowSlot(lift: 44, child: tile)
-          : tile;
 
   Widget _boxes(BuildContext context, {required List<Widget> children}) {
     if (!DesktopScope.of(context)) {
@@ -567,7 +542,6 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       (PhosphorIconsRegular.barbell, '${fit.totalSessions}', t.statWorkouts),
       (PhosphorIconsRegular.timer, '${fit.trainedSpan.$1} ${fit.trainedSpan.$2}', ''),
       (PhosphorIconsRegular.trendUp, '${fit.liftedSpan.$1} ${fit.liftedSpan.$2}', ''),
-      if (fit.gamification) (PhosphorIconsRegular.medal, t.levelShort(fit.athleteLevel), ''),
       if (fit.knownWeightKg case final kg?) (PhosphorIconsRegular.scales, fit.weightLabel(kg), ''),
     ];
     return SizedBox(

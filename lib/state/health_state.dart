@@ -441,7 +441,6 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       final recent = [for (final s in sessions) if (s.date.isAfter(since) && (bandCounts(s) || isWatchImport(s))) s];
       final open = [for (final s in recent) if (s.kcal == null || s.bandWaiting) s];
       keep([for (final s in open) fileBandWorkouts(s)].contains(true) || fresh);
-      if (fresh) refreshAwards(silent: true);
       for (final s in recent.reversed.where((s) => s.bandWaiting)) {
         final changed = await fileBandHeart(s);
         if (changed == null) break;

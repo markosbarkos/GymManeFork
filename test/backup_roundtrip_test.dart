@@ -128,8 +128,6 @@ void main() {
     final plan = fit.createMealPlan(name: 'Lunes', fromDay: true);
     fit.setPlanDay(1, plan.id);
     fit.setStepsGoal(10000);
-
-    fit.refreshAwards(silent: true);
   }
 
   Object? normalize(Object? v, Set<String> media) => switch (v) {

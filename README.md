@@ -62,9 +62,8 @@ Free, for Android, and it reads your Mi Band through your Xiaomi account.
 - **Strength curves** with estimated 1RM, and **records** for every rep range
 - **Your month, recapped**, as a story and a card to share
 - **Progress photos** on a timeline
-- Bodyweight, **ten body measurements**, steps, sleep and heart rate
+- Bodyweight, steps, sleep and heart rate
 - **Sleep stages** with heart rate, oxygen or stress under them, and the time of every reading
-- Levels, **medals** and a sticker to share your workout
 
 </td>
 </tr>
@@ -76,9 +75,8 @@ Free, for Android, and it reads your Mi Band through your Xiaomi account.
 - **600+ exercises** with smooth moving drawings and instructions
 - **200 of them need no equipment**, for training at home
 - Browse by muscle, equipment or level, or add **your own**
-- Use **your own photo, GIF or video** for any exercise
+- Use **your own photo, GIF or video** for your own exercises
 - **Places**: tell it your kit and it only suggests what fits
-- **Photos** kept with each workout
 - An **NFC sticker** that opens today's workout
 
 </td>

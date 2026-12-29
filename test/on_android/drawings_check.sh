@@ -52,7 +52,6 @@ say "This version"
 shell settings put system screen_off_timeout 1800000
 put "$now"
 open_app "first start" 50 || exit 1
-medals
 
 say "The new exercises"
 press EXERCISES 3
@@ -80,7 +79,6 @@ shell am force-stop "$app"
 shell "sed -i 's#</map>#<string name=\"mode\">compat</string></map>#' $graphics"
 inside
 open_app "slow graphics" 25 || exit 1
-medals
 every_drawing "every drawing is there and moves, slow graphics"
 fine "after every drawing with the slow graphics"
 no_errors "every drawing with the slow graphics"

@@ -4,6 +4,14 @@ const String kBgPhotoId = 'bg';
 
 const List<String> kHomeBlocks = ['weekdays', 'ready', 'steps', 'week', 'routines', 'activity', 'recommended', 'folders', 'nutrition', 'recovery'];
 
+DateTime Function() seasonNow = DateTime.now;
+
+int? festiveSeasonOf(DateTime d) => d.month == 12
+    ? d.year
+    : d.month == 1 && d.day <= 6
+        ? d.year - 1
+        : null;
+
 mixin SettingsState on FitCore, ToolsState, LibraryState {
   String themePref = 'dark';
 
@@ -137,7 +145,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   }
 
   bool lowEndAsked = false;
-  bool gamification = true;
   bool passOn = true;
   bool logRpe = false;
   String effortScale = 'rpe';
@@ -288,9 +295,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     notifyListeners();
   }
 
-  bool get hasOwnIdentity =>
-      profile.handle.isNotEmpty || (profile.name.isNotEmpty && profile.name != kDefaultName);
-
   String get displayName => profile.name.isEmpty ? kDefaultName : profile.name;
 
   String get profileHandle {
@@ -304,7 +308,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
 
   void completeOnboarding() {
     onboarded = true;
-    refreshAwards();
     persistNow();
     notifyListeners();
   }
@@ -470,7 +473,9 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     notifyListeners();
   }
 
-  bool get festive => festiveOn && festiveSeasonOf(seasonNow()) != null;
+  bool get festiveSeason => festiveSeasonOf(seasonNow()) != null;
+
+  bool get festive => festiveOn && festiveSeason;
 
   static const textSizes = ['small', 'normal', 'large'];
 
@@ -784,7 +789,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   void toggleStreakByGoal() {
     streakByGoal = !streakByGoal;
     _persist();
-    refreshAwards();
     notifyListeners();
   }
 

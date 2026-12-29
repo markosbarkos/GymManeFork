@@ -67,7 +67,6 @@ export '../services/muscle_rest.dart';
 export '../services/ready_score.dart';
 export '../services/vitamins.dart';
 
-part 'awards_state.dart';
 part 'circuit_state.dart';
 part 'detailed_muscle_state.dart';
 part 'fit_core.dart';
@@ -95,7 +94,7 @@ part 'workout_state.dart';
 part 'xiaomi_state.dart';
 
 class FitState extends FitCore
-    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, RestState, ReportState, AwardsState, RoutinesState, LevelState, TimeState, WorkoutState, GuideState {
+    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, RestState, ReportState, RoutinesState, LevelState, TimeState, WorkoutState, GuideState {
   FitState() {
     setLoad = loadOf;
   }
@@ -256,13 +255,6 @@ class FitState extends FitCore
             .map((e) => BodyweightEntry.fromJson((e as Map).cast<String, dynamic>())));
       _loadMeasures(data);
       _loadShots(data);
-      awards
-        ..clear()
-        ..addAll(((data['awards'] as Map?) ?? const {}).map((k, v) =>
-            MapEntry(k as String, DateTime.tryParse(v as String? ?? '') ?? DateTime.now())));
-      awardsSeen
-        ..clear()
-        ..addAll(((data['awardsSeen'] as List?) ?? const []).cast<String>());
       moments
         ..clear()
         ..addAll(((data['moments'] as List?) ?? const [])
@@ -281,9 +273,6 @@ class FitState extends FitCore
     _seedCalculatorsFromProfile();
     _loading = false;
     finishStaleRecovery();
-    refreshAwards(silent: true);
-    pendingAwards.clear();
-    if (gamification) pendingAwards.addAll(unseenAwards);
     notifyListeners();
   }
 
@@ -430,7 +419,6 @@ class FitState extends FitCore
     deloadFrom = deloadEvery > 0 ? DateTime.tryParse((data['deloadFrom'] as String?) ?? '') ?? DateTime.now() : null;
     blurEffects = blurOn;
     lowEndAsked = data['lowEndAsked'] as bool? ?? false;
-    gamification = data['gamify'] as bool? ?? true;
     passOn = data['pass'] as bool? ?? true;
     logRpe = data['rpe'] as bool? ?? false;
     effortScale = data['effort'] == 'rir' ? 'rir' : 'rpe';
@@ -755,7 +743,6 @@ class FitState extends FitCore
         if (deloadEvery > 0) 'deload': deloadEvery,
         if (deloadFrom != null) 'deloadFrom': deloadFrom!.toIso8601String(),
         if (lowEndAsked) 'lowEndAsked': true,
-        'gamify': gamification,
         'pass': passOn,
         'rpe': logRpe,
         'effort': effortScale,
@@ -837,8 +824,6 @@ class FitState extends FitCore
         'bodyweight': bodyweight.map((b) => b.toJson()).toList(),
         'measures': [for (final m in measures) m.toJson(), ..._tapeOnce],
         'shots': shots.map((s) => s.toJson()).toList(),
-        'awards': awards.map((k, v) => MapEntry(k, v.toIso8601String())),
-        'awardsSeen': awardsSeen.toList(),
         'moments': moments.map((m) => m.toJson()).toList(),
         'photoEvery': photoIntervalDays,
         'bodyTl': bodyTimeline,
@@ -878,9 +863,6 @@ class FitState extends FitCore
   void clearWorkouts() {
     sessions.clear();
     _filed = null;
-    awards.clear();
-    awardsSeen.clear();
-    pendingAwards.clear();
     levelStay.clear();
     levelSeen.clear();
     levelShown.clear();
@@ -888,7 +870,6 @@ class FitState extends FitCore
     _memo.clear();
     persistNow();
     syncTrainReminder();
-    refreshAwards(silent: true);
     notifyListeners();
   }
 
@@ -931,9 +912,6 @@ class FitState extends FitCore
     bandSources = {};
     bandSharing = {};
     strapLook = false;
-    awards.clear();
-    awardsSeen.clear();
-    pendingAwards.clear();
     places.clear();
     activePlaceId = '';
     gymPasses.clear();
@@ -1033,7 +1011,6 @@ class FitState extends FitCore
     heatmapLabels = true;
     weekStartDay = DateTime.monday;
     dayCutoffHour = 0;
-    gamification = true;
     passOn = true;
     logRpe = false;
     effortScale = 'rpe';
@@ -1154,7 +1131,6 @@ class FitState extends FitCore
           .map((e) => BodyweightEntry.fromJson((e as Map).cast<String, dynamic>())));
     _loadMeasures(map);
     _loadShots(map, restored: restoredShots);
-    _loadAwards(map);
     _loadMoments(map, restored: restoredMoments);
     photoIntervalDays = (map['photoEvery'] as num?)?.toInt() ?? photoIntervalDays;
     bodyTimeline = map['bodyTl'] as bool? ?? bodyTimeline;
@@ -1169,19 +1145,7 @@ class FitState extends FitCore
     syncTrainReminder();
     syncPhotoReminder();
     syncRecoveryNotice();
-    refreshAwards(silent: true);
     notifyListeners();
-  }
-
-  void _loadAwards(Map<String, dynamic> map) {
-    awards
-      ..clear()
-      ..addAll(((map['awards'] as Map?) ?? const {}).map((k, v) =>
-          MapEntry(k as String, DateTime.tryParse(v as String? ?? '') ?? DateTime.now())));
-    awardsSeen
-      ..clear()
-      ..addAll(((map['awardsSeen'] as List?) ?? const []).cast<String>());
-    pendingAwards.clear();
   }
 
   void _loadMoments(Map<String, dynamic> map, {Map<String, String>? restored}) {
@@ -1649,7 +1613,6 @@ class FitState extends FitCore
     if (added > 0) {
       sessions.sort((a, b) => a.date.compareTo(b.date));
       _persist();
-      refreshAwards(silent: true);
       notifyListeners();
     }
     return added;
@@ -1721,8 +1684,6 @@ class FitState extends FitCore
         backFromPreferences();
       case 'moments':
         backFromMoments();
-      case 'awards':
-        backFromAwards();
       case 'ai-plan':
         backFromAiPlan();
       case 'home':

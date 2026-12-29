@@ -419,7 +419,6 @@ class SettingsScreen extends StatelessWidget {
             _switchRow(gc, PhosphorIconsRegular.thermometerSimple, t.recoveryTitle, fit.recoveryOn,
                 () => fit.setRecoveryOn(!fit.recoveryOn),
                 hint: t.recoverySettingHint),
-            _switchRow(gc, PhosphorIconsRegular.medal, t.gamificationSetting, fit.gamification, fit.toggleGamification),
             _switchRow(gc, PhosphorIconsRegular.qrCode, t.gymPass, fit.passOn, fit.togglePass),
           ]),
         ];
@@ -599,7 +598,6 @@ class SettingsScreen extends StatelessWidget {
         (t.healthSetting, PhosphorIconsRegular.heartbeat),
         (t.nutritionBeta, PhosphorIconsRegular.forkKnife),
         (t.recoveryTitle, PhosphorIconsRegular.thermometerSimple),
-        (t.gamificationSetting, PhosphorIconsRegular.medal),
         (t.gymPass, PhosphorIconsRegular.qrCode),
       ]),
       _Category('data', PhosphorIconsRegular.database, _sectionTitle('data'), [

@@ -1436,7 +1436,7 @@ class WearSession extends StatelessWidget {
 
   Widget _complete(GymColors gc) {
     final s = fit.session!;
-    final prs = fit.gamification ? fit.summaryPrs : 0;
+    final prs = fit.summaryPrs;
     return WearPage(children: [
       Center(
         child: Icon(PhosphorIconsFill.checkCircle, size: 28, color: gc.sage),

@@ -2,7 +2,6 @@ say "This version"
 shell settings put system screen_off_timeout 1800000
 put "$now"
 open_app "first start" 50 || exit 1
-medals
 saved=$(value .saved)
 
 say "Picking"
@@ -166,7 +165,6 @@ shell cmd statusbar collapse > /dev/null
 a uninstall "$app" > /dev/null
 put "$now"
 open_app "a new install" 40 || exit 1
-medals
 saved=$(value .saved)
 press "Start workout" 2
 press "Choose a focus" 2
@@ -178,7 +176,6 @@ is "cardio runs in minutes" '.phase == "work" and .whole >= 300'
 press "More options" 1.5
 press "End workout" 2
 is "ending saves what was done" ".over and .saved == $((saved + 1))"
-medals
 ask words
 reach Done 2
 saved=$(value .saved)
@@ -207,7 +204,6 @@ took=$(($(date +%s) - begun))
 echo "       it took $took s, the page said $minutes min on medium"
 is "it ended by itself with every set done" ".over and .done == $many and .saved == $((saved + 1))"
 ask state | jq -c .last
-medals
 ask words
 reach Done 2
 is "and it is in the history" ".saved == $((saved + 1)) and .route == \"home\""

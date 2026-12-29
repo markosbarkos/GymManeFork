@@ -249,7 +249,6 @@ abstract class FitCore extends ChangeNotifier {
   bool _loading = false;
   Timer? _saveDebounce;
 
-  void refreshAwards({bool silent = false}) {}
 
   void _dayMoved(DateTime was) {}
 

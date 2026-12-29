@@ -96,7 +96,6 @@ void main() {
 
   testWidgets('crear sin nombre avisa y no crea nada', (tester) async {
     fit.onboarded = true;
-    fit.pendingAwards.clear();
     fit.goExercises();
     await tester.pumpWidget(const GymManeApp());
     for (var i = 0; i < 10; i++) {

@@ -29,7 +29,6 @@ say "This version"
 shell settings put system screen_off_timeout 1800000
 put "$now"
 open_app "first start" 50 || exit 1
-medals
 ask words
 
 say "Recovery"
@@ -104,10 +103,8 @@ is "two taps are two eggs" '.eaten == ["lunch Egg 100 g"]'
 press "One less" 1
 is "the badge takes one back" '.eaten == ["lunch Egg 50 g"]'
 press Done 1
-until_says "the first meal is an achievement" 15 "First bite" "Awesome!"
-back 2
-is "back closes only the achievement" '.route == "nutrition"'
-medals
+sleep 6
+is "nothing covers the page after a first meal" '.route == "nutrition"'
 says "the meal shows it" Egg kcal
 shell settings put secure show_ime_with_hard_keyboard 1
 press "What did you eat?" 3
@@ -149,7 +146,6 @@ sleep 3
 shell kill -9 "$(pid)"
 sleep 3
 back_in 14
-medals
 is "the food is still there" "(.eaten|tojson) == $(jq -n --arg w "$was" '$w')"
 is "the rest is still counted" '.rests.chest | test("^84 h")'
 
