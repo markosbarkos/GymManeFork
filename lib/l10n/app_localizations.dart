@@ -1387,78 +1387,6 @@ abstract class AppLocalizations {
   /// **'Next month'**
   String get noteNextMonth;
 
-  /// No description provided for @measures.
-  ///
-  /// In en, this message translates to:
-  /// **'MEASUREMENTS'**
-  String get measures;
-
-  /// No description provided for @measureCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, =0{Nothing logged} one{1 reading} other{{n} readings}}'**
-  String measureCount(int n);
-
-  /// No description provided for @measureHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'HISTORY'**
-  String get measureHistory;
-
-  /// No description provided for @measureNeck.
-  ///
-  /// In en, this message translates to:
-  /// **'Neck'**
-  String get measureNeck;
-
-  /// No description provided for @measureShoulders.
-  ///
-  /// In en, this message translates to:
-  /// **'Shoulders'**
-  String get measureShoulders;
-
-  /// No description provided for @measureChest.
-  ///
-  /// In en, this message translates to:
-  /// **'Chest'**
-  String get measureChest;
-
-  /// No description provided for @measureArm.
-  ///
-  /// In en, this message translates to:
-  /// **'Arm'**
-  String get measureArm;
-
-  /// No description provided for @measureForearm.
-  ///
-  /// In en, this message translates to:
-  /// **'Forearm'**
-  String get measureForearm;
-
-  /// No description provided for @measureWaist.
-  ///
-  /// In en, this message translates to:
-  /// **'Waist'**
-  String get measureWaist;
-
-  /// No description provided for @measureHips.
-  ///
-  /// In en, this message translates to:
-  /// **'Hips'**
-  String get measureHips;
-
-  /// No description provided for @measureThigh.
-  ///
-  /// In en, this message translates to:
-  /// **'Thigh'**
-  String get measureThigh;
-
-  /// No description provided for @measureCalf.
-  ///
-  /// In en, this message translates to:
-  /// **'Calf'**
-  String get measureCalf;
-
   /// No description provided for @measureBodyfat.
   ///
   /// In en, this message translates to:
@@ -3690,12 +3618,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add your weight'**
   String get setupWeight;
-
-  /// No description provided for @setupMeasures.
-  ///
-  /// In en, this message translates to:
-  /// **'Take your measurements'**
-  String get setupMeasures;
 
   /// No description provided for @setupPhoto.
   ///
@@ -8803,119 +8725,11 @@ abstract class AppLocalizations {
   /// **'Set {n} · {note}'**
   String setNoteLine(int n, String note);
 
-  /// No description provided for @newMeasure.
-  ///
-  /// In en, this message translates to:
-  /// **'New measurement'**
-  String get newMeasure;
-
-  /// No description provided for @measureKindLength.
-  ///
-  /// In en, this message translates to:
-  /// **'Length'**
-  String get measureKindLength;
-
-  /// No description provided for @measureKindLengthHint.
-  ///
-  /// In en, this message translates to:
-  /// **'In cm or inches, like the rest'**
-  String get measureKindLengthHint;
-
-  /// No description provided for @measureKindOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Other'**
-  String get measureKindOther;
-
-  /// No description provided for @measureKindOtherHint.
-  ///
-  /// In en, this message translates to:
-  /// **'With your own unit'**
-  String get measureKindOtherHint;
-
-  /// No description provided for @measureUnit.
-  ///
-  /// In en, this message translates to:
-  /// **'Unit'**
-  String get measureUnit;
-
-  /// No description provided for @measureUnitHint.
-  ///
-  /// In en, this message translates to:
-  /// **'mm, bpm, kg…'**
-  String get measureUnitHint;
-
-  /// No description provided for @measureNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Wrist, resting pulse…'**
-  String get measureNameHint;
-
   /// No description provided for @measureRename.
   ///
   /// In en, this message translates to:
   /// **'Rename'**
   String get measureRename;
-
-  /// No description provided for @measureDeleteTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete {name}?'**
-  String measureDeleteTitle(String name);
-
-  /// No description provided for @measureDeleteBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Every value you logged for it goes too.'**
-  String get measureDeleteBody;
-
-  /// No description provided for @measureDelete.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete this measurement'**
-  String get measureDelete;
-
-  /// No description provided for @measureEvery.
-  ///
-  /// In en, this message translates to:
-  /// **'Remind me to measure'**
-  String get measureEvery;
-
-  /// No description provided for @measureNextIn.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, =0{Today} one{Tomorrow} other{In {n} days}}'**
-  String measureNextIn(int n);
-
-  /// No description provided for @measureDueNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Time to measure'**
-  String get measureDueNow;
-
-  /// No description provided for @notifMeasureChannel.
-  ///
-  /// In en, this message translates to:
-  /// **'Body measurements'**
-  String get notifMeasureChannel;
-
-  /// No description provided for @notifMeasureChannelWhy.
-  ///
-  /// In en, this message translates to:
-  /// **'A nudge when it is time to measure again.'**
-  String get notifMeasureChannelWhy;
-
-  /// No description provided for @notifMeasureTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Time to measure'**
-  String get notifMeasureTitle;
-
-  /// No description provided for @notifMeasureBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} days since the last time. Same spot, same time of day.'**
-  String notifMeasureBody(int n);
 
   /// No description provided for @healthLinkWrite.
   ///
@@ -9274,7 +9088,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearWorkoutsBody.
   ///
   /// In en, this message translates to:
-  /// **'Your history, records and medals go. Routines, exercises, photos, measurements, nutrition and settings stay. Export a backup first if you might want them back.'**
+  /// **'Your history and records go. Routines, exercises, photos, nutrition and settings stay. Export a backup first if you might want them back.'**
   String get clearWorkoutsBody;
 
   /// No description provided for @clearWorkoutsConfirm.
@@ -10468,7 +10282,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifSoundOther.
   ///
   /// In en, this message translates to:
-  /// **'Photos and measurements'**
+  /// **'Photos'**
   String get notifSoundOther;
 
   /// No description provided for @notifSoundNormal.
@@ -12109,48 +11923,6 @@ abstract class AppLocalizations {
   /// **'The Quick Settings tile opens this pass'**
   String get qsPassUseHint;
 
-  /// No description provided for @measureAbdomen.
-  ///
-  /// In en, this message translates to:
-  /// **'Abdomen'**
-  String get measureAbdomen;
-
-  /// No description provided for @measureBp.
-  ///
-  /// In en, this message translates to:
-  /// **'Blood pressure'**
-  String get measureBp;
-
-  /// No description provided for @measureLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'Left'**
-  String get measureLeft;
-
-  /// No description provided for @measureRight.
-  ///
-  /// In en, this message translates to:
-  /// **'Right'**
-  String get measureRight;
-
-  /// No description provided for @measureLeftShort.
-  ///
-  /// In en, this message translates to:
-  /// **'L'**
-  String get measureLeftShort;
-
-  /// No description provided for @measureRightShort.
-  ///
-  /// In en, this message translates to:
-  /// **'R'**
-  String get measureRightShort;
-
-  /// No description provided for @measureOneValue.
-  ///
-  /// In en, this message translates to:
-  /// **'One value'**
-  String get measureOneValue;
-
   /// No description provided for @measureNoteHint.
   ///
   /// In en, this message translates to:
@@ -12580,7 +12352,7 @@ abstract class AppLocalizations {
   /// No description provided for @lengthUnitsLabel.
   ///
   /// In en, this message translates to:
-  /// **'Body measurements'**
+  /// **'Height'**
   String get lengthUnitsLabel;
 
   /// No description provided for @workoutFullView.

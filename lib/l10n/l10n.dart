@@ -111,21 +111,6 @@ extension GymL10n on AppLocalizations {
 
   String photoInterval(int days) => days <= 0 ? photoEveryOff : photoEveryDays(days);
 
-  String measureName(String key) => switch (key) {
-        'neck' => measureNeck,
-        'shoulders' => measureShoulders,
-        'chest' => measureChest,
-        'arm' => measureArm,
-        'forearm' => measureForearm,
-        'waist' => measureWaist,
-        'abdomen' => measureAbdomen,
-        'bp' => measureBp,
-        'hips' => measureHips,
-        'thigh' => measureThigh,
-        'calf' => measureCalf,
-        _ => measureBodyfat,
-      };
-
   String muscleGroupName(String key) => switch (key) {
         'Chest' => mgChest,
         'Back' => mgBack,

@@ -78,7 +78,7 @@ press "Barbell Full Squat" 1.5
 ask words
 back
 reach Body 2
-says "the body page" Weight Measurements Photos
+says "the body page" Weight Photos
 back
 to_top
 press "More options" 2

@@ -260,20 +260,21 @@ List<ReportBlock> _bodySummary(RangeReport r, {required bool measures}) {
                 '  (${r.weightTo! >= r.weightFrom! ? '+' : '−'}${fit.weightLabel((r.weightTo! - r.weightFrom!).abs())})',
       ),
     if (measures)
-      for (final key in fit.trackedMeasures)
+      for (final key in const ['bodyfat', 'bp'])
         if (_measuresIn(key, r.from, r.to) case final list when list.isNotEmpty)
-          (
-            fit.measureTitle(key),
-            fit.isPressure(key)
-                ? () {
+          key == 'bp'
+              ? (
+                  t.healthBloodPressure,
+                  () {
                     final hi = list.fold(0.0, (s, m) => s + m.value) / list.length;
                     final lo = list.fold(0.0, (s, m) => s + (m.low ?? 0)) / list.length;
                     return '${hi.round()}/${lo.round()} mmHg · ${t.reportReadings(list.length)}';
-                  }()
-                : list.length == 1
-                    ? fit.measureEntryLabel(list.single)
-                    : '${fit.measureEntryLabel(list.first)} → ${fit.measureEntryLabel(list.last)}',
-          ),
+                  }(),
+                )
+              : (
+                  t.measureBodyfat,
+                  {fit.bodyfatLabel(list.first.value), fit.bodyfatLabel(list.last.value)}.join(' → '),
+                ),
     if (r.sleep != null) (t.checkInSleep, '${_one(r.sleep!)} / 5'),
     if (r.energy != null) (t.checkInEnergy, '${_one(r.energy!)} / 5'),
   ];
@@ -396,7 +397,7 @@ List<String> _healthLines(DateTime d) {
   }
   if (!shown.contains(HealthMetric.bloodPressure)) {
     for (final m in _measuresIn('bp', d, d)) {
-      out.add('${fit.measureTitle('bp')} ${fit.measureEntryLabel(m)}');
+      out.add('${t.healthBloodPressure} ${fit.pressureLabel(m)}');
     }
   }
   return out;

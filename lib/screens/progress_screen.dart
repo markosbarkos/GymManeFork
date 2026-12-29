@@ -152,7 +152,6 @@ class _SetupCard extends StatelessWidget {
         done: fit.bodyweight.isNotEmpty,
         go: () => showLogBodyweightSheet(context)
       ),
-      (label: t.setupMeasures, icon: PhosphorIconsRegular.ruler, done: fit.measures.isNotEmpty, go: fit.goMeasures),
       (label: t.setupPhoto, icon: PhosphorIconsRegular.camera, done: fit.shotCount > 0, go: fit.goTimeline),
     ];
     return Container(
@@ -658,7 +657,7 @@ class BodyweightRow extends StatelessWidget {
               if (bf != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: Text('${t.measureName('bodyfat')} · ${fit.measureLabel('bodyfat', bf)}',
+                  child: Text('${t.measureBodyfat} · ${fit.bodyfatLabel(bf)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary)),

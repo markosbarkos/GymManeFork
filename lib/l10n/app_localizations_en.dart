@@ -728,51 +728,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteNextMonth => 'Next month';
 
   @override
-  String get measures => 'MEASUREMENTS';
-
-  @override
-  String measureCount(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n readings',
-      one: '1 reading',
-      zero: 'Nothing logged',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get measureHistory => 'HISTORY';
-
-  @override
-  String get measureNeck => 'Neck';
-
-  @override
-  String get measureShoulders => 'Shoulders';
-
-  @override
-  String get measureChest => 'Chest';
-
-  @override
-  String get measureArm => 'Arm';
-
-  @override
-  String get measureForearm => 'Forearm';
-
-  @override
-  String get measureWaist => 'Waist';
-
-  @override
-  String get measureHips => 'Hips';
-
-  @override
-  String get measureThigh => 'Thigh';
-
-  @override
-  String get measureCalf => 'Calf';
-
-  @override
   String get measureBodyfat => 'Body fat';
 
   @override
@@ -2012,9 +1967,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupWeight => 'Add your weight';
-
-  @override
-  String get setupMeasures => 'Take your measurements';
 
   @override
   String get setupPhoto => 'Take your first photo';
@@ -4891,74 +4843,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get newMeasure => 'New measurement';
-
-  @override
-  String get measureKindLength => 'Length';
-
-  @override
-  String get measureKindLengthHint => 'In cm or inches, like the rest';
-
-  @override
-  String get measureKindOther => 'Other';
-
-  @override
-  String get measureKindOtherHint => 'With your own unit';
-
-  @override
-  String get measureUnit => 'Unit';
-
-  @override
-  String get measureUnitHint => 'mm, bpm, kg…';
-
-  @override
-  String get measureNameHint => 'Wrist, resting pulse…';
-
-  @override
   String get measureRename => 'Rename';
-
-  @override
-  String measureDeleteTitle(String name) {
-    return 'Delete $name?';
-  }
-
-  @override
-  String get measureDeleteBody => 'Every value you logged for it goes too.';
-
-  @override
-  String get measureDelete => 'Delete this measurement';
-
-  @override
-  String get measureEvery => 'Remind me to measure';
-
-  @override
-  String measureNextIn(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: 'In $n days',
-      one: 'Tomorrow',
-      zero: 'Today',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get measureDueNow => 'Time to measure';
-
-  @override
-  String get notifMeasureChannel => 'Body measurements';
-
-  @override
-  String get notifMeasureChannelWhy => 'A nudge when it is time to measure again.';
-
-  @override
-  String get notifMeasureTitle => 'Time to measure';
-
-  @override
-  String notifMeasureBody(int n) {
-    return '$n days since the last time. Same spot, same time of day.';
-  }
 
   @override
   String get healthLinkWrite => 'Save your workouts';
@@ -5186,7 +5071,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearWorkoutsBody =>
-      'Your history, records and medals go. Routines, exercises, photos, measurements, nutrition and settings stay. Export a backup first if you might want them back.';
+      'Your history and records go. Routines, exercises, photos, nutrition and settings stay. Export a backup first if you might want them back.';
 
   @override
   String get clearWorkoutsConfirm => 'Delete workouts';
@@ -5949,7 +5834,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifSoundTrain => 'Workouts';
 
   @override
-  String get notifSoundOther => 'Photos and measurements';
+  String get notifSoundOther => 'Photos';
 
   @override
   String get notifSoundNormal => 'Normal';
@@ -6897,27 +6782,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qsPassUseHint => 'The Quick Settings tile opens this pass';
 
   @override
-  String get measureAbdomen => 'Abdomen';
-
-  @override
-  String get measureBp => 'Blood pressure';
-
-  @override
-  String get measureLeft => 'Left';
-
-  @override
-  String get measureRight => 'Right';
-
-  @override
-  String get measureLeftShort => 'L';
-
-  @override
-  String get measureRightShort => 'R';
-
-  @override
-  String get measureOneValue => 'One value';
-
-  @override
   String get measureNoteHint => 'Note (optional)';
 
   @override
@@ -7147,7 +7011,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Volume includes your body weight. Records don\'t.';
 
   @override
-  String get lengthUnitsLabel => 'Body measurements';
+  String get lengthUnitsLabel => 'Height';
 
   @override
   String get workoutFullView => 'Full view';

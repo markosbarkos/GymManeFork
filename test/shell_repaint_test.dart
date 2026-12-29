@@ -51,19 +51,6 @@ void main() {
     fit.persistNow();
   });
 
-  testWidgets('the measurements screen repaints when a measure is logged', (tester) async {
-    fit.measures.clear();
-    fit.setUnits('kg');
-    await open(tester, 'measures');
-    expect(find.text(t.measureCount(0)), findsWidgets);
-
-    fit.addMeasure('arm', 38);
-    await tester.pumpAndSettle();
-    expect(find.text('38'), findsOneWidget, reason: 'la pantalla no se repintó');
-    fit.measures.clear();
-    fit.persistNow();
-  });
-
   testWidgets('al abrir una hoja el fondo se suaviza con una copia y al cerrarla se va', (tester) async {
     blurEffects = true;
     await open(tester, 'home');

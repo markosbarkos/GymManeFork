@@ -13,7 +13,7 @@ class ProgressReminder {
   static final ProgressReminder instance = ProgressReminder._();
 
   static const _id = 1002;
-  static const _measureId = 1003;
+  static const _tapeId = 1003;
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool enabled = true;
@@ -53,37 +53,6 @@ class ProgressReminder {
       );
     } catch (e) {
       debugPrint('Could not schedule the photo reminder: $e');
-    }
-  }
-
-  Future<void> scheduleMeasure(DateTime day, int intervalDays) async {
-    if (!enabled) return;
-    await cancelMeasure();
-    if (intervalDays <= 0) return;
-    try {
-      final when = atLocal(DateTime(day.year, day.month, day.day, 10, 30));
-      if (!when.isAfter(tz.TZDateTime.now(tz.local))) return;
-      await _plugin.zonedSchedule(
-        id: _measureId,
-        title: t.notifMeasureTitle,
-        body: t.notifMeasureBody(intervalDays),
-        scheduledDate: when,
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            NotifSound.channelOf('measures', SoundGroup.other),
-            t.notifMeasureChannel,
-            channelDescription: t.notifMeasureChannelWhy,
-            importance: Importance.defaultImportance,
-            priority: Priority.defaultPriority,
-            playSound: NotifSound.plays(SoundGroup.other),
-            sound: NotifSound.soundOf(SoundGroup.other),
-          ),
-          iOS: _darwin,
-        ),
-        androidScheduleMode: await reminderMode(_plugin),
-      );
-    } catch (e) {
-      debugPrint('Could not schedule the measurement reminder: $e');
     }
   }
 
@@ -198,17 +167,11 @@ class ProgressReminder {
     }
   }
 
-  Future<void> cancelMeasure() async {
-    if (!enabled) return;
-    try {
-      await _plugin.cancel(id: _measureId);
-    } catch (_) {}
-  }
-
   Future<void> cancel() async {
     if (!enabled) return;
     try {
       await _plugin.cancel(id: _id);
+      await _plugin.cancel(id: _tapeId);
     } catch (_) {}
   }
 }

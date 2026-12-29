@@ -53,13 +53,6 @@ Future<void> showBody(BuildContext context) => _open(context, (sheet) {
         ),
         const SizedBox(height: 7),
         LineTile(
-          icon: PhosphorIconsFill.ruler,
-          color: Tone.gold.color,
-          label: sentenceCase(t.measures),
-          onTap: () => go(fit.goMeasures),
-        ),
-        const SizedBox(height: 7),
-        LineTile(
           icon: PhosphorIconsFill.camera,
           color: Tone.orange.color,
           label: t.progressPhotos,

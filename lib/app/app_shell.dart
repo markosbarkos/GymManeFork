@@ -17,7 +17,6 @@ import '../screens/exercises_screen.dart';
 import '../screens/gym_pass_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/home_screen.dart';
-import '../screens/measures_screen.dart';
 import '../screens/nutrition_screen.dart';
 import '../screens/onboarding_screen.dart';
 import '../screens/places_screen.dart';
@@ -77,7 +76,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     'about',
     'ai-plan',
     'exercise-detail',
-    'measures',
     'routines',
     'tools-detail',
     'health',
@@ -736,7 +734,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         'exercises' => t.exercises,
         'preferences' => t.settings,
         'routines' => t.routines,
-        'measures' => t.measures,
         'awards' => t.awardsTitle,
         'about' => t.about,
         'health' => t.healthTitle,
@@ -776,8 +773,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         return AiPlanScreen();
       case 'routine-edit':
         return RoutineEditScreen(key: ValueKey(fit.activeRoutineId));
-      case 'measures':
-        return MeasuresScreen();
       case 'places':
         return PlacesScreen();
       case 'timeline':
@@ -1407,7 +1402,7 @@ class _Sidebar extends StatelessWidget {
     if (r.startsWith('preferences')) return 'preferences';
     if (r == 'routine-edit' || r == 'ai-plan') return 'routines';
     if (r == 'exercise-detail') return 'exercises';
-    if (const ['history', 'workout', 'measures', 'timeline', 'compare', 'health'].contains(r)) return 'progress';
+    if (const ['history', 'workout', 'timeline', 'compare', 'health'].contains(r)) return 'progress';
     if (const ['awards', 'moments', 'passes', 'about', 'places'].contains(r)) return 'settings';
     return r;
   }

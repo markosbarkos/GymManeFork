@@ -42,7 +42,6 @@ void main() {
     'about',
     'notes',
     'note-edit',
-    'measures',
     'timeline',
   ]) {
     testWidgets('$route draws without blowing up', (tester) async {

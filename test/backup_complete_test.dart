@@ -116,8 +116,8 @@ void main() {
       }
     }
     fit.setPhotoInterval(30);
-    fit.addMeasure('chest', 104);
-    fit.addMeasure('arm', 38.5);
+    fit.addPressure(121, 79, pulse: 62);
+    fit.addPressure(118, 76, date: DateTime(2026, 3, 1, 9));
     fit.setTrainReminder(19 * 60 + 15);
     fit.setSmartReminder(true);
     fit.toggleLogRpe();
@@ -327,7 +327,7 @@ void main() {
     expect(fit.heatTone, 'green');
   });
 
-  test('vuelve lo de la 1.9: circuitos, medidas propias, ayuno, grupos, carnet, Salud y notas por serie', () async {
+  test('vuelve lo de la 1.9: circuitos, ayuno, grupos, carnet, Salud y notas por serie', () async {
     await seedTwoYears();
     final last = fit.sessions.last;
     last.exercises.first.sets[0] = LoggedSet(10, 80, note: 'Agarre flojo');
@@ -336,8 +336,6 @@ void main() {
       ..rounds = 4
       ..steps.add(CircuitStep(pushUp.id, work: 30, rest: 10));
     fit.saveCircuit(circuit);
-    final arm = fit.addCustomMeasure('Antebrazo', unit: 'cm');
-    fit.setMeasureEvery(14);
     fit.setFastGoal(18);
     fit.startFast(at: DateTime.now().subtract(const Duration(hours: 3)));
     final group = fit.addFoodGroup('Platos preparados');
@@ -355,8 +353,6 @@ void main() {
     expect(fit.circuits.single.name, 'Core rápido');
     expect(fit.circuits.single.rounds, 4);
     expect(fit.circuits.single.steps.single.work, 30);
-    expect(fit.customMeasures.map((c) => c.id), contains(arm));
-    expect(fit.measureEveryDays, 14);
     expect(fit.fastGoalHours, 18);
     expect(fit.fasting, isTrue);
     expect(fit.foodGroups.map((g) => g.id), contains(group));

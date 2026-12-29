@@ -14,6 +14,7 @@ import 'services/librepods_hrm.dart';
 import 'services/live_workout.dart';
 import 'services/local_store.dart';
 import 'services/media_store.dart';
+import 'services/notif_sound.dart';
 import 'services/app_icon.dart';
 import 'services/nfc_tags.dart';
 import 'services/graphics_mode.dart';
@@ -53,7 +54,6 @@ Future<void> main() async {
   fit.openStore();
   NfcTags.load();
   fit.syncPhotoReminder();
-  fit.syncMeasureReminder();
   fit.syncTrainReminder();
   fit.syncRecoveryNotice();
 
@@ -72,6 +72,7 @@ Future<void> main() async {
   AutoBackup.instance.init();
   unawaited(WatchPhone.init());
   unawaited(QuickTiles.init());
+  unawaited(NotifSound.dropOld(const ['measures'], const {}));
   unawaited(HeartStrap.init());
   LibrePodsHrm.init();
   runApp(const GymManeApp());

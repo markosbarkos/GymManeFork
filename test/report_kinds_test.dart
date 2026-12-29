@@ -122,12 +122,15 @@ void main() {
 
     test('las medidas del periodo van de la primera a la última', () {
       fit.measures.addAll([
-        BodyMeasure(ago(6), 'waist', 84),
-        BodyMeasure(ago(1), 'waist', 82),
-        BodyMeasure(ago(20), 'waist', 90),
+        BodyMeasure(ago(6), 'bodyfat', 18.4),
+        BodyMeasure(ago(1), 'bodyfat', 17.2),
+        BodyMeasure(ago(20), 'bodyfat', 21),
+        BodyMeasure(ago(4), 'bp', 124, low: 82),
+        BodyMeasure(ago(2), 'bp', 120, low: 78),
       ]);
       final md = reportMarkdown(reportBlocks(range(7), ReportKind.full));
-      expect(md, contains('**84 cm → 82 cm**'));
+      expect(md, contains('**18.4 % → 17.2 %**'));
+      expect(md, contains('**122/80 mmHg · '));
     });
 
     test('un nombre con barra no rompe la tabla en Markdown', () {

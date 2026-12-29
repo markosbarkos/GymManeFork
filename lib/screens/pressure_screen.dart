@@ -13,9 +13,10 @@ import '../theme/app_theme.dart';
 import '../widgets/app_background.dart';
 import '../widgets/charts.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/glass.dart';
 import '../widgets/rolling_text.dart';
+import '../widgets/ruler_picker.dart';
 import '../widgets/ui_kit.dart';
-import 'measures_screen.dart' show showMeasureSheet;
 
 enum BpLevel { normal, elevated, stage1, stage2, crisis }
 
@@ -238,7 +239,7 @@ class _PressureScreenState extends State<PressureScreen> {
           label: t.healthAddReading,
           icon: PhosphorIconsBold.plus,
           highlight: true,
-          onTap: () => showMeasureSheet(context, 'bp'),
+          onTap: () => showPressureSheet(context),
         ),
       ),
       if (shown.isNotEmpty) ...[
@@ -716,4 +717,202 @@ class _PressurePainter extends CustomPainter {
   @override
   bool shouldRepaint(_PressurePainter o) =>
       o.touch != touch || o.reveal != reveal || o.pick != pick || o.sys != sys || o.dia != dia || o.xs != xs || o.ink != ink || o.bg != bg;
+}
+
+Future<void> showPressureSheet(BuildContext context) => showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _PressureSheet(),
+    );
+
+class _PressureSheet extends StatefulWidget {
+  const _PressureSheet();
+
+  @override
+  State<_PressureSheet> createState() => _PressureSheetState();
+}
+
+class _Field {
+  _Field(this.label, this.value, this.lo, this.hi, {this.on = true});
+
+  final String label;
+  double value;
+  final double lo;
+  final double hi;
+  bool on;
+}
+
+class _PressureSheetState extends State<_PressureSheet> {
+  final _note = TextEditingController();
+  final BodyMeasure? _latest = fit.measureHistory('bp').firstOrNull;
+  late final List<_Field> _fields = [
+    _Field(t.bpHigh, _latest?.value ?? 120, 60, 250),
+    _Field(t.bpLow, _latest?.low ?? 80, 30, 160),
+    _Field(t.bpPulse, (_latest?.pulse ?? 70).toDouble(), 30, 220, on: _latest?.pulse != null),
+  ];
+  int _active = 0;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final [high, low, pulse] = _fields;
+    fit.addPressure(high.value.round(), low.value.round(), pulse: pulse.on ? pulse.value.round() : null, note: _note.text);
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _type() async {
+    final f = _fields[_active];
+    final typed = await askNumber(context, title: f.label, initial: '${f.value.round()}', decimal: false);
+    if (typed == null || !mounted || typed <= 0) return;
+    setState(() {
+      f.value = typed.round().clamp(f.lo, f.hi).toDouble();
+      f.on = true;
+    });
+  }
+
+  void _pick(int i) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _active = i;
+      _fields[i].on = true;
+    });
+  }
+
+  Widget _tile(GymColors gc, int i) {
+    final f = _fields[i];
+    final on = i == _active;
+    return Semantics(
+      button: true,
+      selected: on,
+      label: f.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _pick(i),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          decoration: BoxDecoration(
+            color: on ? gc.bgRaised2 : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: on ? gc.accent.withValues(alpha: 0.5) : gc.border.withValues(alpha: 0.6)),
+          ),
+          child: Column(children: [
+            Text(f.label.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.2)),
+            const SizedBox(height: 4),
+            SizedBox(
+              height: 32,
+              child: Center(
+                child: f.on
+                    ? Ltr(
+                        child: FitText('${f.value.round()}',
+                            style: AppTheme.f(26, weight: FontWeight.w800, color: on ? gc.text : gc.textSecondary)),
+                      )
+                    : Text(t.bpPulseAdd, style: AppTheme.f(14, weight: FontWeight.w700, color: gc.accent)),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _noteField(GymColors gc) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+        child: TextField(
+          controller: _note,
+          maxLength: 200,
+          textCapitalization: TextCapitalization.sentences,
+          cursorColor: gc.accent,
+          style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text),
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            hintText: t.measureNoteHint,
+            hintStyle: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.textTertiary),
+            counterText: '',
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final f = _fields[_active];
+    return Container(
+      decoration: sheetDecoration(gc),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SheetHandle(margin: const EdgeInsets.symmetric(vertical: 12)),
+            Flexible(
+              child: SheetScroll(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [
+                      Expanded(
+                        child: Text(t.healthBloodPressure,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.f(17, weight: FontWeight.w800, color: gc.text)),
+                      ),
+                      Semantics(
+                        button: true,
+                        label: t.healthBloodPressure,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _type,
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Icon(PhosphorIconsRegular.keyboard, size: 20, color: gc.textSecondary),
+                          ),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      for (var i = 0; i < _fields.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(child: _tile(gc, i)),
+                      ],
+                    ]),
+                    const SizedBox(height: 14),
+                    RulerPicker(
+                      key: ValueKey(_active),
+                      value: f.value.clamp(f.lo, f.hi),
+                      min: f.lo,
+                      max: f.hi,
+                      step: 1,
+                      majorEvery: 10,
+                      label: (v) => '${v.round()}',
+                      onChanged: (v) => setState(() {
+                        f.value = v;
+                        f.on = true;
+                      }),
+                    ),
+                    const SizedBox(height: 14),
+                    _noteField(gc),
+                    const SizedBox(height: 14),
+                    PrimaryButton(label: t.save, onTap: _save, height: 52),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

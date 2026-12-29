@@ -110,8 +110,7 @@ void main() {
     for (final pose in ['front', 'side']) {
       await fit.attachShot(DateTime(2026, 3, 1), pose, await source('$pose.png'));
     }
-    fit.addMeasure('chest', 101);
-    fit.addMeasure('waist', 80.5);
+    fit.addPressure(121, 79, pulse: 62);
     await fit.addMoment(await source('moment.png'), note: 'Hito');
 
     final oats = fit.saveFood(

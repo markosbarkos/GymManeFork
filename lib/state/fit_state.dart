@@ -127,7 +127,7 @@ class FitState extends FitCore
     }
   }
 
-  static const _soundChannels = ['train_reminder', 'supplement_reminder', 'fasting', 'progress_photo', 'measures'];
+  static const _soundChannels = ['train_reminder', 'supplement_reminder', 'fasting', 'progress_photo'];
 
   Future<void> setNotifSound(SoundGroup g, String uri, {String name = ''}) async {
     if (uri.isEmpty) {
@@ -143,7 +143,6 @@ class FitState extends FitCore
       NotifSound.channelOf('train_reminder', SoundGroup.train),
       NotifSound.channelOf('fasting', SoundGroup.food),
       NotifSound.channelOf('progress_photo', SoundGroup.other),
-      NotifSound.channelOf('measures', SoundGroup.other),
       'fasting_live',
     });
     switch (g) {
@@ -153,7 +152,6 @@ class FitState extends FitCore
         _syncFast();
       case SoundGroup.other:
         syncPhotoReminder();
-        syncMeasureReminder();
     }
   }
 
@@ -636,13 +634,16 @@ class FitState extends FitCore
   }
 
   void _loadMeasures(Map<String, dynamic> data) {
-    loadCustomMeasures(data);
-    final keys = allMeasureKeys.toSet();
-    measures
-      ..clear()
-      ..addAll(((data['measures'] as List?) ?? const [])
-          .map((e) => BodyMeasure.fromJson((e as Map).cast<String, dynamic>()))
-          .where((m) => keys.contains(m.key)));
+    measures.clear();
+    _tapeOnce.clear();
+    for (final e in (data['measures'] as List?) ?? const []) {
+      final j = (e as Map).cast<String, dynamic>();
+      if (const {'bp', 'bodyfat'}.contains(j['k'])) {
+        measures.add(BodyMeasure.fromJson(j));
+      } else {
+        _tapeOnce.add(j);
+      }
+    }
   }
 
   void _loadPlaces(Map<String, dynamic> data) {
@@ -834,8 +835,7 @@ class FitState extends FitCore
         if (bodyShare.isNotEmpty) 'bodyShare': Map.of(bodyShare),
         'sessions': _stored('sessions', sessions, (s) => s.toJson(), parts: _sessionParts),
         'bodyweight': bodyweight.map((b) => b.toJson()).toList(),
-        'measures': measures.map((m) => m.toJson()).toList(),
-        ...customMeasuresJson(),
+        'measures': [for (final m in measures) m.toJson(), ..._tapeOnce],
         'shots': shots.map((s) => s.toJson()).toList(),
         'awards': awards.map((k, v) => MapEntry(k, v.toIso8601String())),
         'awardsSeen': awardsSeen.toList(),
@@ -912,9 +912,7 @@ class FitState extends FitCore
     sessions.clear();
     bodyweight.clear();
     measures.clear();
-    customMeasures.clear();
-    measureEveryDays = 0;
-    ProgressReminder.instance.cancelMeasure();
+    _tapeOnce.clear();
     shots.clear();
     compareFromId = null;
     compareToId = null;
@@ -1170,7 +1168,6 @@ class FitState extends FitCore
     _persist();
     syncTrainReminder();
     syncPhotoReminder();
-    syncMeasureReminder();
     syncRecoveryNotice();
     refreshAwards(silent: true);
     notifyListeners();
@@ -1708,8 +1705,6 @@ class FitState extends FitCore
         backFromRoutines();
       case 'routine-edit':
         closeRoutineEdit();
-      case 'measures':
-        backFromMeasures();
       case 'places':
         backFromPlaces();
       case 'passes':

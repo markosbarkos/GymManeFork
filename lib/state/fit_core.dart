@@ -70,6 +70,7 @@ abstract class FitCore extends ChangeNotifier {
   final List<GymNote> notes = [];
   final List<NoteFolder> noteFolders = [];
   final List<BodyMeasure> measures = [];
+  final List<Map<String, dynamic>> _tapeOnce = [];
   final List<ProgressEntry> shots = [];
   final Set<String> checkins = {};
   final Map<String, String> daysOff = {};

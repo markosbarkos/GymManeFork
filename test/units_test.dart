@@ -19,13 +19,13 @@ void main() {
     fit.setLengthUnits('in');
     expect(fit.weightLabel(60), '60 kg');
     expect(fit.heightLabel(178), '5′ 10″');
-    expect(fit.lengthUnit, 'in');
+    expect(fit.isInches, isTrue);
     expect(fit.toJson()['lengthUnits'], 'in');
     fit.setUnits('lb');
     fit.setLengthUnits('cm');
-    expect(fit.lengthUnit, 'cm');
+    expect(fit.isInches, isFalse);
     fit.setLengthUnits('');
-    expect(fit.lengthUnit, 'in');
+    expect(fit.isInches, isTrue);
   });
 
   void startSession() {
