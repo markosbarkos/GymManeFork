@@ -818,7 +818,7 @@ class HomeScreen extends StatelessWidget {
         if (fit.vital(m) case final v? when dayOf(v.at) == todayDate())
           m == HealthMetric.heartRate
               ? '${healthNumber(m, v.values.first)} ${t.healthBpm}'
-              : '${healthName(m)} ${healthNumber(m, v.values.first)}',
+              : t.homeStress(healthNumber(m, v.values.first)),
     ];
     final night = fit.lastNight?.night;
     final resting = fit.muscleRests().length;

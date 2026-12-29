@@ -285,15 +285,17 @@ class _GuidedTimerState extends State<GuidedTimer> {
   }
 }
 
-Future<void> showBreathSheet(BuildContext context) => showAppSheet<void>(
+Future<void> showBreathSheet(BuildContext context, {bool minute = false}) => showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const _BreathSheet(),
+      builder: (_) => _BreathSheet(minute: minute),
     );
 
 class _BreathSheet extends StatefulWidget {
-  const _BreathSheet();
+  const _BreathSheet({this.minute = false});
+
+  final bool minute;
 
   @override
   State<_BreathSheet> createState() => _BreathSheetState();
@@ -308,15 +310,16 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   static const _recoverSec = 15;
   static const _rounds = 3;
 
-  late String _mode = fit.lastRecovery('breath')?.pattern ?? kBreathPatterns.first.id;
+  late String _mode = widget.minute ? 'even' : fit.lastRecovery('breath')?.pattern ?? kBreathPatterns.first.id;
   late int _minutes = () {
+    if (widget.minute) return 1;
     final last = fit.lastRecovery('breath');
     if (last == null || last.pattern == 'retention') return 5;
     final m = (last.sec / 60).round();
     return _lengths.contains(m) ? m : 5;
   }();
   late final Ticker _ticker;
-  _Step _step = _Step.idle;
+  late _Step _step = widget.minute ? _Step.paced : _Step.idle;
   Duration _elapsed = Duration.zero;
   Duration _stepFrom = Duration.zero;
   int _round = 0;
@@ -333,6 +336,11 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   void initState() {
     super.initState();
     _ticker = createTicker(_onTick);
+    if (widget.minute) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _start();
+      });
+    }
   }
 
   @override
@@ -436,6 +444,10 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
       _savedId = fit.addRecovery(kind: 'breath', sec: sec, pattern: _mode, holds: List.of(_holds)).id;
     }
     HapticFeedback.heavyImpact();
+    if (widget.minute && sec < 30) {
+      Navigator.of(context).pop();
+      return;
+    }
     setState(() => _step = sec >= 30 ? _Step.done : _Step.idle);
   }
 
@@ -553,13 +565,14 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
       case _Step.done:
         body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _circle(gc, 0.56, t.breathDone, _holds.isEmpty ? clockOf(_elapsed.inSeconds) : t.recoveryBestHold(clockOf(_holds.fold(0, math.max)))),
-          FeelPicker(
-            value: _feel,
-            onChanged: (v) {
-              setState(() => _feel = v);
-              if (_savedId != null) fit.setRecoveryFeel(_savedId!, v);
-            },
-          ),
+          if (!widget.minute)
+            FeelPicker(
+              value: _feel,
+              onChanged: (v) {
+                setState(() => _feel = v);
+                if (_savedId != null) fit.setRecoveryFeel(_savedId!, v);
+              },
+            ),
         ]);
       case _Step.idle:
         body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -570,7 +583,8 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
     }
     final running = _step != _Step.idle && _step != _Step.done;
     return AppSheet(children: [
-      SheetTitle(t.recoveryKindBreath, subtitle: t.recoveryDescBreath),
+      SheetTitle(widget.minute ? t.breathRelease : t.recoveryKindBreath,
+          subtitle: widget.minute ? null : t.recoveryDescBreath),
       const SizedBox(height: 14),
       AnimatedSize(
         duration: const Duration(milliseconds: 260),

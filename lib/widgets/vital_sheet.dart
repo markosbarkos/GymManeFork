@@ -7,9 +7,11 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../l10n/l10n.dart';
 import '../services/health_metrics.dart';
 import '../services/health_steps.dart';
+import '../services/vital_scale.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../screens/recovery_player.dart' show showBreathSheet;
 import 'band_sheet.dart';
 import 'day_graph.dart';
 import 'glass.dart';
@@ -174,6 +176,11 @@ class _VitalSheetState extends State<_VitalSheet> {
 
   HealthMetric get metric => widget.metric;
 
+  bool get _tense => [
+        fit.healthOnDay(metric, todayDate())?.first,
+        fit.readingsOn(metric, todayDate()).lastOrNull?.value,
+      ].any((v) => v != null && VitalScale.stress.zoneOf(zoneValue(metric, v)).tone.index >= ZoneTone.watch.index);
+
   void _choose(DateTime day, DateTime newest) {
     setState(() {
       _chosen = day == newest ? null : day;
@@ -220,6 +227,15 @@ class _VitalSheetState extends State<_VitalSheet> {
         const SizedBox(height: 14),
         ZoneBar(scale, zoneValue(metric, shown.first)),
       ],
+      if (!past && metric == HealthMetric.stress && _tense) ...[
+        const SizedBox(height: 16),
+        GhostButton(
+          label: t.breatheMinute,
+          icon: PhosphorIconsRegular.wind,
+          highlight: true,
+          onTap: () => showBreathSheet(context, minute: true),
+        ),
+      ],
       AnimatedSize(
         duration: const Duration(milliseconds: 260),
         curve: Curves.easeOutCubic,
@@ -247,6 +263,7 @@ class _VitalSheetState extends State<_VitalSheet> {
           child: ValueLineChart(
             values: weekly,
             labels: [for (final d in week) t.weekdayInitial(d.weekday)],
+            tags: metric == HealthMetric.stress ? [for (final d in week) d == day ? null : ''] : null,
             format: (v) => trendNumber(metric, v),
             color: tone,
             highlight: week.indexOf(day),

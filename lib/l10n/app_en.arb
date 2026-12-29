@@ -3374,5 +3374,16 @@
   "addFood": "Add food",
   "foodDetails": "Details",
   "shakeTile": "Shake",
-  "moreFoods": "More foods"
+  "moreFoods": "More foods",
+  "bodyMapHelp": "The colours",
+  "bodyMapMost": "Worked the longest",
+  "bodyMapLess": "Worked less",
+  "bodyMapNone": "Not worked yet",
+  "bodyMapMinutes": "{muscle} {time} is how long your exercises worked it. A muscle that only helps counts for half the time.",
+  "@bodyMapMinutes": {"placeholders": {"muscle": {"type": "String"}, "time": {"type": "String"}}},
+  "breatheMinute": "Breathe for a minute",
+  "homeStress": "{word} stress",
+  "@homeStress": {"placeholders": {"word": {"type": "String"}}},
+  "trendUp": "Going up in this period",
+  "trendDown": "Going down in this period"
 }

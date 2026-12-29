@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../l10n/l10n.dart';
 import '../models/workout.dart';
 import '../services/trend_math.dart';
+import '../services/vital_scale.dart';
 import '../state/fit_state.dart';
 import '../app/desktop.dart';
 import '../theme/app_colors.dart';
@@ -14,6 +15,7 @@ import '../widgets/app_background.dart';
 import '../widgets/charts.dart';
 import '../widgets/rolling_text.dart';
 import '../widgets/ui_kit.dart';
+import '../widgets/vital_zones.dart';
 
 typedef TrendPoint = ({DateTime date, double value});
 
@@ -29,6 +31,7 @@ class TrendSeries {
     this.running = false,
     this.averaged = false,
     this.color,
+    this.words,
   });
 
   final String name;
@@ -41,6 +44,7 @@ class TrendSeries {
   final bool running;
   final bool averaged;
   final Color? color;
+  final VitalScale? words;
 }
 
 Future<void> openTrendScreen(
@@ -240,13 +244,16 @@ class _TrendScreenState extends State<TrendScreen> {
     final flat = line == null || trendIsFlat(line, done);
     final rate = line == null ? 0.0 : line.slopePerDay * (monthly ? 30 : 7);
     final rateText = _withUnit(s, s.format(rate.abs()));
+    final worded = s.words != null;
     final sentence = !known
         ? t.trendNeedMore
         : flat
             ? t.trendFlatLine
-            : rate > 0
-                ? (monthly ? t.trendUpMonth(rateText) : t.trendUpWeek(rateText))
-                : (monthly ? t.trendDownMonth(rateText) : t.trendDownWeek(rateText));
+            : worded
+                ? (rate > 0 ? t.trendUp : t.trendDown)
+                : rate > 0
+                    ? (monthly ? t.trendUpMonth(rateText) : t.trendUpWeek(rateText))
+                    : (monthly ? t.trendDownMonth(rateText) : t.trendDownWeek(rateText));
     final delta = known ? done.last.value - done.first.value : 0.0;
 
     final lowest = values.isEmpty ? null : values.reduce(math.min);
@@ -306,7 +313,7 @@ class _TrendScreenState extends State<TrendScreen> {
           const SizedBox(height: 4),
           Text.rich(
             TextSpan(children: [
-              if (touch == null && !open && known && delta.abs() > 1e-9)
+              if (touch == null && !open && known && !worded && delta.abs() > 1e-9)
                 TextSpan(
                   text: '${signed(delta)}  ',
                   style: AppTheme.f(13, weight: FontWeight.w700, color: tone(delta)),
@@ -340,6 +347,7 @@ class _TrendScreenState extends State<TrendScreen> {
                     fit: line,
                     color: color,
                     format: s.format,
+                    words: s.words,
                     touch: touch,
                     onTouch: _setTouch,
                   )
@@ -371,14 +379,16 @@ class _TrendScreenState extends State<TrendScreen> {
         child: Text(sentence, style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text, height: 1.3)),
       ),
       _card(gc, [
-        _row(
-          gc,
-          t.trendSlope,
-          !known || flat
-              ? t.trendFlat
-              : '${rate > 0 ? '+' : '−'}${monthly ? t.trendPerMonth(s.format(rate.abs())) : t.trendPerWeek(s.format(rate.abs()))}',
-        ),
-        _row(gc, t.trendChange, known ? signed(delta) : '—', color: known ? tone(delta) : null),
+        if (!worded) ...[
+          _row(
+            gc,
+            t.trendSlope,
+            !known || flat
+                ? t.trendFlat
+                : '${rate > 0 ? '+' : '−'}${monthly ? t.trendPerMonth(s.format(rate.abs())) : t.trendPerWeek(s.format(rate.abs()))}',
+          ),
+          _row(gc, t.trendChange, known ? signed(delta) : '—', color: known ? tone(delta) : null),
+        ],
         _row(gc, s.judged ? t.recapBest : t.healthHigh, best == null ? '—' : _withUnit(s, s.format(best))),
         if (!s.judged && lowest != null && highest != lowest) _row(gc, t.trendLow, _withUnit(s, s.format(lowest))),
         _row(gc, t.recapAvgLabel, avg == null ? '—' : _withUnit(s, s.format(avg))),
@@ -406,7 +416,7 @@ class _TrendScreenState extends State<TrendScreen> {
         gc,
         p,
         _day(p.date, weekly),
-        prev == null ? null : p.value - prev,
+        prev == null || worded ? null : p.value - prev,
         tone,
         signed,
         first: k == 0,
@@ -571,6 +581,7 @@ class _BigTrend extends StatelessWidget {
     required this.fit,
     required this.color,
     required this.format,
+    required this.words,
     required this.touch,
     required this.onTouch,
   });
@@ -579,6 +590,7 @@ class _BigTrend extends StatelessWidget {
   final TrendFit? fit;
   final Color color;
   final String Function(double) format;
+  final VitalScale? words;
   final int? touch;
   final ValueChanged<int?> onTouch;
 
@@ -594,7 +606,7 @@ class _BigTrend extends StatelessWidget {
       for (final p in points) p.value,
       if (f != null) f.at(first),
       if (f != null) f.at(last),
-    ]);
+    ], words);
     final label = AppTheme.f(10.5, weight: FontWeight.w600, color: gc.textTertiary);
     return LayoutBuilder(builder: (context, box) {
       final width = box.maxWidth;
@@ -645,7 +657,7 @@ class _BigTrend extends StatelessWidget {
               trend: f == null ? null : (f.at(first), f.at(last)),
               scale: scale,
               ticks: ticks,
-              format: format,
+              marks: scale.marks(format, words),
               reveal: reveal,
               color: color,
               dotBg: gc.bg,
@@ -670,7 +682,16 @@ class _Scale {
   final double hi;
   final List<double> lines;
 
-  static _Scale of(List<double> values) {
+  List<(double, String)> marks(String Function(double) format, VitalScale? words) => [
+        if (words == null)
+          for (final v in lines) (v, format(v))
+        else
+          for (final (i, z) in words.zones.indexed)
+            if (math.max(lo, words.startOf(i)) case final from when from < math.min(hi, z.to))
+              ((from + math.min(hi, z.to)) / 2, zoneName(z.word)),
+      ];
+
+  static _Scale of(List<double> values, [VitalScale? words]) {
     var lo = values.reduce(math.min), hi = values.reduce(math.max);
     if ((hi - lo).abs() < 1e-9) {
       final pad = lo.abs() < 1e-9 ? 1.0 : lo.abs() * 0.05;
@@ -687,6 +708,9 @@ class _Scale {
     lo -= pad;
     hi += pad;
     if (values.every((v) => v >= 0) && lo < 0) lo = 0;
+    if (words != null) {
+      return _Scale(lo, hi, [for (final z in words.zones) if (z.to > lo && z.to < hi) z.to]);
+    }
     final mag = math.pow(10, (math.log((hi - lo) / 4) / math.ln10).floor() + 1).toDouble();
     var lines = <double>[];
     for (final f in const [1.0, 0.5, 0.25, 0.2, 0.1, 0.05, 0.025, 0.02, 0.01]) {
@@ -707,7 +731,7 @@ class _BigTrendPainter extends CustomPainter {
     required this.trend,
     required this.scale,
     required this.ticks,
-    required this.format,
+    required this.marks,
     required this.reveal,
     required this.color,
     required this.dotBg,
@@ -724,7 +748,7 @@ class _BigTrendPainter extends CustomPainter {
   final (double, double)? trend;
   final _Scale scale;
   final List<({double x, String text})> ticks;
-  final String Function(double) format;
+  final List<(double, String)> marks;
   final double reveal;
   final Color color;
   final Color dotBg;
@@ -828,10 +852,10 @@ class _BigTrendPainter extends CustomPainter {
     );
     canvas.restore();
 
-    for (final v in scale.lines) {
+    for (final (v, text) in marks) {
       final y = yOf(v);
       if (y > bottom - labelH || y < labelH / 2) continue;
-      final tp = _text(format(v));
+      final tp = _text(text);
       final box = Rect.fromLTWH(size.width - tp.width - 22, y - tp.height / 2 - 4, tp.width + 14, tp.height + 8);
       canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(8)), Paint()..color = dotBg.withValues(alpha: 0.92));
       tp.paint(canvas, Offset(box.left + 7, box.top + 4));

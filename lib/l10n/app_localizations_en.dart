@@ -9512,4 +9512,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moreFoods => 'More foods';
+
+  @override
+  String get bodyMapHelp => 'The colours';
+
+  @override
+  String get bodyMapMost => 'Worked the longest';
+
+  @override
+  String get bodyMapLess => 'Worked less';
+
+  @override
+  String get bodyMapNone => 'Not worked yet';
+
+  @override
+  String bodyMapMinutes(String muscle, String time) {
+    return '$muscle $time is how long your exercises worked it. A muscle that only helps counts for half the time.';
+  }
+
+  @override
+  String get breatheMinute => 'Breathe for a minute';
+
+  @override
+  String homeStress(String word) {
+    return '$word stress';
+  }
+
+  @override
+  String get trendUp => 'Going up in this period';
+
+  @override
+  String get trendDown => 'Going down in this period';
 }

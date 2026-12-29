@@ -16782,6 +16782,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More foods'**
   String get moreFoods;
+
+  /// No description provided for @bodyMapHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The colours'**
+  String get bodyMapHelp;
+
+  /// No description provided for @bodyMapMost.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked the longest'**
+  String get bodyMapMost;
+
+  /// No description provided for @bodyMapLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked less'**
+  String get bodyMapLess;
+
+  /// No description provided for @bodyMapNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not worked yet'**
+  String get bodyMapNone;
+
+  /// No description provided for @bodyMapMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{muscle} {time} is how long your exercises worked it. A muscle that only helps counts for half the time.'**
+  String bodyMapMinutes(String muscle, String time);
+
+  /// No description provided for @breatheMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'Breathe for a minute'**
+  String get breatheMinute;
+
+  /// No description provided for @homeStress.
+  ///
+  /// In en, this message translates to:
+  /// **'{word} stress'**
+  String homeStress(String word);
+
+  /// No description provided for @trendUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Going up in this period'**
+  String get trendUp;
+
+  /// No description provided for @trendDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Going down in this period'**
+  String get trendDown;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

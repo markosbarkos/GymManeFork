@@ -69,6 +69,33 @@ Future<void> showBody(BuildContext context) => _open(context, (sheet) {
       ]);
     });
 
+Future<void> showBodyMapHelp(BuildContext context, (String, double)? top) => _open(context, (sheet) {
+      final gc = sheet.gc;
+      Widget row(Color color, String text) => Padding(
+            padding: const EdgeInsets.fromLTRB(4, 7, 4, 7),
+            child: Row(children: [
+              Container(width: 26, height: 26, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+              const SizedBox(width: 14),
+              Expanded(child: Text(text, style: AppTheme.f(15.5, weight: FontWeight.w700, color: gc.text))),
+            ]),
+          );
+      return AppSheet(children: [
+        SheetTitle(t.bodyMapHelp),
+        const SizedBox(height: 12),
+        row(heatBlend(gc, 1), t.bodyMapMost),
+        row(heatBlend(gc, 0.3), t.bodyMapLess),
+        row(idleMuscle(gc), t.bodyMapNone),
+        if (top case (final id, final seconds)) ...[
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(t.bodyMapMinutes(t.muscle(id), _timeText(seconds)),
+                style: AppTheme.f(14, weight: FontWeight.w600, color: gc.textSecondary, height: 1.45)),
+          ),
+        ],
+      ]);
+    });
+
 Future<void> showMuscleTime(BuildContext context, TrainSpan span) => _open(context, (sheet) {
       final slots = fit.trainSlots(span);
       final times = fit.muscleSecondsFrom(slots.first.from, slots.last.to);

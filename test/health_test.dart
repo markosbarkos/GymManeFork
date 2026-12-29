@@ -363,7 +363,8 @@ void main() {
 
     test('el estrés sigue la escala de Xiaomi y nunca se pide a Health Connect', () {
       expect(HealthMetric.offered, isNot(contains(HealthMetric.stress)));
-      expect(vitalUnit(HealthMetric.stress, [34]), t.stressMild);
+      expect(healthValue(HealthMetric.stress, [34, 5, 80]), t.stressMild);
+      expect(healthUnit(HealthMetric.stress), '');
       expect([for (final v in [1, 25, 26, 50, 51, 80, 81, 100]) VitalScale.stress.zoneOf(v.toDouble()).word], [
         ZoneWord.relaxed,
         ZoneWord.relaxed,

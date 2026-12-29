@@ -53,7 +53,15 @@ class ProgressScreen extends StatefulWidget {
 }
 
 class _ProgressScreenState extends State<ProgressScreen> {
-  TrainSpan _span = TrainSpan.week;
+  static const _spanAt = 'progress-span';
+
+  late TrainSpan _span =
+      PageStorage.maybeOf(context)?.readState(context, identifier: _spanAt) as TrainSpan? ?? TrainSpan.week;
+
+  void _setSpan(TrainSpan span) {
+    setState(() => _span = span);
+    PageStorage.maybeOf(context)?.writeState(context, span, identifier: _spanAt);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +83,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     ]);
     final cards = <Widget>[
       if (fit.sessions.isEmpty) _SetupCard(),
-      _TimeCard(span: _span, onSpan: (span) => setState(() => _span = span)),
+      _TimeCard(span: _span, onSpan: _setSpan),
       _MuscleTimeCard(key: ValueKey(_span), span: _span),
       _GridCard(),
       if (records > 0)

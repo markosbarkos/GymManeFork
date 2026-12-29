@@ -529,7 +529,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
 
   Vital? vital(HealthMetric m) {
     final daily = healthLatest(m);
-    if (!m.pointwise) return daily == null ? null : (at: daily.day, values: daily.values, kind: VitalKind.daily);
+    if (!m.pointwise || m == HealthMetric.stress) return daily == null ? null : (at: daily.day, values: daily.values, kind: VitalKind.daily);
     final best = healthReadings[m]?.lastOrNull;
     if (best != null && (daily == null || !daily.day.isAfter(dayOf(best.at)))) {
       return (at: best.at, values: [best.value], kind: VitalKind.reading);

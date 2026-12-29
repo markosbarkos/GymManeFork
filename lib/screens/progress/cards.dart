@@ -236,7 +236,7 @@ class _MuscleTimeCardState extends State<_MuscleTimeCard> {
       for (final e in kBodyZones.entries)
         if (e.value.every((id) => times[id]! <= 0)) t.muscleGroupName(e.key).toLowerCase(),
     ];
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
       decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -295,6 +295,25 @@ class _MuscleTimeCardState extends State<_MuscleTimeCard> {
           ),
       ]),
     );
+    return Stack(children: [
+      card,
+      PositionedDirectional(
+        top: 0,
+        end: 0,
+        child: Semantics(
+          button: true,
+          label: t.bodyMapHelp,
+          child: Pressable(
+            scale: 0.9,
+            onTap: () => showBodyMapHelp(context, rows.isEmpty ? null : (rows.first, times[rows.first]!)),
+            child: Padding(
+              padding: const EdgeInsets.all(13),
+              child: Icon(PhosphorIconsBold.question, size: 20, color: gc.textTertiary),
+            ),
+          ),
+        ),
+      ),
+    ]);
   }
 }
 

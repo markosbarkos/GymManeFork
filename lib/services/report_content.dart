@@ -302,7 +302,7 @@ List<ReportBlock> _healthSummary(RangeReport r) {
       for (var i = 0; i < vals.first.length; i++)
         vals.fold(0.0, (s, v) => s + (i < v.length ? v[i] : 0)) / vals.length,
     ];
-    final unit = vitalUnit(m, avg);
+    final unit = healthUnit(m);
     rows.add((healthName(m), unit.isEmpty ? healthValue(m, avg) : '${healthValue(m, avg)} $unit'));
   }
   if (rows.isEmpty) return const [];
@@ -391,7 +391,7 @@ List<String> _healthLines(DateTime d) {
   for (final m in shown) {
     final v = fit.healthOnDay(m, d);
     if (v == null) continue;
-    final unit = vitalUnit(m, v);
+    final unit = healthUnit(m);
     out.add('${vitalAverageName(m)} ${healthValue(m, v)}${unit.isEmpty ? '' : ' $unit'}');
   }
   if (!shown.contains(HealthMetric.bloodPressure)) {

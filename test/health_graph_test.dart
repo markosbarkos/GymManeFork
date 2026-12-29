@@ -469,14 +469,35 @@ void main() {
       fit.healthByDay[HealthMetric.stress]![_key(2)] = [44, 20, 80];
       fit.healthByDay[HealthMetric.stress]![_key(1)] = [31, 12, 50];
       await _sheet(tester, HealthMetric.stress);
-      expect(find.text('62'), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is FactTile && w.value == t.stressModerate), findsOneWidget);
+      expect(find.text('62'), findsNothing, reason: 'a word, never a number');
+      expect(find.text(t.breatheMinute), findsNothing);
       expect(find.text(t.clockTime(_at(0, 0, 3))), findsOneWidget);
       expect(find.text(t.clockTime(_at(0, 0, 5))), findsWidgets, reason: 'the newest of the lowest ones');
       await _tapDay(tester, 2);
-      expect(find.text('44'), findsWidgets);
+      expect(find.text('44'), findsNothing);
       expect(find.textContaining(t.shortDate(_at(2, 0))), findsOneWidget);
       expect(find.text(t.stressMild), findsWidgets);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('high stress offers one minute of breathing that starts and ends by itself', (tester) async {
+      _keep(HealthMetric.stress, _every(1, 0, (i) => 71, to: 6));
+      await _sheet(tester, HealthMetric.stress);
+      await tester.tap(find.text(t.breatheMinute));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.text(t.breathIn), findsOneWidget);
+      expect(find.text(t.breathStart), findsNothing);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(t.breathOut), findsOneWidget);
+      await tester.pump(const Duration(seconds: 56));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(t.breathDone), findsWidgets);
+      expect(fit.recovery.last.sec, inInclusiveRange(60, 63));
+      expect(tester.takeException(), isNull);
+      fit.recovery.clear();
     });
 
     testWidgets('a day that cannot be loaded says so and can be tried again', (tester) async {

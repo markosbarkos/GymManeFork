@@ -220,7 +220,24 @@ class _PullToCloseState extends State<_PullToClose> {
   @override
   Widget build(BuildContext context) => NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: Transform.translate(offset: Offset(0, _pull * 0.5), child: widget.child),
+        child: Transform.translate(
+          offset: Offset(0, _pull * 0.5),
+          child: Stack(children: [
+            widget.child,
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _close,
+                  child: const SizedBox(width: 120, height: 28),
+                ),
+              ),
+            ),
+          ]),
+        ),
       );
 }
 

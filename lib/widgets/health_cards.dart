@@ -87,6 +87,7 @@ String healthNumber(HealthMetric m, double v) {
     HealthMetric.sleep => '${v.round() ~/ 60}:${(v.round() % 60).toString().padLeft(2, '0')}',
     HealthMetric.distance => fmt((shown * 100).round() / 100),
     HealthMetric.spo2 || HealthMetric.respiration || HealthMetric.temperature => fmt((shown * 10).round() / 10),
+    HealthMetric.stress => zoneName(VitalScale.stress.zoneOf(zoneValue(m, v)).word),
     _ => '${shown.round()}',
   };
 }
@@ -108,9 +109,6 @@ String healthUnit(HealthMetric m) => switch (m) {
       HealthMetric.activeKcal => 'kcal',
       HealthMetric.floors || HealthMetric.stress => '',
     };
-
-String vitalUnit(HealthMetric m, List<double> v) =>
-    m == HealthMetric.stress ? zoneName(VitalScale.stress.zoneOf(zoneValue(m, v.first)).word) : healthUnit(m);
 
 String healthWhen(DateTime day) {
   final d = daysBetween(day, todayDate());
@@ -377,6 +375,7 @@ class HealthRow extends StatelessWidget {
                 ? null
                 : switch (vitalWhen(metric, latest)) { final w when w != t.noteToday => w, _ => null };
     final zone = value == null ? null : scale?.zoneOf(value);
+    final worded = metric == HealthMetric.stress;
     return _Row(
       icon: healthIcon(metric),
       tone: tone,
@@ -388,9 +387,9 @@ class HealthRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.f(12, weight: FontWeight.w600, color: granted ? gc.textTertiary : tone))
-          : zone == null && when == null
+          : (worded || zone == null) && when == null
               ? null
-              : ZoneWordLine(zone: zone, note: when),
+              : ZoneWordLine(zone: worded ? null : zone, note: when),
       picture: night != null || latest == null
           ? null
           : scale != null
@@ -654,6 +653,7 @@ String trendNumber(HealthMetric m, double v) => switch (m) {
       HealthMetric.sleep => healthNumber(m, v * 60),
       HealthMetric.distance => fmt((v * 100).round() / 100),
       HealthMetric.spo2 || HealthMetric.respiration || HealthMetric.temperature => fmt((v * 10).round() / 10),
+      HealthMetric.stress => healthNumber(m, v),
       _ => '${v.round()}',
     };
 
@@ -684,6 +684,7 @@ void openHealthTrend(BuildContext context, HealthMetric metric) {
               if (fit.healthOnDay(m, d)?.first case final v?) (date: d, value: healthShown(m, v)),
           ],
           format: (v) => trendNumber(m, v),
+          words: m == HealthMetric.stress ? VitalScale.stress : null,
           judged: false,
           daily: true,
           running: m.summed,
