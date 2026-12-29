@@ -139,6 +139,7 @@ class _SheetPageState extends State<SheetPage> {
           ),
           if (widget.slivers case final slivers?)
             CustomScrollView(
+              key: const PageStorageKey('page'),
               controller: _scroll,
               slivers: [
                 SliverToBoxAdapter(child: SizedBox(height: header)),
@@ -178,6 +179,7 @@ class _SheetPageState extends State<SheetPage> {
             )
           else
           SingleChildScrollView(
+            key: const PageStorageKey('page'),
             controller: _scroll,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

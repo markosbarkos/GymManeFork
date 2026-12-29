@@ -971,7 +971,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     for (final e in s.exercises) {
       syncSides(e);
     }
-    route = 'session';
+    _toSession();
     if (steered) startGuide();
     persistNow();
     notifyListeners();
@@ -1083,14 +1083,13 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   void resumeSession() {
     final s = session;
     if (s == null || s.complete) return;
-    resetRoute('session');
+    _toSession();
     notifyListeners();
   }
 
   void parkSession() {
     if (route != 'session') return;
-    resetRoute('home');
-    notifyListeners();
+    popRoute();
   }
 
   bool isDayPartial(int i) {
@@ -2966,7 +2965,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     sessionPaused = false;
     _startTicking();
     session = s;
-    resetRoute('session');
+    _toSession();
     persistNow();
     notifyListeners();
   }
@@ -3022,7 +3021,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     _setPicks(const []);
     trainStep = 'select';
     logDay = null;
-    resetRoute('home');
+    if (route == 'session') _stepBack();
     persistNow();
     notifyListeners();
   }

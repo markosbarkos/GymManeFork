@@ -54,8 +54,13 @@ abstract class FitCore extends ChangeNotifier {
 
   int? sleptOn(DateTime day) => null;
 
+  static const tabs = ['home', 'progress', 'exercises', 'settings'];
+  static const _stackMost = 24;
+
   String route = 'home';
-  final List<String> _routeStack = [];
+  final _tabPlaces = {for (final r in tabs) r: PageStorageBucket()};
+  late PageStorageBucket pagePlaces = _tabPlaces['home']!;
+  final List<({String route, Object? of, PageStorageBucket places})> _routeStack = [];
   final Map<String, bool> favorites = {};
 
   Profile profile = Profile();
@@ -335,51 +340,83 @@ abstract class FitCore extends ChangeNotifier {
     return text;
   }
 
-  void goHome() => _setRoute('home', reset: true);
+  void goHome() => _openTab('home');
 
-  void goProgress() => _setRoute('progress', reset: true);
+  void goProgress() => _openTab('progress');
 
-  void goExercises() => _setRoute('exercises', reset: true);
+  void goExercises() => _openTab('exercises');
 
-  void goSettings() => _setRoute('settings', reset: true);
+  void goSettings() => _openTab('settings');
 
   void goPreferences() => pushRoute('preferences');
 
   void backFromPreferences() => popRoute(fallback: 'settings');
 
-  void _setRoute(String r, {bool reset = false}) {
-    if (reset) _routeStack.clear();
+  Object? pageOf(String route) => null;
+
+  bool pageBack(String route, Object? of) => true;
+
+  void _leave() {
+    _routeStack.add((route: route, of: pageOf(route), places: pagePlaces));
+    if (_routeStack.length > _stackMost) _routeStack.removeAt(0);
+  }
+
+  void _arrive(String r) {
     route = r;
+    pagePlaces = _tabPlaces[r] ?? PageStorageBucket();
+  }
+
+  void _openTab(String r) {
+    if (route != r) {
+      _leave();
+      for (var i = _routeStack.length - 2; i >= 0; i--) {
+        if (_routeStack[i].route == r && tabs.contains(_routeStack[i + 1].route)) _routeStack.removeAt(i);
+      }
+      _arrive(r);
+    }
     notifyListeners();
   }
 
   void pushRoute(String r) {
-    if (route != r) _routeStack.add(route);
-    route = r;
+    if (route != r) {
+      _leave();
+      _arrive(r);
+    }
     notifyListeners();
   }
 
   void resetRoute(String r) {
     _routeStack.clear();
-    route = r;
+    _arrive(r);
+  }
+
+  void _toSession() {
+    if (route == 'session') return;
+    _leave();
+    _routeStack.removeWhere((p) => p.route == 'train' || p.route == 'session');
+    _arrive('session');
+  }
+
+  void _stepBack([String fallback = 'home']) {
+    while (_routeStack.isNotEmpty) {
+      final last = _routeStack.removeLast();
+      if (last.route == route && last.of == pageOf(route)) continue;
+      if (!pageBack(last.route, last.of)) continue;
+      route = last.route;
+      pagePlaces = last.places;
+      return;
+    }
+    _arrive(fallback == route ? 'home' : fallback);
   }
 
   void popRoute({String fallback = 'home'}) {
-    while (_routeStack.isNotEmpty) {
-      final r = _routeStack.removeLast();
-      if (r != route) {
-        route = r;
-        notifyListeners();
-        return;
-      }
-    }
-    route = fallback == route ? 'home' : fallback;
+    _stepBack(fallback);
     notifyListeners();
   }
 
   int get routeDepth => _routeStack.length;
 
-  bool get showNav => const ['home', 'progress', 'exercises', 'settings'].contains(route);
+  bool get showNav => tabs.contains(route);
 
   void setUnits(String u) {
     units = u;

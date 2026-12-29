@@ -98,6 +98,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       return RiseScope(
         id: 'progress',
         child: SingleChildScrollView(
+          key: const PageStorageKey('progress'),
           clipBehavior: Clip.none,
           padding: const EdgeInsets.fromLTRB(32, 30, 32, 48),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -113,6 +114,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       child: SafeArea(
         bottom: false,
         child: ListView(
+          key: const PageStorageKey('progress'),
           clipBehavior: Clip.none,
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
           children: riseAll([

@@ -208,6 +208,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       return RiseScope(
         id: 'nutrition',
         child: SingleChildScrollView(
+          key: const PageStorageKey('nutrition'),
           clipBehavior: Clip.none,
           padding: const EdgeInsets.fromLTRB(32, 30, 32, 48),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -230,6 +231,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       child: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
+          key: const PageStorageKey('nutrition'),
           clipBehavior: Clip.none,
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
           child: stack([for (final (i, card) in cards.indexed) Rise(index: i, child: card)]),
@@ -256,7 +258,7 @@ class _WeekStrip extends StatefulWidget {
 class _WeekStripState extends State<_WeekStrip> {
   static const _back = 1040;
 
-  late final PageController _pages = PageController(initialPage: _pageOf(fit.nutritionDay));
+  late final PageController _pages = PageController(initialPage: _pageOf(fit.nutritionDay), keepPage: false);
   bool _moving = false;
 
   DateTime get _today => todayDate();

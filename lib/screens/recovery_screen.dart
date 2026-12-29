@@ -91,6 +91,7 @@ class RecoveryScreen extends StatelessWidget {
       child: RiseScope(
         id: 'recovery',
         child: SingleChildScrollView(
+          key: const PageStorageKey('recovery'),
           clipBehavior: Clip.none,
           padding: wide ? const EdgeInsets.fromLTRB(32, 30, 32, 48) : const EdgeInsets.fromLTRB(20, 12, 20, 40),
           child: Center(

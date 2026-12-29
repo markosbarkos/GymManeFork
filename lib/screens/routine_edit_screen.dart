@@ -94,6 +94,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
         children: [
           Positioned.fill(
             child: CustomScrollView(
+              key: const PageStorageKey('routine-edit'),
               slivers: [
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -214,6 +215,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
+              key: const PageStorageKey('routine-name'),
               controller: _name,
               autofocus: fit.activeRoutine?.name.isEmpty ?? false,
               style: AppTheme.f(22, weight: FontWeight.w700, color: gc.text, letterSpacing: 0.5),

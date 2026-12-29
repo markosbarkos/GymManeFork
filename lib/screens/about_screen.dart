@@ -31,6 +31,7 @@ class AboutScreen extends StatelessWidget {
       child: SafeArea(
       bottom: false,
       child: SingleChildScrollView(
+        key: const PageStorageKey('about'),
         clipBehavior: Clip.none,
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
         child: Column(

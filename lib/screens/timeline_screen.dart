@@ -98,6 +98,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
           ),
           Expanded(
             child: ScrollFade(child: ListView(
+              key: const PageStorageKey('timeline'),
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
               children: body
                   ? [

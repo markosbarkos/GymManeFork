@@ -153,6 +153,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     final scroll = RiseScope(
       id: 'profile',
       child: CustomScrollView(
+      key: const PageStorageKey('settings'),
       controller: _scroll,
       physics: const ClampingScrollPhysics(),
       slivers: [

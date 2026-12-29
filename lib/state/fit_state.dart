@@ -1730,14 +1730,45 @@ class FitState extends FitCore
         backFromAwards();
       case 'ai-plan':
         backFromAiPlan();
-      case 'progress':
-      case 'exercises':
-      case 'settings':
-        goHome();
       case 'home':
-        return false;
+        if (routeDepth == 0) return false;
+        popRoute();
+        return route != 'home';
       default:
         popRoute();
+    }
+    return true;
+  }
+
+  @override
+  Object? pageOf(String route) => switch (route) {
+        'exercise-detail' => activeExerciseId,
+        'routine-edit' => activeRoutineId,
+        'workout' => viewedSession,
+        'history' => historyMonth,
+        _ => null,
+      };
+
+  @override
+  bool pageBack(String route, Object? of) {
+    switch (route) {
+      case 'exercise-detail':
+        if (of is! String || exerciseById(of) == null) return false;
+        activeExerciseId = of;
+      case 'routine-edit':
+        if (of is! String || _routine(of) == null) return false;
+        activeRoutineId = of;
+      case 'workout':
+        if (of is! LoggedSession || !sessions.contains(of)) return false;
+        viewedSession = of;
+      case 'history':
+        historyMonth = of as DateTime;
+      case 'session':
+        return session != null;
+      case 'nutrition':
+        return nutritionBeta;
+      case 'recovery':
+        return recoveryOn;
     }
     return true;
   }

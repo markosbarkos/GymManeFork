@@ -388,6 +388,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
         id: 'exercise',
         once: false,
         child: SingleChildScrollView(
+          key: const PageStorageKey('exercise-detail'),
           clipBehavior: Clip.none,
           padding: const EdgeInsets.fromLTRB(12, 30, 12, 48),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -422,6 +423,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       child: SafeArea(
       bottom: false,
       child: SingleChildScrollView(
+        key: const PageStorageKey('exercise-detail'),
         clipBehavior: Clip.none,
         padding: const EdgeInsets.only(top: 12, bottom: 32),
         child: Column(

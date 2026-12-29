@@ -383,6 +383,14 @@ class _Shapes {
 typedef _Part = ({double from, double to, int lane});
 typedef _Step = ({double from, double to, double at});
 
+class _Fills {
+  final _of = <int, Path>{};
+
+  void add(int lane, Rect box) => (_of[lane] ??= Path()).addRect(box);
+
+  Iterable<(int, Path)> get all => _of.entries.map((e) => (e.key, e.value));
+}
+
 class _Ribbon {
   _Ribbon(List<_Part> parts, _Rows rows) {
     final start = parts.first.from, end = math.max(parts.last.to, start + 4);
@@ -400,12 +408,72 @@ class _Ribbon {
       blocks.add((box: RRect.fromRectAndRadius(box, Radius.circular(math.min(_outer, box.width / 2))), lane: p.lane));
     }
     outline = _outline(pieces);
+    fills = _fillsOf(parts, rows, left, right);
   }
 
   static const _half = 2.0, _slit = 5.0, _outer = 8.0, _inner = 6.0;
 
   final blocks = <({RRect box, int lane})>[];
   late final Path outline;
+  late final List<(int, Path)> fills;
+
+  List<(int, Path)> _fillsOf(List<_Part> parts, _Rows rows, List<double> left, List<double> right) {
+    final ends = _Fills(), links = _Fills(), rests = _Fills();
+    for (final b in blocks) {
+      final box = b.box.outerRect;
+      ends
+        ..add(b.lane, Rect.fromLTRB(box.left - _slit, box.top, box.left + 1, box.bottom))
+        ..add(b.lane, Rect.fromLTRB(box.right - 1, box.top, box.right + _slit, box.bottom));
+      rests.add(b.lane, box);
+    }
+    final steps = [
+      for (var i = 0; i < left.length; i++)
+        (
+          from: left[i],
+          to: right[i],
+          high: math.min(parts[i].lane, parts[i + 1].lane),
+          low: math.max(parts[i].lane, parts[i + 1].lane),
+          lane: _shorter(parts[i], parts[i + 1]),
+        ),
+    ];
+    for (var strip = 1; strip < 2 * _lanes.length - 2; strip++) {
+      final lane = strip ~/ 2, gap = strip.isOdd;
+      final top = gap ? rows.bottom(lane) - 1 : rows.top(lane), bottom = gap ? rows.top(lane + 1) + 1 : rows.bottom(lane);
+      final spread = gap ? _inner : 0.0, reach = gap ? _inner * 2 : _slit;
+      final here = [for (final s in steps) if (s.high * 2 < strip && strip < s.low * 2) s];
+      for (final (i, s) in here.indexed) {
+        final before = i == 0 ? null : here[i - 1].to, after = i == here.length - 1 ? null : here[i + 1].from;
+        links.add(
+          s.lane,
+          Rect.fromLTRB(
+            before != null && s.from - before < reach ? (before + s.from) / 2 - 0.5 : s.from - spread,
+            top,
+            after != null && after - s.to < reach ? (s.to + after) / 2 + 0.5 : s.to + spread,
+            bottom,
+          ),
+        );
+      }
+    }
+    for (final (i, p) in parts.indexed) {
+      final next = parts.indexWhere((n) => n.lane == p.lane, i + 1);
+      if (next < 0) continue;
+      final from = blocks[i].box.right, to = blocks[next].box.left;
+      var at = from, open = to <= from;
+      for (final s in steps.sublist(i, next).where((s) => s.high < p.lane && p.lane < s.low)) {
+        open |= s.from - at >= _slit;
+        at = math.max(at, s.to);
+      }
+      if (open || to - at >= _slit) continue;
+      rests.add(p.lane, Rect.fromLTRB(from - 1, rows.top(p.lane), to + 1, rows.bottom(p.lane)));
+    }
+    return [...ends.all, ...links.all, ...rests.all];
+  }
+
+  static int _shorter(_Part a, _Part b) {
+    final long = (a.to - a.from).compareTo(b.to - b.from);
+    if (long != 0) return long > 0 ? b.lane : a.lane;
+    return _lanes[a.lane] == SleepStage.light ? b.lane : a.lane;
+  }
 
   static List<_Ribbon> of(SleepNight night, NightAxis axis, _Rows rows) {
     final runs = <List<_Part>>[];
@@ -542,20 +610,18 @@ class _NightPainter extends CustomPainter {
     final picked = 1 - look.take(_lanes.length).reduce(math.min);
     final colors = [for (final s in _lanes) sleepStageColor(gc, s)];
     Color soft(Color c) => Color.lerp(back, c, 1 - 0.8 * picked)!;
-    final edges = [for (var i = 0; i < _lanes.length; i++) ...[rows.top(i), rows.bottom(i)]].sublist(1, 7);
-    final paint = Paint()
-      ..shader = ui.Gradient.linear(
-        Offset(0, edges.first),
-        Offset(0, edges.last),
-        [for (final c in colors) ...[soft(c), soft(c)]].sublist(1, 7),
-        [for (final y in edges) (y - edges.first) / (edges.last - edges.first)],
-      );
     for (final s in axis.stretches.where((s) => s.nap)) {
       canvas.drawRRect(_napBox(rows, s), Paint()..color = soft(Color.lerp(back, sleepNapColor, 0.6)!));
     }
     final ribbons = shapes.at(night, box, () => _Ribbon.of(night, axis, rows));
     for (final r in ribbons) {
-      canvas.drawPath(r.outline, paint);
+      canvas
+        ..save()
+        ..clipPath(r.outline);
+      for (final (lane, path) in r.fills) {
+        canvas.drawPath(path, Paint()..color = soft(colors[lane]));
+      }
+      canvas.restore();
     }
     if (picked <= 0) return;
     for (final b in ribbons.expand((r) => r.blocks)) {

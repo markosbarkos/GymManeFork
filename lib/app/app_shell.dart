@@ -85,6 +85,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   };
 
   static const _pillSpace = 68.0;
+  static const _pillAlone = 86.0;
   static const _firstAwardWait = Duration(milliseconds: 4000);
   static const _nextAwardWait = Duration(milliseconds: 6000);
 
@@ -257,6 +258,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     }
     return false;
   }
+
+  bool _onMetrics(ScrollMetricsNotification n) =>
+      identical(PageStorage.maybeOf(n.context), fit.pagePlaces) && _onScroll(n.asScrollUpdate());
 
   void _fitChanged() {
     if (_snap.allowSnapshotting) _changedUnder = true;
@@ -470,7 +474,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
           return const OnboardingScreen();
         }
         final wide = DesktopScope.wideFor(MediaQuery.sizeOf(context).width);
-        final parked = fit.sessionParked && fit.showNav && !wide;
+        final parked = fit.sessionParked && !wide;
+        final typing = MediaQuery.viewInsetsOf(context).bottom >= 60;
 
         return PopScope(
           canPop: false,
@@ -527,12 +532,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                               bottom: (MediaQuery.viewInsetsOf(context).bottom > 0
                                       ? 0
                                       : MediaQuery.viewPaddingOf(context).bottom) +
-                                  (parked ? _pillSpace : 0)),
+                                  (!parked || typing ? 0 : fit.showNav ? _pillSpace : _pillAlone)),
                           child: DesktopScope(
                             wide: wide,
-                            child: NotificationListener<ScrollNotification>(
-                              onNotification: _onScroll,
-                              child: RepaintBoundary(child: _animatedScreen()),
+                            child: NotificationListener<ScrollMetricsNotification>(
+                              onNotification: _onMetrics,
+                              child: NotificationListener<ScrollNotification>(
+                                onNotification: _onScroll,
+                                child: RepaintBoundary(child: _animatedScreen()),
+                              ),
                             ),
                           ),
                         ),
@@ -556,16 +564,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                       ? _CollapsedBar(progress: _collapse, title: _compactTitle())
                       : const SizedBox.shrink(),
                 ),
-                if (fit.showNav && !wide)
+                if (fit.showNav && !wide || parked && !typing)
                   Positioned(
                     left: 0,
                     right: 0,
                     bottom: 0,
                     child: EdgeBlur(
-                        top: false, height: 128 + MediaQuery.viewPaddingOf(context).bottom + (parked ? _pillSpace : 0)),
+                        top: false, height: 128 + MediaQuery.viewPaddingOf(context).bottom + (parked && fit.showNav ? _pillSpace : 0)),
                   ),
                 if (!wide) Positioned.fill(child: IgnorePointer(child: SnowLayer(active: _snowing(context), still: _still(context), bar: _snowBar(context), front: false))),
-                if (fit.showNav && !wide && MediaQuery.viewInsetsOf(context).bottom < 60) ...[
+                if (fit.showNav && !wide && !typing) ...[
                   Positioned(
                     left: 24,
                     right: 24,
@@ -575,25 +583,31 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                     ),
                   ),
                   Positioned.fill(child: SnowSweeper(child: IgnorePointer(child: SnowLayer(active: _snowing(context), still: _still(context), bar: _snowBar(context), front: true)))),
-                  Positioned(
+                ],
+                if (!wide && !typing)
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 320),
+                    curve: Curves.easeOutCubic,
                     left: 24,
                     right: 24,
-                    bottom: 18 + _NavBarState.height + 10 + MediaQuery.viewPaddingOf(context).bottom,
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 320),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder: (child, a) => FadeTransition(
-                        opacity: a,
-                        child: SlideTransition(
-                          position: Tween(begin: const Offset(0, 0.4), end: Offset.zero).animate(a),
-                          child: child,
+                    bottom: 18 + (fit.showNav ? _NavBarState.height + 10 : 0) + MediaQuery.viewPaddingOf(context).bottom,
+                    child: IgnorePointer(
+                      ignoring: !parked,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 320),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, a) => FadeTransition(
+                          opacity: a,
+                          child: SlideTransition(
+                            position: Tween(begin: const Offset(0, 0.4), end: Offset.zero).animate(a),
+                            child: child,
+                          ),
                         ),
+                        child: parked ? const _ParkedPill() : const SizedBox(width: double.infinity),
                       ),
-                      child: parked ? const _ParkedPill() : const SizedBox(width: double.infinity),
                     ),
                   ),
-                ],
                 if (fit.route != 'session' && _celebrating != null)
                   Positioned.fill(
                     child: AwardCelebration(
@@ -670,8 +684,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       _sideways = from >= 0 && to >= 0;
       _forward = _sideways ? to > from : fit.routeDepth >= _lastDepth;
       _lastRoute = route;
-      _lastDepth = fit.routeDepth;
     }
+    _lastDepth = fit.routeDepth;
     final sideways = _sideways;
     final dir = _forward ? 1.0 : -1.0;
 
@@ -709,7 +723,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
           if (currentChild != null) Positioned.fill(key: currentChild.key, child: currentChild),
         ],
       ),
-      child: KeyedSubtree(key: ValueKey(fit.route), child: _DesktopPage(route: fit.route, child: _screen())),
+      child: KeyedSubtree(
+        key: ValueKey(fit.route),
+        child: PageStorage(bucket: fit.pagePlaces, child: _DesktopPage(route: fit.route, child: _screen())),
+      ),
     );
   }
 
@@ -1375,16 +1392,12 @@ class _Sidebar extends StatelessWidget {
       case 'settings':
         fit.goSettings();
       case 'routines':
-        fit.goHome();
         fit.goRoutines();
       case 'nutrition':
-        fit.goHome();
         fit.goNutrition();
       case 'recovery':
-        fit.goHome();
         fit.goRecovery();
       default:
-        fit.goSettings();
         fit.goPreferences();
     }
   }

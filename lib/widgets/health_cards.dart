@@ -155,6 +155,7 @@ class HealthScreen extends StatelessWidget {
           backgroundColor: gc.bgRaised2,
           onRefresh: () => fit.freshen(asked: true),
           child: SingleChildScrollView(
+          key: const PageStorageKey('health'),
           physics: const AlwaysScrollableScrollPhysics(),
           clipBehavior: Clip.none,
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),

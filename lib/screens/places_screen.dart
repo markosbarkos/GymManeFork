@@ -34,6 +34,7 @@ class PlacesScreen extends StatelessWidget {
           ),
           Expanded(
             child: ScrollFade(child: ListView(
+              key: const PageStorageKey('places'),
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
               children: [
                 if (places.isEmpty) _empty(context, gc),

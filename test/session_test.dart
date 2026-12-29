@@ -223,7 +223,7 @@ void main() {
   });
 
   test('back at home reports unhandled so the app can close', () {
-    fit.goHome();
+    fit.resetRoute('home');
     expect(fit.handleBack(), false);
   });
 
