@@ -19,6 +19,7 @@ import '../screens/history_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/nutrition_screen.dart';
 import '../screens/onboarding_screen.dart';
+import '../screens/setup_panes.dart';
 import '../screens/places_screen.dart';
 import '../screens/plan_import_sheet.dart';
 import '../screens/progress_screen.dart';
@@ -459,6 +460,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
               fit.saveAndExit();
               return;
             }
+            if (setupBack?.call() ?? false) return;
             if (!fit.handleBack()) await SystemNavigator.pop();
           },
           child: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -751,8 +753,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         return RecoveryScreen();
       case 'health':
         return HealthScreen();
+      case 'make-course':
+        return OnboardingScreen(onClose: fit.popRoute);
       case 'home':
       default:
+        if (fit.route.startsWith('setup/')) return SetupScreen(Setup.values.byName(fit.route.substring(6)));
         if (fit.route.startsWith('preferences/')) {
           return SettingsScreen(key: ValueKey(fit.route), section: fit.route.substring(12));
         }

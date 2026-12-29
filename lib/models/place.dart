@@ -6,6 +6,7 @@ class GymPlace {
     this.plates = const {},
     this.bar,
     this.dumbbells = const [],
+    this.kind,
   });
 
   final String id;
@@ -14,6 +15,7 @@ class GymPlace {
   final Map<double, int> plates;
   final double? bar;
   final List<double> dumbbells;
+  final String? kind;
 
   GymPlace copyWith({
     String? name,
@@ -22,6 +24,7 @@ class GymPlace {
     double? bar,
     bool clearBar = false,
     List<double>? dumbbells,
+    String? kind,
   }) =>
       GymPlace(
         id: id,
@@ -30,6 +33,7 @@ class GymPlace {
         plates: plates ?? this.plates,
         bar: clearBar ? null : (bar ?? this.bar),
         dumbbells: dumbbells ?? this.dumbbells,
+        kind: kind ?? this.kind,
       );
 
   Map<String, dynamic> toJson() => {
@@ -39,6 +43,7 @@ class GymPlace {
         if (plates.isNotEmpty) 'p': plates.map((k, v) => MapEntry(k.toString(), v)),
         if (bar != null) 'b': bar,
         if (dumbbells.isNotEmpty) 'db': dumbbells,
+        if (kind != null) 'k': kind,
       };
 
   factory GymPlace.fromJson(Map<String, dynamic> j) => GymPlace(
@@ -49,5 +54,6 @@ class GymPlace {
             .map((k, v) => MapEntry(double.parse(k as String), (v as num).toInt())),
         bar: (j['b'] as num?)?.toDouble(),
         dumbbells: [for (final v in (j['db'] as List?) ?? const []) (v as num).toDouble()]..sort(),
+        kind: j['k'] is String ? j['k'] as String : null,
       );
 }

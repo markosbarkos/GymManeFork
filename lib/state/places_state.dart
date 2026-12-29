@@ -49,11 +49,11 @@ mixin PlacesState on FitCore, LibraryState {
     return pool.take(n).toList();
   }
 
-  String addPlace(String name, {Set<String> equipment = const {'Bodyweight'}}) {
+  String addPlace(String name, {Set<String> equipment = const {'Bodyweight'}, String? kind}) {
     final clean = name.trim();
     if (clean.isEmpty) return '';
     final id = 'p${DateTime.now().microsecondsSinceEpoch}-${_placeSeq++}';
-    places.add(GymPlace(id: id, name: clean, equipment: {...equipment}));
+    places.add(GymPlace(id: id, name: clean, equipment: {...equipment}, kind: kind));
     _persist();
     notifyListeners();
     return id;

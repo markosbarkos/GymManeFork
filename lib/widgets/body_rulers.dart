@@ -3,20 +3,10 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../state/fit_state.dart';
 import 'ruler_picker.dart';
+import 'wheels.dart';
 
 Future<void> editAge(BuildContext context) async {
-  final now = DateTime.now();
-  final first = DateTime(now.year - 90, now.month, now.day);
-  final last = DateTime(now.year - 10, now.month, now.day);
-  final guess = fit.profile.birthdayOrGuess;
-  final picked = await showDatePicker(
-    context: context,
-    initialDate: guess.isBefore(first) ? first : (guess.isAfter(last) ? last : guess),
-    firstDate: first,
-    lastDate: last,
-    initialDatePickerMode: DatePickerMode.year,
-    helpText: t.birthDate,
-  );
+  final picked = await askBirthday(context, fit.profile.birthdayOrGuess);
   if (picked != null) fit.updateProfile(birthday: picked);
 }
 

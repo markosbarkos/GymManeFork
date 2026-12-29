@@ -13,10 +13,12 @@ import '../widgets/glass.dart';
 import '../catalog/detailed_muscles.dart';
 import '../catalog/exercise_catalog.dart';
 import '../catalog/guide_moves.dart';
+import '../catalog/items.dart';
 import '../catalog/program_templates.dart';
 import '../l10n/l10n.dart';
 import '../models/band_workout.dart';
 import '../models/exercise.dart';
+import '../models/free_week.dart';
 import '../models/guide.dart';
 import '../models/gym_pass.dart';
 import '../models/live_session.dart';
@@ -68,6 +70,7 @@ export '../services/ready_score.dart';
 export '../services/vitamins.dart';
 
 part 'circuit_state.dart';
+part 'coach_state.dart';
 part 'detailed_muscle_state.dart';
 part 'fit_core.dart';
 part 'guide_state.dart';
@@ -94,7 +97,7 @@ part 'workout_state.dart';
 part 'xiaomi_state.dart';
 
 class FitState extends FitCore
-    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, RestState, ReportState, RoutinesState, LevelState, TimeState, WorkoutState, GuideState {
+    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, RestState, ReportState, RoutinesState, LevelState, TimeState, WorkoutState, GuideState, CoachState {
   FitState() {
     setLoad = loadOf;
   }
@@ -266,6 +269,7 @@ class FitState extends FitCore
       loadRecovery((data['recovery'] as Map?)?.cast<String, dynamic>());
       loadHealth((data['health'] as Map?)?.cast<String, dynamic>());
       loadCircuits(data['circuits'] as List?);
+      loadCoach(data['coach']);
       _restoreLiveSession(data);
       restoreRecoveryLive(data['recoveryLive']);
     }
@@ -864,6 +868,7 @@ class FitState extends FitCore
         if (recoveryLive case final live?) 'recoveryLive': live.toJson(),
         'health': healthJson(),
         if (circuits.isNotEmpty) 'circuits': circuitsJson(),
+        'coach': ?coachJson(),
         if (session != null && !session!.complete) ...{
           'live': session!.toJson(),
           'liveStart': _runningSince?.toIso8601String(),
@@ -939,6 +944,7 @@ class FitState extends FitCore
     loadHealth(null);
     signOutXiaomi(clear: true);
     circuits.clear();
+    loadCoach(null);
     healthGranted = {};
     bandSources = {};
     bandSharing = {};
@@ -1176,6 +1182,7 @@ class FitState extends FitCore
     loadRecovery((map['recovery'] as Map?)?.cast<String, dynamic>());
     loadHealth((map['health'] as Map?)?.cast<String, dynamic>());
     loadCircuits(map['circuits'] as List?);
+    loadCoach(map['coach']);
     _seedCalculatorsFromProfile();
     _loading = false;
     _persist();

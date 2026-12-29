@@ -31,6 +31,175 @@ enum Place {
 
 Color softFill(GymColors gc) => gc.text.withValues(alpha: fit.dark ? 0.09 : 0.07);
 
+const kOnTone = Color(0xFF07140C);
+
+class LookCard extends StatelessWidget {
+  const LookCard({super.key, required this.child, this.place = Place.train});
+
+  final Widget child;
+  final Place place;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        padding: const EdgeInsets.fromLTRB(10, 24, 10, 16),
+        decoration: BoxDecoration(color: place.card, borderRadius: BorderRadius.circular(42)),
+        child: child,
+      );
+}
+
+class CardHead extends StatelessWidget {
+  const CardHead(this.title, {super.key, this.line, this.place = Place.train});
+
+  final String title;
+  final String? line;
+  final Place place;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            LookTitle(title),
+            if (line case final line? when line.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(line, style: AppTheme.f(16.5, weight: FontWeight.w800, color: place.ink, height: 23 / 16.5)),
+            ],
+          ]),
+        ),
+      );
+}
+
+class StepBars extends StatelessWidget {
+  const StepBars(this.done, this.total, {super.key});
+
+  final int done;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return ExcludeSemantics(
+      child: Row(children: [
+        for (var i = 0; i < total; i++) ...[
+          if (i > 0) const SizedBox(width: 5),
+          Expanded(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              height: 5,
+              decoration:
+                  BoxDecoration(color: i < done ? gc.ember : gc.bgRaised2, borderRadius: BorderRadius.circular(3)),
+            ),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+class PickTile extends StatelessWidget {
+  const PickTile({
+    super.key,
+    required this.label,
+    required this.on,
+    required this.onTap,
+    this.icon,
+    this.leading,
+    this.line,
+    this.many = false,
+  });
+
+  final String label;
+  final String? line;
+  final bool on;
+  final bool many;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final Widget Function(Color ink)? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final ink = on ? kOnTone : gc.text;
+    return Semantics(
+      button: true,
+      selected: on,
+      inMutuallyExclusiveGroup: !many,
+      child: Pressable(
+        scale: 0.98,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          constraints: const BoxConstraints(minHeight: 84),
+          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
+          decoration:
+              BoxDecoration(color: on ? Place.train.tone : softFill(gc), borderRadius: BorderRadius.circular(32)),
+          child: Row(children: [
+            if (icon != null) Icon(icon, size: 38, color: ink),
+            if (leading != null) leading!(ink),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: AppTheme.f(18.5, weight: FontWeight.w800, color: ink, height: 1.25)),
+                  if (line != null)
+                    Text(line!,
+                        style: AppTheme.f(14,
+                            weight: FontWeight.w700, color: ink.withValues(alpha: on ? 0.75 : 0.7), height: 1.35)),
+                ],
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class TickRow extends StatelessWidget {
+  const TickRow(this.label, {super.key, required this.on, required this.onTap});
+
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return Semantics(
+      button: true,
+      checked: on,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Row(children: [
+            Expanded(child: Text(label, style: AppTheme.f(17, weight: FontWeight.w700, color: gc.text))),
+            const SizedBox(width: 12),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: on
+                  ? Icon(PhosphorIconsFill.checkCircle, key: const ValueKey(true), size: 30, color: Place.train.tone)
+                  : Icon(PhosphorIconsRegular.circle, key: const ValueKey(false), size: 30, color: gc.textTertiary),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 class BigTitle extends StatelessWidget {
   const BigTitle(this.text, {super.key});
 
@@ -150,11 +319,12 @@ class Dock extends StatelessWidget {
 }
 
 class BigChoice extends StatelessWidget {
-  const BigChoice(this.label, {super.key, required this.onTap, this.icon, this.main = false, this.detail});
+  const BigChoice(this.label, {super.key, required this.onTap, this.icon, this.tint, this.main = false, this.detail});
 
   final String label;
   final VoidCallback onTap;
   final IconData? icon;
+  final Color? tint;
   final bool main;
   final String? detail;
 
@@ -173,9 +343,9 @@ class BigChoice extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 62),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: main ? gc.ember : gc.bgRaised2, borderRadius: BorderRadius.circular(24)),
+          decoration: BoxDecoration(color: main ? gc.ember : softFill(gc), borderRadius: BorderRadius.circular(24)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[Icon(icon, size: 22, color: ink), const SizedBox(width: 10)],
+            if (icon != null) ...[Icon(icon, size: 22, color: tint ?? ink), const SizedBox(width: 10)],
             Flexible(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(titleCase(label),
@@ -294,7 +464,7 @@ class _StepKeyState extends State<_StepKey> {
           child: Container(
             width: size,
             height: size,
-            decoration: BoxDecoration(color: gc.bgRaised2, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: softFill(gc), shape: BoxShape.circle),
             child: Icon(widget.icon, size: widget.big ? 21 : 17, color: gc.text),
           ),
         ),

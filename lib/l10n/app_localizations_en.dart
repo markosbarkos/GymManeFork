@@ -1201,9 +1201,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autofills => 'For your calories and protein';
 
   @override
-  String get onbUnitsWhy => 'You can change it any time.';
-
-  @override
   String get nameLabel => 'NAME';
 
   @override
@@ -1424,18 +1421,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get freeForever => 'Free forever';
-
-  @override
-  String get freeForeverWhy => 'No ads, nothing to pay';
-
-  @override
-  String get yoursToTake => 'Your data is yours';
-
-  @override
-  String get yoursToTakeWhy => 'Export it or delete it any time';
-
-  @override
   String daysUnit(int n) {
     String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'days', one: 'day');
     return '$_temp0';
@@ -1443,44 +1428,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reset => 'RESET';
-
-  @override
-  String get welcomeKicker => 'WELCOME TO';
-
-  @override
-  String get welcomeStart => 'GET STARTED';
-
-  @override
-  String onbStep(int i, int n) {
-    return 'STEP $i OF $n';
-  }
-
-  @override
-  String get onbNameTitle => 'What should we call you?';
-
-  @override
-  String get onbNameHint => 'Your name';
-
-  @override
-  String get onbPhotoAdd => 'Add a photo';
-
-  @override
-  String get onbPhotoChange => 'Change photo';
-
-  @override
-  String get onbNameWhy => 'Only used to greet you.';
-
-  @override
-  String get onbBodyTitle => 'A few numbers';
-
-  @override
-  String get onbBodyWhy => 'For your calories and protein.';
-
-  @override
-  String get onbGoalTitle => 'How often do you train?';
-
-  @override
-  String get onbGoalWhy => 'Fills your weekly ring.';
 
   @override
   String perWeek(int n) {
@@ -1492,9 +1439,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get onbUnitsTitle => 'Kilos or pounds?';
 
   @override
   String get next => 'NEXT';
@@ -2051,15 +1995,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get suggestInWorkoutsHint =>
       'Off keeps it out of the picks made for you';
-
-  @override
-  String get onbPlaceTitle => 'Where do you train?';
-
-  @override
-  String get onbPlaceWhy => 'So we only suggest what you can do there.';
-
-  @override
-  String get onbPlaceGear => 'What do you have there?';
 
   @override
   String distanceCol(String unit) {
@@ -4697,14 +4632,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get foodGroupDeleteBody => 'Your foods stay, just without this category.';
 
   @override
-  String onbHello(String name) {
-    return 'Hi, $name';
-  }
-
-  @override
-  String get onbPlaceHero => 'exercises you can do';
-
-  @override
   String get settingsRests => 'Rest';
 
   @override
@@ -5495,25 +5422,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recapFoodStarKicker => 'Your food of the month';
-
-  @override
-  String get onbSpeedTitle => 'Make it run smooth';
-
-  @override
-  String get onbSpeedWhy =>
-      'Your phone is working hard. Turn these off to make it smoother.';
-
-  @override
-  String get onbSpeedMotion => 'Animations';
-
-  @override
-  String get onbSpeedBlurHint => 'Frosted glass behind sheets and bars';
-
-  @override
-  String get onbSpeedMotionHint => 'Screens and sheets that slide in';
-
-  @override
-  String get onbSpeedLater => 'You can change it any time in Settings.';
 
   @override
   String get notifSoundSetting => 'Notification sounds';
@@ -9138,4 +9046,316 @@ class AppLocalizationsEn extends AppLocalizations {
   String aboutMinutes(int minutes) {
     return 'about $minutes min';
   }
+
+  @override
+  String get itemMat => 'Mat';
+
+  @override
+  String get itemChair => 'Chair';
+
+  @override
+  String get itemPack => 'Backpack';
+
+  @override
+  String get itemBand => 'Resistance band';
+
+  @override
+  String get itemDumb => 'Dumbbells';
+
+  @override
+  String get itemBar => 'Pull-up bar';
+
+  @override
+  String get itemPbench => 'Park bench';
+
+  @override
+  String get itemDip => 'Dip bars';
+
+  @override
+  String get itemBench => 'Bench';
+
+  @override
+  String get itemBarbell => 'Barbell';
+
+  @override
+  String get itemCable => 'Cable machine';
+
+  @override
+  String get itemPulldown => 'Lat pulldown';
+
+  @override
+  String get itemLegpress => 'Leg press';
+
+  @override
+  String get itemKettle => 'Kettlebell';
+
+  @override
+  String get itemRope => 'Jump rope';
+
+  @override
+  String get itemRings => 'Rings';
+
+  @override
+  String get itemBox => 'Box or step';
+
+  @override
+  String get itemBall => 'Exercise ball';
+
+  @override
+  String get itemVest => 'Weight vest';
+
+  @override
+  String get itemPlate => 'Weight plates';
+
+  @override
+  String get itemSmith => 'Smith machine';
+
+  @override
+  String get itemLegcurl => 'Leg curl machine';
+
+  @override
+  String get itemLegext => 'Leg extension machine';
+
+  @override
+  String get itemRower => 'Rowing machine';
+
+  @override
+  String get itemEz => 'EZ bar';
+
+  @override
+  String get itemTreadmill => 'Treadmill';
+
+  @override
+  String get itemBike => 'Exercise bike';
+
+  @override
+  String get itemElliptical => 'Elliptical';
+
+  @override
+  String get itemStairs => 'Stair machine';
+
+  @override
+  String get itemSki => 'Ski machine';
+
+  @override
+  String get itemAirbike => 'Air bike';
+
+  @override
+  String get itemClimber => 'Vertical climber';
+
+  @override
+  String get itemSwimbench => 'Swim bench';
+
+  @override
+  String get itemChestpress => 'Chest press machine';
+
+  @override
+  String get itemShoulderpress => 'Shoulder press machine';
+
+  @override
+  String get itemPecdeck => 'Pec deck';
+
+  @override
+  String get itemHipmachine => 'Hip machine';
+
+  @override
+  String get itemCalf => 'Calf raise machine';
+
+  @override
+  String get itemHack => 'Hack squat machine';
+
+  @override
+  String get itemBeltsquat => 'Belt squat machine';
+
+  @override
+  String get itemKickback => 'Glute kickback machine';
+
+  @override
+  String get itemBackext => 'Back extension bench';
+
+  @override
+  String get itemPreacher => 'Preacher bench';
+
+  @override
+  String get itemAssist => 'Assisted pull-up machine';
+
+  @override
+  String get itemRowmachine => 'Row machine';
+
+  @override
+  String get itemLateral => 'Lateral raise machine';
+
+  @override
+  String get itemCurlmachine => 'Biceps curl machine';
+
+  @override
+  String get itemTrimachine => 'Triceps machine';
+
+  @override
+  String get itemRevhyper => 'Reverse hyper machine';
+
+  @override
+  String get itemKneechair => 'Captain’s chair';
+
+  @override
+  String get itemTbar => 'T-bar row';
+
+  @override
+  String get itemTrapbar => 'Trap bar';
+
+  @override
+  String get itemRopes => 'Battle ropes';
+
+  @override
+  String get itemGripper => 'Hand gripper';
+
+  @override
+  String get itemBicycle => 'Bicycle';
+
+  @override
+  String get itemPool => 'Pool';
+
+  @override
+  String introSteps(int n) {
+    return '$n quick steps';
+  }
+
+  @override
+  String get introStart => 'Let’s get started';
+
+  @override
+  String introOf(int n, int total) {
+    return '$n of $total';
+  }
+
+  @override
+  String get startShort => 'Start';
+
+  @override
+  String get aboutYou => 'About you';
+
+  @override
+  String get pickIt => 'Pick';
+
+  @override
+  String get whenFree => 'When are you free?';
+
+  @override
+  String get whenFreeLine => 'Tap a day, then add your times';
+
+  @override
+  String get addTime => 'Add a time';
+
+  @override
+  String get notFree => 'Not free';
+
+  @override
+  String sameTimes(String day) {
+    return 'Same times as $day';
+  }
+
+  @override
+  String get timeFrom => 'From';
+
+  @override
+  String get timeTo => 'To';
+
+  @override
+  String get timeBetween => 'to';
+
+  @override
+  String removeTime(String time) {
+    return 'Remove $time';
+  }
+
+  @override
+  String get youStart => 'You start with';
+
+  @override
+  String get askAi => 'Ask AI';
+
+  @override
+  String get askAiCopy => '1. Copy this to your AI';
+
+  @override
+  String get askAiPaste => '2. Paste its answer here';
+
+  @override
+  String get askAiFree =>
+      'It asks about your week, then your free times are filled in for you.';
+
+  @override
+  String get askAiWrong => 'That answer can’t be read. Nothing changed.';
+
+  @override
+  String get askAiFilled => 'Your free times are in';
+
+  @override
+  String get whereTitle => 'Where do you want to exercise?';
+
+  @override
+  String get whereLine => 'Pick one or more';
+
+  @override
+  String get itemsTitle => 'What can you use?';
+
+  @override
+  String get itemsSearch => 'Search for more';
+
+  @override
+  String get itemsNone => 'Nothing with that name';
+
+  @override
+  String get hardTitle => 'How hard should it be?';
+
+  @override
+  String get hardLine => 'It can change as you train';
+
+  @override
+  String get hardEasy => 'Takes its time';
+
+  @override
+  String get hardMedium => 'A steady pace';
+
+  @override
+  String get hardHard => 'Moves up faster';
+
+  @override
+  String get goTitle => 'By sets or by time?';
+
+  @override
+  String get goLine => 'Change it any time in Settings';
+
+  @override
+  String get goSets => 'By sets';
+
+  @override
+  String get goSetsLine => 'Do your reps, then tap Continue';
+
+  @override
+  String get goTime => 'By time';
+
+  @override
+  String get goTimeLine => 'A timer runs each set';
+
+  @override
+  String get goSetsNote => 'Holds like the plank still go by time.';
+
+  @override
+  String get goTimeNote => 'Heavy lifts like deadlifts still go by sets.';
+
+  @override
+  String get bandYours => 'Your band';
+
+  @override
+  String get bandYoursLine => 'Sleep and heart rate come by themselves';
+
+  @override
+  String get bandLater => 'Later';
+
+  @override
+  String get courseReady => 'Your course is ready';
+
+  @override
+  String get letsGo => 'Let’s go';
 }

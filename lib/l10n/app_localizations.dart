@@ -2173,12 +2173,6 @@ abstract class AppLocalizations {
   /// **'For your calories and protein'**
   String get autofills;
 
-  /// No description provided for @onbUnitsWhy.
-  ///
-  /// In en, this message translates to:
-  /// **'You can change it any time.'**
-  String get onbUnitsWhy;
-
   /// No description provided for @nameLabel.
   ///
   /// In en, this message translates to:
@@ -2611,30 +2605,6 @@ abstract class AppLocalizations {
   /// **'Version {v}'**
   String version(String v);
 
-  /// No description provided for @freeForever.
-  ///
-  /// In en, this message translates to:
-  /// **'Free forever'**
-  String get freeForever;
-
-  /// No description provided for @freeForeverWhy.
-  ///
-  /// In en, this message translates to:
-  /// **'No ads, nothing to pay'**
-  String get freeForeverWhy;
-
-  /// No description provided for @yoursToTake.
-  ///
-  /// In en, this message translates to:
-  /// **'Your data is yours'**
-  String get yoursToTake;
-
-  /// No description provided for @yoursToTakeWhy.
-  ///
-  /// In en, this message translates to:
-  /// **'Export it or delete it any time'**
-  String get yoursToTakeWhy;
-
   /// No description provided for @daysUnit.
   ///
   /// In en, this message translates to:
@@ -2647,89 +2617,11 @@ abstract class AppLocalizations {
   /// **'RESET'**
   String get reset;
 
-  /// No description provided for @welcomeKicker.
-  ///
-  /// In en, this message translates to:
-  /// **'WELCOME TO'**
-  String get welcomeKicker;
-
-  /// No description provided for @welcomeStart.
-  ///
-  /// In en, this message translates to:
-  /// **'GET STARTED'**
-  String get welcomeStart;
-
-  /// No description provided for @onbStep.
-  ///
-  /// In en, this message translates to:
-  /// **'STEP {i} OF {n}'**
-  String onbStep(int i, int n);
-
-  /// No description provided for @onbNameTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'What should we call you?'**
-  String get onbNameTitle;
-
-  /// No description provided for @onbNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Your name'**
-  String get onbNameHint;
-
-  /// No description provided for @onbPhotoAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a photo'**
-  String get onbPhotoAdd;
-
-  /// No description provided for @onbPhotoChange.
-  ///
-  /// In en, this message translates to:
-  /// **'Change photo'**
-  String get onbPhotoChange;
-
-  /// No description provided for @onbNameWhy.
-  ///
-  /// In en, this message translates to:
-  /// **'Only used to greet you.'**
-  String get onbNameWhy;
-
-  /// No description provided for @onbBodyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'A few numbers'**
-  String get onbBodyTitle;
-
-  /// No description provided for @onbBodyWhy.
-  ///
-  /// In en, this message translates to:
-  /// **'For your calories and protein.'**
-  String get onbBodyWhy;
-
-  /// No description provided for @onbGoalTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'How often do you train?'**
-  String get onbGoalTitle;
-
-  /// No description provided for @onbGoalWhy.
-  ///
-  /// In en, this message translates to:
-  /// **'Fills your weekly ring.'**
-  String get onbGoalWhy;
-
   /// No description provided for @perWeek.
   ///
   /// In en, this message translates to:
   /// **'{n, plural, one{{n} session a week} other{{n} sessions a week}}'**
   String perWeek(int n);
-
-  /// No description provided for @onbUnitsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Kilos or pounds?'**
-  String get onbUnitsTitle;
 
   /// No description provided for @next.
   ///
@@ -3720,24 +3612,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off keeps it out of the picks made for you'**
   String get suggestInWorkoutsHint;
-
-  /// No description provided for @onbPlaceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Where do you train?'**
-  String get onbPlaceTitle;
-
-  /// No description provided for @onbPlaceWhy.
-  ///
-  /// In en, this message translates to:
-  /// **'So we only suggest what you can do there.'**
-  String get onbPlaceWhy;
-
-  /// No description provided for @onbPlaceGear.
-  ///
-  /// In en, this message translates to:
-  /// **'What do you have there?'**
-  String get onbPlaceGear;
 
   /// No description provided for @distanceCol.
   ///
@@ -8377,18 +8251,6 @@ abstract class AppLocalizations {
   /// **'Your foods stay, just without this category.'**
   String get foodGroupDeleteBody;
 
-  /// No description provided for @onbHello.
-  ///
-  /// In en, this message translates to:
-  /// **'Hi, {name}'**
-  String onbHello(String name);
-
-  /// No description provided for @onbPlaceHero.
-  ///
-  /// In en, this message translates to:
-  /// **'exercises you can do'**
-  String get onbPlaceHero;
-
   /// No description provided for @settingsRests.
   ///
   /// In en, this message translates to:
@@ -9624,42 +9486,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your food of the month'**
   String get recapFoodStarKicker;
-
-  /// No description provided for @onbSpeedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Make it run smooth'**
-  String get onbSpeedTitle;
-
-  /// No description provided for @onbSpeedWhy.
-  ///
-  /// In en, this message translates to:
-  /// **'Your phone is working hard. Turn these off to make it smoother.'**
-  String get onbSpeedWhy;
-
-  /// No description provided for @onbSpeedMotion.
-  ///
-  /// In en, this message translates to:
-  /// **'Animations'**
-  String get onbSpeedMotion;
-
-  /// No description provided for @onbSpeedBlurHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Frosted glass behind sheets and bars'**
-  String get onbSpeedBlurHint;
-
-  /// No description provided for @onbSpeedMotionHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Screens and sheets that slide in'**
-  String get onbSpeedMotionHint;
-
-  /// No description provided for @onbSpeedLater.
-  ///
-  /// In en, this message translates to:
-  /// **'You can change it any time in Settings.'**
-  String get onbSpeedLater;
 
   /// No description provided for @notifSoundSetting.
   ///
@@ -16014,6 +15840,612 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'about {minutes} min'**
   String aboutMinutes(int minutes);
+
+  /// No description provided for @itemMat.
+  ///
+  /// In en, this message translates to:
+  /// **'Mat'**
+  String get itemMat;
+
+  /// No description provided for @itemChair.
+  ///
+  /// In en, this message translates to:
+  /// **'Chair'**
+  String get itemChair;
+
+  /// No description provided for @itemPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Backpack'**
+  String get itemPack;
+
+  /// No description provided for @itemBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Resistance band'**
+  String get itemBand;
+
+  /// No description provided for @itemDumb.
+  ///
+  /// In en, this message translates to:
+  /// **'Dumbbells'**
+  String get itemDumb;
+
+  /// No description provided for @itemBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull-up bar'**
+  String get itemBar;
+
+  /// No description provided for @itemPbench.
+  ///
+  /// In en, this message translates to:
+  /// **'Park bench'**
+  String get itemPbench;
+
+  /// No description provided for @itemDip.
+  ///
+  /// In en, this message translates to:
+  /// **'Dip bars'**
+  String get itemDip;
+
+  /// No description provided for @itemBench.
+  ///
+  /// In en, this message translates to:
+  /// **'Bench'**
+  String get itemBench;
+
+  /// No description provided for @itemBarbell.
+  ///
+  /// In en, this message translates to:
+  /// **'Barbell'**
+  String get itemBarbell;
+
+  /// No description provided for @itemCable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cable machine'**
+  String get itemCable;
+
+  /// No description provided for @itemPulldown.
+  ///
+  /// In en, this message translates to:
+  /// **'Lat pulldown'**
+  String get itemPulldown;
+
+  /// No description provided for @itemLegpress.
+  ///
+  /// In en, this message translates to:
+  /// **'Leg press'**
+  String get itemLegpress;
+
+  /// No description provided for @itemKettle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kettlebell'**
+  String get itemKettle;
+
+  /// No description provided for @itemRope.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump rope'**
+  String get itemRope;
+
+  /// No description provided for @itemRings.
+  ///
+  /// In en, this message translates to:
+  /// **'Rings'**
+  String get itemRings;
+
+  /// No description provided for @itemBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Box or step'**
+  String get itemBox;
+
+  /// No description provided for @itemBall.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise ball'**
+  String get itemBall;
+
+  /// No description provided for @itemVest.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight vest'**
+  String get itemVest;
+
+  /// No description provided for @itemPlate.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight plates'**
+  String get itemPlate;
+
+  /// No description provided for @itemSmith.
+  ///
+  /// In en, this message translates to:
+  /// **'Smith machine'**
+  String get itemSmith;
+
+  /// No description provided for @itemLegcurl.
+  ///
+  /// In en, this message translates to:
+  /// **'Leg curl machine'**
+  String get itemLegcurl;
+
+  /// No description provided for @itemLegext.
+  ///
+  /// In en, this message translates to:
+  /// **'Leg extension machine'**
+  String get itemLegext;
+
+  /// No description provided for @itemRower.
+  ///
+  /// In en, this message translates to:
+  /// **'Rowing machine'**
+  String get itemRower;
+
+  /// No description provided for @itemEz.
+  ///
+  /// In en, this message translates to:
+  /// **'EZ bar'**
+  String get itemEz;
+
+  /// No description provided for @itemTreadmill.
+  ///
+  /// In en, this message translates to:
+  /// **'Treadmill'**
+  String get itemTreadmill;
+
+  /// No description provided for @itemBike.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise bike'**
+  String get itemBike;
+
+  /// No description provided for @itemElliptical.
+  ///
+  /// In en, this message translates to:
+  /// **'Elliptical'**
+  String get itemElliptical;
+
+  /// No description provided for @itemStairs.
+  ///
+  /// In en, this message translates to:
+  /// **'Stair machine'**
+  String get itemStairs;
+
+  /// No description provided for @itemSki.
+  ///
+  /// In en, this message translates to:
+  /// **'Ski machine'**
+  String get itemSki;
+
+  /// No description provided for @itemAirbike.
+  ///
+  /// In en, this message translates to:
+  /// **'Air bike'**
+  String get itemAirbike;
+
+  /// No description provided for @itemClimber.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical climber'**
+  String get itemClimber;
+
+  /// No description provided for @itemSwimbench.
+  ///
+  /// In en, this message translates to:
+  /// **'Swim bench'**
+  String get itemSwimbench;
+
+  /// No description provided for @itemChestpress.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest press machine'**
+  String get itemChestpress;
+
+  /// No description provided for @itemShoulderpress.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulder press machine'**
+  String get itemShoulderpress;
+
+  /// No description provided for @itemPecdeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Pec deck'**
+  String get itemPecdeck;
+
+  /// No description provided for @itemHipmachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Hip machine'**
+  String get itemHipmachine;
+
+  /// No description provided for @itemCalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Calf raise machine'**
+  String get itemCalf;
+
+  /// No description provided for @itemHack.
+  ///
+  /// In en, this message translates to:
+  /// **'Hack squat machine'**
+  String get itemHack;
+
+  /// No description provided for @itemBeltsquat.
+  ///
+  /// In en, this message translates to:
+  /// **'Belt squat machine'**
+  String get itemBeltsquat;
+
+  /// No description provided for @itemKickback.
+  ///
+  /// In en, this message translates to:
+  /// **'Glute kickback machine'**
+  String get itemKickback;
+
+  /// No description provided for @itemBackext.
+  ///
+  /// In en, this message translates to:
+  /// **'Back extension bench'**
+  String get itemBackext;
+
+  /// No description provided for @itemPreacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Preacher bench'**
+  String get itemPreacher;
+
+  /// No description provided for @itemAssist.
+  ///
+  /// In en, this message translates to:
+  /// **'Assisted pull-up machine'**
+  String get itemAssist;
+
+  /// No description provided for @itemRowmachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Row machine'**
+  String get itemRowmachine;
+
+  /// No description provided for @itemLateral.
+  ///
+  /// In en, this message translates to:
+  /// **'Lateral raise machine'**
+  String get itemLateral;
+
+  /// No description provided for @itemCurlmachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Biceps curl machine'**
+  String get itemCurlmachine;
+
+  /// No description provided for @itemTrimachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Triceps machine'**
+  String get itemTrimachine;
+
+  /// No description provided for @itemRevhyper.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse hyper machine'**
+  String get itemRevhyper;
+
+  /// No description provided for @itemKneechair.
+  ///
+  /// In en, this message translates to:
+  /// **'Captain’s chair'**
+  String get itemKneechair;
+
+  /// No description provided for @itemTbar.
+  ///
+  /// In en, this message translates to:
+  /// **'T-bar row'**
+  String get itemTbar;
+
+  /// No description provided for @itemTrapbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Trap bar'**
+  String get itemTrapbar;
+
+  /// No description provided for @itemRopes.
+  ///
+  /// In en, this message translates to:
+  /// **'Battle ropes'**
+  String get itemRopes;
+
+  /// No description provided for @itemGripper.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand gripper'**
+  String get itemGripper;
+
+  /// No description provided for @itemBicycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bicycle'**
+  String get itemBicycle;
+
+  /// No description provided for @itemPool.
+  ///
+  /// In en, this message translates to:
+  /// **'Pool'**
+  String get itemPool;
+
+  /// No description provided for @introSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} quick steps'**
+  String introSteps(int n);
+
+  /// No description provided for @introStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Let’s get started'**
+  String get introStart;
+
+  /// No description provided for @introOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total}'**
+  String introOf(int n, int total);
+
+  /// No description provided for @startShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get startShort;
+
+  /// No description provided for @aboutYou.
+  ///
+  /// In en, this message translates to:
+  /// **'About you'**
+  String get aboutYou;
+
+  /// No description provided for @pickIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick'**
+  String get pickIt;
+
+  /// No description provided for @whenFree.
+  ///
+  /// In en, this message translates to:
+  /// **'When are you free?'**
+  String get whenFree;
+
+  /// No description provided for @whenFreeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a day, then add your times'**
+  String get whenFreeLine;
+
+  /// No description provided for @addTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a time'**
+  String get addTime;
+
+  /// No description provided for @notFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Not free'**
+  String get notFree;
+
+  /// No description provided for @sameTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Same times as {day}'**
+  String sameTimes(String day);
+
+  /// No description provided for @timeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get timeFrom;
+
+  /// No description provided for @timeTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get timeTo;
+
+  /// No description provided for @timeBetween.
+  ///
+  /// In en, this message translates to:
+  /// **'to'**
+  String get timeBetween;
+
+  /// No description provided for @removeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {time}'**
+  String removeTime(String time);
+
+  /// No description provided for @youStart.
+  ///
+  /// In en, this message translates to:
+  /// **'You start with'**
+  String get youStart;
+
+  /// No description provided for @askAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI'**
+  String get askAi;
+
+  /// No description provided for @askAiCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Copy this to your AI'**
+  String get askAiCopy;
+
+  /// No description provided for @askAiPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Paste its answer here'**
+  String get askAiPaste;
+
+  /// No description provided for @askAiFree.
+  ///
+  /// In en, this message translates to:
+  /// **'It asks about your week, then your free times are filled in for you.'**
+  String get askAiFree;
+
+  /// No description provided for @askAiWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That answer can’t be read. Nothing changed.'**
+  String get askAiWrong;
+
+  /// No description provided for @askAiFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Your free times are in'**
+  String get askAiFilled;
+
+  /// No description provided for @whereTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where do you want to exercise?'**
+  String get whereTitle;
+
+  /// No description provided for @whereLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one or more'**
+  String get whereLine;
+
+  /// No description provided for @itemsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What can you use?'**
+  String get itemsTitle;
+
+  /// No description provided for @itemsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for more'**
+  String get itemsSearch;
+
+  /// No description provided for @itemsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing with that name'**
+  String get itemsNone;
+
+  /// No description provided for @hardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How hard should it be?'**
+  String get hardTitle;
+
+  /// No description provided for @hardLine.
+  ///
+  /// In en, this message translates to:
+  /// **'It can change as you train'**
+  String get hardLine;
+
+  /// No description provided for @hardEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes its time'**
+  String get hardEasy;
+
+  /// No description provided for @hardMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'A steady pace'**
+  String get hardMedium;
+
+  /// No description provided for @hardHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves up faster'**
+  String get hardHard;
+
+  /// No description provided for @goTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'By sets or by time?'**
+  String get goTitle;
+
+  /// No description provided for @goLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Change it any time in Settings'**
+  String get goLine;
+
+  /// No description provided for @goSets.
+  ///
+  /// In en, this message translates to:
+  /// **'By sets'**
+  String get goSets;
+
+  /// No description provided for @goSetsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Do your reps, then tap Continue'**
+  String get goSetsLine;
+
+  /// No description provided for @goTime.
+  ///
+  /// In en, this message translates to:
+  /// **'By time'**
+  String get goTime;
+
+  /// No description provided for @goTimeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'A timer runs each set'**
+  String get goTimeLine;
+
+  /// No description provided for @goSetsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Holds like the plank still go by time.'**
+  String get goSetsNote;
+
+  /// No description provided for @goTimeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy lifts like deadlifts still go by sets.'**
+  String get goTimeNote;
+
+  /// No description provided for @bandYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Your band'**
+  String get bandYours;
+
+  /// No description provided for @bandYoursLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep and heart rate come by themselves'**
+  String get bandYoursLine;
+
+  /// No description provided for @bandLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get bandLater;
+
+  /// No description provided for @courseReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Your course is ready'**
+  String get courseReady;
+
+  /// No description provided for @letsGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Let’s go'**
+  String get letsGo;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

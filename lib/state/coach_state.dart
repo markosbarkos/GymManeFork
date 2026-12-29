@@ -1,0 +1,116 @@
+part of 'fit_state.dart';
+
+mixin CoachState on FitCore, ToolsState, LibraryState, SettingsState, PlacesState, LevelState {
+  FreeWeek freeWeek = const FreeWeek();
+  final Map<String, Set<String>> gear = {};
+  final Map<String, Set<String>> _gearBefore = {};
+  final Set<String> _madePlaces = {};
+
+  List<String> get spots => [
+        for (final s in kSpots)
+          if (gear.containsKey(s)) s,
+      ];
+
+  static const startDays = 2;
+
+  bool _sexPicked = false;
+
+  bool get sexKnown => onboarded || _sexPicked;
+
+  void pickSex(String sex) {
+    _sexPicked = true;
+    updateProfile(sex: sex);
+  }
+
+  void useImperial() {
+    if (onboarded) return;
+    setUnits('lb');
+    setLengthUnits('in');
+  }
+
+  void finishSetup() {
+    _madePlaces.clear();
+    if (!onboarded) completeOnboarding();
+  }
+
+  bool get setUp => !freeWeek.isEmpty && gear.isNotEmpty;
+
+  void loadCoach(Object? raw) {
+    final j = raw is Map ? raw : const {};
+    _sexPicked = j['sex'] == true;
+    freeWeek = FreeWeek.fromJson(j['free']);
+    final kept = j['gear'] is Map ? j['gear'] as Map : const {};
+    _gearBefore.clear();
+    gear
+      ..clear()
+      ..addAll({
+        for (final s in kSpots)
+          if (kept[s] case final List list) s: {...list.whereType<String>().where(kItems.contains)},
+      });
+  }
+
+  Map<String, dynamic>? coachJson() => freeWeek.isEmpty && gear.isEmpty && !_sexPicked
+      ? null
+      : {
+          if (_sexPicked) 'sex': true,
+          if (!freeWeek.isEmpty) 'free': freeWeek.toJson(),
+          if (gear.isNotEmpty) 'gear': {for (final s in spots) s: [...gear[s]!]},
+        };
+
+  void setFreeWeek(FreeWeek week) {
+    freeWeek = week;
+    _persist();
+    notifyListeners();
+  }
+
+  void toggleSpot(String spot) {
+    final had = gear.remove(spot);
+    had == null ? gear[spot] = _gearBefore.remove(spot) ?? {...kSpotStart[spot]!} : _gearBefore[spot] = had;
+    _savePlaces();
+    _persist();
+    notifyListeners();
+  }
+
+  void toggleItem(String spot, String item) {
+    final has = gear[spot];
+    if (has == null) return;
+    if (!has.remove(item)) has.add(item);
+    _savePlaces();
+    _persist();
+    notifyListeners();
+  }
+
+  List<String> itemsToShow(String spot, String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isNotEmpty) return [for (final i in kItems) if (t.itemName(i).toLowerCase().contains(q)) i];
+    final has = gear[spot] ?? const {}, common = kSpotItems[spot]!, usual = kSpotStart[spot]!;
+    return [
+      for (final i in kItems)
+        if (common.contains(i) || has.contains(i) && !usual.contains(i)) i,
+    ];
+  }
+
+  bool canDo(Exercise e, {String? at}) =>
+      (at == null ? spots : [at]).any((s) => canDoWith(e, gear[s] ?? const {}, s));
+
+  List<({int day, FreeTime time})> trainTimes(int days) => [
+        for (final d in freeWeek.spread(days)) (day: d, time: freeWeek.best(d)!),
+      ];
+
+  void _savePlaces() {
+    places.removeWhere((p) => _madePlaces.contains(p.id) && !gear.containsKey(p.kind));
+    if (activePlace == null) activePlaceId = '';
+    for (final spot in spots) {
+      final equipment = gearOfItems(gear[spot]!);
+      final name = t.placePresetName(spot);
+      final at = places.indexWhere((p) => p.kind == spot || p.kind == null && p.name == name);
+      if (at < 0) {
+        final id = addPlace(name, equipment: equipment, kind: spot);
+        _madePlaces.add(id);
+        if (activePlaceId.isEmpty) activePlaceId = id;
+      } else {
+        places[at] = places[at].copyWith(equipment: equipment, kind: spot);
+      }
+    }
+  }
+}
