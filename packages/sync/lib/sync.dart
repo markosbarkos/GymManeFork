@@ -25,7 +25,7 @@ const Set<String> _localOnly = {
 
 bool syncLocalOnly(String key) => _localOnly.contains(key);
 
-const Set<String> _unionLists = {'checkins', 'awardsSeen', 'trkKnown'};
+const Set<String> _unionLists = {'checkins', 'trkKnown'};
 
 const Set<String> mediaGroups = {'noteMedia', 'shotMedia', 'momentMedia', 'foodMedia', 'passMedia'};
 
