@@ -178,6 +178,7 @@ class _WearShellState extends State<WearShell> with WidgetsBindingObserver {
         } else {
           fit.parkSession();
         }
+        fit.resetRoute('home');
       case 'routines':
       case 'settings':
         fit.popRoute();
@@ -1452,7 +1453,10 @@ class WearSession extends StatelessWidget {
       _stat(gc, t.setsCaps, '${s.summarySets ?? 0}'),
       _stat(gc, t.volume, fit.volumeLabel(fit.summaryVolumeKg)),
       const SizedBox(height: 10),
-      WearButton(label: t.done, icon: PhosphorIconsBold.check, filled: true, onTap: fit.saveAndExit),
+      WearButton(label: t.done, icon: PhosphorIconsBold.check, filled: true, onTap: () {
+        fit.saveAndExit();
+        fit.resetRoute('home');
+      }),
       const SizedBox(height: 8),
       WearButton(label: t.keepTraining, icon: PhosphorIconsBold.arrowCounterClockwise, onTap: fit.continueSession),
     ]);

@@ -29,6 +29,7 @@ const _detailFixture = {
 
 void _reset() {
   fit.saveAndExit();
+  fit.resetRoute('home');
   fit.sessions.clear();
   fit.routines.clear();
   fit.notes.clear();
@@ -251,11 +252,12 @@ void main() {
 
   testWidgets('backing out parks the workout and home offers to continue', (tester) async {
     _push();
+    fit.goRoutines();
     fit.startRoutine(fit.routines.first);
     await _pump(tester);
     expect(fit.route, 'session');
 
-    fit.parkSession();
+    await tester.binding.handlePopRoute();
     await _settle(tester);
     expect(fit.route, 'home');
     expect(fit.session, isNotNull);
