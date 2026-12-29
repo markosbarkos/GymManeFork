@@ -475,7 +475,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   String _exactKey(String foodId) => _dryCats.contains(foodById(foodId)?.cat) ? 'dry' : foodId;
 
-  bool exactGrams(String foodId) => foodId.isNotEmpty && exactFoods.contains(_exactKey(foodId));
+  bool exactGrams(String foodId) => exactFoods.isNotEmpty && foodId.isNotEmpty && exactFoods.contains(_exactKey(foodId));
 
   void setExactGrams(String foodId, bool on) {
     final key = _exactKey(foodId);
