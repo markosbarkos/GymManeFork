@@ -382,13 +382,14 @@ class _Shapes {
 
 typedef _Part = ({double from, double to, int lane});
 typedef _Step = ({double from, double to, double at});
+typedef _Fill = ({int high, int low, Path path});
 
 class _Fills {
-  final _of = <int, Path>{};
+  final _of = <(int, int), Path>{};
 
-  void add(int lane, Rect box) => (_of[lane] ??= Path()).addRect(box);
+  void add(int high, int low, Rect box) => (_of[(high, low)] ??= Path()).addRect(box);
 
-  Iterable<(int, Path)> get all => _of.entries.map((e) => (e.key, e.value));
+  Iterable<_Fill> get all => _of.entries.map((e) => (high: e.key.$1, low: e.key.$2, path: e.value));
 }
 
 class _Ribbon {
@@ -408,24 +409,16 @@ class _Ribbon {
       blocks.add((box: RRect.fromRectAndRadius(box, Radius.circular(math.min(_outer, box.width / 2))), lane: p.lane));
     }
     outline = _outline(pieces);
-    fills = _fillsOf(parts, rows, left, right);
+    over = _overOf(parts, rows, left, right);
   }
 
   static const _half = 2.0, _slit = 5.0, _outer = 8.0, _inner = 6.0;
 
   final blocks = <({RRect box, int lane})>[];
   late final Path outline;
-  late final List<(int, Path)> fills;
+  late final List<_Fill> over;
 
-  List<(int, Path)> _fillsOf(List<_Part> parts, _Rows rows, List<double> left, List<double> right) {
-    final ends = _Fills(), links = _Fills(), rests = _Fills();
-    for (final b in blocks) {
-      final box = b.box.outerRect;
-      ends
-        ..add(b.lane, Rect.fromLTRB(box.left - _slit, box.top, box.left + 1, box.bottom))
-        ..add(b.lane, Rect.fromLTRB(box.right - 1, box.top, box.right + _slit, box.bottom));
-      rests.add(b.lane, box);
-    }
+  List<_Fill> _overOf(List<_Part> parts, _Rows rows, List<double> left, List<double> right) {
     final steps = [
       for (var i = 0; i < left.length; i++)
         (
@@ -433,26 +426,32 @@ class _Ribbon {
           to: right[i],
           high: math.min(parts[i].lane, parts[i + 1].lane),
           low: math.max(parts[i].lane, parts[i + 1].lane),
-          lane: _shorter(parts[i], parts[i + 1]),
         ),
     ];
+    if (steps.every((s) => s.low - s.high < 2)) return const [];
+    final links = _Fills(), rests = _Fills();
     for (var strip = 1; strip < 2 * _lanes.length - 2; strip++) {
       final lane = strip ~/ 2, gap = strip.isOdd;
       final top = gap ? rows.bottom(lane) - 1 : rows.top(lane), bottom = gap ? rows.top(lane + 1) + 1 : rows.bottom(lane);
       final spread = gap ? _inner : 0.0, reach = gap ? _inner * 2 : _slit;
       final here = [for (final s in steps) if (s.high * 2 < strip && strip < s.low * 2) s];
       for (final (i, s) in here.indexed) {
+        if (s.low - s.high < 2) continue;
         final before = i == 0 ? null : here[i - 1].to, after = i == here.length - 1 ? null : here[i + 1].from;
         links.add(
-          s.lane,
+          s.high,
+          s.low,
           Rect.fromLTRB(
-            before != null && s.from - before < reach ? (before + s.from) / 2 - 0.5 : s.from - spread,
+            before != null && s.from - before < reach ? (before + s.from) / 2 : s.from - spread,
             top,
-            after != null && after - s.to < reach ? (s.to + after) / 2 + 0.5 : s.to + spread,
+            after != null && after - s.to < reach ? (s.to + after) / 2 : s.to + spread,
             bottom,
           ),
         );
       }
+    }
+    for (final b in blocks) {
+      rests.add(b.lane, b.lane, b.box.outerRect);
     }
     for (final (i, p) in parts.indexed) {
       final next = parts.indexWhere((n) => n.lane == p.lane, i + 1);
@@ -464,15 +463,9 @@ class _Ribbon {
         at = math.max(at, s.to);
       }
       if (open || to - at >= _slit) continue;
-      rests.add(p.lane, Rect.fromLTRB(from - 1, rows.top(p.lane), to + 1, rows.bottom(p.lane)));
+      rests.add(p.lane, p.lane, Rect.fromLTRB(from - 1, rows.top(p.lane), to + 1, rows.bottom(p.lane)));
     }
-    return [...ends.all, ...links.all, ...rests.all];
-  }
-
-  static int _shorter(_Part a, _Part b) {
-    final long = (a.to - a.from).compareTo(b.to - b.from);
-    if (long != 0) return long > 0 ? b.lane : a.lane;
-    return _lanes[a.lane] == SleepStage.light ? b.lane : a.lane;
+    return [...links.all, ...rests.all];
   }
 
   static List<_Ribbon> of(SleepNight night, NightAxis axis, _Rows rows) {
@@ -610,16 +603,39 @@ class _NightPainter extends CustomPainter {
     final picked = 1 - look.take(_lanes.length).reduce(math.min);
     final colors = [for (final s in _lanes) sleepStageColor(gc, s)];
     Color soft(Color c) => Color.lerp(back, c, 1 - 0.8 * picked)!;
+    final own = [for (final c in colors) soft(c)];
+    final edges = [for (var i = 0; i < _lanes.length; i++) ...[rows.top(i), rows.bottom(i)]].sublist(1, 7);
+    final byHeight = Paint()
+      ..shader = ui.Gradient.linear(
+        Offset(0, edges.first),
+        Offset(0, edges.last),
+        [for (final c in own) ...[c, c]].sublist(1, 7),
+        [for (final y in edges) (y - edges.first) / (edges.last - edges.first)],
+      );
+    Paint between(int high, int low) => Paint()
+      ..blendMode = BlendMode.srcATop
+      ..shader = ui.Gradient.linear(Offset(0, rows.bottom(high)), Offset(0, rows.top(low)), [own[high], own[low]]);
     for (final s in axis.stretches.where((s) => s.nap)) {
       canvas.drawRRect(_napBox(rows, s), Paint()..color = soft(Color.lerp(back, sleepNapColor, 0.6)!));
     }
     final ribbons = shapes.at(night, box, () => _Ribbon.of(night, axis, rows));
     for (final r in ribbons) {
+      if (r.over.isEmpty) {
+        canvas.drawPath(r.outline, byHeight);
+        continue;
+      }
       canvas
-        ..save()
-        ..clipPath(r.outline);
-      for (final (lane, path) in r.fills) {
-        canvas.drawPath(path, Paint()..color = soft(colors[lane]));
+        ..saveLayer(r.outline.getBounds().inflate(1), Paint())
+        ..drawPath(r.outline, byHeight);
+      for (final f in r.over) {
+        canvas.drawPath(
+          f.path,
+          f.high == f.low
+              ? (Paint()
+                ..blendMode = BlendMode.srcATop
+                ..color = own[f.high])
+              : between(f.high, f.low),
+        );
       }
       canvas.restore();
     }

@@ -36,7 +36,9 @@ List<(SleepStage, int)> _any(int seed) {
   return out;
 }
 
-Future<Set<int>> _colours(WidgetTester tester, SleepNight night, {bool full = false}) async {
+typedef _Seen = ({int strange, int fading, Set<int> stages});
+
+Future<_Seen> _colours(WidgetTester tester, SleepNight night, {bool full = false}) async {
   late GymColors gc;
   await tester.pumpWidget(MaterialApp(
     theme: AppTheme.dark,
@@ -60,24 +62,49 @@ Future<Set<int>> _colours(WidgetTester tester, SleepNight night, {bool full = fa
     image.dispose();
     return (data!.buffer.asUint32List(), size.$1, size.$2);
   }))!;
-  final own = [for (final s in kSleepOrder) sleepStageColor(gc, s)];
+  List<double> rgb(Color c) => [c.r * 255, c.g * 255, c.b * 255];
+  final own = [for (final s in kSleepOrder) rgb(sleepStageColor(gc, s))];
+  final met = <(int, int)>{
+    for (var i = 1; i < night.parts.length; i++)
+      (kSleepOrder.indexOf(night.parts[i - 1].stage), kSleepOrder.indexOf(night.parts[i].stage)),
+  };
   int part(int dot, int by) => (dot >> by) & 0xFF;
-  bool near(int a, int b, int by) => [0, 8, 16].every((s) => (part(a, s) - part(b, s)).abs() <= by);
-  int dotOf(Color c) => (c.r * 255).round() | (c.g * 255).round() << 8 | (c.b * 255).round() << 16;
-  final seen = <int>{};
+  List<double> colour(int dot) => [for (final by in [0, 8, 16]) part(dot, by).toDouble()];
+  double far(List<double> a, List<double> b) => [for (var i = 0; i < 3; i++) (a[i] - b[i]).abs()].reduce(math.max);
+  (double, double) onWay(List<double> c, List<double> a, List<double> b) {
+    var along = 0.0, whole = 0.0;
+    for (var i = 0; i < 3; i++) {
+      along += (c[i] - a[i]) * (b[i] - a[i]);
+      whole += (b[i] - a[i]) * (b[i] - a[i]);
+    }
+    final t = (along / whole).clamp(0.0, 1.0);
+    return (far(c, [for (var i = 0; i < 3; i++) a[i] + (b[i] - a[i]) * t]), t);
+  }
+
+  var strange = 0, fading = 0;
+  final stages = <int>{};
   for (var y = 82; y < tall - 54; y++) {
     for (var x = 1; x < wide - 1; x++) {
-      final dot = dots[y * wide + x];
+      final dot = dots[y * wide + x], c = colour(dot);
       if (part(dot, 24) < 250) continue;
       if (![dots[y * wide + x - 1], dots[y * wide + x + 1], dots[(y - 1) * wide + x], dots[(y + 1) * wide + x]]
-          .every((d) => part(d, 24) > 250 && near(d, dot, 6))) {
+          .every((d) => part(d, 24) > 250 && far(colour(d), c) <= 10)) {
         continue;
       }
-      final stage = own.indexWhere((c) => near(dotOf(c), dot, 6));
-      seen.add(stage);
+      final stage = own.indexWhere((o) => far(o, c) <= 6);
+      if (stage >= 0) {
+        stages.add(stage);
+        continue;
+      }
+      final (off, t) = met.map((m) => onWay(c, own[m.$1], own[m.$2])).reduce((a, b) => a.$1 <= b.$1 ? a : b);
+      if (off > 12) {
+        strange++;
+      } else if (t > 0.3 && t < 0.7) {
+        fading++;
+      }
     }
   }
-  return seen;
+  return (strange: strange, fading: fading, stages: stages);
 }
 
 void main() {
@@ -85,18 +112,23 @@ void main() {
     fit.nightStages.clear();
   });
 
-  testWidgets('a short time awake is orange down to light sleep, with no REM colour on its way', (tester) async {
+  testWidgets('awake fades straight into light sleep, with no REM colour on its way', (tester) async {
     final night = _night([(SleepStage.light, 90), (SleepStage.awake, 3), (SleepStage.light, 120), (SleepStage.awake, 20), (SleepStage.light, 60)]);
     for (final full in [false, true]) {
-      expect(await _colours(tester, night, full: full), {kSleepOrder.indexOf(SleepStage.light), kSleepOrder.indexOf(SleepStage.awake)});
+      final seen = await _colours(tester, night, full: full);
+      expect(seen.stages, {kSleepOrder.indexOf(SleepStage.light), kSleepOrder.indexOf(SleepStage.awake)});
+      expect(seen.strange, 0);
+      expect(seen.fading, greaterThan(200));
     }
   });
 
-  testWidgets('no two sleep colours ever mix', (tester) async {
+  testWidgets('every line only holds the colours of the two stages it joins', (tester) async {
     for (var seed = 0; seed < 24; seed++) {
       final stages = _any(seed);
       final seen = await _colours(tester, _night(stages), full: seed.isOdd);
-      expect(seen, {for (final (s, _) in stages) kSleepOrder.indexOf(s)}, reason: 'night $seed: $stages');
+      expect(seen.stages, {for (final (s, _) in stages) kSleepOrder.indexOf(s)}, reason: 'night $seed: $stages');
+      expect(seen.strange, 0, reason: 'night $seed: $stages');
+      expect(seen.fading, greaterThan(200), reason: 'night $seed keeps its gradient');
     }
   });
 }
