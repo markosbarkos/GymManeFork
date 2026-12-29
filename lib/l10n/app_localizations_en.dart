@@ -5310,30 +5310,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String fastHours(int n) {
-    return '$n h';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
   }
 
   @override
-  String fastHoursMinutes(int h, int m) {
-    return '$h h $m min';
-  }
-
-  @override
-  String get fastTracker => 'Intermittent fasting';
-
-  @override
-  String fastTitle(int fast, int eat) {
-    return 'Fasting $fast:$eat';
-  }
+  String get fastTracker => 'Fasting';
 
   @override
   String get fastOptions => 'Fasting options';
 
   @override
-  String get fastWindowOpen => 'Eating window open';
-
-  @override
-  String get fastLeft => 'Left';
+  String get fastLeft => 'Time left';
 
   @override
   String get fastDoneLabel => 'Goal reached';
@@ -5373,21 +5366,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fastStart => 'Start fast';
 
   @override
-  String fastFromMeal(String time) {
-    return 'From $time';
-  }
-
-  @override
   String get fastEnd => 'End fast';
 
   @override
   String get fastCancel => 'Cancel this fast';
-
-  @override
-  String get fastPlan => 'Fasting plan';
-
-  @override
-  String get fastPlanHint => 'Hours fasting : hours to eat';
 
   @override
   String get fastThisWeek => 'Last 7 days';
@@ -5446,7 +5428,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notifFastLiveBody(String time) {
-    return 'Your eating window opens at $time';
+    return 'Until $time';
   }
 
   @override
@@ -5454,7 +5436,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notifFastDoneBody(int n) {
-    return '$n hours. Your eating window is open.';
+    return '$n hours done. You can eat again.';
   }
 
   @override
@@ -7294,72 +7276,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get routineGroupHint => 'A folder for your routines';
-
-  @override
-  String get ramadanSuhoor => 'Suhoor';
-
-  @override
-  String get ramadanIftar => 'Iftar';
-
-  @override
-  String get ramadanMode => 'Ramadan mode';
-
-  @override
-  String get ramadanModeHint =>
-      'Fast from suhoor to iftar and count your fasts';
-
-  @override
-  String get ramadanTimesHint => 'Use your city\'s times and adjust them every few days.';
-
-  @override
-  String ramadanDay(int n) {
-    return 'Ramadan · day $n';
-  }
-
-  @override
-  String get ramadanUntilIftar => 'Until iftar';
-
-  @override
-  String get ramadanEatWindow => 'You can eat';
-
-  @override
-  String ramadanIftarAt(String time) {
-    return 'Iftar at $time';
-  }
-
-  @override
-  String ramadanSuhoorUntil(String time) {
-    return 'Suhoor until $time';
-  }
-
-  @override
-  String get ramadanSkippedToday => 'Not fasting today';
-
-  @override
-  String get ramadanSkippedHint => 'It counts as a day to make up';
-
-  @override
-  String ramadanFasted(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n fasts', one: '1 fast');
-    return '$_temp0';
-  }
-
-  @override
-  String ramadanOwed(int n) {
-    return '$n to make up';
-  }
-
-  @override
-  String get ramadanSkip => 'Not fasting today';
-
-  @override
-  String get ramadanSkipUndo => 'Fasting today';
-
-  @override
-  String get ramadanRestart => 'Start a new Ramadan';
-
-  @override
-  String get ramadanRestartBody => 'Your fasts and days to make up go back to zero.';
 
   @override
   String get trendFullView => 'Full view';
@@ -9466,4 +9382,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exactGrams => 'Exact grams';
+
+  @override
+  String get fastHowLong => 'How long?';
+
+  @override
+  String fastUntil(String time) {
+    return 'hours, until $time';
+  }
+
+  @override
+  String fastReachedAt(String time) {
+    return 'hours, reached at $time';
+  }
+
+  @override
+  String get fastFromNow => 'From now';
+
+  @override
+  String get fastFromMeal => 'From your last meal';
+
+  @override
+  String get fastNone => 'Not fasting';
 }

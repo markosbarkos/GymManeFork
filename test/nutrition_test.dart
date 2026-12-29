@@ -1111,32 +1111,25 @@ void main() {
       expect(fit.fasts, isEmpty);
     });
 
-    test('Ramadán cuenta ayunos y días por recuperar, y se guarda', () {
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-      fit.setRamadan(true);
-      fit.ramadanFrom = today.subtract(const Duration(days: 4));
-      fit.setRamadanTimes(suhoor: 0, iftar: 1);
-      fit.toggleRamadanSkip(today.subtract(const Duration(days: 2)));
-      expect(fit.ramadanDay, 5);
-      expect(fit.ramadanCount, (fasted: now.isBefore(fit.ramadanAt(today, 1)) ? 3 : 4, owed: 1));
-      fit.persistNow();
-      fit.loadFromStore();
-      expect(fit.ramadan, isTrue);
-      expect((fit.suhoorMinute, fit.iftarMinute), (0, 1));
-      expect(fit.ramadanSkippedOn(today.subtract(const Duration(days: 2))), isTrue);
-      fit.restartRamadan();
-      expect(fit.ramadanCount.owed, 0);
+    test('you pick between 8 and 23 hours', () {
+      for (final (asked, kept) in [(14, 14), (2, 8), (40, 23)]) {
+        fit.setFastGoal(asked);
+        expect(fit.fastGoalHours, kept);
+      }
     });
 
-    test('con Ramadán el desayuno y la cena se llaman Suhoor e Iftar, salvo nombre propio', () {
+    test('data saved with the old Ramadan mode on still opens, with the usual meal names', () {
       fit.nutritionBeta = true;
       fit.setTracker(Tracker.fasting, true);
-      fit.setRamadan(true);
-      expect(fit.mealLabel(Meal.breakfast), 'Suhoor');
-      expect(fit.mealLabel(Meal.dinner), 'Iftar');
-      fit.setRamadan(false);
-      expect(fit.mealLabel(Meal.dinner), isNot('Iftar'));
+      final saved = {
+        ...fit.nutritionJson(),
+        'fast': {'h': 72},
+        'ramadan': {'on': true, 's': 290, 'i': 1145, 'from': '2026-02-18T00:00:00.000', 'skip': ['2026-02-20T00:00:00.000']},
+      };
+      fit.loadNutrition(saved);
+      expect((fit.fasting, fit.fastGoalHours), (false, 23));
+      expect((fit.mealLabel(Meal.breakfast), fit.mealLabel(Meal.dinner)), (t.mealBreakfast, t.mealDinner));
+      expect(fit.nutritionJson().containsKey('ramadan'), isFalse);
     });
   });
 

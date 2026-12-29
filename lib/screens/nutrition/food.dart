@@ -1318,8 +1318,12 @@ class _QuickChip extends StatelessWidget {
             Icon(icon, size: 13, color: gc.accent),
             const SizedBox(width: 5),
           ],
-          Text(label,
-              style: AppTheme.f(12.5, weight: FontWeight.w700, color: selected || icon != null ? gc.accent : gc.textSecondary)),
+          Flexible(
+            child: Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.f(12.5, weight: FontWeight.w700, color: selected || icon != null ? gc.accent : gc.textSecondary)),
+          ),
         ]),
       ),
     );

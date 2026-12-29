@@ -14,6 +14,7 @@ import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/body_map.dart';
 import 'package:gymmane/widgets/rolling_text.dart';
+import 'package:gymmane/widgets/ui_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -277,6 +278,49 @@ void main() {
     await close(tester);
     await leave(tester);
   });
+
+  for (final size in const [Size(320, 568), Size(390, 844)]) {
+    testWidgets('a fast: pick the hours, start from the last meal, change them, end (${size.width.round()} wide)', (tester) async {
+      fit.textSize = size.width < 330 ? 'large' : 'normal';
+      fit.setTracker(Tracker.fasting, true);
+      fit.setFastGoal(16);
+      final egg = fit.addPortion(fit.foodById('${kLibraryPrefix}egg')!, (servings: 1, cooked: false), Meal.dinner);
+      final meal = DateTime.now().subtract(const Duration(hours: 2, minutes: 5));
+      fit.foodLog[fit.foodLog.indexOf(egg)] = egg.copyWith(at: meal);
+      await show(tester, 'nutrition', size: size);
+      expect(find.text(t.fastNone), findsOneWidget);
+      expect(find.textContaining(':8'), findsNothing, reason: 'no 16:8 anywhere');
+      expect(find.textContaining('Ramadan', findRichText: true), findsNothing);
+
+      await press(tester, find.text(t.fastStart));
+      expect(find.text(t.fastHowLong), findsOneWidget);
+      await press(tester, find.bySemanticsLabel(t.decrease));
+      await press(tester, find.bySemanticsLabel(t.decrease));
+      await press(tester, find.text(t.fastFromMeal));
+      expect(find.text(t.fastUntil(t.clockTime(meal.add(const Duration(hours: 14))))), findsOneWidget);
+      await press(tester, find.text(t.fastStart));
+      expect((fit.fastStart, fit.fastGoalHours), (meal, 14));
+      expect(find.text(t.fastHowLong), findsNothing);
+      expect(find.textContaining('11 hours', findRichText: true), findsOneWidget, reason: 'the time left names its hours and minutes');
+
+      await press(tester, find.text(t.fastEndsAt(t.clockTime(meal.add(const Duration(hours: 14))))));
+      expect(find.text(t.fastFromMeal), findsNothing, reason: 'it already runs');
+      for (var i = 0; i < 12; i++) {
+        await tester.tap(find.bySemanticsLabel(t.increase));
+        await settle(tester);
+      }
+      expect(find.text(t.fastUntil(t.clockTime(meal.add(const Duration(hours: 23))))), findsOneWidget);
+      await press(tester, find.text(titleCase(t.save)));
+      expect(fit.fastGoalHours, 23);
+
+      await press(tester, find.text(t.fastEnd));
+      expect((fit.fasting, fit.fasts.length), (false, 1));
+      await tester.pump(const Duration(seconds: 6));
+      await press(tester, find.bySemanticsLabel(t.fastOptions));
+      expect(find.text('2 hours 5 min'), findsWidgets);
+      await leave(tester);
+    });
+  }
 
   testWidgets('switching everything off still leaves a page', (tester) async {
     for (final x in Tracker.values) {

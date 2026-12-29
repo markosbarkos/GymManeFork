@@ -9466,26 +9466,14 @@ abstract class AppLocalizations {
   /// No description provided for @fastHours.
   ///
   /// In en, this message translates to:
-  /// **'{n} h'**
+  /// **'{n, plural, one{1 hour} other{{n} hours}}'**
   String fastHours(int n);
-
-  /// No description provided for @fastHoursMinutes.
-  ///
-  /// In en, this message translates to:
-  /// **'{h} h {m} min'**
-  String fastHoursMinutes(int h, int m);
 
   /// No description provided for @fastTracker.
   ///
   /// In en, this message translates to:
-  /// **'Intermittent fasting'**
+  /// **'Fasting'**
   String get fastTracker;
-
-  /// No description provided for @fastTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Fasting {fast}:{eat}'**
-  String fastTitle(int fast, int eat);
 
   /// No description provided for @fastOptions.
   ///
@@ -9493,16 +9481,10 @@ abstract class AppLocalizations {
   /// **'Fasting options'**
   String get fastOptions;
 
-  /// No description provided for @fastWindowOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Eating window open'**
-  String get fastWindowOpen;
-
   /// No description provided for @fastLeft.
   ///
   /// In en, this message translates to:
-  /// **'Left'**
+  /// **'Time left'**
   String get fastLeft;
 
   /// No description provided for @fastDoneLabel.
@@ -9559,12 +9541,6 @@ abstract class AppLocalizations {
   /// **'Start fast'**
   String get fastStart;
 
-  /// No description provided for @fastFromMeal.
-  ///
-  /// In en, this message translates to:
-  /// **'From {time}'**
-  String fastFromMeal(String time);
-
   /// No description provided for @fastEnd.
   ///
   /// In en, this message translates to:
@@ -9576,18 +9552,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel this fast'**
   String get fastCancel;
-
-  /// No description provided for @fastPlan.
-  ///
-  /// In en, this message translates to:
-  /// **'Fasting plan'**
-  String get fastPlan;
-
-  /// No description provided for @fastPlanHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Hours fasting : hours to eat'**
-  String get fastPlanHint;
 
   /// No description provided for @fastThisWeek.
   ///
@@ -9694,7 +9658,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifFastLiveBody.
   ///
   /// In en, this message translates to:
-  /// **'Your eating window opens at {time}'**
+  /// **'Until {time}'**
   String notifFastLiveBody(String time);
 
   /// No description provided for @notifFastDoneTitle.
@@ -9706,7 +9670,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifFastDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'{n} hours. Your eating window is open.'**
+  /// **'{n} hours done. You can eat again.'**
   String notifFastDoneBody(int n);
 
   /// No description provided for @newExerciseHint.
@@ -12858,114 +12822,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A folder for your routines'**
   String get routineGroupHint;
-
-  /// No description provided for @ramadanSuhoor.
-  ///
-  /// In en, this message translates to:
-  /// **'Suhoor'**
-  String get ramadanSuhoor;
-
-  /// No description provided for @ramadanIftar.
-  ///
-  /// In en, this message translates to:
-  /// **'Iftar'**
-  String get ramadanIftar;
-
-  /// No description provided for @ramadanMode.
-  ///
-  /// In en, this message translates to:
-  /// **'Ramadan mode'**
-  String get ramadanMode;
-
-  /// No description provided for @ramadanModeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Fast from suhoor to iftar and count your fasts'**
-  String get ramadanModeHint;
-
-  /// No description provided for @ramadanTimesHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Use your city\'s times and adjust them every few days.'**
-  String get ramadanTimesHint;
-
-  /// No description provided for @ramadanDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Ramadan · day {n}'**
-  String ramadanDay(int n);
-
-  /// No description provided for @ramadanUntilIftar.
-  ///
-  /// In en, this message translates to:
-  /// **'Until iftar'**
-  String get ramadanUntilIftar;
-
-  /// No description provided for @ramadanEatWindow.
-  ///
-  /// In en, this message translates to:
-  /// **'You can eat'**
-  String get ramadanEatWindow;
-
-  /// No description provided for @ramadanIftarAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Iftar at {time}'**
-  String ramadanIftarAt(String time);
-
-  /// No description provided for @ramadanSuhoorUntil.
-  ///
-  /// In en, this message translates to:
-  /// **'Suhoor until {time}'**
-  String ramadanSuhoorUntil(String time);
-
-  /// No description provided for @ramadanSkippedToday.
-  ///
-  /// In en, this message translates to:
-  /// **'Not fasting today'**
-  String get ramadanSkippedToday;
-
-  /// No description provided for @ramadanSkippedHint.
-  ///
-  /// In en, this message translates to:
-  /// **'It counts as a day to make up'**
-  String get ramadanSkippedHint;
-
-  /// No description provided for @ramadanFasted.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, =1{1 fast} other{{n} fasts}}'**
-  String ramadanFasted(int n);
-
-  /// No description provided for @ramadanOwed.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} to make up'**
-  String ramadanOwed(int n);
-
-  /// No description provided for @ramadanSkip.
-  ///
-  /// In en, this message translates to:
-  /// **'Not fasting today'**
-  String get ramadanSkip;
-
-  /// No description provided for @ramadanSkipUndo.
-  ///
-  /// In en, this message translates to:
-  /// **'Fasting today'**
-  String get ramadanSkipUndo;
-
-  /// No description provided for @ramadanRestart.
-  ///
-  /// In en, this message translates to:
-  /// **'Start a new Ramadan'**
-  String get ramadanRestart;
-
-  /// No description provided for @ramadanRestartBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Your fasts and days to make up go back to zero.'**
-  String get ramadanRestartBody;
 
   /// No description provided for @trendFullView.
   ///
@@ -16686,6 +16542,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exact grams'**
   String get exactGrams;
+
+  /// No description provided for @fastHowLong.
+  ///
+  /// In en, this message translates to:
+  /// **'How long?'**
+  String get fastHowLong;
+
+  /// No description provided for @fastUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'hours, until {time}'**
+  String fastUntil(String time);
+
+  /// No description provided for @fastReachedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'hours, reached at {time}'**
+  String fastReachedAt(String time);
+
+  /// No description provided for @fastFromNow.
+  ///
+  /// In en, this message translates to:
+  /// **'From now'**
+  String get fastFromNow;
+
+  /// No description provided for @fastFromMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'From your last meal'**
+  String get fastFromMeal;
+
+  /// No description provided for @fastNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not fasting'**
+  String get fastNone;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

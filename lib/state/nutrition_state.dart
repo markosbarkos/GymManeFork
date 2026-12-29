@@ -453,10 +453,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   String mealLabel(Meal m) {
     final custom = slotOf(m)?.name ?? '';
     if (custom.isNotEmpty) return custom;
-    if (ramadan && nutritionBeta && trackerOn(Tracker.fasting)) {
-      if (m == Meal.breakfast) return t.ramadanSuhoor;
-      if (m == Meal.dinner) return t.ramadanIftar;
-    }
     return switch (m) {
       Meal.breakfast => t.mealBreakfast,
       Meal.lunch => t.mealLunch,
@@ -1961,7 +1957,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   void backFromNutrition() => popRoute();
 
-  static const fastPresets = [12, 14, 16, 18, 20, 23];
+  static const fastLeast = 8, fastMost = 23;
   int fastGoalHours = 16;
   DateTime? fastStart;
   final List<FastRecord> fasts = [];
@@ -2058,77 +2054,12 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   }
 
   void setFastGoal(int hours) {
-    final h = hours.clamp(1, 72);
+    final h = hours.clamp(fastLeast, fastMost);
     if (h == fastGoalHours) return;
     fastGoalHours = h;
     _syncFast();
     _persist();
     notifyListeners();
-  }
-
-  bool ramadan = false;
-  int suhoorMinute = 5 * 60;
-  int iftarMinute = 18 * 60 + 30;
-  DateTime? ramadanFrom;
-  final Set<DateTime> ramadanSkipped = {};
-
-  void setRamadan(bool on) {
-    if (ramadan == on) return;
-    ramadan = on;
-    if (on) {
-      ramadanFrom ??= todayDate();
-      fastStart = null;
-      _syncFast();
-    }
-    _persist();
-    notifyListeners();
-  }
-
-  void setRamadanTimes({int? suhoor, int? iftar}) {
-    if (suhoor != null) suhoorMinute = suhoor.clamp(0, 24 * 60 - 1);
-    if (iftar != null) iftarMinute = iftar.clamp(0, 24 * 60 - 1);
-    _persist();
-    notifyListeners();
-  }
-
-  void restartRamadan() {
-    ramadanFrom = todayDate();
-    ramadanSkipped.clear();
-    _persist();
-    notifyListeners();
-  }
-
-  DateTime ramadanAt(DateTime day, int minute) => DateTime(day.year, day.month, day.day, minute ~/ 60, minute % 60);
-
-  bool ramadanSkippedOn(DateTime day) => ramadanSkipped.contains(_dayKey(day));
-
-  void toggleRamadanSkip(DateTime day) {
-    final key = _dayKey(day);
-    if (!ramadanSkipped.remove(key)) ramadanSkipped.add(key);
-    _persist();
-    notifyListeners();
-  }
-
-  int get ramadanDay {
-    final from = ramadanFrom;
-    if (from == null) return 1;
-    return daysBetween(from, todayDate()) + 1;
-  }
-
-  ({int fasted, int owed}) get ramadanCount {
-    final from = ramadanFrom;
-    if (from == null) return (fasted: 0, owed: 0);
-    final now = DateTime.now();
-    final today = _dayKey(now);
-    var fasted = 0, owed = 0;
-    for (var d = from; !d.isAfter(today); d = shiftDays(d, 1)) {
-      if (ramadanSkipped.contains(d)) {
-        owed++;
-      } else if (d.isBefore(today) || !now.isBefore(ramadanAt(d, iftarMinute))) {
-        fasted++;
-      }
-    }
-    return (fasted: fasted, owed: owed);
   }
 
   int get fastStreak {
@@ -2201,14 +2132,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
             'h': fastGoalHours,
             if (fastStart != null) 'on': fastStart!.toIso8601String(),
             if (fasts.isNotEmpty) 'log': fasts.map((r) => r.toJson()).toList(),
-          },
-        if (ramadan || ramadanFrom != null)
-          'ramadan': {
-            'on': ramadan,
-            's': suhoorMinute,
-            'i': iftarMinute,
-            if (ramadanFrom != null) 'from': ramadanFrom!.toIso8601String(),
-            if (ramadanSkipped.isNotEmpty) 'skip': [for (final d in ramadanSkipped) d.toIso8601String()],
           },
       };
 
@@ -2327,7 +2250,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     _loadHome(_homeOut, j?['gone']);
     final fast = j?['fast'];
     final fastMap = fast is Map ? fast.cast<String, dynamic>() : const <String, dynamic>{};
-    fastGoalHours = ((fastMap['h'] as num?)?.toInt() ?? 16).clamp(1, 72);
+    fastGoalHours = ((fastMap['h'] as num?)?.toInt() ?? 16).clamp(fastLeast, fastMost);
     final on = DateTime.tryParse(fastMap['on'] as String? ?? '');
     fastStart = on != null && !on.isAfter(DateTime.now()) ? on : null;
     fasts
@@ -2337,19 +2260,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
           if (e is Map) FastRecord.fromJson(e.cast<String, dynamic>()),
       ].nonNulls)
       ..sort((a, b) => a.start.compareTo(b.start));
-    final rm = j?['ramadan'];
-    final ram = rm is Map ? rm.cast<String, dynamic>() : const <String, dynamic>{};
-    ramadan = ram['on'] == true;
-    suhoorMinute = ((ram['s'] as num?)?.toInt() ?? 5 * 60).clamp(0, 24 * 60 - 1);
-    iftarMinute = ((ram['i'] as num?)?.toInt() ?? 18 * 60 + 30).clamp(0, 24 * 60 - 1);
-    final from = DateTime.tryParse(ram['from'] as String? ?? '');
-    ramadanFrom = from == null ? null : _dayKey(from);
-    ramadanSkipped
-      ..clear()
-      ..addAll([
-        for (final d in (ram['skip'] as List?) ?? const [])
-          if (d is String && DateTime.tryParse(d) != null) _dayKey(DateTime.parse(d)),
-      ]);
     nutritionDay = todayDate();
     _nutritionSetOn = nutritionDay;
     _syncFast();
