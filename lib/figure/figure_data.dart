@@ -260,6 +260,7 @@ class FigureFrame {
 class FigureMotion {
   FigureMotion._(
     this.mode,
+    this.lift,
     this.keys,
     this.yaw,
     this.pitch,
@@ -276,6 +277,8 @@ class FigureMotion {
   );
 
   final FigureMode mode;
+
+  final double lift;
   final int keys;
   final double yaw, pitch, size, seconds, still;
   final FigureFrame frame, stillFrame;
@@ -284,15 +287,30 @@ class FigureMotion {
   final List<FigurePart> parts;
   final List<FigureWire> wires;
 
+  static const _lifts = [0.0, 0.25, -0.25, 0.5, -0.5];
+
   static FigureMotion _read(ByteData data, int at, int joints, FigureGear gear) {
-    final r = _Reader(data, at), mode = FigureMode.values[r.u8()], keys = r.u8(), np = r.u8(), nw = r.u8();
-    final h = r.floats(13), flags = r.u8();
-    r.at++;
+    final r = _Reader(data, at),
+        kind = r.u8(),
+        mode = FigureMode.values[kind & 3],
+        keys = r.u8(),
+        np = r.u8(),
+        nw = r.u8();
+    final h = r.floats(13), flags = r.u8(), sparse = r.u8() != 0;
     final pelvis = r.shorts((flags & 1 != 0 ? 1 : keys) * 3, 10000),
         root = r.shorts((flags & 2 != 0 ? 1 : keys) * 4, 32000);
-    final bits = r.bytes((joints + 7) >> 3), turns = <Float32List>[Float32List(0)];
+    final bits = r.bytes((joints + 7) >> 3),
+        few = sparse ? r.bytes((joints + 7) >> 3) : null,
+        turns = <Float32List>[Float32List(0)];
+    final loop = mode == FigureMode.loop, some = loop ? keys ~/ 4 : (keys - 1) ~/ 4 + 1;
     for (var j = 1; j < joints; j++) {
-      final n = bits[j >> 3] >> (j & 7) & 1 != 0 ? keys : 1, out = Float32List(n * 4);
+      final thin = few != null && few[j >> 3] >> (j & 7) & 1 != 0;
+      final n = thin
+              ? some
+              : bits[j >> 3] >> (j & 7) & 1 != 0
+              ? keys
+              : 1,
+          out = Float32List(n * 4);
       for (var i = 0; i < n; i++) {
         final x = data.getInt16(r.at, Endian.little) / 32000,
             y = data.getInt16(r.at + 2, Endian.little) / 32000,
@@ -303,14 +321,14 @@ class FigureMotion {
         out[i * 4 + 2] = y;
         out[i * 4 + 3] = z;
       }
-      turns.add(out);
+      turns.add(thin ? _filled(out, keys, loop) : out);
     }
     final parts = <FigurePart>[];
     for (var i = 0; i < np; i++) {
-      final id = r.u16(), kind = r.u8();
+      final id = r.u16(), fixed = r.u8();
       r.at++;
-      final q = r.shorts((kind & 1 != 0 ? 1 : keys) * 4, 32000);
-      parts.add(FigurePart(gear[id], q, r.shorts((kind & 2 != 0 ? 1 : keys) * 3, 10000)));
+      final q = r.shorts((fixed & 1 != 0 ? 1 : keys) * 4, 32000);
+      parts.add(FigurePart(gear[id], q, r.shorts((fixed & 2 != 0 ? 1 : keys) * 3, 10000)));
     }
     final wires = <FigureWire>[];
     for (var i = 0; i < nw; i++) {
@@ -319,6 +337,7 @@ class FigureMotion {
     }
     return FigureMotion._(
       mode,
+      _lifts[kind >> 2],
       keys,
       h[0],
       h[1],
@@ -334,6 +353,34 @@ class FigureMotion {
       wires,
     );
   }
+}
+
+Float32List _filled(Float32List from, int keys, bool loop) {
+  final n = from.length ~/ 4, out = Float32List(keys * 4);
+  for (var i = 0; i < keys; i++) {
+    final a = i ~/ 4, f = i % 4 / 4, f2 = f * f, f3 = f2 * f;
+    final w = [
+      -0.5 * f + f2 - 0.5 * f3,
+      1 - 2.5 * f2 + 1.5 * f3,
+      0.5 * f + 2 * f2 - 1.5 * f3,
+      -0.5 * f2 + 0.5 * f3,
+    ];
+    var long = 0.0;
+    for (var c = 0; c < 4; c++) {
+      var v = 0.0;
+      for (var k = 0; k < 4; k++) {
+        final at = loop ? (a + k - 1 + n) % n : math.min(n - 1, math.max(0, a + k - 1));
+        v += w[k] * from[at * 4 + c];
+      }
+      out[i * 4 + c] = v;
+      long += v * v;
+    }
+    long = 1 / math.sqrt(long);
+    for (var c = 0; c < 4; c++) {
+      out[i * 4 + c] *= long;
+    }
+  }
+  return out;
 }
 
 class FigureMoves {

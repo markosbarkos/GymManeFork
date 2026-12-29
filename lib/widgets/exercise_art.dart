@@ -217,7 +217,7 @@ class _LivePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final now = seconds.value;
-    view.paint(canvas, size, motion, cyclePhase(motion.mode, now / motion.seconds), color, dpr: dpr, at: now);
+    view.paint(canvas, size, motion, cyclePhase(motion.mode, now / motion.seconds, motion.lift), color, dpr: dpr, at: now);
   }
 
   @override

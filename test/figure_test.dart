@@ -175,5 +175,20 @@ void main() {
       expect(cyclePhase(FigureMode.rep, 0.5), closeTo(1, 1e-9));
       expect(cyclePhase(FigureMode.rep, 1), closeTo(0, 1e-9));
     });
+
+    test('the lifting half is quicker, without a stop or a step back', () {
+      for (final lift in const [0.25, -0.25, 0.5, -0.5]) {
+        var top = 0, was = 0.0;
+        for (var i = 1; i <= 1000; i++) {
+          final now = cyclePhase(FigureMode.rep, i / 1000, lift);
+          expect((now - was).abs(), lessThan(0.006));
+          if (now > cyclePhase(FigureMode.rep, top / 1000, lift)) top = i;
+          was = now;
+        }
+        expect(top, lift > 0 ? lessThan(440) : greaterThan(560));
+        expect(cyclePhase(FigureMode.rep, 1, lift), closeTo(0, 1e-9));
+        expect(cyclePhase(FigureMode.rep, top / 1000, lift), closeTo(1, 1e-4));
+      }
+    });
   });
 }

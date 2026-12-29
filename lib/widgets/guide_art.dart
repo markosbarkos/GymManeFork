@@ -35,8 +35,8 @@ class FigureBeat {
     turns += by / (holds ? _breathSeconds : cycleToEnd(left, turns, own));
   }
 
-  double phase(FigureMode mode, {required bool holds}) {
-    if (!holds || mode != FigureMode.rep) return cyclePhase(mode, turns);
+  double phase(FigureMode mode, {required bool holds, double lift = 0}) {
+    if (!holds || mode != FigureMode.rep) return cyclePhase(mode, turns, lift);
     final ease = settled * settled * (3 - 2 * settled);
     return ease * (1 - _breathDepth * cyclePhase(FigureMode.rep, turns));
   }
@@ -125,7 +125,7 @@ class _GuideArtState extends State<GuideArt> {
       _seconds += gone;
     }
     if (_view?.turn(View.of(context).display.refreshRate) != false) {
-      _phase.value = _beat.phase(motion.mode, holds: holds);
+      _phase.value = _beat.phase(motion.mode, holds: holds, lift: motion.lift);
     }
   }
 

@@ -50,8 +50,11 @@ class Figures {
   static const _keep = 48;
 }
 
-double cyclePhase(FigureMode mode, double turns) =>
-    mode == FigureMode.loop ? turns - turns.floorToDouble() : (1 - math.cos(2 * math.pi * turns)) / 2;
+double cyclePhase(FigureMode mode, double turns, [double lift = 0]) {
+  if (mode == FigureMode.loop) return turns - turns.floorToDouble();
+  final angle = 2 * math.pi * turns;
+  return (1 - math.cos(angle + lift * (1 - math.cos(angle)))) / 2;
+}
 
 class FigureView {
   FigureView(Figures figures) : _engine = FigureEngine(figures.body);
