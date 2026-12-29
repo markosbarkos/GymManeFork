@@ -142,10 +142,28 @@ void main() {
   group('taps on the notification', () {
     setUp(() {
       fit.guided = true;
-      fit.startWorkout();
-      fit.toggleMuscle('chest');
-      fit.trainContinue();
+      fit.setBySets(false);
+      fit.startPicking();
+      fit.togglePick('I4hDWkc');
       fit.startSession();
+    });
+
+    tearDown(() => fit.setBySets(true));
+
+    test('Continue logs a set when the app was killed before it could act', () {
+      fit.discardSession();
+      fit.setBySets(true);
+      fit.startPicking();
+      fit.togglePick('I4hDWkc');
+      fit.startSession();
+      killAndReopen();
+      final first = fit.session!.exercises.first.sets.first;
+      expect((fit.guide!.phase, first.done), (Phase.work, false));
+
+      LiveWorkout.replayPending({'index': 0, 'progress': position(), 'ids': ['skip']});
+
+      expect((fit.guide!.phase, fit.session!.exercises.first.sets.first.done), (Phase.rest, true));
+      expect(fit.sessionPaused, false);
     });
 
     test('skip counts when the app was killed before it could act', () {

@@ -5,6 +5,8 @@ import 'package:gymmane/models/note.dart';
 import 'package:gymmane/screens/exercise_detail_screen.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
+import 'package:gymmane/widgets/ui_kit.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 Widget _host(Widget Function() screen) => MaterialApp(
       theme: AppTheme.dark,
@@ -45,24 +47,34 @@ void main() {
     fit.persistNow();
   }
 
-  testWidgets('the exercise sheet counts its notes instead of piling them up', (tester) async {
-    addNotes(3);
+  Future<void> change(WidgetTester tester) async {
+    tester.view
+      ..devicePixelRatio = 2
+      ..physicalSize = const Size(780, 1688);
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(_host(ExerciseDetailScreen.new));
+    await tester.tap(find.byIcon(PhosphorIconsBold.dotsThree));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
 
-    expect(find.text(t.noteCount(3)), findsOneWidget);
+  testWidgets('the exercise counts its notes instead of piling them up', (tester) async {
+    addNotes(3);
+    await change(tester);
+
+    expect(find.text('${titleCase(t.notes)} · 3'), findsOneWidget);
     expect(find.text('nota 3'), findsNothing);
     expect(find.text('nota 1'), findsNothing);
-    expect(find.text(t.noteNoneForExercise), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('with none written the sheet says so instead of showing an empty list',
-      (tester) async {
-    await tester.pumpWidget(_host(ExerciseDetailScreen.new));
-    expect(find.text(t.noteNoneForExercise), findsOneWidget);
+  testWidgets('with none written there is no number', (tester) async {
+    await change(tester);
+    expect(find.text(titleCase(t.notes)), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
   });
-
-
-
 
   test('deleting hits the note you pointed at, not another one', () {
     addNotes(5);

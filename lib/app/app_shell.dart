@@ -55,6 +55,7 @@ import '../widgets/steps_card.dart';
 import '../widgets/glass.dart';
 import '../widgets/health_cards.dart';
 import '../widgets/liquid_notch.dart';
+import '../widgets/guide_kit.dart';
 import '../widgets/ui_kit.dart';
 import 'desktop.dart';
 
@@ -86,6 +87,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   int _lastDepth = fit.routeDepth;
   bool _sideways = false;
   bool _forward = true;
+  bool _inPlace = false;
   String? _incoming;
   late final AnimationController _collapse;
   bool _collapsed = false;
@@ -635,6 +637,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       final to = _NavBarState._routes.indexOf(route);
       _sideways = from >= 0 && to >= 0;
       _forward = _sideways ? to > from : fit.routeDepth >= _lastDepth;
+      _inPlace = const {'exercise-detail', 'session'}.containsAll({_lastRoute, route});
       _lastRoute = route;
     }
     _lastDepth = fit.routeDepth;
@@ -647,6 +650,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       switchOutCurve: const Interval(0.7, 1, curve: Curves.easeInCubic),
       transitionBuilder: (child, animation) {
         final incoming = (child.key as ValueKey?)?.value == fit.route;
+        if (_inPlace) {
+          if (!incoming) return child;
+          return FadeTransition(
+            opacity: CurveTween(curve: Curves.easeInOut)
+                .animate(animation is CurvedAnimation ? animation.parent : animation),
+            child: child,
+          );
+        }
         return AnimatedBuilder(
           animation: animation,
           child: child,
@@ -889,7 +900,7 @@ class _ParkedPill extends StatelessWidget {
               ValueListenableBuilder<int>(
                 valueListenable: fit.clock,
                 builder: (_, _, _) => Text(
-                    fit.guiding ? t.minutesLeft(math.max(1, (fit.guideProgress.left / 60).ceil())) : fit.elapsedLabel,
+                    guideWhere(set: true) ?? fit.elapsedLabel,
                     style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary)),
               ),
               const SizedBox(width: 12),

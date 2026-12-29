@@ -4,9 +4,11 @@ import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/models/guide.dart';
+import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/figure_view.dart';
 import 'package:gymmane/widgets/guide_art.dart';
+import 'package:gymmane/widgets/guide_kit.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 const fly = 'yz9nUhF';
@@ -14,7 +16,7 @@ const push = 'I4hDWkc';
 const plank = 'side-plank-hold';
 const bench = 'EIeI8Vf';
 
-Future<void> open(WidgetTester tester, {Size size = const Size(390, 844)}) async {
+Future<void> open(WidgetTester tester, {Size size = const Size(390, 844), bool sets = false}) async {
   tester.view
     ..devicePixelRatio = 2
     ..physicalSize = size * 2;
@@ -22,6 +24,7 @@ Future<void> open(WidgetTester tester, {Size size = const Size(390, 844)}) async
   guideNow = tester.binding.clock.now;
   fit.resetAllData();
   fit.onboarded = true;
+  fit.setBySets(sets);
 }
 
 Future<void> show(WidgetTester tester) async {
@@ -71,6 +74,8 @@ void main() {
     await open(tester);
     fit.startWorkout(['chest']);
     fit.trainContinue();
+    fit.sessionPicks.where((id) => !fit.canPickSets(id)).toList().forEach(fit.togglePick);
+    if (fit.sessionPicks.isEmpty) fit.togglePick(push);
     await show(tester);
 
     expect(find.text('Chest'), findsWidgets);
@@ -111,10 +116,77 @@ void main() {
     await tap(tester, find.byIcon(PhosphorIconsBold.dotsThree));
     expect(fit.sessionPaused, true, reason: 'the list waits for you');
     expect(find.text('End workout'), findsOneWidget);
-    await tap(tester, find.text('End workout'), 2);
+    await tap(tester, find.text('End workout'), 1);
+    expect(find.text('End workout?'), findsOneWidget);
+    await tap(tester, find.text('Just stopping'), 2);
     expect(fit.session!.complete, true);
+    expect(fit.session!.ended, EndWhy.just);
+    expect(find.text('What you did counts'), findsOneWidget);
+    await tap(tester, find.byIcon(PhosphorIconsBold.dotsThree));
     expect(find.text('Keep training'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await close(tester);
+  });
+
+  testWidgets('by sets there is no clock: do the reps, tap Continue, rest', (tester) async {
+    await open(tester, sets: true);
+    run([push, fly]);
+    await show(tester);
+
+    final first = fit.session!.exercises.first;
+    expect(find.text('Set 1 of 3'), findsOneWidget);
+    expect(find.text('Exercise 1 of 2'), findsOneWidget);
+    expect(find.text('Get ready'), findsNothing);
+    expect(find.text('${first.sets.first.aim}'), findsOneWidget);
+    await wait(tester, 90);
+    expect(find.text('Set 1 of 3'), findsOneWidget, reason: 'a set waits for you');
+
+    await tap(tester, find.text('Continue'));
+    expect(find.text('Rest'), findsOneWidget);
+    expect(find.text('Next: set 2 of 3'), findsOneWidget);
+    expect((first.sets.first.done, first.sets.first.reps), (true, first.sets.first.aim));
+    await tap(tester, find.text('Continue'));
+    expect(find.text('Set 2 of 3'), findsOneWidget);
+
+    await tap(tester, find.byType(RepRing));
+    expect(find.text('How many did you do?'), findsOneWidget);
+    await tap(tester, find.byIcon(PhosphorIconsBold.minus), 0.2);
+    await tap(tester, find.byIcon(PhosphorIconsBold.minus), 0.2);
+    await tap(tester, find.text('Save'), 1);
+    expect((first.sets[1].done, first.sets[1].reps), (true, first.sets[1].aim! - 2));
+    expect(find.text('Rest'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('with weights there is a button for doing fewer', (tester) async {
+    await open(tester, sets: true);
+    run([bench]);
+    await show(tester);
+    final sets = fit.session!.exercises.first.sets;
+    await tap(tester, find.text('I did fewer'), 1);
+    expect(find.text('${sets.first.aim! - 1}'), findsOneWidget);
+    await tap(tester, find.text('Save'), 1);
+    expect((sets.first.done, sets.first.reps), (true, sets.first.aim! - 1));
+    expect(find.text('I did fewer'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('a set can be skipped, and one exercise ends on All done', (tester) async {
+    await open(tester, sets: true);
+    run([push]);
+    await show(tester);
+    await tap(tester, find.byIcon(PhosphorIconsBold.dotsThree));
+    await tap(tester, find.text('Skip this set'), 1);
+    expect(find.text('Set 2 of 3'), findsOneWidget, reason: 'nothing to rest from');
+    expect(fit.session!.exercises.first.sets.first.done, false);
+    await tap(tester, find.text('Continue'));
+    await tap(tester, find.text('Continue'));
+    await tap(tester, find.text('Continue'), 2);
+    expect(fit.session!.complete, true);
+    expect(find.text('All done'), findsOneWidget);
+    expect(find.text('2 sets done'), findsOneWidget);
+    await tap(tester, find.text('Done'), 1.5);
+    expect((fit.session, fit.sessions.length), (null, 1));
     await close(tester);
   });
 
@@ -156,20 +228,48 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('ending with nothing done asks first', (tester) async {
+  testWidgets('by sets the small bar says which exercise, or which set', (tester) async {
+    await open(tester, sets: true);
+    run([push, fly]);
+    await show(tester);
+    await tap(tester, find.byIcon(PhosphorIconsRegular.caretDown), 1.5);
+    expect(find.text('Exercise 1 of 2'), findsOneWidget);
+    await tap(tester, find.text('Exercise 1 of 2'), 1.5);
+    expect((fit.route, fit.sessionPaused), ('session', false));
+    run([push]);
+    await wait(tester, 1);
+    await tap(tester, find.byIcon(PhosphorIconsRegular.caretDown), 1.5);
+    expect(find.text('Set 1 of 3'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('ending asks why, once', (tester) async {
     await open(tester);
     run([fly]);
     await show(tester);
-    await tap(tester, find.byIcon(PhosphorIconsBold.dotsThree));
-    await tap(tester, find.text('End workout'), 1);
-    expect(find.text('Discard workout?'), findsOneWidget);
-    await tap(tester, find.text('Keep training'), 1);
-    expect((fit.guiding, fit.sessionPaused), (true, false));
-    await tap(tester, find.byIcon(PhosphorIconsBold.dotsThree));
-    await tap(tester, find.text('End workout'), 1);
-    await tap(tester, find.text('Discard'), 2);
+    Future<void> ask() async {
+      await tap(tester, find.byIcon(PhosphorIconsBold.dotsThree));
+      await tap(tester, find.text('End workout'), 1);
+      expect(find.text('End workout?'), findsOneWidget);
+    }
+
+    await ask();
+    await tester.tapAt(const Offset(20, 60));
+    await wait(tester, 1);
+    expect((fit.guiding, fit.sessionPaused), (true, false), reason: 'closing it goes on');
+
+    await ask();
+    await tap(tester, find.text('No time'), 1.5);
+    expect((fit.route, fit.sessionPaused, fit.sessionParked), ('home', true, true), reason: 'it waits for later today');
+    await tap(tester, find.textContaining('min left'), 1.5);
+    expect(fit.route, 'session');
+
+    await ask();
+    await tap(tester, find.text("I'm sick"), 1);
+    expect(find.text('Get well first'), findsOneWidget);
+    await tap(tester, find.text('Done'), 2);
     expect(fit.session, isNull);
-    expect(fit.sessions, isEmpty);
+    expect(fit.sessions, isEmpty, reason: 'nothing was done');
     await close(tester);
   });
 
@@ -243,6 +343,21 @@ void main() {
       }
     }
 
+    fit.setBySets(true);
+    Future<void> counted(String id) async {
+      run([id]);
+      for (final paused in [false, true]) {
+        fit.sessionPaused = paused;
+        fit.notifyListeners();
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(tester.takeException(), isNull, reason: '${fit.currentExercise!.name} by sets');
+      }
+    }
+
+    for (final id in ids) {
+      await counted(id);
+    }
+
     ids.sort((a, b) => fit.exerciseById(b)!.name.length - fit.exerciseById(a)!.name.length);
     for (final size in const [Size(360, 640), Size(844, 390), Size(640, 360), Size(800, 1280)]) {
       tester.view.physicalSize = size * 2;
@@ -251,6 +366,7 @@ void main() {
         for (final phase in Phase.values) {
           await look(id, phase);
         }
+        await counted(id);
       }
     }
 
@@ -262,6 +378,7 @@ void main() {
       for (final phase in Phase.values) {
         await look(id, phase);
       }
+      await counted(id);
     }
     await close(tester);
   });

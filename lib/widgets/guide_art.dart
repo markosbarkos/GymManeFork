@@ -20,6 +20,7 @@ const double _settleSeconds = 2.4;
 const double _breathSeconds = 4.2;
 const double _breathDepth = 0.035;
 const double _longestGap = 0.25;
+const double _steady = 1000;
 
 double cycleToEnd(double left, double turns, double own) {
   final done = turns - turns.floorToDouble();
@@ -121,7 +122,7 @@ class _GuideArtState extends State<GuideArt> {
     if (gone > 0 && gone < _longestGap) {
       final counted = motion.mode == FigureMode.rep && fit.moveKind(id) == MoveKind.reps;
       final own = counted ? fit.paceOf(id) : motion.seconds;
-      _beat.move(gone, left: clock.leftMs / 1000, own: own, holds: holds && motion.mode != FigureMode.loop);
+      _beat.move(gone, left: clock.counted ? own * _steady : clock.leftMs / 1000, own: own, holds: holds && motion.mode != FigureMode.loop);
       _seconds += gone;
     }
     if (_view?.turn(View.of(context).display.refreshRate) != false) {

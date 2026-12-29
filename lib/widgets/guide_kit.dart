@@ -84,13 +84,113 @@ String guideLine(GuideClock g, SessionExercise e, int at) {
 String doseOf(SessionExercise e, {bool weight = true}) {
   final sets = e.sets.where((st) => st.counts).toList();
   if (sets.isEmpty) return '';
-  final seconds = fit.setSeconds(e.id, sets.first), many = sets.length;
-  final one = seconds >= 300 ? t.doseMinutes((seconds / 60).round()) : t.doseOnce(seconds);
+  final st = sets.first, many = sets.length;
+  final seconds = fit.setSeconds(e.id, st);
+  final one = fit.goesBySets(e.id)
+      ? st.goal == null
+          ? t.repCount(st.aim ?? st.weakReps)
+          : '${st.goal} ${t.repsUnit(2)}'
+      : seconds >= 300
+          ? t.doseMinutes((seconds / 60).round())
+          : t.doseOnce(seconds);
   final time = many == 1 ? one : '$many × $one';
   return [
     fit.sidesOf(e) > 1 ? t.doseSides(time) : time,
     if (weight && fit.takesWeight(e.id)) fit.weightLabelFor(e.id, sets.first.weight),
   ].join(' · ');
+}
+
+class RepRing extends StatelessWidget {
+  const RepRing({
+    super.key,
+    required this.reps,
+    required this.n,
+    required this.of,
+    required this.look,
+    this.goal,
+    this.live = true,
+    this.size = 122,
+    this.onTap,
+  });
+
+  final int reps;
+  final int n;
+  final int of;
+  final PhaseLook look;
+  final String? goal;
+  final bool live;
+  final double size;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final text = goal ?? '$reps', unit = t.repsUnit(goal == null ? reps : 2);
+    final style = AppTheme.f((text.length < 3 ? 46 : 34) * size / 122, weight: FontWeight.w900, color: gc.text, height: 1)
+        .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    return Semantics(
+      button: onTap != null,
+      label: '$text $unit',
+      excludeSemantics: true,
+      child: Pressable(
+        scale: 0.96,
+        onTap: onTap,
+        child: SizedBox.square(
+          dimension: size,
+          child: CustomPaint(
+            painter: _SetsPainter(n, of, look.ring, gc.text.withValues(alpha: 0.1)),
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 200),
+              opacity: live ? 1 : 0.45,
+              child: Center(
+                child: MediaQuery.withNoTextScaling(
+                  child: SizedBox(
+                    width: size * 0.68,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(text, maxLines: 1, style: style),
+                        SizedBox(height: size * 0.02),
+                        Text(unit,
+                            style: AppTheme.f(14 * size / 122,
+                                weight: FontWeight.w800, color: gc.textSecondary, height: 1.1)),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SetsPainter extends CustomPainter {
+  _SetsPainter(this.n, this.of, this.tone, this.track);
+
+  final int n, of;
+  final Color tone, track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width * 10 / 122, radius = size.width / 2 - width * 0.6;
+    final box = Rect.fromCircle(center: size.center(Offset.zero), radius: radius);
+    final pen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round;
+    final part = math.pi * 2 / math.max(1, of);
+    final gap = of < 2 ? 0.0 : math.min(part * 0.5, width * 1.7 / radius);
+    for (var i = 0; i < math.max(1, of); i++) {
+      canvas.drawArc(
+          box, -math.pi / 2 + part * i + gap / 2, part - gap, false, pen..color = i < n ? tone : track);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SetsPainter old) => old.n != n || old.of != of || old.tone != tone || old.track != track;
 }
 
 class GuideRing extends StatelessWidget {
@@ -167,6 +267,14 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) => old.clock != clock || old.tone != tone || old.track != track;
+}
+
+String? guideWhere({bool set = false}) {
+  final s = fit.session, g = fit.guide;
+  if (s == null || g == null) return null;
+  if (!fit.guideCounts) return t.minutesLeft(math.max(1, (fit.guideProgress.left / 60).ceil()));
+  if (s.exercises.length > 1) return t.exerciseOf(s.currentIndex + 1, s.exercises.length);
+  return set ? t.setNow(g.set + 1, s.exercises[s.currentIndex].sets.length) : null;
 }
 
 class LevelPicker extends StatelessWidget {

@@ -42,6 +42,7 @@ void main() {
   setUp(() {
     guideNow = () => at;
     fit.resetAllData();
+    fit.setBySets(false);
   });
 
   tearDown(() {
@@ -520,7 +521,8 @@ void main() {
   });
 
   test('every exercise in the app can run at every difficulty', () {
-    for (final ex in fit.allExercises) {
+    for (final (ex, sets) in [for (final ex in fit.allExercises) for (final sets in const [false, true]) (ex, sets)]) {
+      fit.bySets = sets;
       for (var level = 0; level < 3; level++) {
         fit.level = level;
         begin([ex.id]);
@@ -528,7 +530,8 @@ void main() {
         final reason = '${ex.id} ${ex.name} $level';
         expect(e.sets, isNotEmpty, reason: reason);
         for (final st in e.sets) {
-          expect(st.work, greaterThan(4), reason: reason);
+          expect(fit.setSeconds(ex.id, st), greaterThan(4), reason: reason);
+          expect((st.work == null, st.aim != null), (fit.goesBySets(ex.id), fit.goesBySets(ex.id)), reason: reason);
           expect(st.weight, fit.takesWeight(ex.id) ? greaterThan(0) : 0, reason: reason);
         }
         expect(doseOf(e), isNotEmpty);
@@ -543,6 +546,12 @@ void main() {
             }
           }
           expect(guideLine(g, e, 0), isNotEmpty);
+          expect(g.counted, g.phase == Phase.work && fit.goesBySets(ex.id), reason: reason);
+          if (g.counted) {
+            expect(g.reps, greaterThan(0), reason: reason);
+            fit.guideSkip();
+            continue;
+          }
           at = at.add(Duration(milliseconds: g.leftMs));
           fit.guideTick();
         }

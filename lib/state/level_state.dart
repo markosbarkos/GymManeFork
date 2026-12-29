@@ -3,7 +3,13 @@ part of 'fit_state.dart';
 mixin LevelState on FitCore, ToolsState, LibraryState, SettingsState {
   bool guided = true;
   int level = kMediumLevel;
+  bool bySets = true;
   final Map<String, int> cardioBase = {};
+  final Map<String, bool> ownBySets = {};
+  final Map<String, int> ownSets = {};
+  final Map<String, int> ownReps = {};
+  final Map<String, int> ownSeconds = {};
+  final Map<String, double> nextKg = {};
 
   void setLevel(int to) {
     if (to == level || to < 0 || to > 2) return;
@@ -11,6 +17,47 @@ mixin LevelState on FitCore, ToolsState, LibraryState, SettingsState {
     _persist();
     notifyListeners();
   }
+
+  void setBySets(bool on) {
+    if (on == bySets && ownBySets.isEmpty) return;
+    bySets = on;
+    ownBySets.clear();
+    _persist();
+    notifyListeners();
+  }
+
+  static const _heavyGear = {'Barbell', 'Weighted'};
+
+  bool countable(String id) => modeOf(id).isEmpty && !kUncounted.contains(id);
+
+  bool canPickSets(String id) => countable(id) && !(takesWeight(id) && _heavyGear.contains(exerciseById(id)?.equipment));
+
+  bool goesBySets(String id) => countable(id) && (!canPickSets(id) || (ownBySets[id] ?? bySets));
+
+  void setGoesBySets(String id, bool on) {
+    if (!canPickSets(id)) return;
+    on == bySets ? ownBySets.remove(id) : ownBySets[id] = on;
+    _persist();
+    notifyListeners();
+  }
+
+  int setsOf(String id) => ownSets[id] ?? levelSets(moveKind(id), level);
+
+  int secondsOf(String id) => ownSeconds[id] ?? levelTime(id);
+
+  int repsOf(String id) => ownReps[id] ?? repsIn(id, levelTime(id));
+
+  void _setOwn(Map<String, int> own, String id, int to, int usual) {
+    to == usual ? own.remove(id) : own[id] = to;
+    _persist();
+    notifyListeners();
+  }
+
+  void setOwnSets(String id, int to) => _setOwn(ownSets, id, to.clamp(1, 10), levelSets(moveKind(id), level));
+
+  void setOwnReps(String id, int to) => _setOwn(ownReps, id, to.clamp(1, 100), repsIn(id, levelTime(id)));
+
+  void setOwnSeconds(String id, int to) => _setOwn(ownSeconds, id, to.clamp(5, 600), levelTime(id));
 
   MoveKind moveKind(String id) {
     final mode = modeOf(id);
@@ -33,13 +80,19 @@ mixin LevelState on FitCore, ToolsState, LibraryState, SettingsState {
   int repsIn(String id, int seconds) => math.max(1, (seconds / paceOf(id)).round());
 
   int setSeconds(String id, SessionSet st) =>
-      (st.work ?? st.sec ?? (st.weakReps * paceOf(id)).round()).clamp(1, 18000);
+      (st.work ?? st.sec ?? ((st.aim ?? st.weakReps) * paceOf(id)).round()).clamp(1, 18000);
 
   static const _cardioStep = 600;
 
   int cardioSeconds(String id) =>
       ((cardioBase[id] ?? levelSeconds(MoveKind.cardio, '', kMediumLevel)) + (level - kMediumLevel) * _cardioStep)
           .clamp(300, 18000);
+
+  void setCardioSeconds(String id, int seconds) {
+    keepCardio(id, seconds.clamp(300, 18000));
+    _persist();
+    notifyListeners();
+  }
 
   void keepCardio(String id, int seconds) => cardioBase[id] = seconds - (level - kMediumLevel) * _cardioStep;
 

@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -8,16 +7,19 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../l10n/l10n.dart';
 import '../models/guide.dart';
 import '../models/live_session.dart';
+import '../models/workout.dart';
 import '../services/heart_rate.dart';
 import '../services/librepods_hrm.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
-import '../widgets/dialogs.dart';
 import '../widgets/exercise_media.dart';
 import '../widgets/glass.dart';
 import '../widgets/guide_art.dart';
 import '../widgets/guide_kit.dart';
+import '../widgets/guide_sheets.dart';
+import '../widgets/liquid_notch.dart';
+import '../widgets/look_kit.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/workout_notes.dart';
 
@@ -92,22 +94,24 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
   }
 
   Widget _top(GymColors gc) => Row(children: [
-        _tap(gc, PhosphorIconsRegular.caretDown, 23, t.stepOutOfWorkout, fit.parkSession),
+        TopKey(PhosphorIconsRegular.caretDown, size: 23, label: t.stepOutOfWorkout, onTap: fit.parkSession),
         const SizedBox(width: 8),
         Expanded(
           child: ValueListenableBuilder<int>(
             valueListenable: fit.clock,
             builder: (_, _, _) {
-              final (:left, :bars) = fit.guideProgress;
+              final bars = fit.guideCounts ? fit.guideSetBars : fit.guideProgress.bars;
+              final where = guideWhere();
               return Column(mainAxisSize: MainAxisSize.min, children: [
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Flexible(
-                    child: Text(t.minutesLeft(math.max(1, (left / 60).ceil())),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary, height: 17 / 14)),
-                  ),
-                  _heart(gc),
+                  if (where != null)
+                    Flexible(
+                      child: Text(where,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary, height: 17 / 14)),
+                    ),
+                  _heart(gc, apart: where != null),
                 ]),
                 const SizedBox(height: 7),
                 ExcludeSemantics(
@@ -137,20 +141,10 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
           ),
         ),
         const SizedBox(width: 8),
-        _tap(gc, PhosphorIconsBold.dotsThree, 25, t.moreOptions, _more),
+        TopKey(PhosphorIconsBold.dotsThree, size: 25, label: t.moreOptions, onTap: _more),
       ]);
 
-  Widget _tap(GymColors gc, IconData icon, double size, String label, VoidCallback onTap) => Semantics(
-        button: true,
-        label: label,
-        child: Pressable(
-          scale: 0.9,
-          onTap: onTap,
-          child: SizedBox.square(dimension: 46, child: Icon(icon, size: size, color: gc.text)),
-        ),
-      );
-
-  Widget _heart(GymColors gc) => ListenableBuilder(
+  Widget _heart(GymColors gc, {required bool apart}) => ListenableBuilder(
         listenable: Listenable.merge([HeartRate.strap.bpm, LiveHeartRate.bpm]),
         builder: (_, _) {
           final bpm = HeartRate.strap.bpm.value ?? LiveHeartRate.bpm.value;
@@ -159,7 +153,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
             label: '$bpm ${t.healthBpm}',
             excludeSemantics: true,
             child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 12),
+              padding: EdgeInsetsDirectional.only(start: apart ? 12 : 0),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(PhosphorIconsFill.heart, size: 15, color: Color(0xFFFF4D6D)),
                 const SizedBox(width: 5),
@@ -204,6 +198,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
                     child: SingleChildScrollView(child: Column(children: [_head(context, s, e, g, look), note])),
                   ),
                   const SizedBox(height: 8),
+                  _fewer(gc, e, g),
                   _dock(gc),
                 ]),
               ),
@@ -214,6 +209,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
               const SizedBox(height: 8),
               Expanded(child: SizedBox(width: double.infinity, child: art)),
               const SizedBox(height: 14),
+              _fewer(gc, e, g),
               _dock(gc),
             ]),
     );
@@ -232,7 +228,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
             child: Padding(
               padding: const EdgeInsets.only(left: 8, top: 6),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _Title(guideTitle(g, e)),
+                LookTitle(guideTitle(g, e)),
                 const SizedBox(height: 2),
                 AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 300),
@@ -254,7 +250,19 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
             ),
           ),
           const SizedBox(width: 12),
-          GuideRing(clock: g, look: look, beat: _beat, size: ring),
+          if (g.reps case final reps?)
+            RepRing(
+              reps: reps,
+              goal: e.sets[g.set].goal,
+              n: setSeat(e, g.set).n,
+              of: setSeat(e, g.set).of,
+              look: look,
+              live: g.running,
+              size: ring,
+              onTap: () => _count(e.sets[g.set].aim ?? reps),
+            )
+          else
+            GuideRing(clock: g, look: look, beat: _beat, size: ring),
         ]),
       ),
     );
@@ -321,41 +329,62 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
     );
   }
 
-  Widget _dock(GymColors gc) {
-    final soft = gc.text.withValues(alpha: fit.dark ? 0.09 : 0.07);
-    final paused = fit.sessionPaused;
-    Widget button(IconData icon, double size, String label, int flex, Color back, Color ink, VoidCallback onTap) =>
-        Expanded(
-          flex: flex,
-          child: Semantics(
-            button: true,
-            label: label,
-            child: Pressable(
-              scale: 0.94,
-              onTap: () {
-                HapticFeedback.mediumImpact();
-                onTap();
-              },
-              child: Container(
-                height: 70,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: back, borderRadius: BorderRadius.circular(28)),
-                child: Icon(icon, size: size, color: ink),
-              ),
+  Widget _fewer(GymColors gc, SessionExercise e, GuideClock g) {
+    final reps = g.reps;
+    if (reps == null || reps < 2 || _asks(e.sets[g.set]) || !fit.takesWeight(e.id)) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Semantics(
+        button: true,
+        child: Pressable(
+          scale: 0.95,
+          onTap: () => _count(reps - 1),
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            decoration: BoxDecoration(color: softFill(gc), borderRadius: BorderRadius.circular(22)),
+            child: Align(
+              widthFactor: 1,
+              child: Text(t.didFewer, style: AppTheme.f(15.5, weight: FontWeight.w800, color: gc.text)),
             ),
           ),
-        );
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Row(children: [
-        button(PhosphorIconsFill.skipBack, 24, t.backOneSet, 10, soft, gc.text, fit.guideBack),
-        const SizedBox(width: 8),
-        button(paused ? PhosphorIconsFill.play : PhosphorIconsFill.pause, 31, paused ? t.liveResume : t.livePause, 19,
-            gc.ember, gc.onEmber, fit.toggleSessionPause),
-        const SizedBox(width: 8),
-        button(PhosphorIconsFill.skipForward, 24, t.skipAhead, 10, soft, gc.text, fit.guideSkip),
-      ]),
+        ),
+      ),
     );
+  }
+
+  bool _asks(SessionSet st) => st.goal != null || st.kind == SetKind.failure;
+
+  void _go() {
+    final g = fit.guide, st = fit.guideSet;
+    if (g != null && st != null && g.counted && _asks(st)) {
+      _count(st.aim ?? st.reps);
+    } else {
+      fit.guideSkip();
+    }
+  }
+
+  Future<void> _count(int start) async {
+    final g = fit.guide;
+    HapticFeedback.selectionClick();
+    final did = await askReps(context, start);
+    if (did != null && identical(fit.guide, g)) fit.guideFewer(did);
+  }
+
+  Widget _dock(GymColors gc) {
+    final paused = fit.sessionPaused;
+    final hold = paused ? PhosphorIconsFill.play : PhosphorIconsFill.pause;
+    final holdLabel = paused ? t.liveResume : t.livePause;
+    return Dock([
+      DockKey(icon: PhosphorIconsFill.skipBack, size: 24, label: t.backOneSet, onTap: fit.guideBack),
+      if (fit.guideCounts) ...[
+        DockKey(label: titleCase(t.continueBtn), main: true, onTap: _go),
+        DockKey(icon: hold, label: holdLabel, onTap: fit.toggleSessionPause),
+      ] else ...[
+        DockKey(icon: hold, size: 31, label: holdLabel, main: true, onTap: fit.toggleSessionPause),
+        DockKey(icon: PhosphorIconsFill.skipForward, size: 24, label: t.skipAhead, onTap: fit.guideSkip),
+      ],
+    ]);
   }
 
   Future<void> _more() async {
@@ -370,71 +399,31 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
     if (!fit.guiding) return;
     if (pick == _swap) {
       fit.guideSwap();
+    } else if (pick == _pass) {
+      fit.guidePass();
     } else if (pick == _full) {
       fit.skipDeload();
     } else if (pick is int && pick != fit.session!.currentIndex) {
       fit.guideJump(pick);
     } else if (pick == _end) {
-      if (!mounted || !await _finish(context)) return;
+      if (!mounted) return;
+      final why = await askEnd(context);
+      if (!fit.guiding) return;
+      if (why == EndWhy.time) {
+        fit.parkSession();
+        if (mounted) showNotchToast(context, t.endLater, icon: PhosphorIconsFill.checkCircle, accent: phaseTone(Phase.work));
+        return;
+      }
+      if (why != null) {
+        fit.endGuide(why);
+        return;
+      }
     }
     if (went && fit.guiding && fit.sessionPaused) fit.toggleSessionPause();
   }
-
-  Future<bool> _finish(BuildContext context) async {
-    if (fit.guideDidWork) {
-      fit.finishSession();
-      return true;
-    }
-    final ok = await askConfirm(context,
-        title: t.discardTitle, body: t.discardBody, cancelLabel: t.keepTraining, confirmLabel: t.discard);
-    if (ok) fit.discardSession();
-    return !ok;
-  }
 }
 
-const _swap = 'swap', _end = 'end', _full = 'full';
-
-class _Title extends StatelessWidget {
-  const _Title(this.text);
-
-  static const _sizes = [(27.0, 2), (23.0, 3), (19.0, 3), (17.0, 4), (15.0, 5)];
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final base = DefaultTextStyle.of(context).style;
-    TextStyle style(double size) =>
-        base.merge(AppTheme.f(size, weight: FontWeight.w800, color: gc.text, height: 32 / 27));
-    return LayoutBuilder(builder: (context, room) {
-      final scaler = MediaQuery.textScalerOf(context);
-      bool fits(double size, int lines) {
-        final p = TextPainter(
-          text: TextSpan(text: text, style: style(size)),
-          textDirection: Directionality.of(context),
-          textScaler: scaler,
-          maxLines: lines,
-        )..layout(maxWidth: room.maxWidth);
-        final longest = text.split(' ').fold(0.0, (w, word) {
-          final one = TextPainter(
-            text: TextSpan(text: word, style: style(size)),
-            textDirection: TextDirection.ltr,
-            textScaler: scaler,
-          )..layout();
-          return math.max(w, one.width);
-        });
-        return !p.didExceedMaxLines && longest <= room.maxWidth;
-      }
-
-      final (size, lines) = _sizes.firstWhere((s) => fits(s.$1, s.$2), orElse: () => _sizes.last);
-      return Semantics(
-        header: true,
-        child: Text(text, maxLines: lines, overflow: TextOverflow.ellipsis, style: style(size)),
-      );
-    });
-  }
-}
+const _swap = 'swap', _end = 'end', _full = 'full', _pass = 'pass';
 
 class _MoreSheet extends StatelessWidget {
   const _MoreSheet();
@@ -479,8 +468,16 @@ class _MoreSheet extends StatelessWidget {
             Expanded(child: _button(context, gc, PhosphorIconsRegular.arrowsLeftRight, t.swapShort, _swap)),
             const SizedBox(width: 8),
           ],
-          Expanded(child: _button(context, gc, PhosphorIconsRegular.flag, t.endWorkout, _end)),
+          Expanded(
+            child: fit.guideCounts
+                ? _button(context, gc, PhosphorIconsRegular.skipForward, t.skipSet, _pass)
+                : _button(context, gc, PhosphorIconsRegular.flag, t.endWorkout, _end),
+          ),
         ]),
+        if (fit.guideCounts) ...[
+          const SizedBox(height: 8),
+          _button(context, gc, PhosphorIconsRegular.flag, t.endWorkout, _end),
+        ],
       ]),
     );
   }

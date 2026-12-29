@@ -210,7 +210,7 @@ void main() {
     await tester.pumpWidget(const GymManeApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(t.filters));
+    await tester.tap(find.bySemanticsLabel(t.filters));
     await tester.pumpAndSettle();
 
     expect(find.text(t.placeAll), findsOneWidget);

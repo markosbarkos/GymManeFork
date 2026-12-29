@@ -2,6 +2,7 @@ part of 'fit_state.dart';
 
 mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesState, StatsState, MomentsState, RoutinesState, LevelState, WorkoutState {
   static const _asleepMs = 10000;
+  static const _awayMs = 600000;
   static const _againMs = 2000;
 
   Timer? _guideTimer;
@@ -26,7 +27,17 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
 
   bool _keepsOn(GuideClock g) {
     final ex = currentExercise;
-    return ex != null && g.phase == Phase.work && sidesOf(ex) == 1 && keepsCounting(ex.id);
+    return ex != null && g.phase == Phase.work && !g.counted && sidesOf(ex) == 1 && keepsCounting(ex.id);
+  }
+
+  bool get guideCounts => session?.exercises.any((e) => goesBySets(e.id)) ?? false;
+
+  List<double> get guideSetBars {
+    final s = session;
+    if (s == null) return const [];
+    double done(SessionExercise e) => e.sets.isEmpty ? 0 : e.sets.where((st) => !st.open).length / e.sets.length;
+    if (s.exercises.length != 1) return [for (final e in s.exercises) done(e)];
+    return [for (final st in s.exercises.first.sets) st.open ? 0 : 1];
   }
 
   int _restBetween(List<SessionExercise> exs, SetSpot done, SetSpot next) {
@@ -105,20 +116,26 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     final s = session;
     if (s == null || !guiding) return;
     for (final e in s.exercises) {
-      for (final st in e.sets) {
-        st.work ??= setSeconds(e.id, st);
-      }
+      _aimSets(e.id, e.sets);
     }
     final at = firstSpot(s.exercises, s.currentIndex, (i, j) => s.exercises[i].sets[j].open);
     if (at == null) {
       s.guide = null;
       return;
     }
-    s.currentIndex = at.ex;
-    _enter(GuideClock(Phase.ready, kReadySeconds, set: at.set), run: run);
+    _arriveAt(at, run: run);
   }
 
-  void _enter(GuideClock g, {bool run = true}) {
+  void _arriveAt(SetSpot at, {bool run = true, int own = -1}) {
+    session!.currentIndex = at.ex;
+    if (goesBySets(session!.exercises[at.ex].id)) {
+      _startWork(at.set, 0, run: run, opening: true);
+    } else {
+      _enter(GuideClock(Phase.ready, kReadySeconds, set: at.set, own: own), run: run);
+    }
+  }
+
+  void _enter(GuideClock g, {bool run = true, bool opening = false}) {
     final s = session!;
     s.guide = g;
     _guideShown = g.left;
@@ -129,22 +146,24 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     _persist();
     clock.value++;
     notifyListeners();
-    _tell(g);
+    _tell(g, opening: opening);
   }
 
   void _watchGuide() {
     _guideTimer?.cancel();
+    if (guide?.counted ?? true) return;
     _guideTimer = Timer.periodic(const Duration(milliseconds: 100), (_) => guideTick());
   }
 
-  void _tell(GuideClock g) {
+  void _tell(GuideClock g, {bool opening = false}) {
     if (!voiceCoach || sessionPaused) return;
     final next = voiceNext();
     final line = switch (g.phase) {
       Phase.ready => next,
       Phase.rest => next == null ? null : '${t.voiceRest(voiceDuration(g.seconds))} $next',
       Phase.turn => t.switchSides,
-      Phase.work => t.voiceGo,
+      Phase.work when g.counted && g.side > 0 => t.switchSides,
+      Phase.work => opening ? next : t.voiceGo,
     };
     if (line != null) VoiceCoach.say(line, voiceLocale);
   }
@@ -153,13 +172,14 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
   String? voiceNext() {
     final ex = currentExercise, st = guideSet;
     if (!guiding || ex == null || st == null) return super.voiceNext();
-    final time = voiceDuration(setSeconds(ex.id, st));
+    final aim = st.aim;
+    final time = aim != null && goesBySets(ex.id) ? t.voiceReps(aim) : voiceDuration(setSeconds(ex.id, st));
     return t.voiceNext(ex.name, takesWeight(ex.id) && st.weight > 0 ? '$time, ${weightLabelFor(ex.id, st.weight)}' : time);
   }
 
   void guideTick() {
     final g = guide;
-    if (g == null || !g.running || !guiding) {
+    if (g == null || !g.running || g.counted || !guiding) {
       _guideTimer?.cancel();
       return;
     }
@@ -196,7 +216,7 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
 
   void _guideOn({int asleepMs = 0}) {
     final g = guide!;
-    final slept = asleepMs > _asleepMs;
+    final slept = asleepMs > (goesBySets(currentExercise!.id) ? _awayMs : _asleepMs);
     if (slept) _dropSleep(asleepMs);
     if (!slept) _cue(rested: g.phase == Phase.rest);
     if (g.phase == Phase.work) {
@@ -213,18 +233,27 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     if (since != null) _runningSince = since.add(Duration(milliseconds: ms));
   }
 
-  void _startWork(int set, int side) {
-    final ex = currentExercise!;
-    _enter(GuideClock(Phase.work, setSeconds(ex.id, ex.sets[set]), set: set, side: side));
+  void _startWork(int set, int side, {bool run = true, bool opening = false}) {
+    final ex = currentExercise!, st = ex.sets[set];
+    final counted = goesBySets(ex.id);
+    if (counted) st.aim ??= st.weakReps;
+    _enter(
+        GuideClock(Phase.work, setSeconds(ex.id, st), set: set, side: side, reps: counted ? st.aim : null),
+        run: run,
+        opening: opening);
   }
 
-  void _closeSide({required bool whole}) {
+  void _closeSide({required bool whole, int? did}) {
     final s = session!, g = guide!, ex = currentExercise!, st = ex.sets[g.set];
     final sides = sidesOf(ex);
     final ran = whole ? g.seconds : g.goneMs ~/ 1000 + guideExtra;
     final timed = modeOf(ex.id).isNotEmpty;
-    final reps = whole ? repsIn(ex.id, g.seconds) : (ran / paceOf(ex.id)).floor();
-    final real = whole || _counts(ex, ran);
+    final reps = g.counted
+        ? did ?? g.reps!
+        : whole
+            ? repsIn(ex.id, g.seconds)
+            : (ran / paceOf(ex.id)).floor();
+    final real = g.counted ? reps > 0 : whole || _counts(ex, ran);
     if (timed) {
       if (real) st.sec = g.side > 0 ? math.min(st.sec ?? ran, ran) : ran;
     } else if (sides > 1) {
@@ -234,7 +263,11 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
       st.reps = reps;
     }
     if (g.side + 1 < sides && real) {
-      _enter(GuideClock(Phase.turn, turnSeconds, set: g.set, side: g.side + 1));
+      if (g.counted && sideRestSeconds <= 0) {
+        _startWork(g.set, g.side + 1);
+      } else {
+        _enter(GuideClock(Phase.turn, turnSeconds, set: g.set, side: g.side + 1));
+      }
       return;
     }
     final spot = (ex: s.currentIndex, set: g.set);
@@ -255,11 +288,13 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
       guideEnd();
       return;
     }
-    final rest = _restBetween(s.exercises, spot, next);
+    final rest = g.counted && !real ? 0 : _restBetween(s.exercises, spot, next);
+    if (rest <= kReadySeconds) {
+      _arriveAt(next, own: spot.ex);
+      return;
+    }
     s.currentIndex = next.ex;
-    _enter(rest > kReadySeconds
-        ? GuideClock(Phase.rest, rest, set: next.set, own: spot.ex)
-        : GuideClock(Phase.ready, kReadySeconds, set: next.set, own: spot.ex));
+    _enter(GuideClock(Phase.rest, rest, set: next.set, own: spot.ex));
   }
 
   void _refill(SessionExercise ex, SessionSet st) {
@@ -267,16 +302,44 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     if (modeOf(ex.id).isNotEmpty) {
       st.sec = work;
     } else {
-      st.reps = repsIn(ex.id, work);
+      st.reps = st.work == null ? st.aim ?? st.reps : repsIn(ex.id, work);
       if (st.repsR != null) st.repsR = st.reps;
     }
   }
 
-  void guideSkip() {
+  void guideFewer(int did) {
     final g = guide;
-    if (g == null || !guiding) return;
+    if (g == null || !guiding || !g.counted) return;
+    _closeSide(whole: true, did: math.max(0, did));
+    if (guiding && sessionPaused) toggleSessionPause();
+  }
+
+  void guidePass() {
+    final s = session, g = guide;
+    if (s == null || g == null || !guiding) return;
     if (g.phase == Phase.work) {
-      _closeSide(whole: false);
+      _closeSide(whole: false, did: 0);
+    } else {
+      final at = (ex: s.currentIndex, set: g.set);
+      s.exercises[at.ex].sets[at.set].passed = true;
+      s.trail.add(at);
+      final next = nextSpot(s.exercises, at.ex, (i, j) => s.exercises[i].sets[j].open);
+      if (next == null) {
+        guideEnd();
+        return;
+      }
+      _arriveAt(next, own: at.ex);
+    }
+    if (guiding && sessionPaused) toggleSessionPause();
+  }
+
+  void guideSkip() {
+    final g = guide, ex = currentExercise;
+    if (g == null || ex == null || !guiding) return;
+    if (g.phase == Phase.work) {
+      _closeSide(whole: g.counted);
+    } else if (goesBySets(ex.id)) {
+      _startWork(g.set, g.phase == Phase.turn ? 1 : 0);
     } else if (g.leftMs > kLeadMs + 200) {
       g.lead();
       _guideShown = g.left;
@@ -291,14 +354,15 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
   void guideBack() {
     final s = session, g = guide;
     if (s == null || g == null || !guiding) return;
-    if (g.phase == Phase.work && g.goneMs > _againMs) {
+    if (g.phase == Phase.work && !g.counted && g.goneMs > _againMs) {
       _startWork(g.set, g.side);
     } else if (g.side > 0) {
+      _refill(s.exercises[s.currentIndex], s.exercises[s.currentIndex].sets[g.set]);
       _startWork(g.set, 0);
     } else {
       final at = _backSpot(s);
       if (at == null) {
-        _enter(GuideClock(Phase.ready, kReadySeconds, set: g.set));
+        _arriveAt((ex: s.currentIndex, set: g.set));
       } else {
         final st = s.exercises[at.ex].sets[at.set]
           ..done = false
@@ -341,11 +405,8 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     }
     final at = e.sets.indexWhere((st) => st.open);
     if (at < 0) return;
-    s.currentIndex = ex;
-    for (final st in e.sets) {
-      st.work ??= setSeconds(e.id, st);
-    }
-    _enter(GuideClock(Phase.ready, kReadySeconds, set: at));
+    _aimSets(e.id, e.sets);
+    _arriveAt((ex: ex, set: at));
     if (sessionPaused) toggleSessionPause();
   }
 
@@ -356,7 +417,13 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     if (s == null) return false;
     if (s.exercises.any((e) => e.sets.any((st) => st.done))) return true;
     if (g == null || ex == null) return false;
-    return g.side > 0 || (g.phase == Phase.work && _counts(ex, g.goneMs ~/ 1000));
+    return g.side > 0 || (g.phase == Phase.work && !g.counted && _counts(ex, g.goneMs ~/ 1000));
+  }
+
+  void endGuide(EndWhy why) {
+    session?.ended = why;
+    guideEnd();
+    if (why == EndWhy.sick && isSessionComplete) saveAndExit();
   }
 
   bool _counts(SessionExercise ex, int ran) =>
@@ -453,6 +520,14 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
   void _bankRunning(GuideClock g) {
     final ex = currentExercise!, st = ex.sets[g.set];
     if (st.done) return;
+    if (g.counted) {
+      if (g.side > 0) {
+        st
+          ..repsR = 0
+          ..done = true;
+      }
+      return;
+    }
     final ran = g.goneMs ~/ 1000 + guideExtra;
     if (modeOf(ex.id).isNotEmpty) {
       if (g.side > 0) {

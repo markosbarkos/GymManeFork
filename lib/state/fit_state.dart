@@ -304,6 +304,31 @@ class FitState extends FitCore
     ((data['cardioTime'] as Map?) ?? const {}).forEach((k, v) {
       if (k is String && v is num) cardioBase[k] = v.toInt().clamp(300, 18000);
     });
+    bySets = data['bySets'] != false;
+    ownBySets
+      ..clear()
+      ..addAll({
+        for (final MapEntry(:key, :value) in ((data['exBySets'] as Map?) ?? const {}).entries)
+          if (key is String && value is bool) key: value,
+      });
+    for (final (own, key, low, high) in [
+      (ownSets, 'exSets', 1, 10),
+      (ownReps, 'exReps', 1, 100),
+      (ownSeconds, 'exTime', 5, 600),
+    ]) {
+      own
+        ..clear()
+        ..addAll({
+          for (final MapEntry(key: id, :value) in ((data[key] as Map?) ?? const {}).entries)
+            if (id is String && value is num) id: value.toInt().clamp(low, high),
+        });
+    }
+    nextKg
+      ..clear()
+      ..addAll({
+        for (final MapEntry(:key, :value) in ((data['exKg'] as Map?) ?? const {}).entries)
+          if (key is String && value is num && value.isFinite && value >= 0) key: value.toDouble(),
+      });
     heatmapRange = data['heatRange'] == 'year' ? 'year' : 'weeks';
     alarmStyle = data['alarmStyle'] as String? ?? 'quiet';
     RestAlarm.instance.style = alarmStyle;
@@ -750,6 +775,12 @@ class FitState extends FitCore
         'stepLb': stepLb,
         'level': level,
         if (cardioBase.isNotEmpty) 'cardioTime': cardioBase,
+        if (!bySets) 'bySets': false,
+        if (ownBySets.isNotEmpty) 'exBySets': ownBySets,
+        if (ownSets.isNotEmpty) 'exSets': ownSets,
+        if (ownReps.isNotEmpty) 'exReps': ownReps,
+        if (ownSeconds.isNotEmpty) 'exTime': ownSeconds,
+        if (nextKg.isNotEmpty) 'exKg': nextKg,
         'heatRange': heatmapRange,
         'alarmStyle': alarmStyle,
         'noSuggest': noSuggest.toList(),
@@ -974,6 +1005,12 @@ class FitState extends FitCore
     _builtInExercises = null;
     level = kMediumLevel;
     cardioBase.clear();
+    bySets = true;
+    ownBySets.clear();
+    ownSets.clear();
+    ownReps.clear();
+    ownSeconds.clear();
+    nextKg.clear();
     restSeconds = 0;
     miniRestSeconds = 20;
     changeRestSeconds = 0;

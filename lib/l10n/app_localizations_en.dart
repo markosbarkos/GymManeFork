@@ -2456,9 +2456,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get nextToday => 'Next today';
-
-  @override
   String get planAboutMe => 'About me:';
 
   @override
@@ -2658,9 +2655,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get alreadyInRoutine => 'Already in it';
 
   @override
   String get restInRoutine => 'Rest in this routine';
@@ -8531,16 +8525,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get levelHard => 'Hard';
 
   @override
-  String planOne(int minutes) {
-    return '1 exercise · $minutes min';
-  }
-
-  @override
-  String planMany(int n, int minutes) {
-    return '$n exercises · $minutes min';
-  }
-
-  @override
   String doseMinutes(int minutes) {
     return '$minutes min';
   }
@@ -8645,7 +8629,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpRepsA =>
-      'By time. The drawing sets the pace: usually one rep every 4 seconds with weights and every 3 without. So 40 seconds with weights is 10 reps.';
+      'By sets, you do the reps you see and tap Continue. By time, the drawing sets the pace: about one rep every 4 seconds with weights and every 3 without.';
 
   @override
   String helpLbA(String settings, String option) {
@@ -8976,5 +8960,182 @@ class AppLocalizationsEn extends AppLocalizations {
       one: 'And one more',
     );
     return '$_temp0';
+  }
+
+  @override
+  String exerciseOf(int n, int total) {
+    return 'Exercise $n of $total';
+  }
+
+  @override
+  String get didFewer => 'I did fewer';
+
+  @override
+  String get howManyDid => 'How many did you do?';
+
+  @override
+  String get skipSet => 'Skip this set';
+
+  @override
+  String get endAsk => 'End workout?';
+
+  @override
+  String get endHard => 'It\'s too hard';
+
+  @override
+  String get endTime => 'No time';
+
+  @override
+  String get endSick => 'I\'m sick';
+
+  @override
+  String get endJust => 'Just stopping';
+
+  @override
+  String get endLater => 'Finish it later today';
+
+  @override
+  String get endGetWell => 'Get well first';
+
+  @override
+  String get endDoctor => 'Chest pain or dizzy? Get medical help now.';
+
+  @override
+  String get endCounts => 'What you did counts';
+
+  @override
+  String get allDone => 'All done';
+
+  @override
+  String get loggedLine => 'Logged';
+
+  @override
+  String get minutesUnit => 'min';
+
+  @override
+  String repsUnit(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'reps',
+      one: 'rep',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String setsUnit(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'sets',
+      one: 'set',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String movesUnit(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'moves',
+      one: 'move',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String setsDone(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n sets done',
+      one: '$n set done',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mainlyMuscle(String muscle) {
+    return 'Mainly $muscle';
+  }
+
+  @override
+  String get shareIt => 'Share it';
+
+  @override
+  String get saveChangesShort => 'Save changes';
+
+  @override
+  String nextNamed(String name) {
+    return 'Next: $name';
+  }
+
+  @override
+  String tryNamed(String name) {
+    return 'Try $name';
+  }
+
+  @override
+  String get changeIt => 'Change it';
+
+  @override
+  String get goBy => 'Go by';
+
+  @override
+  String get bySetsShort => 'Sets';
+
+  @override
+  String get byTimeShort => 'Time';
+
+  @override
+  String get repsShort => 'Reps';
+
+  @override
+  String get weightShort => 'Weight';
+
+  @override
+  String get mostWork => 'Most of the work';
+
+  @override
+  String get someWork => 'Some of the work';
+
+  @override
+  String get noWork => 'Not trained here';
+
+  @override
+  String get heatMost => 'Most';
+
+  @override
+  String get heatSome => 'Some';
+
+  @override
+  String get archivedShort => 'Archived';
+
+  @override
+  String get stepsMore => 'More about it';
+
+  @override
+  String get editShort => 'Edit';
+
+  @override
+  String get familyPush => 'Push';
+
+  @override
+  String get familyPull => 'Pull';
+
+  @override
+  String get familyLegs => 'Legs';
+
+  @override
+  String get familyCore => 'Core';
+
+  @override
+  String get workoutsGoBy => 'Workouts go by';
+
+  @override
+  String aboutMinutes(int minutes) {
+    return 'about $minutes min';
   }
 }

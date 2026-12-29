@@ -14,6 +14,7 @@ class SessionSet {
   bool half = false;
   bool passed = false;
   int? work;
+  int? aim;
   SetKind kind;
   double? rpe;
   int? sec;
@@ -39,7 +40,9 @@ class SessionSet {
       work: work);
 
   SessionSet copy({bool done = false}) =>
-      SessionSet(reps, weight, done, kind: kind, rpe: rpe, sec: sec, km: km, repsR: repsR, goal: goal)..work = work;
+      SessionSet(reps, weight, done, kind: kind, rpe: rpe, sec: sec, km: km, repsR: repsR, goal: goal)
+        ..work = work
+        ..aim = aim;
 
   Map<String, dynamic> toJson() => {
         'r': reps,
@@ -50,6 +53,7 @@ class SessionSet {
         if (half && !done) 'h': true,
         if (passed) 'p': true,
         if (work != null) 'wk': work,
+        if (aim != null) 'am': aim,
         if (kind != SetKind.normal) 'k': kind.index,
         if (rpe != null) 'e': rpe,
         if (sec != null) 't': sec,
@@ -72,7 +76,8 @@ class SessionSet {
       )
         ..half = j['h'] as bool? ?? false
         ..passed = j['p'] as bool? ?? false
-        ..work = (j['wk'] as num?)?.toInt();
+        ..work = (j['wk'] as num?)?.toInt()
+        ..aim = (j['am'] as num?)?.toInt();
 }
 
 class SessionExercise {
@@ -113,6 +118,8 @@ class SessionExercise {
       );
 }
 
+enum EndWhy { hard, time, sick, just }
+
 class WorkoutSession {
   WorkoutSession();
 
@@ -136,6 +143,9 @@ class WorkoutSession {
   int? lastDoneElapsed;
   GuideClock? guide;
   List<SetSpot> trail = [];
+  EndWhy? ended;
+
+  bool get lone => exercises.length == 1 && routineId == null && !manual;
 
   int? get restRemaining {
     final frozen = restFrozen;

@@ -4,6 +4,7 @@ mixin LibraryState on FitCore {
   String exSearch = '';
   String? exMuscleFilter;
   String? exZoneFilter;
+  String? exFamily;
   String? exDifficultyFilter;
   String? exEquipmentFilter;
   String? exKindFilter;
@@ -101,6 +102,7 @@ mixin LibraryState on FitCore {
     exSearch = '';
     exMuscleFilter = null;
     exZoneFilter = null;
+    exFamily = null;
     exDifficultyFilter = null;
     exEquipmentFilter = null;
     exKindFilter = null;
@@ -120,12 +122,21 @@ mixin LibraryState on FitCore {
   void setMuscleFilter(String id) {
     exMuscleFilter = exMuscleFilter == id ? null : id;
     exZoneFilter = null;
+    exFamily = null;
     notifyListeners();
   }
 
   void setZoneFilter(String? zone) {
     exZoneFilter = zone;
     exMuscleFilter = null;
+    exFamily = null;
+    notifyListeners();
+  }
+
+  void setFamily(String? family) {
+    exFamily = family;
+    exMuscleFilter = null;
+    exZoneFilter = null;
     notifyListeners();
   }
 
@@ -169,9 +180,11 @@ mixin LibraryState on FitCore {
 
   List<Exercise> exercisesMatching(String query) {
     final matchesSearch = exerciseSearch(query);
+    final family = query.trim().isEmpty ? exFamily : null;
     final list = allExercises.where((ex) {
       if (isArchived(ex.id) != exArchivedOnly) return false;
       if (exFavouritesOnly && favorites[ex.id] != true) return false;
+      if (family != null && muscleFamily(ex.primary) != family) return false;
       if (!matchesSearch(ex)) return false;
       if (exMuscleFilter != null &&
           ex.primary != exMuscleFilter &&

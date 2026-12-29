@@ -25,13 +25,14 @@ int levelSeconds(MoveKind kind, String difficulty, int level) {
 }
 
 class GuideClock {
-  GuideClock(this.phase, this.seconds, {this.set = 0, this.side = 0, this.own = -1, int? left})
+  GuideClock(this.phase, this.seconds, {this.set = 0, this.side = 0, this.own = -1, this.reps, int? left})
       : _left = left ?? seconds * 1000;
 
   final Phase phase;
   final int set;
   final int side;
   final int own;
+  final int? reps;
   int seconds;
   int _left;
   DateTime? _endsAt;
@@ -40,13 +41,15 @@ class GuideClock {
 
   bool get running => _endsAt != null;
 
+  bool get counted => reps != null;
+
   int get rawLeftMs => _endsAt?.difference(guideNow()).inMilliseconds ?? _left;
 
   int get leftMs => math.max(0, rawLeftMs);
 
   int get left => (leftMs / 1000).ceil();
 
-  int get goneMs => math.max(0, seconds * 1000 - leftMs);
+  int get goneMs => math.max(0, seconds * 1000 - (counted ? rawLeftMs : leftMs));
 
   void start() {
     _left = rawLeftMs;
@@ -80,6 +83,7 @@ class GuideClock {
         if (set > 0) 'j': set,
         if (side > 0) 'd': side,
         if (own >= 0) 'o': own,
+        if (counted) 'r': reps,
       };
 
   static GuideClock? fromJson(Object? raw) {
@@ -91,6 +95,7 @@ class GuideClock {
         set: math.max(0, n('j') ?? 0),
         side: math.max(0, n('d') ?? 0),
         own: n('o') ?? -1,
+        reps: n('r'),
         left: math.min(n('l') ?? seconds * 1000, seconds * 1000));
   }
 }

@@ -25,6 +25,25 @@ const Set<String> kFastMoves = {
   'cross-body-mountain-climber',
 };
 
+const Set<String> kUncounted = {
+  'mweqJin',
+  'high-knees',
+  'mountain-climber',
+  'cross-body-mountain-climber',
+  'lateral-shuffle',
+  'flutter-kick',
+  'jump-rope',
+  'battle-ropes',
+  'kettlebell-farmer-carry',
+  'pogo-hops',
+  'butt-kicks',
+  'marching',
+  'shadow-boxing',
+  'bear-crawl',
+  'crab-walk',
+  'swimming',
+};
+
 const Set<String> kRarePicks = {
   'hBGWILP',
   'XlZ4lAC',

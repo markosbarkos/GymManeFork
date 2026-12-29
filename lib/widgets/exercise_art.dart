@@ -30,26 +30,53 @@ IconData? sportIcon(String id) => switch (kSportIcons[id]) {
   _ => null,
 };
 
-const _stillLimit = 160;
+const _stillBytes = 28 << 20;
 final _stills = <(String, int, int, Color), ui.Image>{};
+int _held = 0;
 FigureView? _pen;
 
-ui.Image _still(Figures figures, String slug, FigureMotion motion, Size size, double dpr, Color color) {
+ui.Image _still(Figures figures, String slug, FigureMotion motion, Size size, double dpr, Color color, double pad) {
   final w = (size.width * dpr).round();
   final h = (size.height * dpr).round();
   final key = (slug, w, h, color);
   final hit = _stills.remove(key);
   if (hit != null) return _stills[key] = hit;
+  _watch
+    ..reset()
+    ..start();
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)..scale(dpr);
-  (_pen ??= FigureView(figures)).paint(canvas, size, motion, motion.still, color, dpr: dpr, still: true);
+  (_pen ??= FigureView(figures)).paint(canvas, size, motion, motion.still, color, dpr: dpr, pad: pad, still: true);
   final picture = recorder.endRecording();
   final image = picture.toImageSync(w, h);
   picture.dispose();
   _stills[key] = image;
-  if (_stills.length > _stillLimit) _stills.remove(_stills.keys.first)?.dispose();
+  _held += w * h * 4;
+  while (_held > _stillBytes && _stills.length > 1) {
+    final old = _stills.remove(_stills.keys.first)!;
+    _held -= old.width * old.height * 4;
+    old.dispose();
+  }
+  _spent += _watch.elapsedMicroseconds;
   return image;
 }
+
+const _frameBudget = 6000;
+final _watch = Stopwatch();
+Duration? _frame;
+int _spent = 0;
+
+bool _frameFull() {
+  final now = SchedulerBinding.instance.currentSystemFrameTimeStamp;
+  if (now != _frame) {
+    _frame = now;
+    _spent = 0;
+  }
+  return _spent > _frameBudget;
+}
+
+bool _drawn(String slug, Size size, double dpr, Color color) =>
+    _stills.containsKey((slug, (size.width * dpr).round(), (size.height * dpr).round(), color));
 
 class ExerciseArt extends StatefulWidget {
   const ExerciseArt({
@@ -59,6 +86,7 @@ class ExerciseArt extends StatefulWidget {
     this.radius = 20,
     this.live = false,
     this.bordered = true,
+    this.plain = false,
     this.loops,
     this.icon,
   });
@@ -69,6 +97,7 @@ class ExerciseArt extends StatefulWidget {
   final double radius;
   final bool live;
   final bool bordered;
+  final bool plain;
   final int? loops;
 
   @override
@@ -148,6 +177,10 @@ class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStat
     _seconds.value = now;
   }
 
+  void _later() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+
   @override
   void dispose() {
     _stop();
@@ -165,7 +198,7 @@ class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStat
     if (widget.slug.isEmpty || _failed || figures != null && motion == null) {
       child = _fallback(gc, widget.height);
     } else if (figures == null || motion == null) {
-      child = Shimmer(radius: widget.radius);
+      child = widget.plain ? const SizedBox.expand() : Shimmer(radius: widget.radius);
     } else if (widget.live && view != null) {
       child = RepaintBoundary(
         child: CustomPaint(painter: _LivePainter(view, motion, gc.text, dpr, _seconds), size: Size.infinite),
@@ -175,8 +208,14 @@ class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStat
         builder: (context, box) {
           final size = box.biggest;
           if (!size.isFinite || size.isEmpty) return const SizedBox.shrink();
+          if (widget.plain &&
+              !_drawn(widget.slug, size, dpr, gc.text) &&
+              (_frameFull() || Scrollable.recommendDeferredLoadingForContext(context))) {
+            _later();
+            return const SizedBox.shrink();
+          }
           return RawImage(
-            image: _still(figures, widget.slug, motion, size, dpr, gc.text),
+            image: _still(figures, widget.slug, motion, size, dpr, gc.text, widget.plain ? 0.01 : 0.07),
             width: size.width,
             height: size.height,
           );
@@ -187,11 +226,11 @@ class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStat
     return Container(
       height: widget.height,
       decoration: BoxDecoration(
-        color: gc.bgRaised2,
+        color: widget.plain ? null : gc.bgRaised2,
         borderRadius: BorderRadius.circular(widget.radius),
         border: widget.bordered ? Border.all(color: gc.border) : null,
       ),
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: widget.plain ? Clip.none : Clip.antiAlias,
       child: child,
     );
   }

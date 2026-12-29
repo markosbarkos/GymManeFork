@@ -35,13 +35,17 @@ class LiveWorkout {
     final total = s.exercises.length;
     final (:index, :position) = _where(s);
     final paused = fit.sessionPaused;
-    final until = paused || fit.guideOver ? null : g.endsAt;
+    final until = paused || g.counted || fit.guideOver ? null : g.endsAt;
     final at = until?.millisecondsSinceEpoch ?? 0;
     final weight = g.phase != Phase.rest && g.phase != Phase.turn && fit.takesWeight(ex.id);
     final title = guideTitle(g, ex);
     final detail = paused
         ? titleCase(t.paused)
-        : [guideLine(g, ex, s.currentIndex), if (weight) fit.weightLabelFor(ex.id, ex.sets[g.set].weight)].join(' · ');
+        : [
+            guideLine(g, ex, s.currentIndex),
+            if (g.reps case final reps?) t.repCount(reps),
+            if (weight) fit.weightLabelFor(ex.id, ex.sets[g.set].weight),
+          ].join(' · ');
     final finished = [for (final e in s.exercises) e.sets.isNotEmpty && !e.sets.any((st) => st.open)];
     final key = [title, detail, index, total, at, paused, position, finished.join(), paused ? fit.sessionElapsed : 0].join('|');
     if (!_live.changed(key)) return;
@@ -86,7 +90,7 @@ class LiveWorkout {
           {'id': 'resume', 'label': '▶  ${t.liveResume}'}
         else ...[
           {'id': 'pause', 'label': '❚❚  ${t.livePause}'},
-          {'id': 'skip', 'label': '${t.skip2}  ›'},
+          {'id': 'skip', 'label': '${fit.guideCounts ? titleCase(t.continueBtn) : t.skip2}  ›'},
         ],
       ],
     });

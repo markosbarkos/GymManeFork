@@ -191,6 +191,7 @@ class _TrainScreenState extends State<TrainScreen> {
     final plan = live ? fit.pickPlan.exercises : const <SessionExercise>[];
     final n = fit.sessionPicks.length;
     final minutes = math.max(1, (fit.secondsFor(plan) / 60).round());
+    final time = plan.any((e) => fit.goesBySets(e.id)) ? t.aboutMinutes(minutes) : t.doseMinutes(minutes);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Expanded(
         child: ScrollFade(
@@ -206,7 +207,7 @@ class _TrainScreenState extends State<TrainScreen> {
                   ),
                   if (n > 0 && live) ...[
                     const SizedBox(height: 3),
-                    Text(n == 1 ? t.planOne(minutes) : t.planMany(n, minutes),
+                    Text('${t.exerciseCount(n)} · $time',
                         style: AppTheme.f(15, weight: FontWeight.w700, color: gc.textSecondary, height: 1.4)),
                   ],
                 ]),

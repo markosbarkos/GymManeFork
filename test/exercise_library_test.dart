@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
+import 'package:gymmane/catalog/short_steps.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/exercise_match.dart';
@@ -282,7 +283,7 @@ void main() {
       await tester.pumpWidget(const GymManeApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(t.filters));
+      await tester.tap(find.bySemanticsLabel(t.filters));
       await tester.pumpAndSettle();
       expect(find.text(titleCase(t.muscleFilter)), findsNothing, reason: 'el músculo va en Zona');
       await tester.tap(find.text(titleCase(t.difficulty('Beginner'))));
@@ -291,14 +292,14 @@ void main() {
 
       await tester.tap(find.text(t.libraryCount(fit.exercisesFiltered.length)).last);
       await tester.pumpAndSettle();
-      expect(find.text('${t.filters} · 1'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget, reason: 'the button counts them');
 
       await tester.ensureVisible(find.text(titleCase(t.difficulty('Beginner'))));
       await tester.pumpAndSettle();
       await tester.tap(find.text(titleCase(t.difficulty('Beginner'))));
       await tester.pumpAndSettle();
       expect(fit.exDifficultyFilter, isNull);
-      expect(find.text(t.filters), findsOneWidget);
+      expect(find.text('1'), findsNothing);
       fit.persistNow();
     });
 
@@ -310,7 +311,7 @@ void main() {
       await tester.pumpWidget(const GymManeApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(t.filters));
+      await tester.tap(find.bySemanticsLabel(t.filters));
       await tester.pumpAndSettle();
       expect(find.text(t.filterPinHint), findsOneWidget);
       await tester.longPress(find.text(titleCase(t.difficulty('Beginner'))));
@@ -321,12 +322,12 @@ void main() {
       await tester.pumpAndSettle();
 
       final pinned = find.byKey(const ValueKey('pin-level:Beginner'));
-      await tester.ensureVisible(pinned);
+      await tester.drag(find.text(t.allExercisesShort), const Offset(-2000, 0));
       await tester.pumpAndSettle();
       await tester.tap(pinned);
       await tester.pumpAndSettle();
       expect(fit.exDifficultyFilter, 'Beginner');
-      expect(find.text(t.filters), findsOneWidget, reason: 'lo fijado no se cuenta otra vez en Filtros');
+      expect(find.text('1'), findsNothing, reason: 'lo fijado no se cuenta otra vez en Filtros');
 
       await tester.longPress(pinned);
       await tester.pump(const Duration(milliseconds: 400));
@@ -413,6 +414,21 @@ void main() {
       fit.clearExFilters();
     });
   });
+  test('every exercise has three short steps, and an own one has none', () {
+    for (final e in kExercises) {
+      final steps = shortSteps(e);
+      expect(steps.length, 3, reason: e.name);
+      expect(steps.toSet().length, 3, reason: e.name);
+      for (final s in steps) {
+        expect(s.length, inInclusiveRange(4, 62), reason: '${e.name}: $s');
+        expect(s.trim(), s, reason: e.name);
+        expect(s.endsWith('.'), isFalse, reason: '${e.name}: $s');
+      }
+    }
+    final own = fit.addCustomExercise(name: 'Mine', primary: 'chest', equipment: 'Other', steps: const ['Go']);
+    expect(shortSteps(fit.exerciseById(own)!), isEmpty);
+  });
+
   test('#550 a muscle on the map opens the exercise list filtered by it', () {
     fit.setExSearch('press');
     fit.toggleFavouritesFilter();

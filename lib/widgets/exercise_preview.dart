@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:video_player/video_player.dart';
 
+import '../catalog/short_steps.dart';
 import '../l10n/l10n.dart';
 import '../models/exercise.dart';
 import '../services/media_store.dart';
@@ -87,8 +88,9 @@ class _ExercisePreviewState extends State<_ExercisePreview> {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final pad = MediaQuery.viewPaddingOf(context);
-    final steps = fit.activeExerciseSteps(ex);
     final video = _video;
+    final short = video == null ? shortSteps(ex) : const <String>[];
+    final steps = short.isEmpty ? fit.activeExerciseSteps(ex) : short;
     return Center(
       child: Padding(
       padding: EdgeInsets.fromLTRB(16, pad.top + 24, 16, pad.bottom + 24),

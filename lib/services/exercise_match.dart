@@ -1,5 +1,5 @@
 import '../catalog/exercise_aliases.dart';
-import '../catalog/exercise_catalog.dart' show kFilterMuscles;
+import '../catalog/exercise_catalog.dart' show kBodyZones, kFilterMuscles;
 import '../models/exercise.dart';
 
 const _stop = {'the', 'a', 'an', 'with', 'on', 'to', 'and', 'or', 'in', 'for', 'v', 'var'};
@@ -77,6 +77,12 @@ final Map<String, String> _aliasIndex = {
 
 typedef ExerciseFilter = bool Function(Exercise);
 
+const _muscleWords = {
+  'ab': 'abdomen', 'abs': 'abdomen', 'abdominals': 'abdomen', 'stomach': 'abdomen',
+  'thigh': 'quads', 'thighs': 'quads', 'butt': 'glutes', 'hams': 'hamstrings', 'calf': 'calves',
+  'pecs': 'chest', 'pec': 'chest', 'lats': 'back', 'traps': 'trapezius', 'delts': 'shoulders',
+};
+
 ExerciseFilter exerciseSearch(String query) {
   final plain = query.trim().toLowerCase();
   if (plain.isEmpty) return (_) => true;
@@ -86,6 +92,9 @@ ExerciseFilter exerciseSearch(String query) {
   final muscles = {
     for (final m in kFilterMuscles)
       if (folded.length > 2 && (_fold(muscleLabel(m)).startsWith(folded) || _fold(m).startsWith(folded))) m,
+    for (final zone in kBodyZones.entries)
+      if (plain.length > 2 && zone.key.toLowerCase().startsWith(plain)) ...zone.value,
+    ?_muscleWords[plain],
   };
 
   return (e) {

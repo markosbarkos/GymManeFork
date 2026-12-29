@@ -4423,12 +4423,6 @@ abstract class AppLocalizations {
   /// **'{n} of {total} today'**
   String routineOfDay(int n, int total);
 
-  /// No description provided for @nextToday.
-  ///
-  /// In en, this message translates to:
-  /// **'Next today'**
-  String get nextToday;
-
   /// No description provided for @planAboutMe.
   ///
   /// In en, this message translates to:
@@ -4740,12 +4734,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n, plural, =0{Not in any routine yet} one{In 1 routine} other{In {n} routines}}'**
   String inRoutines(int n);
-
-  /// No description provided for @alreadyInRoutine.
-  ///
-  /// In en, this message translates to:
-  /// **'Already in it'**
-  String get alreadyInRoutine;
 
   /// No description provided for @restInRoutine.
   ///
@@ -15097,18 +15085,6 @@ abstract class AppLocalizations {
   /// **'Hard'**
   String get levelHard;
 
-  /// No description provided for @planOne.
-  ///
-  /// In en, this message translates to:
-  /// **'1 exercise · {minutes} min'**
-  String planOne(int minutes);
-
-  /// No description provided for @planMany.
-  ///
-  /// In en, this message translates to:
-  /// **'{n} exercises · {minutes} min'**
-  String planMany(int n, int minutes);
-
   /// No description provided for @doseMinutes.
   ///
   /// In en, this message translates to:
@@ -15268,7 +15244,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpRepsA.
   ///
   /// In en, this message translates to:
-  /// **'By time. The drawing sets the pace: usually one rep every 4 seconds with weights and every 3 without. So 40 seconds with weights is 10 reps.'**
+  /// **'By sets, you do the reps you see and tap Continue. By time, the drawing sets the pace: about one rep every 4 seconds with weights and every 3 without.'**
   String get helpRepsA;
 
   /// No description provided for @helpLbA.
@@ -15768,6 +15744,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n, plural, one{And one more} other{And {n} more}}'**
   String recapMore(int n);
+
+  /// No description provided for @exerciseOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise {n} of {total}'**
+  String exerciseOf(int n, int total);
+
+  /// No description provided for @didFewer.
+  ///
+  /// In en, this message translates to:
+  /// **'I did fewer'**
+  String get didFewer;
+
+  /// No description provided for @howManyDid.
+  ///
+  /// In en, this message translates to:
+  /// **'How many did you do?'**
+  String get howManyDid;
+
+  /// No description provided for @skipSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this set'**
+  String get skipSet;
+
+  /// No description provided for @endAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'End workout?'**
+  String get endAsk;
+
+  /// No description provided for @endHard.
+  ///
+  /// In en, this message translates to:
+  /// **'It's too hard'**
+  String get endHard;
+
+  /// No description provided for @endTime.
+  ///
+  /// In en, this message translates to:
+  /// **'No time'**
+  String get endTime;
+
+  /// No description provided for @endSick.
+  ///
+  /// In en, this message translates to:
+  /// **'I'm sick'**
+  String get endSick;
+
+  /// No description provided for @endJust.
+  ///
+  /// In en, this message translates to:
+  /// **'Just stopping'**
+  String get endJust;
+
+  /// No description provided for @endLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish it later today'**
+  String get endLater;
+
+  /// No description provided for @endGetWell.
+  ///
+  /// In en, this message translates to:
+  /// **'Get well first'**
+  String get endGetWell;
+
+  /// No description provided for @endDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest pain or dizzy? Get medical help now.'**
+  String get endDoctor;
+
+  /// No description provided for @endCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'What you did counts'**
+  String get endCounts;
+
+  /// No description provided for @allDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All done'**
+  String get allDone;
+
+  /// No description provided for @loggedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged'**
+  String get loggedLine;
+
+  /// No description provided for @minutesUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get minutesUnit;
+
+  /// No description provided for @repsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{rep} other{reps}}'**
+  String repsUnit(int n);
+
+  /// No description provided for @setsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{set} other{sets}}'**
+  String setsUnit(int n);
+
+  /// No description provided for @movesUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{move} other{moves}}'**
+  String movesUnit(int n);
+
+  /// No description provided for @setsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{{n} set done} other{{n} sets done}}'**
+  String setsDone(int n);
+
+  /// No description provided for @mainlyMuscle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mainly {muscle}'**
+  String mainlyMuscle(String muscle);
+
+  /// No description provided for @shareIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Share it'**
+  String get shareIt;
+
+  /// No description provided for @saveChangesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get saveChangesShort;
+
+  /// No description provided for @nextNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {name}'**
+  String nextNamed(String name);
+
+  /// No description provided for @tryNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Try {name}'**
+  String tryNamed(String name);
+
+  /// No description provided for @changeIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Change it'**
+  String get changeIt;
+
+  /// No description provided for @goBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Go by'**
+  String get goBy;
+
+  /// No description provided for @bySetsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets'**
+  String get bySetsShort;
+
+  /// No description provided for @byTimeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get byTimeShort;
+
+  /// No description provided for @repsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Reps'**
+  String get repsShort;
+
+  /// No description provided for @weightShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get weightShort;
+
+  /// No description provided for @mostWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Most of the work'**
+  String get mostWork;
+
+  /// No description provided for @someWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of the work'**
+  String get someWork;
+
+  /// No description provided for @noWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Not trained here'**
+  String get noWork;
+
+  /// No description provided for @heatMost.
+  ///
+  /// In en, this message translates to:
+  /// **'Most'**
+  String get heatMost;
+
+  /// No description provided for @heatSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Some'**
+  String get heatSome;
+
+  /// No description provided for @archivedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get archivedShort;
+
+  /// No description provided for @stepsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More about it'**
+  String get stepsMore;
+
+  /// No description provided for @editShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editShort;
+
+  /// No description provided for @familyPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Push'**
+  String get familyPush;
+
+  /// No description provided for @familyPull.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull'**
+  String get familyPull;
+
+  /// No description provided for @familyLegs.
+  ///
+  /// In en, this message translates to:
+  /// **'Legs'**
+  String get familyLegs;
+
+  /// No description provided for @familyCore.
+  ///
+  /// In en, this message translates to:
+  /// **'Core'**
+  String get familyCore;
+
+  /// No description provided for @workoutsGoBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts go by'**
+  String get workoutsGoBy;
+
+  /// No description provided for @aboutMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'about {minutes} min'**
+  String aboutMinutes(int minutes);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -149,9 +149,10 @@ class BodyMap extends StatelessWidget {
 }
 
 class BodyTintMap extends StatelessWidget {
-  const BodyTintMap({super.key, required this.tints, this.onTap});
+  const BodyTintMap({super.key, required this.tints, this.onTap, this.outline});
 
   final Map<String, Color> tints;
+  final String? outline;
   final ValueChanged<String>? onTap;
 
   @override
@@ -163,6 +164,7 @@ class BodyTintMap extends StatelessWidget {
       painter: BodyPainter(
         gc: gc,
         token: 't${keys.map((k) => '$k${tints[k]!.toARGB32()}').join(',')}',
+        outline: outline,
         color: (id) => tints[id] ?? idleMuscle(gc),
       ),
     );

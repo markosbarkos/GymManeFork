@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../app/desktop.dart';
 import '../catalog/exercise_catalog.dart';
 import '../widgets/detailed_targets.dart';
 import '../l10n/l10n.dart';
@@ -15,13 +14,12 @@ import '../services/media_store.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
-import '../widgets/snow.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/body_map.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/exercise_media.dart';
 import '../widgets/glass.dart';
-import '../widgets/svg_icon.dart';
+import '../widgets/look_kit.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/local_image.dart';
 
@@ -36,9 +34,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   final ScrollController _scroll = ScrollController();
   final ValueNotifier<bool> _deep = ValueNotifier(false);
   final _searchFocus = FocusNode();
-
-  static const _span = 110.0;
-  static const _btn = 40.0;
+  late bool _seeking = fit.exSearch.isNotEmpty;
 
   @override
   void initState() {
@@ -60,334 +56,258 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final list = fit.exercisesFiltered;
-
-    final pad = MediaQuery.paddingOf(context).top;
-    final searchTop = pad + 12 + 50 + 14;
-    final chipsTop = searchTop + 48 + 10;
-    final contentTop = chipsTop + 34 + 12;
-
-    return Stack(children: [
-              if (DesktopScope.of(context) && list.isNotEmpty)
-                Positioned.fill(child: _grid(gc, list, contentTop))
-              else
-              Positioned.fill(
-                child: ListView.builder(
-              key: const PageStorageKey('exercises'),
-              controller: _scroll,
-              padding: EdgeInsets.fromLTRB(20, contentTop, 20, 110),
-              itemCount: list.isEmpty ? 1 : list.length,
-              itemBuilder: (context, i) {
-                if (list.isEmpty) return _empty(gc);
-                final ex = list[i];
-                final first = i == 0 || list[i - 1].primary != ex.primary;
-                final last = i == list.length - 1 || list[i + 1].primary != ex.primary;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (first) ...[
-                      SizedBox(height: i == 0 ? 2 : 22),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 0, 0, 8),
-                        child: Row(children: [
-                          Text(muscleLabel(ex.primary).toUpperCase(),
-                              style: AppTheme.f(10.5,
-                                  weight: FontWeight.w700,
-                                  color: gc.textTertiary,
-                                  letterSpacing: 1.3)),
-                          const SizedBox(width: 7),
-                          Text('${_groupSize(list, i)}',
-                              style: AppTheme.f(10.5,
-                                  weight: FontWeight.w700,
-                                  color: gc.textSecondary,
-                                  letterSpacing: 1.3)),
-                        ]),
-                      ),
-                    ],
-                    _row(gc, ex, first: first, last: last),
-                  ],
-                );
-              },
-                ),
-              ),
-              Positioned.fill(child: _header(context, gc, list.length, pad, searchTop, chipsTop)),
-              Positioned(
-                right: 20,
-                bottom: 112,
-                child: ValueListenableBuilder<bool>(
-                  valueListenable: _deep,
-                  builder: (context, deep, _) => IgnorePointer(
-                    ignoring: !deep,
-                    child: AnimatedScale(
-                      scale: deep ? 1 : 0.6,
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      child: AnimatedOpacity(
-                        opacity: deep ? 1 : 0,
-                        duration: const Duration(milliseconds: 220),
-                        child: RoundAction(
-                          size: 44,
-                          filled: true,
-                          label: t.backToTop,
-                          onTap: () => _scroll.animateTo(0,
-                              duration: const Duration(milliseconds: 520), curve: Curves.easeOutCubic),
-                          child: Icon(PhosphorIconsBold.arrowUp, size: 18, color: gc.onEmber),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ]);
-  }
-
-  double get _fold {
-    if (!_scroll.hasClients) return 0;
-    return Curves.easeInOut.transform((_scroll.offset / _span).clamp(0.0, 1.0));
-  }
-
-  Future<void> _openSearch() async {
+  Future<void> _seek() async {
     HapticFeedback.selectionClick();
-    if (_scroll.hasClients && _scroll.offset > 0) {
+    final far = _scroll.hasClients && _scroll.offset > 0;
+    if (_seeking && !far) {
+      setState(() => _seeking = false);
+      _searchFocus.unfocus();
+      if (_c.text.isEmpty) return;
+      _c.clear();
+      fit.setExSearch('');
+      return;
+    }
+    setState(() => _seeking = true);
+    if (far) {
       await _scroll.animateTo(0, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
     }
     if (mounted) _searchFocus.requestFocus();
   }
-
-  int get _activeFilters =>
-      _sheetFilters + (fit.exMuscleFilter == null && fit.exZoneFilter == null ? 0 : 1);
 
   void _clearAll() {
     _c.clear();
     fit.clearExFilters();
   }
 
-  Widget _header(BuildContext context, GymColors gc, int count, double pad, double searchTop, double chipsTop) {
-    final blur = EdgeBlur(height: pad + 70, sigma: 14);
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final list = fit.exercisesFiltered;
+    final pad = MediaQuery.paddingOf(context).top;
     return LayoutBuilder(builder: (context, box) {
-      final w = box.maxWidth;
-      return AnimatedBuilder(
-        animation: _scroll,
-        builder: (context, _) {
-          final p = _fold;
-          final y = _scroll.hasClients ? _scroll.offset : 0.0;
-          final plusX = w - 20 - _btn;
-          final searchX = 20 + (plusX - 8 - _btn - 20) * p;
-          final searchY = searchTop + (pad + 12 - searchTop) * p;
-          final searchW = (w - 40) + (_btn - (w - 40)) * p;
-          final searchH = 48 + (_btn - 48) * p;
-          final filterX = plusX - 2 * (_btn + 8);
-          final active = _activeFilters;
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              if (p > 0.001) IgnorePointer(child: Opacity(opacity: p, child: blur)),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: chipsTop - y.clamp(0.0, chipsTop),
-                child: IgnorePointer(
-                  ignoring: p > 0.3,
-                  child: Opacity(
-                    opacity: (1 - p * 1.6).clamp(0.0, 1.0),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: _quickChips(context, gc),
-                    ),
+      final many = math.max(2, ((box.maxWidth - 28) / 212).floor());
+      final rows = _rows(list, many);
+      return Stack(children: [
+        Positioned.fill(
+          child: ListView.builder(
+            key: const PageStorageKey('exercises'),
+            controller: _scroll,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(14, pad + 70, 14, 110),
+            itemCount: rows.length + 1 + (list.isEmpty ? 1 : 0),
+            itemBuilder: (context, i) {
+              if (i == 0) return _top(context, gc);
+              if (list.isEmpty) return _empty(gc);
+              final row = rows[i - 1];
+              return row is (String, int) ? _heading(gc, row, first: i == 1) : _tiles(gc, row as List<Exercise>, many);
+            },
+          ),
+        ),
+        _bar(context, gc, pad),
+        Positioned(
+          right: 20,
+          bottom: 112,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _deep,
+            builder: (context, deep, _) => IgnorePointer(
+              ignoring: !deep,
+              child: AnimatedScale(
+                scale: deep ? 1 : 0.6,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                child: AnimatedOpacity(
+                  opacity: deep ? 1 : 0,
+                  duration: const Duration(milliseconds: 220),
+                  child: RoundAction(
+                    size: 44,
+                    filled: true,
+                    label: t.backToTop,
+                    onTap: () => _scroll.animateTo(0,
+                        duration: const Duration(milliseconds: 520), curve: Curves.easeOutCubic),
+                    child: Icon(PhosphorIconsBold.arrowUp, size: 18, color: gc.onEmber),
                   ),
                 ),
               ),
-              Positioned(
-                left: 20,
-                right: 20 + _btn + 12 + (_btn + 8) * 2 * p,
-                top: pad + 12 + 6 * p,
-                child: IgnorePointer(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Transform.scale(
-                        scale: 1 - 0.2 * p,
-                        alignment: Alignment.topLeft,
-                        child: ScreenTitle(t.exercises),
-                      ),
-                      Opacity(
-                        opacity: (1 - p * 2).clamp(0.0, 1.0),
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(t.libraryCount(count),
-                              style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: plusX,
-                top: pad + 12,
-                child: RoundAction(
-                  size: _btn,
-                  label: t.newExercise,
-                  onTap: () => showCreateExerciseSheet(context, initialName: _c.text),
-                  child: Icon(PhosphorIconsRegular.plus, size: 17, color: gc.text),
-                ),
-              ),
-              if (p > 0.4)
-                Positioned(
-                  left: filterX,
-                  top: pad + 12,
-                  child: Opacity(
-                    opacity: ((p - 0.4) / 0.6).clamp(0.0, 1.0),
-                    child: Transform.scale(
-                      scale: 0.8 + 0.2 * ((p - 0.4) / 0.6).clamp(0.0, 1.0),
-                      child: Stack(clipBehavior: Clip.none, children: [
-                        RoundAction(
-                          size: _btn,
-                          label: t.filters,
-                          onTap: () => showExerciseFilters(context, onClear: _c.clear),
-                          child: Icon(PhosphorIconsRegular.slidersHorizontal, size: 17, color: gc.text),
-                        ),
-                        if (active > 0)
-                          Positioned(
-                            right: -2,
-                            top: -2,
-                            child: Container(
-                              width: 17,
-                              height: 17,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(color: gc.ember, shape: BoxShape.circle),
-                              child: Text('$active',
-                                  style: AppTheme.f(10, weight: FontWeight.w800, color: gc.onEmber)),
-                            ),
-                          ),
-                      ]),
-                    ),
-                  ),
-                ),
-              Positioned(
-                left: searchX,
-                top: searchY,
-                width: searchW,
-                height: searchH,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(searchH / 2),
-                  child: ColoredBox(
-                    color: gc.bgRaised,
-                    child: Stack(children: [
-                      IgnorePointer(
-                        ignoring: p > 0.5,
-                        child: Opacity(
-                          opacity: (1 - p / 0.6).clamp(0.0, 1.0),
-                          child: OverflowBox(
-                            alignment: Alignment.centerLeft,
-                            minWidth: w - 40,
-                            maxWidth: w - 40,
-                            child: SearchField(
-                              controller: _c,
-                              focusNode: _searchFocus,
-                              hint: t.searchExercises,
-                              onChanged: fit.setExSearch,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (p > 0.45)
-                        Positioned.fill(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: _openSearch,
-                            child: Opacity(
-                              opacity: ((p - 0.45) / 0.55).clamp(0.0, 1.0),
-                              child: Center(child: SvgPathIcon(Ic.search, size: 16, color: gc.text)),
-                            ),
-                          ),
-                        ),
-                    ]),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      );
+            ),
+          ),
+        ),
+      ]);
     });
   }
 
-  Widget _quickChips(BuildContext context, GymColors gc) {
-    final sheetOn = _sheetFilters;
-    final zoneOn = fit.exZoneFilter != null || fit.exMuscleFilter != null;
-    final anyOn = sheetOn > 0 || zoneOn || fit.exFavouritesOnly;
-    Widget pill(String label, bool on, VoidCallback onTap) => Pill(
-          label: label,
-          bg: on ? gc.ember : gc.bgRaised2,
-          fg: on ? gc.onEmber : gc.textSecondary,
-          onTap: onTap,
-          hPad: 14,
-          vPad: 7,
-          fontSize: 12.5,
-        );
-    final pins = fit.shownPins;
-    final active = [
-      for (final key in _activeFilterKeys())
-        if (!pins.contains(key)) (filterLabel(key), () => fit.toggleFilter(key)),
-    ];
-    return SingleChildScrollView(
-      key: const PageStorageKey('h-exercises_screen-342'),
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      child: Row(children: [
-        pill(
-          fit.exZoneFilter != null
-              ? t.muscleGroupName(fit.exZoneFilter!)
-              : fit.exMuscleFilter != null
-                  ? muscleLabel(fit.exMuscleFilter!)
-                  : t.byZone,
-          zoneOn,
-          () => showBodyZones(context),
+  static List<Object> _rows(List<Exercise> list, int many) {
+    final rows = <Object>[];
+    var i = 0;
+    while (i < list.length) {
+      final muscle = list[i].primary;
+      var end = i;
+      while (end < list.length && list[end].primary == muscle) {
+        end++;
+      }
+      rows.add((muscle, end - i));
+      for (; i < end; i += many) {
+        rows.add(list.sublist(i, math.min(i + many, end)));
+      }
+      i = end;
+    }
+    return rows;
+  }
+
+  Widget _bar(BuildContext context, GymColors gc, double pad) => AnimatedBuilder(
+        animation: _scroll,
+        builder: (context, _) {
+          final p = !_scroll.hasClients ? 0.0 : Curves.easeInOut.transform((_scroll.offset / 90).clamp(0.0, 1.0));
+          final pins = fit.shownPins, active = _activeFilterKeys().where((k) => !pins.contains(k)).length;
+          Widget key(IconData icon, String label, VoidCallback onTap, {int count = 0}) => Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  RoundAction(
+                    size: 44,
+                    label: label,
+                    onTap: onTap,
+                    child: Icon(icon, size: 19, color: gc.text),
+                  ),
+                  if (count > 0)
+                    Positioned(
+                      right: -2,
+                      top: -2,
+                      child: IgnorePointer(
+                        child: Container(
+                          width: 18,
+                          height: 18,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: gc.ember, shape: BoxShape.circle),
+                          child: Text('$count', style: AppTheme.f(10.5, weight: FontWeight.w800, color: gc.onEmber)),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+          return Stack(children: [
+            if (p > 0.001) IgnorePointer(child: Opacity(opacity: p, child: EdgeBlur(height: pad + 84, sigma: 14))),
+            Padding(
+              padding: EdgeInsets.fromLTRB(22, pad + 12, 16, 0),
+              child: Row(children: [
+                Expanded(
+                  child: IgnorePointer(
+                    child: Transform.scale(
+                      scale: 1 - 0.28 * p,
+                      alignment: Alignment.centerLeft,
+                      child: BigTitle(titleCase(t.exercises)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                key(_seeking && p < 0.5 ? PhosphorIconsBold.x : PhosphorIconsBold.magnifyingGlass, t.searchExercises,
+                    _seek),
+                const SizedBox(width: 8),
+                key(PhosphorIconsBold.slidersHorizontal, t.filters,
+                    () => showExerciseFilters(context, onClear: _c.clear),
+                    count: active),
+                const SizedBox(width: 8),
+                key(PhosphorIconsBold.plus, t.newExercise,
+                    () => showCreateExerciseSheet(context, initialName: _c.text)),
+              ]),
+            ),
+          ]);
+        },
+      );
+
+  Widget _top(BuildContext context, GymColors gc) => Column(children: [
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: !_seeking
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 0, 2, 12),
+                  child: SearchField(
+                    controller: _c,
+                    focusNode: _searchFocus,
+                    hint: t.searchExercises,
+                    onChanged: fit.setExSearch,
+                  ),
+                ),
         ),
-        const SizedBox(width: 8),
-        pill(_hiddenFilters > 0 ? '${t.filters} · $_hiddenFilters' : t.filters, false,
-            () => showExerciseFilters(context, onClear: _c.clear)),
-        for (final (label, off) in active) ...[
-          const SizedBox(width: 8),
-          _ActiveFilter(label: label, onTap: off),
-        ],
-        for (final key in pins) ...[
-          const SizedBox(width: 8),
-          Pill(
-            key: ValueKey('pin-$key'),
-            label: filterLabel(key),
-            bg: fit.filterOn(key) ? gc.ember : gc.bgRaised2,
-            fg: fit.filterOn(key) ? gc.onEmber : gc.textSecondary,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              fit.toggleFilter(key);
-            },
-            onLongPress: () => _unpin(context, key),
-            hPad: 14,
-            vPad: 7,
-            fontSize: 12.5,
-          ),
-        ],
-        const SizedBox(width: 8),
-        pill(fit.favouriteCount > 0 ? '${t.favouritesOnly} · ${fit.favouriteCount}' : t.favouritesOnly,
-            fit.exFavouritesOnly, fit.toggleFavouritesFilter),
-        if (anyOn) ...[
-          const SizedBox(width: 8),
-          Pill(
-            label: t.clearFilters,
-            bg: Colors.transparent,
-            fg: gc.accent,
-            onTap: _clearAll,
-            hPad: 10,
-            vPad: 7,
-            fontSize: 12.5,
-          ),
-        ],
-      ]),
+        _tabs(context, gc),
+        const SizedBox(height: 6),
+      ]);
+
+  Widget _tabs(BuildContext context, GymColors gc) {
+    final searching = fit.exSearch.trim().isNotEmpty;
+    final zone = fit.exZoneFilter, muscle = fit.exMuscleFilter;
+    final area = zone != null || muscle != null;
+    final pins = fit.shownPins;
+    final anyOn = _sheetFilters > 0 || area || fit.exFavouritesOnly;
+    Widget pill(String label, bool on, VoidCallback onTap, {VoidCallback? onLongPress, IconData? icon}) => Pill(
+          label: label,
+          icon: icon,
+          bg: on ? gc.ember : gc.bgRaised,
+          fg: on ? gc.onEmber : gc.textSecondary,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          onLongPress: onLongPress,
+          hPad: 15,
+          vPad: 11,
+          fontSize: 14.5,
+        );
+    final keys = [
+      for (final key in _activeFilterKeys())
+        if (!pins.contains(key)) _ActiveFilter(label: filterLabel(key), onTap: () => fit.toggleFilter(key)),
+      if (!searching)
+        for (final (family, label) in [
+          (null, t.allExercisesShort),
+          ('push', t.familyPush),
+          ('pull', t.familyPull),
+          ('legs', t.familyLegs),
+          ('core', t.familyCore),
+        ])
+          pill(label, fit.exFamily == family && !area, () => fit.setFamily(family)),
+      pill(
+        fit.favouriteCount > 0 ? '${t.favouritesOnly} · ${fit.favouriteCount}' : t.favouritesOnly,
+        fit.exFavouritesOnly,
+        fit.toggleFavouritesFilter,
+        icon: PhosphorIconsFill.star,
+      ),
+      pill(
+        zone != null
+            ? t.muscleGroupName(zone)
+            : muscle != null
+                ? muscleLabel(muscle)
+                : t.byZone,
+        area,
+        () => showBodyZones(context),
+      ),
+      for (final key in pins)
+        KeyedSubtree(
+          key: ValueKey('pin-$key'),
+          child: pill(filterLabel(key), fit.filterOn(key), () => fit.toggleFilter(key),
+              onLongPress: () => _unpin(context, key)),
+        ),
+      if (anyOn)
+        Pill(
+          label: t.clearFilters,
+          bg: Colors.transparent,
+          fg: gc.accent,
+          onTap: _clearAll,
+          hPad: 10,
+          vPad: 11,
+          fontSize: 14.5,
+        ),
+    ];
+    return SizedBox(
+      width: double.infinity,
+      child: SingleChildScrollView(
+        key: const PageStorageKey('h-exercises_screen-342'),
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: Row(children: [
+          for (final (i, key) in keys.indexed) ...[if (i > 0) const SizedBox(width: 7), key],
+        ]),
+      ),
     );
   }
 
@@ -397,172 +317,102 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
       padding: const EdgeInsets.symmetric(vertical: 60, horizontal: 20),
       child: Column(
         children: [
-          if (noFavs)
-            _star(gc, false)
-          else
-            SvgPathIcon(const [IconPath('M11 11m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', strokeWidth: 1.5), IconPath('M21 21l-4.35-4.35', strokeWidth: 1.5)], size: 40, color: gc.textTertiary),
+          Icon(noFavs ? PhosphorIconsRegular.star : PhosphorIconsRegular.magnifyingGlass,
+              size: 40, color: gc.textTertiary),
           const SizedBox(height: 10),
           Text(noFavs ? t.noFavouritesYet : t.noExercisesFound,
-              style: AppTheme.f(15.5, weight: FontWeight.w700, color: gc.text)),
+              style: AppTheme.f(17, weight: FontWeight.w800, color: gc.text)),
           const SizedBox(height: 4),
           Text(noFavs ? t.noFavouritesHint : t.noExercisesHint,
               textAlign: TextAlign.center,
-              style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
-          const SizedBox(height: 16),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _clearAll,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Text(t.clearFilters,
-                  style: AppTheme.f(13, weight: FontWeight.w600, color: gc.accent)),
-            ),
-          ),
+              style: AppTheme.f(14, weight: FontWeight.w600, color: gc.textSecondary)),
+          const SizedBox(height: 10),
+          LinkButton(t.clearFilters, onTap: _clearAll, size: 14.5),
         ],
       ),
     );
   }
 
-  static int _groupSize(List<Exercise> list, int from) {
-    var n = 0;
-    while (from + n < list.length && list[from + n].primary == list[from].primary) {
-      n++;
-    }
-    return n;
-  }
-
-  Widget _grid(GymColors gc, List<Exercise> list, double top) {
-    return LayoutBuilder(builder: (context, box) {
-      final n = ((box.maxWidth - 40 + 12) / (340 + 12)).floor().clamp(1, 4);
-      final items = <Object>[];
-      var i = 0;
-      while (i < list.length) {
-        final m = list[i].primary;
-        var j = i;
-        while (j < list.length && list[j].primary == m) {
-          j++;
-        }
-        items.add((m, j - i));
-        for (var k = i; k < j; k += n) {
-          items.add(list.sublist(k, (k + n).clamp(0, j)));
-        }
-        i = j;
-      }
-      return ListView.builder(
-        key: const PageStorageKey('exercises'),
-        controller: _scroll,
-        padding: EdgeInsets.fromLTRB(20, top, 20, 60),
-        itemCount: items.length,
-        itemBuilder: (context, k) {
-          final it = items[k];
-          if (it is (String, int)) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(4, k == 0 ? 2 : 22, 0, 8),
-              child: Row(children: [
-                Text(muscleLabel(it.$1).toUpperCase(),
-                    style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.3)),
-                const SizedBox(width: 7),
-                Text('${it.$2}',
-                    style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textSecondary, letterSpacing: 1.3)),
-              ]),
-            );
-          }
-          final row = it as List<Exercise>;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(children: [
-              for (var c = 0; c < n; c++) ...[
-                if (c > 0) const SizedBox(width: 12),
-                Expanded(
-                    child: c >= row.length
-                        ? const SizedBox.shrink()
-                        : fit.festive && c == 0 && (k == 1 || k == 5)
-                            ? SnowCap(seed: 20 + k, radius: 24, depth: 0.8, child: _row(gc, row[c], first: true, last: true))
-                            : _row(gc, row[c], first: true, last: true)),
-              ],
-            ]),
-          );
-        },
+  Widget _heading(GymColors gc, (String, int) row, {required bool first}) => Padding(
+        padding: EdgeInsets.fromLTRB(8, first ? 14 : 26, 8, 12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          Text(muscleLabel(row.$1), style: AppTheme.f(20, weight: FontWeight.w800, color: gc.text)),
+          const SizedBox(width: 8),
+          Text('${row.$2}', style: AppTheme.f(15, weight: FontWeight.w700, color: gc.textTertiary)),
+        ]),
       );
-    });
-  }
 
-  Widget _row(GymColors gc, Exercise ex, {required bool first, required bool last}) {
+  Widget _tiles(GymColors gc, List<Exercise> row, int many) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(children: [
+          for (var i = 0; i < many; i++) ...[
+            if (i > 0) const SizedBox(width: 12),
+            Expanded(child: i < row.length ? _tile(gc, row[i]) : const SizedBox.shrink()),
+          ],
+        ]),
+      );
+
+  Widget _tile(GymColors gc, Exercise ex) {
     final fav = fit.favorites[ex.id] ?? false;
-    return Container(
-      decoration: BoxDecoration(
-        color: gc.bgRaised,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(first ? 24 : 0),
-          bottom: Radius.circular(last ? 24 : 0),
-        ),
-      ),
-      child: Column(
-        children: [
-          Pressable(
-            onTap: () => fit.openExercise(ex.id),
-            scale: 0.985,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 52,
-                    child: ExerciseMedia(ex: ex, height: 52, radius: 15, bordered: false),
-                  ),
-                  const SizedBox(width: 13),
+    final name = exerciseName(ex);
+    return Semantics(
+      button: true,
+      label: name,
+      child: Pressable(
+        onTap: () => fit.openExercise(ex.id),
+        child: Container(
+          height: 176,
+          decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(32)),
+          child: Stack(children: [
+            Positioned.fill(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+                child: Column(children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(exerciseName(ex),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text)),
-                        const SizedBox(height: 4),
-                        Text('${t.equipment(ex.equipment)} · ${t.difficulty(ex.difficulty)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.f(12,
-                                weight: FontWeight.w500, color: gc.textSecondary)),
-                      ],
+                    child: LayoutBuilder(
+                      builder: (_, box) => SizedBox(
+                        width: double.infinity,
+                        child: ExerciseMedia(ex: ex, height: box.maxHeight, radius: 18, bordered: false, plain: true),
+                      ),
                     ),
                   ),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => fit.toggleFavorite(ex.id),
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: _star(gc, fav),
+                  const SizedBox(height: 8),
+                  ExcludeSemantics(
+                    child: SizedBox(
+                      height: MediaQuery.textScalerOf(context).scale(38),
+                      child: Center(child: NameFit(name, sizes: _nameSizes, align: TextAlign.center)),
                     ),
                   ),
-                ],
+                ]),
               ),
             ),
-          ),
-          if (!last)
-            Container(
-              margin: const EdgeInsets.only(left: 77, right: 14),
-              height: 1,
-              color: gc.text.withValues(alpha: 0.06),
+            PositionedDirectional(
+              top: 0,
+              end: 0,
+              child: Semantics(
+                button: true,
+                selected: fav,
+                label: t.favouritesOnly,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => fit.toggleFavorite(ex.id),
+                  child: Padding(padding: const EdgeInsets.all(14), child: _star(gc, fav)),
+                ),
+              ),
             ),
-        ],
+          ]),
+        ),
       ),
     );
   }
 
-  Widget _star(GymColors gc, bool fav) => _StarPop(on: fav, child: _starIcon(gc, fav));
+  static const _nameSizes = [(15.0, 2), (14.0, 2), (13.0, 2), (12.0, 3), (11.0, 3)];
 
-  Widget _starIcon(GymColors gc, bool fav) {
-    return SizedBox(
-      width: 18,
-      height: 18,
-      child: Stack(children: [
-        if (fav) SvgPathIcon(const [IconPath('M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01z', fill: true)], size: 18, color: gc.accent),
-        SvgPathIcon(Ic.star, size: 18, color: fav ? gc.accent : gc.textTertiary),
-      ]),
-    );
-  }
+  Widget _star(GymColors gc, bool fav) => _StarPop(
+        on: fav,
+        child: Icon(fav ? PhosphorIconsFill.star : PhosphorIconsRegular.star,
+            size: 19, color: fav ? Place.train.ink : gc.textTertiary.withValues(alpha: 0.75)),
+      );
 }
 
 class _ActiveFilter extends StatelessWidget {
@@ -581,12 +431,12 @@ class _ActiveFilter extends StatelessWidget {
       },
       scale: 0.94,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 7, 10, 7),
+        padding: const EdgeInsets.fromLTRB(15, 11, 12, 11),
         decoration: BoxDecoration(color: gc.ember, borderRadius: BorderRadius.circular(100)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(titleCase(label), style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.onEmber)),
-          const SizedBox(width: 6),
-          Icon(PhosphorIconsBold.x, size: 11, color: gc.onEmber.withValues(alpha: 0.8)),
+          Text(titleCase(label), style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.onEmber)),
+          const SizedBox(width: 7),
+          Icon(PhosphorIconsBold.x, size: 12, color: gc.onEmber.withValues(alpha: 0.8)),
         ]),
       ),
     );
@@ -1223,11 +1073,6 @@ List<String> _activeFilterKeys() => [
       if (fit.exArchivedOnly) 'archived',
       if (fit.activePlaceId.isNotEmpty) 'place:${fit.activePlaceId}',
     ];
-
-int get _hiddenFilters {
-  final pins = fit.shownPins;
-  return _activeFilterKeys().where((k) => !pins.contains(k)).length;
-}
 
 void _unpin(BuildContext context, String key) {
   HapticFeedback.mediumImpact();

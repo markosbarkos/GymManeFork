@@ -41,28 +41,29 @@ const kHelpCommon = ['level', 'reps', 'superset', 'dayOff', 'lb', 'rest', 'impor
 
 List<HelpTopic> helpTopics() {
   String s(String id) => SettingsScreen.sectionTitleOf(id);
+  final own = '••• › ${titleCase(t.settings)}';
   return [
     HelpTopic('level', t.helpLevelQ, t.helpLevelA, go: fit.startWorkout),
-    HelpTopic('reps', t.helpRepsQ, t.helpRepsA),
+    HelpTopic('reps', t.helpRepsQ, t.helpRepsA, section: 'training', row: t.workoutsGoBy),
     HelpTopic('superset', t.helpSupersetQ, t.helpSupersetA, go: fit.goRoutines),
     HelpTopic('range', t.helpRangeQ, t.helpRangeA, go: fit.goRoutines),
     HelpTopic('dayOff', t.helpDayOffQ, t.helpDayOffA, go: fit.goHome),
-    HelpTopic('lb', t.helpLbQ, t.helpLbA(t.exerciseSettings, t.exerciseUnitSwitch('lb')), go: fit.goExercises),
+    HelpTopic('lb', t.helpLbQ, t.helpLbA(own, t.exerciseUnitSwitch('lb')), go: fit.goExercises),
     HelpTopic('import', t.helpImportQ, t.helpImportA(s('data'), t.importFromApp), section: 'data', row: t.importFromApp),
     HelpTopic('phone', t.helpPhoneQ, t.helpPhoneA(s('data'), t.importBackup), section: 'data', row: t.exportBackup),
     HelpTopic('slow', t.helpSlowQ, t.helpSlowA(s('general'), t.perfSetting, t.perfLite),
         section: 'general', row: t.perfSetting),
     HelpTopic('streak', t.helpStreakQ, t.helpStreakA(s('general'), t.streakByGoalSetting),
         section: 'general', row: t.streakByGoalSetting),
-    HelpTopic('rest', t.helpRestQ, t.helpRestA(t.exerciseSettings, titleCase(t.restForExercise), s('training')),
+    HelpTopic('rest', t.helpRestQ, t.helpRestA('•••', t.circuitRest, s('training')),
         section: 'training', row: t.restTimer),
-    HelpTopic('sides', t.helpSidesQ, t.helpSidesA(t.exerciseSettings, t.eachSide), go: fit.goExercises),
+    HelpTopic('sides', t.helpSidesQ, t.helpSidesA(own, t.eachSide), go: fit.goExercises),
     HelpTopic('pair', t.helpPairQ, t.helpPairA(t.pairSetting), go: fit.goExercises),
     HelpTopic('keep', t.helpKeepQ, t.helpKeepA(t.keepCounting), go: fit.goExercises),
     HelpTopic('plates', t.helpPlatesQ, t.helpPlatesA(t.placesLabel), go: fit.goPlaces),
     HelpTopic('homeOrder', t.helpHomeOrderQ, t.helpHomeOrderA(s('home'), t.homeOrderRow), section: 'home'),
     HelpTopic('custom', t.helpCustomQ, t.helpCustomA(titleCase(t.newExercise)), go: fit.goExercises),
-    HelpTopic('warmup', t.helpWarmupQ, t.helpWarmupA(t.exerciseSettings, t.autoWarmup),
+    HelpTopic('warmup', t.helpWarmupQ, t.helpWarmupA(own, t.autoWarmup),
         go: fit.goExercises),
     HelpTopic('pass', t.helpPassQ, t.helpPassA(t.gymPass, s('home')), section: 'home', row: t.gymPass),
     if (!kIsWeb && Platform.isAndroid)

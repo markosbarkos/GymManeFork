@@ -388,15 +388,13 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   List<SessionSet> _openingSets(String id,
       {int? count, List<PlannedSet>? planned, int nth = 0, bool? live, bool warm = true}) {
     final timed = guided && (live ?? session?.manual == false);
-    final many = count ?? (timed ? levelSets(moveKind(id), level) : null);
+    final many = count ?? (timed ? setsOf(id) : null);
     final sets = warm
         ? _openingSetsRaw(id, count: many, planned: planned, nth: nth)
         : _workingOpeners(id, count: many, nth: nth);
     if (timed) {
       if (planned == null || planned.isEmpty) _toLevel(id, sets, nth);
-      for (final st in sets) {
-        st.work = setSeconds(id, st);
-      }
+      _aimSets(id, sets);
     }
     return _withSides(id, sets);
   }
@@ -404,21 +402,52 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   void _toLevel(String id, List<SessionSet> sets, int nth) {
     final mode = modeOf(id);
     if (mode == 'time' && nextHoldSeconds(id, nth) != null) return;
-    if (mode.isEmpty && (_drivesReps(id) || (_schemed(id) && hasProgress(id))) && _nextPlan(id, nth) != null) return;
-    final seconds = levelTime(id);
-    final reps = repsIn(id, seconds);
+    if (planDecides(id, nth)) return;
+    final counted = goesBySets(id);
+    final seconds = secondsOf(id);
+    final reps = counted ? repsOf(id) : repsIn(id, seconds);
     final last = lastSetsFor(id, nth).where((l) => l.counts);
-    final own = last.isNotEmpty && last.every((l) => l.work == null) && !isAssisted(id);
+    final own =
+        last.isNotEmpty && last.every((l) => l.work == null) && !isAssisted(id) && !nextKg.containsKey(id);
+    final most = last.fold(0, (m, l) => math.max(m, l.reps));
     for (final st in sets) {
       if (!st.counts) continue;
-      st.work = seconds;
+      if (!counted) st.work = seconds;
       if (mode.isNotEmpty) {
         st.sec = seconds;
         continue;
       }
-      if (own && st.weight > 0 && reps - st.reps > 1) st.weight = _forReps(id, st.weight, st.reps, reps);
+      final did = counted ? most : st.reps;
+      if (own && st.weight > 0 && reps - did > 1) st.weight = _forReps(id, st.weight, did, reps);
       st.reps = reps;
     }
+  }
+
+  bool planDecides(String id, [int nth = 0]) =>
+      modeOf(id).isEmpty && (_drivesReps(id) || (_schemed(id) && hasProgress(id))) && _nextPlan(id, nth) != null;
+
+  void _aimSets(String id, List<SessionSet> sets) {
+    final counted = goesBySets(id);
+    for (final st in sets) {
+      counted ? st.aim ??= st.weakReps : st.work ??= setSeconds(id, st);
+    }
+  }
+
+  List<SessionSet> openingSets(String id) => [
+        for (final st in _openingSets(id, live: true))
+          if (st.counts) st,
+      ];
+
+  double steppedKg(String id, double kg, int dir) {
+    if (stackFor(id) != null) return snapToStack(id, kg, dir: dir);
+    final step = weightStepFor(id);
+    return _round3(fromShownFor(id, math.max(0, _roundTo(toShownFor(id, kg), step) + dir * step)));
+  }
+
+  void setNextKg(String id, double kg) {
+    nextKg[id] = math.max(0, kg);
+    _persist();
+    notifyListeners();
   }
 
   double _forReps(String id, double weight, int from, int to) {
@@ -550,6 +579,16 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   }
 
   List<SessionSet> _workingOpeners(String id, {int? count, int nth = 0}) {
+    final sets = _usualOpeners(id, count: count, nth: nth);
+    if (nextKg[id] case final kg? when takesWeight(id)) {
+      for (final st in sets) {
+        st.weight = kg;
+      }
+    }
+    return sets;
+  }
+
+  List<SessionSet> _usualOpeners(String id, {int? count, int nth = 0}) {
     final last = lastSetsFor(id, nth).where((l) => l.counts).toList();
     final mode = modeOf(id);
     final List<SessionSet> base;
@@ -2217,6 +2256,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       sessions.sort((a, b) => a.date.compareTo(b.date));
       for (final e in logged) {
         _settleWave(e.id);
+        nextKg.remove(e.id);
       }
       _rotationBefore = (rotationNextId, rotationRestDay);
       _advanceRotation(entry.routineId, entry.date);

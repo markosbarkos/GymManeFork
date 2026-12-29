@@ -24,6 +24,7 @@ class ExerciseMedia extends StatelessWidget {
     this.radius = 20,
     this.live = false,
     this.bordered = true,
+    this.plain = false,
     this.loops,
   });
 
@@ -32,6 +33,7 @@ class ExerciseMedia extends StatelessWidget {
   final double radius;
   final bool live;
   final bool bordered;
+  final bool plain;
   final int? loops;
 
   @override
@@ -46,6 +48,7 @@ class ExerciseMedia extends StatelessWidget {
           radius: radius,
           live: live,
           bordered: bordered,
+          plain: plain,
           loops: loops);
     }
     final isVideo = MediaStore.isVideo(media);

@@ -263,6 +263,10 @@ class SettingsScreen extends StatelessWidget {
           }),
           _subhead(gc, t.settingsDuring),
           _card(gc, [
+            _prefRow(gc, PhosphorIconsRegular.repeat, t.workoutsGoBy, SegToggle([
+              SegOption(t.bySetsShort, fit.bySets, () => fit.setBySets(true)),
+              SegOption(t.byTimeShort, !fit.bySets, () => fit.setBySets(false)),
+            ])),
             _choiceRow(
               context,
               gc,
@@ -561,6 +565,7 @@ class SettingsScreen extends StatelessWidget {
         (t.aiSetting, PhosphorIconsRegular.sparkle),
       ]),
       _Category('training', PhosphorIconsRegular.barbell, _sectionTitle('training'), [
+        (t.workoutsGoBy, PhosphorIconsRegular.repeat),
         (t.restTimer, PhosphorIconsRegular.timer),
         (t.miniRest, PhosphorIconsRegular.timer),
         (t.changeRest, PhosphorIconsRegular.timer),

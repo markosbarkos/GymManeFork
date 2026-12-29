@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/state/fit_state.dart';
 
 void main() {
-  test('full workout loop populates real stats', () {
+  test('full workout loop populates real stats', () async {
 
     fit.sessions.clear();
     fit.selectedMuscles.clear();
@@ -28,6 +28,7 @@ void main() {
         st.done = true;
       }
     }
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
     fit.finishSession();
 
     expect(fit.sessions.length, 1);

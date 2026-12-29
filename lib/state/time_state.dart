@@ -31,6 +31,8 @@ mixin TimeState on FitCore, SettingsState, LibraryState, StatsState, LevelState 
     return out;
   }
 
+  Map<String, double> musclesTrained(LoggedSession s) => _muscleSecondsOf(s);
+
   List<LoggedSession> sessionsFrom(DateTime from, DateTime to) {
     final last = _dayKey(to);
     return [
