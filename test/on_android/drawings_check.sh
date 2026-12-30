@@ -33,7 +33,7 @@ find_exercise() {
 
 page_drawing() {
   local l t r b moved now pause
-  read -r _ _ l t r b <<< "$(ask Drawing@0.5,0.5)"
+  read -r _ _ l t r b <<< "$(ask GuideArt@0.5,0.5)"
   [ -n "$b" ] || { wrong "$1" "there is no drawing"; return 1; }
   shot one
   moved=0

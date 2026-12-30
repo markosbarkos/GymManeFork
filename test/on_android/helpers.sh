@@ -6,13 +6,16 @@ wrong() {
 }
 
 ask() {
-  local id line
+  local id said many
   here
   id=$(date +%s%N)
   a shell "echo '$id $*' > $data/cache/ask && chmod 644 $data/cache/ask" > /dev/null 2>&1
   for _ in $(seq 60); do
-    if line=$(grep -a -m1 "check says $id: " "$work/log.txt"); then
-      echo "${line#*check says "$id": }" | tr -d '\r'
+    said=$(grep -a "check says $id " "$work/log.txt" | tr -d '\r')
+    many=$(sed -nE "1s/.*check says $id [0-9]+ of ([0-9]+): .*/\1/p" <<< "$said")
+    if [ -n "$many" ] && [ "$(grep -c '|$' <<< "$said")" -ge "$many" ]; then
+      sed -E "s/.*check says $id [0-9]+ of [0-9]+: //; s/[|]$//" <<< "$said" | tr -d '\n'
+      echo
       return 0
     fi
     sleep 0.2

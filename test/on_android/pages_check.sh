@@ -118,6 +118,8 @@ press Exercises 3
 press "Search exercises" 2.5
 shell input text commando > /dev/null
 sleep 2.5
+shell input keyevent BACK > /dev/null
+sleep 1
 press "Commando Pull-up" 3
 says "the page of a pull-up" "Commando Pull-up" "Mainly back"
 press Muscles 2.5

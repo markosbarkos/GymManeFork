@@ -20,6 +20,10 @@ on:
         type: choice
         default: everything
         options: [everything, workout, pages, coach, drawings]
+      show:
+        description: Also write the pictures into the log, for an agent that cannot download them
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -213,3 +217,22 @@ jobs:
           name: pictures-${{ matrix.kind }}
           path: pictures
           if-no-files-found: ignore
+
+      - name: Show the pictures in the log
+        if: ${{ always() && inputs.show }}
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow
+          python3 - <<'PY'
+          import base64, glob, io, os
+          from PIL import Image
+          for name in sorted(glob.glob('pictures/*.png')):
+              try:
+                  picture = Image.open(name).convert('RGB')
+              except Exception as e:
+                  print('no picture', os.path.basename(name), e)
+                  continue
+              picture.thumbnail((360, 780))
+              out = io.BytesIO()
+              picture.save(out, 'WEBP', quality=55, method=6)
+              print('PICTURE', os.path.basename(name), base64.b64encode(out.getvalue()).decode())
+          PY

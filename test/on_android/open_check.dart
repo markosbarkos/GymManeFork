@@ -60,14 +60,25 @@ void _answer() {
     if (cut < 0 || ask == last) return;
     last = ask;
     final what = ask.substring(cut + 1);
-    debugPrint('check says ${ask.substring(0, cut)}: ${switch (what) {
-      'state' => jsonEncode(_state()),
-      'words' => _words().join(' | '),
-      'play' => _play(),
-      'played' => _played,
-      _ => _where(what),
-    }}');
+    _say(
+        ask.substring(0, cut),
+        switch (what) {
+          'state' => jsonEncode(_state()),
+          'words' => _words().join(' | '),
+          'play' => _play(),
+          'played' => _played,
+          _ => _where(what),
+        });
   });
+}
+
+void _say(String id, String answer) {
+  const most = 700;
+  final text = answer.replaceAll('\n', ' ');
+  final many = math.max(1, (text.length / most).ceil());
+  for (var i = 0; i < many; i++) {
+    debugPrint('check says $id ${i + 1} of $many: ${text.substring(i * most, math.min(text.length, (i + 1) * most))}|');
+  }
 }
 
 Map<String, Object?> _state() {
