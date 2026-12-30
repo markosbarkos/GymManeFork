@@ -24,6 +24,10 @@ By **Claude (QA audit)**. Each number leads to [docs/QA_REPORT.md](docs/QA_REPOR
 - Joining two backups keeps two photos of the same second. (QA-033)
 - Damaged files of other apps say so instead of freezing the import. (QA-025)
 - Opening a very large or slow file no longer closes or freezes the app. (QA-037)
+- The app says when it can't save, for example because the phone is full. (QA-040)
+- The little x at the last set of a past workout asks before the exercise or the workout is deleted. (QA-045)
+- A new alarm sound that can't be copied leaves the old one. (QA-043)
+- Food logged right before the app closes still reaches Health Connect. (QA-046)
 
 ### Fixed, numbers
 - Meals by AI: decimals, kJ, grams and milligrams are read right. (QA-008)
@@ -34,7 +38,15 @@ By **Claude (QA audit)**. Each number leads to [docs/QA_REPORT.md](docs/QA_REPOR
 - The streak knows the rest days of the course and sick days. (QA-020)
 
 ### Fixed, course
-- "Rest day" names a day on which the muscles have really rested, and the reminder waits for it. (QA-038)
+- "Rest day" names a day on which the muscles have really rested, and the reminder waits for it. When they have rested by this evening, it says "Later today". (QA-038)
+- Reminders are planned again whenever the app is opened and when the time zone changes. (QA-039)
+
+### Faster
+- Past workouts, Progress and Settings open quickly with years of data too. Past workouts took 3.5 seconds with 1,000 workouts. (QA-041)
+- Less left behind in memory after sheets, charts and long names. (QA-042, QA-044)
+
+### Look
+- The darkest grey is a little brighter, so small labels can be read. Three values in `app_colors.dart`. (QA-047)
 
 ### Fixed, small
 - Photos from the gallery keep the day they were taken. (QA-027)
@@ -51,6 +63,8 @@ By **Claude (QA audit)**. Each number leads to [docs/QA_REPORT.md](docs/QA_REPOR
 - Photo reminder, date of a goal. (QA-023, QA-024)
 
 ### For developers
+- The GitHub job "Build my APK" can also make a debug build and run Android Lint. The phone check prints how long a start takes.
+- The log names only kinds of errors, never content. (QA-048)
 - `tool/robot/`: random taps through the whole app with made-up data and the real fonts. (QA-035)
 - `docs/TESTING.md` and `docs/UPSTREAM_SYNC.md` are new.
 - Phone checks run on Android 16 only and keep pictures. Long answers of the app are no longer cut.

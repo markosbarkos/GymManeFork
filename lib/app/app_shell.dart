@@ -104,6 +104,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   bool _changedUnder = false;
   Timer? _bandPoll;
   Timer? _nextDay;
+  Duration _zone = DateTime.now().timeZoneOffset;
 
   @override
   void initState() {
@@ -117,6 +118,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     fit.refreshAlarmPermission();
     fit.addListener(_offerIncoming);
     fit.addListener(_xiaomiDone);
+    Store.instance.troubled.addListener(_tellTrouble);
     IncomingShare.listen(_receive);
     OpenRequests.listen(_open);
     if (kIsWeb) {
@@ -138,6 +140,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       await fit.readDisplay();
       await _offerLiteMode();
     });
+  }
+
+  void _tellTrouble() {
+    if (!Store.instance.troubled.value || !mounted) return;
+    showNotchToast(context, t.saveTrouble, icon: PhosphorIconsFill.warningCircle, accent: context.gc.warn);
   }
 
   void _tellLost() {
@@ -335,7 +342,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         final recorder = ui.PictureRecorder();
         Canvas(recorder).drawImage(small, Offset.zero,
             Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.mirror));
-        final soft = recorder.endRecording().toImageSync(small.width, small.height);
+        final drawn = recorder.endRecording();
+        final soft = drawn.toImageSync(small.width, small.height);
+        drawn.dispose();
         small.dispose();
         final old = _blurred;
         setState(() => _blurred = soft);
@@ -359,6 +368,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     _snap.dispose();
     _collapse.dispose();
     fit.removeListener(_xiaomiDone);
+    Store.instance.troubled.removeListener(_tellTrouble);
     fit.removeListener(_offerIncoming);
     WidgetsBinding.instance.removeObserver(this);
     _bandPoll?.cancel();
@@ -396,6 +406,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       fit.syncRest();
       fit.syncGuide();
       fit.freshen();
+      _planReminders();
       _watchBand();
       _watchDay();
     }
@@ -407,8 +418,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     _nextDay = Timer(next.difference(DateTime.now()) + const Duration(seconds: 1), () {
       fit.rollNutritionDay();
       fit.freshen();
+      _planReminders();
       _watchDay();
     });
+  }
+
+  void _planReminders() {
+    fit.syncTrainReminder();
+    final zone = DateTime.now().timeZoneOffset;
+    if (zone != _zone) fit.syncPhotoReminder();
+    _zone = zone;
   }
 
   void _watchBand() {

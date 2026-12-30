@@ -723,15 +723,15 @@ class NameFit extends StatelessWidget {
     TextStyle style(double size) => base.merge(AppTheme.f(size, weight: weight, color: gc.text, height: height));
     return LayoutBuilder(builder: (context, room) {
       final scaler = MediaQuery.textScalerOf(context);
-      TextPainter laid(String s, double size, [int? lines]) => TextPainter(
-            text: TextSpan(text: s, style: style(size)),
-            textDirection: Directionality.of(context),
-            textScaler: scaler,
-            maxLines: lines,
-          )..layout(maxWidth: lines == null ? double.infinity : room.maxWidth);
+      final direction = Directionality.of(context);
+      ({double width, double height, bool cut}) laid(String s, double size, [int? lines]) => measured(s, style(size),
+          direction: direction,
+          scaler: scaler,
+          maxLines: lines,
+          maxWidth: lines == null ? double.infinity : room.maxWidth);
       bool fits(double size, int lines) {
         final whole = laid(text, size, lines);
-        return !whole.didExceedMaxLines &&
+        return !whole.cut &&
             whole.height <= room.maxHeight &&
             text.split(' ').every((word) => laid(word, size).width <= room.maxWidth);
       }

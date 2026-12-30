@@ -775,7 +775,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 240),
                     transitionBuilder: (child, a) => ScaleTransition(
-                      scale: Tween(begin: 0.5, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)),
+                      scale: a.drive(Tween(begin: 0.5, end: 1.0).chain(CurveTween(curve: Curves.easeOutBack))),
                       child: FadeTransition(opacity: a, child: child),
                     ),
                     child: Icon(
@@ -866,7 +866,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 260),
               transitionBuilder: (child, a) => ScaleTransition(
-                scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack),
+                scale: a.drive(CurveTween(curve: Curves.easeOutBack)),
                 child: child,
               ),
               child: KeyedSubtree(
@@ -1829,7 +1829,7 @@ class _GrowInState extends State<_GrowIn> with SingleTickerProviderStateMixin {
     duration: const Duration(milliseconds: 380),
     value: widget.play ? 0 : 1,
   )..forward();
-  late final Animation<double> _v = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+  late final Animation<double> _v = _c.drive(CurveTween(curve: Curves.easeOutCubic));
 
   @override
   void dispose() {

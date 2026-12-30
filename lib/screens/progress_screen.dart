@@ -1330,7 +1330,7 @@ void showEditLoggedSheet(BuildContext context, LoggedSession s, LoggedExercise e
                     Text(e.name, style: AppTheme.d(20, weight: FontWeight.w700, color: gc.text)),
                     const SizedBox(height: 16),
                     for (int i = 0; i < e.sets.length; i++) ...[
-                      _editSetRow(gc, s, e, i, repsOnly),
+                      _editSetRow(sheetCtx, gc, s, e, i, repsOnly),
                       const SizedBox(height: 8),
                     ],
                     const SizedBox(height: 4),
@@ -1359,16 +1359,7 @@ void showEditLoggedSheet(BuildContext context, LoggedSession s, LoggedExercise e
                       const SizedBox(height: 6),
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () async {
-                          final ok = await askConfirm(
-                            sheetCtx,
-                            title: t.deleteEntry,
-                            body: t.deleteEntryBody(e.name),
-                            confirmLabel: t.delete,
-                            danger: true,
-                          );
-                          if (ok) fit.deleteLoggedExercise(s, e);
-                        },
+                        onTap: () => _dropLogged(sheetCtx, s, e),
                         child: SizedBox(
                           height: 44,
                           child: Center(
@@ -1387,6 +1378,18 @@ void showEditLoggedSheet(BuildContext context, LoggedSession s, LoggedExercise e
       );
     },
   );
+}
+
+Future<void> _dropLogged(BuildContext context, LoggedSession s, LoggedExercise e) async {
+  final last = s.exercises.length == 1;
+  final ok = await askConfirm(
+    context,
+    title: last ? t.deleteWorkout : t.deleteEntry,
+    body: last ? t.deleteWorkoutBody : t.deleteEntryBody(e.name),
+    confirmLabel: t.delete,
+    danger: true,
+  );
+  if (ok) fit.deleteLoggedExercise(s, e);
 }
 
 Widget _cardioKcalCard(BuildContext context, GymColors gc, LoggedSession s, LoggedExercise e) {
@@ -1472,7 +1475,7 @@ Widget _cardioKcalCard(BuildContext context, GymColors gc, LoggedSession s, Logg
   );
 }
 
-Widget _editSetRow(GymColors gc, LoggedSession s, LoggedExercise e, int i, bool repsOnly) {
+Widget _editSetRow(BuildContext context, GymColors gc, LoggedSession s, LoggedExercise e, int i, bool repsOnly) {
   final set = e.sets[i];
   final distance = fit.loggedDistance(e);
   final timed = !distance && fit.loggedTimed(e);
@@ -1580,7 +1583,7 @@ Widget _editSetRow(GymColors gc, LoggedSession s, LoggedExercise e, int i, bool 
           label: t.removeSet,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => fit.removeLoggedSet(s, e, i),
+            onTap: () => e.sets.length > 1 ? fit.removeLoggedSet(s, e, i) : _dropLogged(context, s, e),
             child: SizedBox(
               width: 36,
               height: 40,

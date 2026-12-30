@@ -57,7 +57,7 @@ Read them with `context.gc.<name>`. Never write the hex value in a screen.
 | `navBg` | `#0A0A0A` at 85% | `#000000` at 90% | `#FFFEFD` at 95% | bars |
 | `text` | `#FFFFFF` | `#FFFFFF` | `#1A1713` | main text |
 | `textSecondary` | `#9A9A9A` | `#9A9A9A` | `#5F574F` | second line |
-| `textTertiary` | `#666666` | `#666666` | `#8A8179` | hints, idle icons |
+| `textTertiary` | `#848484` | `#848484` | `#746C64` | hints, idle icons. The darkest grey that can still be read on a card (4.5 : 1), do not go darker |
 | `ember` | `#FFFFFF` | `#FFFFFF` | `#1A1713` | the main button and the picked state |
 | `onEmber` | `#0A0A0A` | `#000000` | `#FFFFFF` | text on `ember` |
 | `emberDeep` | `#D0D0D0` | `#D0D0D0` | `#000000` | pressed `ember` |

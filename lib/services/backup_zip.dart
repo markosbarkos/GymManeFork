@@ -199,7 +199,7 @@ Future<bool> restoreBackupZip(Uint8List zipBytes) async {
     restoredFoods = await unpack('foodMedia', 'food');
     restoredPasses = await unpack('passMedia', 'pass');
   } catch (e) {
-    debugPrint('restoreBackupZip failed: $e');
+    debugPrint('restoreBackupZip failed: ${e.runtimeType}');
     return undo();
   }
 

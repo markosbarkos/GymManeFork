@@ -136,7 +136,7 @@ class AutoBackup extends ChangeNotifier {
         if (!await run()) _dirty = true;
       }
     } catch (e) {
-      debugPrint('Folder sync failed: $e');
+      debugPrint('Folder sync failed: ${e.runtimeType}');
     } finally {
       _busy = false;
       if (_again) {
@@ -288,7 +288,7 @@ class AutoBackup extends ChangeNotifier {
     try {
       ok = await _write(force);
     } catch (e) {
-      debugPrint('AutoBackup failed: $e');
+      debugPrint('AutoBackup failed: ${e.runtimeType}');
     }
     running = false;
     failed = !ok;
@@ -364,7 +364,7 @@ class AutoBackup extends ChangeNotifier {
         }
       }
     } catch (e) {
-      debugPrint('AutoBackup pull failed: $e');
+      debugPrint('AutoBackup pull failed: ${e.runtimeType}');
     }
     pulling = false;
     if (merged > 0 || pulledAt == null) {

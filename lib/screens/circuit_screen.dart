@@ -563,7 +563,7 @@ Future<void> startCircuit(BuildContext context, Circuit c) async {
     reverseTransitionDuration: const Duration(milliseconds: 240),
     pageBuilder: (_, _, _) => _CircuitPlayer(circuit: fit.copyCircuit(c)),
     transitionsBuilder: (_, animation, _, child) {
-      final curve = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      final curve = animation.drive(CurveTween(curve: Curves.easeOutCubic));
       return FadeTransition(
         opacity: curve,
         child: SlideTransition(

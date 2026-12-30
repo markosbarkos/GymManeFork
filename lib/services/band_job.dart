@@ -34,7 +34,7 @@ class BandJob {
       await fit.startXiaomi().timeout(_limit);
       await fit.leaveXiaomiInbox(before);
     } catch (e) {
-      debugPrint('Background sync failed: $e');
+      debugPrint('Background sync failed: ${e.runtimeType}');
     } finally {
       try {
         await _channel.invokeMethod<void>('done');

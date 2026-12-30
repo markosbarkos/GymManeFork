@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
 import 'package:gymmane/models/exercise.dart';
@@ -401,6 +401,23 @@ void main() {
         await expectLater(restoreBackupZip(zipOf({'profile': {}, 'sessions': [], ...data})), completion(isTrue));
       }
     });
+  });
+
+  test('QA-048 a damaged file never ends up in the log', () async {
+    final said = <String>[];
+    final before = debugPrint;
+    debugPrint = (String? text, {int? wrapWidth}) => said.add('$text');
+    addTearDown(() => debugPrint = before);
+    final data = {
+      ...fit.toJson(),
+      'sessions': [
+        {'d': 'pulse 61, 82.4 kg', 'dur': 60, 'ex': []},
+      ],
+    };
+    expect(fit.tryApplyBackup(data), isFalse);
+    debugPrint = before;
+    expect(said, isNotEmpty);
+    expect(said.where((l) => l.contains('pulse') || l.contains('82.4')), isEmpty);
   });
 
   test('QA-006 names inside a backup cannot leave the media folder', () async {

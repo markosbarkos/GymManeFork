@@ -37,7 +37,16 @@ void main() {
       expect(contrast(bg, GymColors.light.text), greaterThan(7), reason: 'principal, AAA');
       expect(contrast(bg, GymColors.light.textSecondary), greaterThan(4.5), reason: 'secundario, AA');
 
-      expect(contrast(bg, GymColors.light.textTertiary), greaterThan(3), reason: 'terciario');
+      expect(contrast(bg, GymColors.light.textTertiary), greaterThanOrEqualTo(4.5), reason: 'terciario');
+    });
+
+    test('QA-047 the smallest labels can be read on pages and cards, in every look', () {
+      for (final look in [GymColors.dark, GymColors.amoled, GymColors.light]) {
+        for (final back in [look.pageBg, look.bg, look.bgRaised]) {
+          expect(contrast(back, look.textSecondary), greaterThanOrEqualTo(4.5));
+          expect(contrast(back, look.textTertiary), greaterThanOrEqualTo(4.5));
+        }
+      }
     });
 
     test('the light accent reads on bone', () {

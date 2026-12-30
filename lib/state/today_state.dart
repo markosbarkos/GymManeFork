@@ -143,7 +143,8 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
       case CourseDay.ask:
         return Today(TodayKind.ask, title: t.readyAgain, line: t.restOver);
       case CourseDay.later:
-        return Today(TodayKind.wait, title: t.laterToday, line: t.askAgainAt(t.clockTime(course!.askAt!)), exercise: _nextMove);
+        if (own && !_saidLater) return null;
+        return Today(TodayKind.wait, title: t.laterToday, line: t.askAgainAt(t.clockTime(courseAsks)), exercise: _nextMove);
       case CourseDay.tired:
         return own ? null : Today(TodayKind.wait, title: t.moreRest, line: courseNextLine);
       case CourseDay.moved:

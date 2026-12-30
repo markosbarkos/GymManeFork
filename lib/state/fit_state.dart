@@ -193,7 +193,7 @@ class FitState extends FitCore
       loadFromStore(data);
       return true;
     } catch (e) {
-      debugPrint('Could not open part of the saved data: $e');
+      debugPrint('Could not open part of the saved data: ${e.runtimeType}');
       return false;
     } finally {
       _loading = false;
@@ -1133,7 +1133,7 @@ class FitState extends FitCore
           restoredPasses: restoredPasses);
       return true;
     } catch (e) {
-      debugPrint('applyBackup failed: $e');
+      debugPrint('applyBackup failed: ${e.runtimeType}');
       applyBackup(before);
       return false;
     } finally {

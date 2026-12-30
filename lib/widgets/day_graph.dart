@@ -10,6 +10,7 @@ import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'charts.dart' show smoothPath;
+import 'ui_kit.dart' show drawnOnce;
 import 'vital_zones.dart';
 
 class GraphTouch extends StatefulWidget {
@@ -56,11 +57,11 @@ class _GraphTouchState extends State<GraphTouch> {
 }
 
 TextPainter graphText(String s, TextStyle style) =>
-    TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr)..layout();
+    drawnOnce(TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr));
 
 void paintGraphBubble(Canvas canvas, Size size, GymColors gc,
     {required double x, required double y, required String value, required String time, required Color color}) {
-  final tag = TextPainter(
+  final tag = drawnOnce(TextPainter(
     text: TextSpan(children: [
       TextSpan(text: value, style: AppTheme.f(11.5, weight: FontWeight.w800, color: gc.text)),
       TextSpan(
@@ -68,7 +69,7 @@ void paintGraphBubble(Canvas canvas, Size size, GymColors gc,
           style: AppTheme.f(11.5, weight: FontWeight.w700, color: gc.text.withValues(alpha: 0.72))),
     ]),
     textDirection: TextDirection.ltr,
-  )..layout();
+  ));
   final half = tag.width / 2 + 9;
   final at = Offset(
     half * 2 > size.width ? size.width / 2 : x.clamp(half, size.width - half),

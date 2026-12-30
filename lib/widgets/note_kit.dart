@@ -128,7 +128,7 @@ Future<void> showNoteMedia(BuildContext context, List<String> media, int index, 
       reverseTransitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (_, _, _) => _MediaViewer(media: media, start: index, scope: scope),
       transitionsBuilder: (_, animation, _, child) =>
-          FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut), child: child),
+          FadeTransition(opacity: animation.drive(CurveTween(curve: Curves.easeOut)), child: child),
     ));
 
 class _MediaViewer extends StatefulWidget {
@@ -235,8 +235,8 @@ class _FullVideoState extends State<_FullVideo> {
   }
 
   Future<void> _load() async {
+    final c = localVideo(widget.path);
     try {
-      final c = localVideo(widget.path);
       await c.initialize();
       await c.setLooping(true);
       await c.play();
@@ -246,6 +246,7 @@ class _FullVideoState extends State<_FullVideo> {
       }
       setState(() => _c = c);
     } catch (_) {
+      c.dispose();
       if (mounted) setState(() => _failed = true);
     }
   }

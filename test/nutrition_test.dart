@@ -812,11 +812,15 @@ void main() {
       final food = fit.saveFood(name: 'Whey', serving: '30 g', macros: whey);
       final a = fit.logFood(food, meal: Meal.breakfast);
       final b = fit.logFood(food, meal: Meal.lunch);
+      fit.moveEntryToDay(fit.logFood(food, meal: Meal.snacks).id, shiftDays(todayDate(), -3));
       expect(fit.hcFoodChanges(DateTime.now()).put, isEmpty);
       fit.loadNutrition({...fit.nutritionJson(), 'hcFood': true});
       expect(fit.hcFood, isTrue);
       expect(fit.nutritionJson()['hcFood'], isTrue);
-      expect(fit.hcFoodChanges(DateTime.now()).put, isEmpty);
+      final again = fit.hcFoodChanges(DateTime.now());
+      expect(again.put.map((e) => e.id), unorderedEquals([a.id, b.id]),
+          reason: 'QA-046 the last days go once more, in case the app was closed before they were sent');
+      expect(again.gone, isEmpty);
       fit.updateEntry(a.id, servings: 3);
       fit.removeEntry(b.id);
       final c = fit.logFood(food, meal: Meal.dinner);

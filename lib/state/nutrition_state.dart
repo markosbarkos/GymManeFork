@@ -2208,9 +2208,13 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     useKj = j?['kj'] as bool? ?? false;
     vesselMotion = !(j?['still'] as bool? ?? false);
     hcFood = j?['hcFood'] == true;
-    final now = DateTime.now();
+    final now = DateTime.now(), lately = shiftDays(todayDate(), -1);
     _hcFoodSent = hcFood
-        ? _hcFoodSent ?? {for (final e in foodLog) if (_hcFoodCounts(e) && !e.at.isAfter(now)) e.id: _hcFoodSig(e)}
+        ? _hcFoodSent ??
+            {
+              for (final e in foodLog)
+                if (_hcFoodCounts(e) && !e.at.isAfter(now)) e.id: e.at.isBefore(lately) ? _hcFoodSig(e) : 0,
+            }
         : null;
     final wGoal = (j?['wGoal'] as num?)?.toDouble() ?? 0;
     weightGoalKg = wGoal.isFinite && wGoal > 0 && wGoal < 500 ? wGoal : 0;

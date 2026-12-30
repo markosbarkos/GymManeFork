@@ -1,6 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
+import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
+import 'package:gymmane/screens/progress_screen.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -176,5 +180,48 @@ void main() {
       final sets = fit.exerciseSeries(bench.id, TrendKind.sets);
       expect(sets.single.value, 2);
     });
+  });
+
+  testWidgets('QA-045 the last set of a past workout asks before everything goes', (tester) async {
+    fit.resetAllData();
+    fit.completeOnboarding();
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final s = log();
+    await tester.pumpWidget(const GymManeApp());
+    Future<void> wait() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await wait();
+    final page = tester.element(find.byType(Scaffold).first);
+    showDaySheet(page, s.dayKey);
+    await wait();
+    showEditLoggedSheet(page, s, s.exercises.single);
+    await wait();
+    Future<void> takeAway() async {
+      await tester.tap(find.bySemanticsLabel(t.removeSet).first);
+      await wait();
+    }
+
+    await takeAway();
+    expect(s.exercises.single.sets.length, 1);
+    expect(find.text(t.deleteWorkoutBody), findsNothing);
+    await takeAway();
+    expect(find.text(t.deleteWorkoutBody), findsOneWidget);
+    await tester.tap(find.text(t.cancel));
+    await wait();
+    expect((fit.sessions.length, s.exercises.single.sets.length), (1, 1));
+    await takeAway();
+    await tester.tap(find.text(t.delete).last);
+    await wait();
+    expect(fit.sessions, isEmpty);
+    expect(tester.takeException(), isNull);
+    expect(find.text(bench.name), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
   });
 }

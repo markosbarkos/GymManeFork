@@ -14713,6 +14713,12 @@ abstract class AppLocalizations {
   /// **'Some data couldn’t be opened. A copy is kept.'**
   String get dataPartLost;
 
+  /// No description provided for @saveTrouble.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save. Is your phone’s storage full?'**
+  String get saveTrouble;
+
   /// No description provided for @workoutHeartComing.
   ///
   /// In en, this message translates to:

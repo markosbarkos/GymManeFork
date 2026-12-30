@@ -36,7 +36,10 @@ class FlakeSprites {
       }
       _blob(c, o, cell * 0.14, 1);
     }
-    return rec.endRecording().toImageSync((cell * count).round(), cell.round());
+    final drawn = rec.endRecording();
+    final out = drawn.toImageSync((cell * count).round(), cell.round());
+    drawn.dispose();
+    return out;
   }
 
   static void _blob(Canvas c, Offset o, double radius, double a) {

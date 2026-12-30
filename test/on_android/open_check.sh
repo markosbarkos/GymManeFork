@@ -61,6 +61,15 @@ open_app() {
   still_open "$1"
 }
 
+start_times() {
+  local all=()
+  for _ in 1 2 3 4 5; do
+    all+=("$(shell am start -S -W -n "$app/.MainActivity" | sed -n 's/^TotalTime: //p')")
+    sleep 5
+  done
+  echo "Until the first picture, $1: ${all[*]} ms"
+}
+
 load() {
   shell dumpsys meminfo "$app" | grep -E 'TOTAL PSS|Graphics:|Native Heap:' | head -3
   shell top -b -n 1 -m 4 | tail -4
@@ -184,6 +193,7 @@ if [ -n "$older" ]; then
   open_app "older version, start 1" 15
   a logcat -b crash -d -v brief | head -24
   open_app "older version, start 2" 15
+  start_times "older version"
   shell am force-stop "$app"
   shell "sed -i '/stuck/d; /strikes/d; s#</map>#<int name=\"strikes\" value=\"2\" /><boolean name=\"stuck\" value=\"true\" /></map>#' $graphics"
   inside
@@ -196,6 +206,7 @@ counted
 inside
 load
 screen 40
+start_times "this version"
 
 as_android_would() {
   shell input keyevent HOME

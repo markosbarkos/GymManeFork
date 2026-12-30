@@ -24,6 +24,10 @@ on:
         description: Also write the pictures into the log, for an agent that cannot download them
         type: boolean
         default: false
+      lint:
+        description: Also make a debug build and let Android Lint read the Android side
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -97,6 +101,51 @@ jobs:
       - name: Test
         if: always()
         run: flutter test
+
+  # Only when asked. Writes everything Lint finds into the log.
+  lint:
+    name: Debug build and Android Lint
+    if: inputs.lint && inputs.built == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Debug build
+        run: |
+          flutter pub get
+          flutter build apk --debug
+
+      - name: Android Lint
+        run: |
+          (cd android && ./gradlew :app:lintDebug) || echo "Lint says there are errors"
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as tree
+          found = glob.glob('build/app/reports/lint-results-*.xml')
+          print('reports:', found)
+          for name in found:
+              for one in tree.parse(name).getroot():
+                  at = one.find('location')
+                  place = at.get('file').split('/GymManeFork/')[-1] if at is not None else ''
+                  print('LINT', one.get('severity'), one.get('id'), f"{place}:{at.get('line') if at is not None else ''}", '|', one.get('message')[:200])
+          raise SystemExit(0 if found else 1)
+          PY
 
   # Only when asked, to look for a fault. This one signs in with a made-up
   # account, updates over an older version when asked, and is opened again and

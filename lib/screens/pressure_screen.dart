@@ -565,8 +565,8 @@ class _PressurePainter extends CustomPainter {
   final int? touch;
 
   TextPainter _text(String s, [TextStyle? style]) =>
-      TextPainter(text: TextSpan(text: s, style: style ?? label), textDirection: TextDirection.ltr, textScaler: scaler)
-        ..layout();
+      drawnOnce(
+          TextPainter(text: TextSpan(text: s, style: style ?? label), textDirection: TextDirection.ltr, textScaler: scaler));
 
   @override
   void paint(Canvas canvas, Size size) {

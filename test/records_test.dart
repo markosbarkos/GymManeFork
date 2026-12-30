@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/catalog/exercise_catalog.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
@@ -400,5 +401,37 @@ void main() {
       expect(listed[s] ?? 0, fit.recordsIn(s));
     }
     expect(listed[fit.sessions[1]], 2);
+  });
+
+  test('QA-041 two thousand workouts without weights are counted at once', () {
+    fit.resetAllData();
+    final bare = [for (final e in kExercises) if (e.equipment == 'Bodyweight') e].take(60).toList();
+    LoggedSession at(int day, List<LoggedExercise> done) => LoggedSession(DateTime(2021, 1, 1 + day), 1800, done);
+    for (var i = 0; i < 2000; i++) {
+      fit.sessions.add(at(i, [
+        for (var k = 0; k < 6; k++)
+          LoggedExercise(bare[(i + k * 7) % 60].id, 'x', 'chest', [LoggedSet(10, 0), LoggedSet(8 + i % 9, 0)]),
+      ]));
+    }
+    fit.persistNow();
+    final clock = Stopwatch()..start();
+    expect(fit.recordsBySession(), isNotEmpty);
+    expect(clock.elapsedMilliseconds, lessThan(1500));
+
+    final id = bare.first.id;
+    expect((fit.exerciseById(id), fit.isRepsOnly(id)), (bare.first, true));
+    fit.sessions.add(at(2001, [LoggedExercise(id, 'x', 'chest', [LoggedSet(5, 10)])]));
+    fit.persistNow();
+    expect(fit.isRepsOnly(id), isFalse, reason: 'done with weight once');
+    fit.sessions.removeLast();
+    fit.persistNow();
+    expect(fit.isRepsOnly(id), isTrue);
+
+    final own = fit.addCustomExercise(name: 'My own move', primary: 'chest', equipment: 'Barbell');
+    expect(fit.exerciseById(own)?.name, 'My own move');
+    fit.setSecondary(id, ['forearm']);
+    expect(fit.exerciseById(id)!.secondary, ['forearm']);
+    fit.deleteCustomExercise(own);
+    expect((fit.exerciseById(own), fit.exerciseById('none')), (null, null));
   });
 }

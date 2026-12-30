@@ -124,7 +124,8 @@ for _ in 1 2 3 4; do
   echo "       in $days days"
   days_on "$days"
   [ "$(value .today)" = ask ] && break
-  is "a rest day never names itself" '.today == "rest" and .course.next > 0'
+  is "a rest day never names itself" \
+    '(.today == "rest" and .course.next > 0) or (.today == "wait" and .course.day == "later" and .course.next == 0)'
   ask words
 done
 is "it asks when the rest is over" '.today == "ask" and .course.day == "ask" and .course.next == 0'

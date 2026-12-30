@@ -2970,6 +2970,7 @@
   "basedOnGymmane": "Based on GymMane by InlitX",
   "fewerOptions": "Fewer options",
   "dataPartLost": "Some data couldn’t be opened. A copy is kept.",
+  "saveTrouble": "Couldn’t save. Is your phone’s storage full?",
   "workoutHeartComing": "Getting your heart rate…",
   "bandLive": "Live heart rate",
   "bandLiveHint": "On the band: Settings › Share HR",

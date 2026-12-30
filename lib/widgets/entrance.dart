@@ -71,10 +71,8 @@ class _RiseState extends State<Rise> with SingleTickerProviderStateMixin {
   late final int _delay = 40 + widget.index.clamp(0, 7) * 70;
   late final AnimationController _c =
       AnimationController(vsync: this, duration: Duration(milliseconds: _delay + _motion));
-  late final Animation<double> _v = CurvedAnimation(
-    parent: _c,
-    curve: Interval(_delay / (_delay + _motion), 1, curve: Curves.easeOutCubic),
-  );
+  late final Animation<double> _v =
+      _c.drive(CurveTween(curve: Interval(_delay / (_delay + _motion), 1, curve: Curves.easeOutCubic)));
   bool? _animate;
 
   @override

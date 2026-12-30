@@ -447,7 +447,7 @@ class _AminoRadar extends CustomPainter {
           ..strokeWidth = 1.8
           ..color = low ? gc.danger : tone,
       );
-      final label = TextPainter(
+      final label = drawnOnce(TextPainter(
         text: TextSpan(children: [
           TextSpan(
             text: '${_aminoShort[i]}\n',
@@ -460,7 +460,7 @@ class _AminoRadar extends CustomPainter {
         ]),
         textAlign: TextAlign.center,
         textDirection: TextDirection.ltr,
-      )..layout();
+      ));
       final l = at(i, 1 + 15 / r);
       label.paint(canvas, l - Offset(label.width / 2, label.height / 2));
     }

@@ -534,6 +534,10 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   bool get _stillTired => _tiredAt(DateTime.now());
 
+  bool get _saidLater => course!.askAt?.isAfter(DateTime.now()) ?? false;
+
+  DateTime get courseAsks => _saidLater ? course!.askAt! : _startOn(todayDate());
+
   bool _tiredAt(DateTime at) {
     final c = course!, tired = courseTired(now: at);
     if (tired.isEmpty) return false;
@@ -548,7 +552,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final c = course!, today = todayDate();
     if (c.sick != null) return CourseDay.sick;
     if (courseDoneToday) return CourseDay.done;
-    if (c.askAt?.isAfter(DateTime.now()) ?? false) return CourseDay.later;
+    if (_saidLater) return CourseDay.later;
     if (c.saidOn == today) return CourseDay.ready;
     if (c.count == 0 && c.wait == null) return CourseDay.ready;
     if (courseNext.isAfter(today)) {
@@ -559,7 +563,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       };
     }
     if (readyToday?.score?.call == ReadyCall.rest) return CourseDay.easy;
-    return _stillTired ? CourseDay.rest : CourseDay.ask;
+    return _stillTired ? CourseDay.later : CourseDay.ask;
   }
 
   void courseYes(CourseSay how) {

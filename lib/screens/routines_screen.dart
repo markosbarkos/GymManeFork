@@ -44,7 +44,7 @@ class RoutinesScreen extends StatelessWidget {
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
             transitionBuilder: (child, a) => FadeTransition(
-              opacity: CurvedAnimation(parent: a, curve: const Interval(0.45, 1)),
+              opacity: a.drive(CurveTween(curve: const Interval(0.45, 1))),
               child: child,
             ),
             layoutBuilder: (current, previous) =>
@@ -80,7 +80,7 @@ class RoutinesScreen extends StatelessWidget {
           layoutBuilder: (current, previous) =>
               Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
           transitionBuilder: (child, a) => FadeTransition(
-            opacity: CurvedAnimation(parent: a, curve: const Interval(0.45, 1)),
+            opacity: a.drive(CurveTween(curve: const Interval(0.45, 1))),
             child: SlideTransition(
               position: Tween(
                 begin: Offset(child.key == const ValueKey(true) ? 0.06 : -0.06, 0),

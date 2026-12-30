@@ -11,14 +11,15 @@ mixin LibraryState on FitCore {
   String? activeExerciseId;
   int _customSeq = 0;
   List<Exercise>? _builtInExercises;
+  List<Exercise>? _indexed;
+  final Map<String, Exercise> _builtInById = {};
 
-  List<Exercise> get allExercises => [
-        ...(_builtInExercises ??= [
-          for (final e in kExercises)
-            if (secondaryOverride[e.id] case final s?) e.copyWith(secondary: _cleanSecondary(e.primary, s)) else e,
-        ]),
-        ...customExercises,
+  List<Exercise> get _builtIn => _builtInExercises ??= [
+        for (final e in kExercises)
+          if (secondaryOverride[e.id] case final s?) e.copyWith(secondary: _cleanSecondary(e.primary, s)) else e,
       ];
+
+  List<Exercise> get allExercises => [..._builtIn, ...customExercises];
 
   bool hasSecondaryOverride(String id) => secondaryOverride.containsKey(id);
 
@@ -70,7 +71,15 @@ mixin LibraryState on FitCore {
   }
 
   Exercise? exerciseById(String id) {
-    for (final e in allExercises) {
+    if (!identical(_indexed, _builtIn)) {
+      _indexed = _builtIn;
+      _builtInById
+        ..clear()
+        ..addAll({for (final e in _builtIn.reversed) e.id: e});
+    }
+    final own = _builtInById[id];
+    if (own != null) return own;
+    for (final e in customExercises) {
       if (e.id == id) return e;
     }
     return null;
@@ -440,14 +449,11 @@ mixin LibraryState on FitCore {
 
   bool takesWeight(String id) => modeOf(id) != 'cardio' && !isRepsOnly(id);
 
-  bool _hasLoadedHistory(String id) {
-    for (final s in sessions) {
-      for (final e in s.exercises) {
-        if (e.id == id && e.sets.any((st) => st.weight > 0)) return true;
-      }
-    }
-    return false;
-  }
+  bool _hasLoadedHistory(String id) => _remember('loadedIds', () => {
+        for (final s in sessions)
+          for (final e in s.exercises)
+            if (e.sets.any((st) => st.weight > 0)) e.id,
+      }).contains(id);
 
   static const _sidedByDefault = {
     'side-plank-hold',

@@ -635,12 +635,11 @@ class _NfcSheetState extends State<_NfcSheet> with WidgetsBindingObserver {
                   ),
                   transitionBuilder: (child, anim) {
                     final incoming = child.key == ValueKey(intro);
-                    final v = CurvedAnimation(
-                      parent: anim,
+                    final v = anim.drive(CurveTween(
                       curve: incoming
                           ? const Interval(0.4, 1, curve: Curves.easeOutCubic)
                           : const Interval(0.6, 1, curve: Curves.easeInCubic),
-                    );
+                    ));
                     return AnimatedBuilder(
                       animation: v,
                       builder: (context, child) => Opacity(

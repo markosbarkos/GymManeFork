@@ -181,8 +181,50 @@ Checks on phones use Android 16 only. The owner decided that on 2026-12-30.
 ### QA-038 · Medium · "Rest day, next: Friday" on that same Friday · fixed, tested
 - **Found by:** the course walk on the Android 16 phone.
 - **To see it in 1.1.0:** train with the course and sleep badly. On the planned day the muscles still rest, so Home says "Rest day", but it still names today as the next day. The reminder rang too.
-- **Fix:** `courseNext` in `course_state.dart` is the first free day on which the muscles will have rested.
-- **Test:** `test/course_test.dart`.
+- **Fix:** `courseNext` in `course_state.dart` is the first free day on which the muscles will have rested. When they will have rested later on the same day, the card says "Later today" and names the time (`courseAsks`), instead of "Rest day".
+- **Test:** `test/course_test.dart`, two tests. The second part was found by the third run on the phone.
+
+### QA-039 · Medium · Workout reminders were only planned when the app started anew · fixed, tested
+- **To see it in 1.1.0:** leave the app in the background for two weeks, or fly to another time zone. The reminders run out, or ring at the old time.
+- **Fix:** `_planReminders` in `lib/app/app_shell.dart` plans them again whenever the app comes to the front and when the day changes. `TrainReminder` writes nothing when the plan is the same.
+- **Test:** `test/reminders_test.dart`.
+
+### QA-040 · High · A failed save was not said · fixed, tested
+- **What happened:** with a full phone the workout stayed in memory only. Nothing said so, and it was gone after the next start.
+- **Fix:** `Store.troubled` in `lib/services/local_store.dart`; the app shows "Couldn't save. Is your phone's storage full?". The next save tries again.
+- **Test:** `test/reminders_test.dart`. A really full phone was not tried.
+
+### QA-041 · Medium · Slower with every workout: the past workouts took seconds to open · fixed, tested
+- **To see it in 1.1.0:** 1,000 workouts with exercises without weights. Opening the past workouts takes 3.5 s in the sandbox.
+- **Cause:** `isRepsOnly` searched the whole history again for every set, and `exerciseById` built the list of all exercises for every question (`lib/state/library_state.dart`).
+- **Fix:** both look it up directly now. Numbers are in section 7.
+- **Test:** `test/records_test.dart` (11.9 s before, under 0.1 s now; it fails above 1.5 s).
+
+### QA-042 · Low · Pictures and small helpers were left behind in memory · fixed, tested
+- **Cause:** drawn text, the blurred picture behind a sheet and the helpers of animations were never released. Android has to clean them up later.
+- **Fix:** `measured` and `drawnOnce` in `ui_kit.dart` release text after use, animations use `drive`, sheets keep one helper each. Left over after the same two minutes of random taps: 11,702 before, 496 now, and those are wanted stores.
+- **Test:** `test/leftovers_test.dart`.
+
+### QA-043 · Low · A new alarm sound that can't be copied took the old one with it · fixed, tested
+- **Fix:** `AlarmStore` copies first and deletes the old sound afterwards. **Test:** `test/alarm_sound_test.dart`.
+
+### QA-044 · Low · A video that can't be opened was never released · fixed, not tested
+- **Fix:** `exercise_media.dart` and `note_kit.dart` close the player after an error.
+
+### QA-045 · Medium · The little x at the last set deleted a whole past workout without asking · fixed, tested
+- **To see it in 1.1.0:** Progress › Past workouts › a day › an exercise. Tap the x at each set. With the last one the exercise is gone, and the workout too when it was the only exercise.
+- **Fix:** the last set asks like the button "Delete" does (`_dropLogged` in `progress_screen.dart`). **Test:** `test/logged_edit_test.dart`.
+
+### QA-046 · Low · Food logged right before Android closed the app never reached Health Connect · fixed, tested
+- **Fix:** after a start the food of the last two days is sent once more. Health Connect replaces it by its id, so nothing is there twice. **Test:** `test/nutrition_test.dart`.
+
+### QA-047 · Low · The darkest grey was too dark for small labels · fixed, tested
+- **Measured:** 1,419 texts on 24 pages in three looks. The third grey had 2.5 to 3.8 : 1, the rule for small text (WCAG 1.4.3) is 4.5 : 1. Everything else is right.
+- **Fix:** three values in `lib/theme/app_colors.dart`: `#666666` became `#848484`, in the light look `#8A8179` became `#746C64`. Nothing else in the look changed. To take it back, change these three values.
+- **Test:** `test/theme_test.dart`.
+
+### QA-048 · Low · An error could write a piece of a damaged backup into Android's log · fixed, tested
+- **Fix:** the log names only the kind of error. **Test:** `test/backup_zip_test.dart`.
 
 ## 3. Register of tests
 
@@ -196,6 +238,13 @@ Checks on phones use Android 16 only. The owner decided that on 2026-12-30.
 | T-06 | Commit `fb655a9` on Android 16, same walks, over 1.0.7 | [run 52723888065](https://github.com/markosbarkos/GymManeFork/actions/runs/52723888065) | pages 71 of 71, workout 75 of 75, drawings 16 of 16, slow graphics 3 of 3, update 19 of 19 right; course: introduction and first workout right, then QA-038 |
 | T-07 | Random taps, five screens (`tool/robot`) | sandbox, real fonts | more than 40 runs of 1 to 2.5 minutes, each tapping 190 to 940 different things; everything found is fixed (QA-034 to QA-036) |
 | T-08 | 1,600 damaged import files | `test/import_backups_test.dart` | no hang, no crash |
+| T-09 | Commit `c8c5e5d` on Android 16, all six walks, over 1.0.7 | [run 52737303065](https://github.com/markosbarkos/GymManeFork/actions/runs/52737303065) | 231 steps right, 1 wrong: the second part of QA-038. No crash |
+| T-10 | All tests after QA-047 | sandbox, 2026-12-30 | 2,100 passed, 0 failed, 6 skipped |
+| T-11 | 131,000 random nonsense answers of Xiaomi's server | sandbox, script not kept | no crash, nothing unreadable saved. Absurd sizes (a billion steps) would be shown |
+| T-12 | Search for things left in memory, two minutes of random taps | sandbox, `leak_tracker` | see QA-042 |
+| T-13 | Contrast of 1,419 texts | sandbox, script not kept | see QA-047 |
+| T-14 | Speed with 1,000 workouts and two years of food and health | sandbox, 1.1.0 and now on the same machine | see section 7 |
+| T-15 | Known security problems of 126 packages | `flutter pub outdated`, list of pub.dev | none, none withdrawn |
 
 ## 4. What the Android 16 phone said
 
@@ -205,19 +254,70 @@ In the first run (T-05) three walks marked steps as wrong although the app was r
 - pages: the keyboard covered the list
 - workout: the answer of the app was longer than one line of the Android log and was cut
 
-The course walk needs more than an hour when something is wrong, because it waits at every step. It was stopped twice. It found QA-038.
+The course walk needed more than an hour when something was wrong, because it waited at every step. It was stopped twice. It found both parts of QA-038. In the third run (T-09) it went through to the end in seven minutes.
 
-The pictures of the walks were looked at one by one (63): nothing cut off, nothing missing.
+The pictures of the walks were looked at one by one (86): nothing cut off, nothing missing.
 
-## 5. Still open
+## 5. Security and privacy
+
+Read against the groups of OWASP MASVS 2. This is what was looked at, not a certificate.
+
+| Group | What was looked at | Result |
+|---|---|---|
+| Storage | saved data, backups, keys, log | Xiaomi keys are encrypted (AES-256-GCM, key in the Android Keystore) and never part of the saved data or a backup. `allowBackup` is off. The log names only kinds of errors (QA-048). **Not encrypted:** the saved data and backup files. Only Android keeps other apps away from them |
+| Crypto | `XiaomiBridge.kt`, `xiaomi_cloud.dart` | Android's own. RC4 and SHA-1 in `XiaomiSeal` are what Xiaomi's server asks for, inside an encrypted connection |
+| Sign-in | `XiaomiSignInActivity.kt` | The password is typed into Xiaomi's own page. The app gets only the key. Cookies are wiped before and after. Only https pages of xiaomi.com and mi.com open. Signing out deletes everything |
+| Network | every connection | Only Xiaomi, only after the sign-in, only encrypted, with Android's normal checks. Nothing else goes out |
+| Platform | everything other apps can reach | The main page, icons and NFC take a shared plan or open a page. Tiles and watch parts can only be used by Android. Files are read up to 2 MB, in the background (QA-037). Another app can open a page of the app or start a workout, not more |
+| Code | building blocks, input | T-15; damaged files (T-08), damaged answers (T-11), QA-001, QA-005, QA-006, QA-025. The Android libraries could not be checked against a list from here |
+| Hardening | - | No protection against a changed phone. Not needed for an app without accounts |
+| Privacy | permissions, tracking | No tracking, no ads. Every permission belongs to a feature, health data is asked for by kind |
+
+Accepted, with the reason:
+- The sign-in page can be photographed (no `FLAG_SECURE`), so the owner can still send pictures of problems.
+- A CSV export may hold a formula in a name. It is the owner's own text.
+
+## 6. Reading and operating
+
+Looked at one by one, no claim about the rest of WCAG 2.2.
+
+| Rule | How | Result |
+|---|---|---|
+| 1.4.3 contrast | T-13 | right, except: green lines on light green cards in the light look have 4.3 instead of 4.5 : 1 |
+| 1.4.4, 1.4.10 large text, small screens | robot at 360 × 740 with 200 % text, and at 320 × 568 with 130 % and the app's own large text | nothing cut off after QA-034 |
+| 1.3.4 sideways | robot sideways | works everywhere |
+| 2.5.8 size of buttons | robot, `names_test` | at least 24 × 24. Round buttons are 36 × 36. Android recommends 48 |
+| 4.1.2 names for a screen reader | `names_test`, robot | every button has one (QA-036). Not tried with TalkBack on a phone |
+| 2.3.3 less movement | code | follows the setting of Android and "Reduce motion" in the app |
+
+## 7. Speed
+
+Measured in the sandbox with the same made-up data (1,000 workouts, 5,110 meals, two years of health), 1.1.0 and now, one after the other on the same machine. A phone has other numbers, the relation counts.
+
+| What | 1.1.0 | Now |
+|---|---|---|
+| Open the past workouts | 3,498 ms | 239 ms |
+| Count all records | 1,614 ms | 14 ms |
+| Open Settings | 433 ms | 180 ms |
+| Open Progress | 265 ms | 170 ms |
+| Open Home, Health, Food, Recovery | 88 to 170 ms | 80 to 167 ms |
+| Read all saved data at the start | 121 ms | 111 ms |
+| Save everything (3 MB) | 16 ms | 17 ms |
+| Finish a workout | 46 ms | 74 ms |
+
+On the Android 16 phone of GitHub (emulator, release build), all 587 drawings one after the other: 55 to 57 pictures a second in T-06 and T-09, memory about 270 MB.
+
+## 8. Seen and left as it is
+
+- Logging more from a meal prep than is left and deleting it again makes the rest too big. It can be corrected by hand.
+- Small windows that ask for a name do not release their text field at once. Android does it later, no harm.
+- When Health Connect refuses a workout, it is not sent again until the workout is changed.
+- Everything is saved as one text. That is fast enough for years (section 7) and keeps backups simple.
+
+## 9. Still open
 
 This list gets shorter with each push.
 
-- [ ] Workouts, clock, rest timer, notifications and reminders in detail
-- [ ] Xiaomi, Health Connect and the hourly sync
-- [ ] The Android side and security
-- [ ] Every page: dark, light, small with large text, sideways, screen reader
-- [ ] Speed, measured
-- [ ] The other fixes the original project made after the fork (up to 2.10.0)
-- [ ] The corrected check on the Android 16 phone, and the update over an older version
+- [ ] Android Lint and a debug build
+- [ ] The last run on the Android 16 phone, over 1.1.0
 - [ ] Final verdict

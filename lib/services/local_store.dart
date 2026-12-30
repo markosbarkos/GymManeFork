@@ -12,6 +12,7 @@ class Store {
 
   static const _key = 'gymmane_v1';
   SharedPreferences? _prefs;
+  final ValueNotifier<bool> troubled = ValueNotifier(false);
 
   Future<void> init() async {
     final person = ServerLink.person;
@@ -67,9 +68,10 @@ class Store {
         link.push(text);
         return;
       }
-      await _prefs?.setString(_key, text);
+      troubled.value = !(await _prefs?.setString(_key, text) ?? true);
     } catch (e) {
-      debugPrint('Store.save failed: $e');
+      debugPrint('Store.save failed: ${e.runtimeType}');
+      troubled.value = true;
     }
   }
 

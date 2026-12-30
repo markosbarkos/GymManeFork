@@ -605,6 +605,33 @@ void main() {
       expect(fit.courseNextLine, contains(t.noteToday));
     });
 
+    test('QA-038 rested by the free time of today means later today, not a rest day', () {
+      final now = DateTime.now();
+      if (now.hour >= 22) return;
+      final from = now.hour * 60 + now.minute + 90;
+      fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) [(from: from, to: 24 * 60)]]));
+      fit.finishSetup();
+      play(answer: 0);
+      final done = fit.sessions.removeLast().toJson();
+      final seen = <CourseDay>{};
+      for (var hours = 100.0; hours > 30; hours -= 0.5) {
+        final at = now.subtract(Duration(minutes: (hours * 60).round()));
+        fit.sessions
+          ..clear()
+          ..add(LoggedSession.fromJson({...done, 'd': at.toIso8601String()}));
+        fit.course!.due = todayDate();
+        fit.notifyListeners();
+        final day = fit.courseDay, today = fit.today;
+        seen.add(day);
+        expect(day == CourseDay.rest, fit.courseNext.isAfter(todayDate()), reason: '$hours h after the workout');
+        if (day != CourseDay.later) continue;
+        expect((today.kind, today.title), (TodayKind.wait, 'Later today'));
+        expect(today.line, contains(t.clockTime(todayDate().add(Duration(minutes: from)))));
+        expect(fit.isCourseDay(todayDate()), isTrue, reason: 'the reminder of today stays');
+      }
+      expect(seen, {CourseDay.ask, CourseDay.later, CourseDay.rest});
+    });
+
     test('a short free time gets a shorter workout', () {
       fit.finishSetup();
       fit.course!.step = 47;

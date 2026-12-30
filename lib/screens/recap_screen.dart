@@ -37,7 +37,7 @@ Future<void> openRecap(BuildContext context, {int? year}) async {
       reverseTransitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (_, _, _) => RecapScreen(year: year),
       transitionsBuilder: (_, a, _, child) =>
-          FadeTransition(opacity: CurvedAnimation(parent: a, curve: Curves.easeOut), child: child),
+          FadeTransition(opacity: a.drive(CurveTween(curve: Curves.easeOut)), child: child),
     ));
 }
 
@@ -1615,11 +1615,11 @@ class _MonthChartPainter extends CustomPainter {
       }
     }
     for (final d in labels == null ? {1, (count + 1) ~/ 2, count} : {for (var i = 1; i <= count; i++) i}) {
-      final tp = TextPainter(
+      final tp = drawnOnce(TextPainter(
         text: TextSpan(text: labels == null ? '$d' : labels![d - 1], style: AppTheme.f(10.5, weight: FontWeight.w800, color: label)),
         textDirection: TextDirection.ltr,
         textScaler: scale.clamp(maxScaleFactor: 1.3),
-      )..layout();
+      ));
       tp.paint(canvas, Offset((cx(d - 1) - tp.width / 2).clamp(0.0, size.width - tp.width), h + 8));
     }
   }

@@ -9,13 +9,15 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ## 2026-12-30 · after version 1.1.0 (not in an APK yet) · Claude (QA audit)
 
-Checking the whole app for faults. Still going on, more than half is done. Every number like QA-021 is explained in the quality report.
+Checking the whole app for faults. Nearly done: only the last check on the Android 16 phone is missing. Every number like QA-021 is explained in the quality report.
 
 **Fixed, nothing gets lost any more**
 - Picking a wrong file under "Import backup" erased everything and said it worked. Now it is refused.
 - A backup that can't be restored completely puts everything back as it was.
 - A workout opened again from the history was lost when Android closed the app, or when it ended without a ticked set.
 - The answer to "How was it?" and the band numbers of an exercise were gone after a restart.
+- The app now says when it can't save, for example because the phone is full.
+- The little x at the last set of a past workout asks before everything is deleted.
 
 **Fixed, wrong numbers**
 - Meals by AI: 0.125 g was read as 125 g, kJ as calories, grams as milligrams.
@@ -30,11 +32,16 @@ Checking the whole app for faults. Still going on, more than half is done. Every
 - Smaller faults around meal plans, reminders, workouts after midnight and the rotation of routines.
 - Photos from the gallery keep their own day. Joining two backups keeps every photo.
 - "Rest day" now names the next day on which your muscles have really rested.
+- Reminders keep coming when the app stays open in the background for weeks, and after a flight.
 
 **Fixed, screens**
 - 24 pop-up sheets were cut off on small phones, sideways or with large text. They scroll now.
 - Every button has a name for people who use a screen reader.
 - A very large or damaged file can't freeze or close the app any more.
+
+**Faster, easier to read**
+- Past workouts open at once, even after years. With 1,000 workouts it took seconds.
+- The darkest grey is a little brighter.
 
 **New**
 - Mark a day off: Progress, three dots, Past workouts, tap the day.

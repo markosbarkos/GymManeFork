@@ -1026,6 +1026,34 @@ class WholeWords extends StatelessWidget {
       });
 }
 
+({double width, double height, bool cut}) measured(String text, TextStyle style,
+    {TextDirection direction = TextDirection.ltr,
+    TextScaler scaler = TextScaler.noScaling,
+    int? maxLines,
+    double maxWidth = double.infinity}) {
+  final p = TextPainter(
+      text: TextSpan(text: text, style: style), textDirection: direction, textScaler: scaler, maxLines: maxLines)
+    ..layout(maxWidth: maxWidth);
+  final size = (width: p.width, height: p.height, cut: p.didExceedMaxLines);
+  p.dispose();
+  return size;
+}
+
+final _drawnText = <TextPainter>[];
+
+TextPainter drawnOnce(TextPainter p) {
+  if (_drawnText.isEmpty) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final old in _drawnText) {
+        old.dispose();
+      }
+      _drawnText.clear();
+    });
+  }
+  _drawnText.add(p);
+  return p..layout();
+}
+
 String titleCase(String s) {
   if (s.isEmpty || s != s.toUpperCase()) return s;
   if (s.length <= 3 && !s.contains(' ')) return s;
@@ -1104,12 +1132,8 @@ class _MarqueeTextState extends State<MarqueeText> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, box) {
-      final tp = TextPainter(
-        text: TextSpan(text: widget.text, style: widget.style),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        maxLines: 1,
-      )..layout();
+      final tp = measured(widget.text, widget.style,
+          direction: Directionality.of(context), scaler: MediaQuery.textScalerOf(context), maxLines: 1);
       final fits = tp.width <= box.maxWidth;
       _sync(fits ? 0 : tp.width + _gap, MediaQuery.disableAnimationsOf(context));
       final plain = Text(widget.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: widget.style);

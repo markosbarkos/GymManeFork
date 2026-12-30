@@ -42,8 +42,11 @@ class TrainReminder {
 
   Future<void> cancel() => _serial(_cancel);
 
+  String? _planned;
+
   Future<void> _cancel() async {
     if (!enabled) return;
+    _planned = null;
     for (var i = 0; i < _slots; i++) {
       try {
         await _plugin.cancel(id: _firstId + i);
@@ -64,12 +67,11 @@ class TrainReminder {
   Future<void> _schedule(int Function(DateTime day) minuteOn, bool skipToday, int againMinutes,
       bool Function(DateTime day) restOn) async {
     if (!enabled) return;
-    await _cancel();
     final mode = await reminderMode(_plugin);
     final now = DateTime.now();
     final today = todayDate();
-    var slot = 0;
-    for (var i = skipToday ? 1 : 0; i < _horizonDays && slot < _slots; i++) {
+    final plan = <({DateTime at, DateTime? again, DateTime over})>[];
+    for (var i = skipToday ? 1 : 0; i < _horizonDays && plan.length < _slots; i++) {
       final key = DateTime(today.year, today.month, today.day + i);
       final minuteOfDay = minuteOn(key);
       final day = atClock(key, minuteOfDay ~/ 60, minuteOfDay % 60);
@@ -78,7 +80,16 @@ class TrainReminder {
           : null;
       if (!day.isAfter(now) && !(again?.isAfter(now) ?? false)) continue;
       if (restOn(key)) continue;
-      final midnight = DateTime(key.year, key.month, key.day + 1, dayCutoffHour);
+      plan.add((at: day, again: again, over: DateTime(key.year, key.month, key.day + 1, dayCutoffHour)));
+    }
+    final text = [
+      mode.name,
+      NotifSound.channelOf('train_reminder', SoundGroup.train),
+      for (final p in plan) (p.at.isAfter(now) ? p.at.toUtc() : null, p.again?.toUtc()),
+    ].join('|');
+    if (text == _planned) return;
+    await _cancel();
+    for (final (slot, (:at, :again, :over)) in plan.indexed) {
       try {
         if (again != null && again.isAfter(now)) {
           await _plugin.zonedSchedule(
@@ -86,29 +97,26 @@ class TrainReminder {
             title: t.notifTrainTitle,
             body: t.notifTrainAgainBody,
             scheduledDate: atLocal(again),
-            notificationDetails: NotificationDetails(android: _android(midnight.difference(again)), iOS: _darwin),
+            notificationDetails: NotificationDetails(android: _android(over.difference(again)), iOS: _darwin),
             androidScheduleMode: mode,
           );
         }
-        if (!day.isAfter(now)) {
-          slot++;
-          continue;
-        }
+        if (!at.isAfter(now)) continue;
         await _plugin.zonedSchedule(
           id: _firstId + slot,
           title: t.notifTrainTitle,
           body: t.notifTrainBody,
-          scheduledDate: atLocal(day),
-          notificationDetails: NotificationDetails(
-              android: _android(again == null ? midnight.difference(day) : again.difference(day)), iOS: _darwin),
+          scheduledDate: atLocal(at),
+          notificationDetails:
+              NotificationDetails(android: _android((again ?? over).difference(at)), iOS: _darwin),
           androidScheduleMode: mode,
         );
-        slot++;
       } catch (e) {
         debugPrint('Could not schedule the workout reminder: $e');
         return;
       }
     }
+    _planned = text;
   }
 }
 

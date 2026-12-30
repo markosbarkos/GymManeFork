@@ -33,41 +33,35 @@ class AlarmStore {
     return File(p).existsSync() ? p : null;
   }
 
-  static Future<String?> importSound(String srcPath) async {
-    if (_dir == null) return null;
-    try {
-      await _clear();
-      final ext = _ext(srcPath);
+  static Future<String?> importSound(String srcPath) =>
+      _keep(_ext(srcPath), (to) => File(srcPath).copy(to.path));
 
-      final base = 'alarm-${DateTime.now().millisecondsSinceEpoch}.$ext';
-      await File(srcPath).copy('$_dir/$base');
-      return base;
+  static Future<String?> saveBytes(String name, Uint8List bytes) =>
+      _keep(_ext(name), (to) => to.writeAsBytes(bytes, flush: true));
+
+  static Future<String?> _keep(String ext, Future<void> Function(File to) write) async {
+    if (_dir == null) return null;
+    final base = 'alarm-${DateTime.now().microsecondsSinceEpoch}.$ext';
+    final to = File('$_dir/$base');
+    try {
+      await write(to);
     } catch (_) {
+      if (to.existsSync()) await to.delete().catchError((_) => to);
       return null;
     }
-  }
-
-  static Future<String?> saveBytes(String name, Uint8List bytes) async {
-    if (_dir == null) return null;
-    try {
-      await _clear();
-      final base = 'alarm-${DateTime.now().millisecondsSinceEpoch}.${_ext(name)}';
-      await File('$_dir/$base').writeAsBytes(bytes, flush: true);
-      return base;
-    } catch (_) {
-      return null;
-    }
+    await _clear(but: base);
+    return base;
   }
 
   static Future<void> clear() => _clear();
 
-  static Future<void> _clear() async {
+  static Future<void> _clear({String? but}) async {
     if (_dir == null) return;
     try {
       final dir = Directory(_dir!);
       if (!await dir.exists()) return;
       for (final f in dir.listSync()) {
-        if (f is File) await f.delete();
+        if (f is File && (but == null || !f.path.endsWith('/$but'))) await f.delete();
       }
     } catch (_) {}
   }

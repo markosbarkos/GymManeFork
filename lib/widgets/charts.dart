@@ -260,14 +260,7 @@ class ChartScale extends StatelessWidget {
     ];
     final style = AppTheme.f(fontSize, weight: FontWeight.w600, color: gc.textTertiary, height: 1);
     final scaler = MediaQuery.textScalerOf(context);
-    final width = marks
-        .map((m) => (TextPainter(
-              text: TextSpan(text: m.$2, style: style),
-              textDirection: TextDirection.ltr,
-              textScaler: scaler,
-            )..layout())
-            .width)
-        .reduce(math.max);
+    final width = marks.map((m) => measured(m.$2, style, scaler: scaler).width).reduce(math.max);
     return LayoutBuilder(
       builder: (context, box) => Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,

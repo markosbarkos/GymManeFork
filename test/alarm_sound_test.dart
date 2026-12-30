@@ -52,6 +52,13 @@ void main() {
     expect(File(AlarmStore.pathFor(base)!).existsSync(), isTrue);
   });
 
+  test('QA-043 a sound that cannot be copied leaves the one from before', () async {
+    final first = await AlarmStore.importSound(sourceSound('one.mp3').path);
+    expect(await AlarmStore.importSound('${docs.path}/gone.mp3'), isNull);
+    expect(AlarmStore.pathFor(first), isNotNull);
+    expect(Directory('${docs.path}/alarm').listSync().length, 1);
+  });
+
   test('a second upload replaces the first one instead of piling up', () async {
     await AlarmStore.importSound(sourceSound('one.mp3').path);
     final second = await AlarmStore.importSound(sourceSound('two.wav').path);

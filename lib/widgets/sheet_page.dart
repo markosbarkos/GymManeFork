@@ -54,25 +54,14 @@ class _SheetPageState extends State<SheetPage> {
 
   (double, double) _fitTitle(GymColors gc, double maxWidth, TextScaler scaler) {
     final words = widget.title.split(' ');
-    TextPainter lay(double size) => TextPainter(
-          text: TextSpan(text: widget.title, style: _titleStyle(gc, size)),
-          textDirection: TextDirection.ltr,
-          textScaler: scaler,
-          maxLines: 2,
-        )..layout(maxWidth: maxWidth);
+    ({double width, double height, bool cut}) lay(double size) =>
+        measured(widget.title, _titleStyle(gc, size), scaler: scaler, maxLines: 2, maxWidth: maxWidth);
     var size = 42.0;
     while (size > 28) {
       final style = _titleStyle(gc, size);
-      final widest = words
-          .map((w) => (TextPainter(
-                text: TextSpan(text: w, style: style),
-                textDirection: TextDirection.ltr,
-                textScaler: scaler,
-              )..layout())
-              .width)
-          .fold(0.0, math.max);
+      final widest = words.map((w) => measured(w, style, scaler: scaler).width).fold(0.0, math.max);
       final all = lay(size);
-      if (widest <= maxWidth && !all.didExceedMaxLines) return (size, all.height);
+      if (widest <= maxWidth && !all.cut) return (size, all.height);
       size -= 2;
     }
     return (size, lay(size).height);

@@ -761,7 +761,7 @@ class _BigTrendPainter extends CustomPainter {
   final int? touch;
 
   TextPainter _text(String s) =>
-      TextPainter(text: TextSpan(text: s, style: label), textDirection: TextDirection.ltr, textScaler: scaler)..layout();
+      drawnOnce(TextPainter(text: TextSpan(text: s, style: label), textDirection: TextDirection.ltr, textScaler: scaler));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -865,7 +865,7 @@ class _BigTrendPainter extends CustomPainter {
     if (ticks.length > 1) {
       final dim = label.copyWith(color: label.color?.withValues(alpha: 0.8));
       TextPainter small(String t) =>
-          TextPainter(text: TextSpan(text: t, style: dim), textDirection: TextDirection.ltr, textScaler: scaler)..layout();
+          drawnOnce(TextPainter(text: TextSpan(text: t, style: dim), textDirection: TextDirection.ltr, textScaler: scaler));
       final a = small(ticks.first.text), b = small(ticks.last.text);
       final y = size.height - a.height - 2;
       a.paint(canvas, Offset(16, y));

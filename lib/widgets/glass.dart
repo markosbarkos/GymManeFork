@@ -113,6 +113,13 @@ class _GlassSheetRoute<T> extends ModalBottomSheetRoute<T> with _GlassCount<T> {
   });
 
   final bool floating;
+  CurvedAnimation? _under;
+
+  @override
+  void dispose() {
+    _under?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) {
@@ -128,7 +135,8 @@ class _GlassSheetRoute<T> extends ModalBottomSheetRoute<T> with _GlassCount<T> {
   @override
   Widget buildTransitions(
       BuildContext context, Animation<double> animation, Animation<double> secondary, Widget child) {
-    final under = CurvedAnimation(parent: secondary, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    final under = _under ??=
+        CurvedAnimation(parent: secondary, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
     return AnimatedBuilder(
       animation: under,
       child: child,
@@ -272,12 +280,21 @@ class _GlassDialogRoute<T> extends DialogRoute<T> with _GlassCount<T> {
     super.barrierLabel,
   });
 
+  CurvedAnimation? _pop;
+
+  @override
+  void dispose() {
+    _pop?.dispose();
+    super.dispose();
+  }
+
   @override
   Widget buildTransitions(
       BuildContext context, Animation<double> animation, Animation<double> secondary, Widget child) {
-    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutBack, reverseCurve: Curves.easeInCubic);
+    final curved = _pop ??=
+        CurvedAnimation(parent: animation, curve: Curves.easeOutBack, reverseCurve: Curves.easeInCubic);
     return FadeTransition(
-      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+      opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
       child: ScaleTransition(scale: Tween<double>(begin: 0.92, end: 1).animate(curved), child: child),
     );
   }

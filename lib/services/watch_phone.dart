@@ -45,7 +45,7 @@ class WatchPhone {
     try {
       await mergeBackupZip(Uint8List.fromList(zip), incomingNewer: false);
     } catch (e) {
-      debugPrint('WatchPhone merge: $e');
+      debugPrint('WatchPhone merge: ${e.runtimeType}');
     }
   }
 }

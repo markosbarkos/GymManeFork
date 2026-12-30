@@ -8291,6 +8291,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataPartLost => 'Some data couldn’t be opened. A copy is kept.';
 
   @override
+  String get saveTrouble => 'Couldn’t save. Is your phone’s storage full?';
+
+  @override
   String get workoutHeartComing => 'Getting your heart rate…';
 
   @override

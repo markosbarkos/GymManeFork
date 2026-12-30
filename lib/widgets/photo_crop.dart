@@ -21,7 +21,7 @@ Future<Uint8List?> showPhotoCrop(BuildContext context, String path, {String? tit
     transitionDuration: const Duration(milliseconds: 320),
     reverseTransitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (_, animation, _) => FadeTransition(
-      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+      opacity: animation.drive(CurveTween(curve: Curves.easeOutCubic)),
       child: _PhotoCrop(image: image, title: title, hint: hint),
     ),
   ));
@@ -57,7 +57,10 @@ ui.Image rotateQuarter(ui.Image src) {
     ..translate(src.height.toDouble(), 0)
     ..rotate(math.pi / 2);
   canvas.drawImage(src, Offset.zero, Paint()..filterQuality = FilterQuality.high);
-  return recorder.endRecording().toImageSync(src.height, src.width);
+  final drawn = recorder.endRecording();
+  final out = drawn.toImageSync(src.height, src.width);
+  drawn.dispose();
+  return out;
 }
 
 Future<Uint8List?> cropToPng(ui.Image src, Rect unit, {int maxSide = 1600}) async {
@@ -73,7 +76,9 @@ Future<Uint8List?> cropToPng(ui.Image src, Rect unit, {int maxSide = 1600}) asyn
   final recorder = ui.PictureRecorder();
   Canvas(recorder).drawImageRect(src, r, Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
       Paint()..filterQuality = FilterQuality.high);
-  final out = await recorder.endRecording().toImage(w, h);
+  final drawn = recorder.endRecording();
+  final out = await drawn.toImage(w, h);
+  drawn.dispose();
   final data = await out.toByteData(format: ui.ImageByteFormat.png);
   out.dispose();
   return data?.buffer.asUint8List();

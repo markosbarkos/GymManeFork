@@ -12,6 +12,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'day_graph.dart' show GraphTouch;
 import 'local_image.dart';
+import 'ui_kit.dart' show drawnOnce;
 
 extension NutritionColors on GymColors {
   Color get water => info;
@@ -1015,7 +1016,7 @@ class _ValueLinePainter extends CustomPainter {
   static const _top = 30.0, _bottom = 26.0;
 
   TextPainter _text(String s, TextStyle style) =>
-      TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr)..layout();
+      drawnOnce(TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr));
 
   @override
   void paint(Canvas canvas, Size size) {
