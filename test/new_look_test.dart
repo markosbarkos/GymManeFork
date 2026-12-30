@@ -12,11 +12,14 @@ import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/widgets/body_map.dart';
 import 'package:gymmane/widgets/health_cards.dart';
 import 'package:gymmane/widgets/profile_avatar.dart';
 import 'package:gymmane/widgets/ui_kit.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../tool/robot/filled.dart' show loadFonts;
 
 void main() {
   const bench = 'EIeI8Vf', push = 'I4hDWkc';
@@ -161,6 +164,34 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 20));
   }
+
+  testWidgets('QA-059 Home keeps a usable workout map with large text and a long plan name', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.setTextSize('large');
+    fit.setCalmMotion(true);
+    routine('Legs and a name that goes on and on for a while', [bench], day: weekday(2));
+    log(null, bench);
+    await open(tester, size: const Size(320, 568), text: 2);
+    final map = find.descendant(of: find.byType(TodayCard), matching: find.byType(BodyTintMap));
+    expect(tester.getSize(map).height, greaterThanOrEqualTo(48));
+    await tester.tap(find.bySemanticsLabel('${t.bodyMap}, ${t.healthWorkoutTitle}'));
+    await settle(tester);
+    expect(fit.route, 'workout');
+    await close(tester);
+  });
+
+  testWidgets('QA-059 the Home recovery map exposes its tap action', (tester) async {
+    routine('Full body', [bench], day: weekday(2));
+    await open(tester);
+    final label = '${t.bodyMap}, ${t.recoveryTitle}';
+    final action = find.descendant(of: find.byType(TodayCard), matching: find.bySemanticsLabel(label));
+    expect(action, findsOneWidget);
+    expect(tester.getSemantics(action), matchesSemantics(label: label, isButton: true, hasTapAction: true));
+    await tester.tap(action);
+    await settle(tester);
+    expect(fit.route, 'recovery');
+    await close(tester);
+  });
 
   testWidgets('four places in the bar, and the rest one tap from Home', (tester) async {
     await open(tester);

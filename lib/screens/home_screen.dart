@@ -48,6 +48,7 @@ class HomeScreen extends StatelessWidget {
         bottom: false,
         child: LayoutBuilder(builder: (context, room) {
           const above = 12.0 + 46 + 10, below = 10.0 + _doorHeight + 100;
+          final minCardHeight = math.max(330.0, MediaQuery.textScalerOf(context).scale(300));
           final blocks = _blocks(context, gc);
           return ListView(
             key: const PageStorageKey('home'),
@@ -57,7 +58,7 @@ class HomeScreen extends StatelessWidget {
             children: riseAll([
               _topBar(gc),
               const SizedBox(height: 10),
-              _middle(SizedBox(height: math.max(330, room.maxHeight - above - below), child: _main())),
+              _middle(SizedBox(height: math.max(minCardHeight, room.maxHeight - above - below), child: _main())),
               const SizedBox(height: 10),
               _middle(_doors(gc)),
               for (final b in blocks) ...[const SizedBox(height: 12), b],

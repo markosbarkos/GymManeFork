@@ -129,11 +129,18 @@ class TodayCard extends StatelessWidget {
 
   Widget _middle(BuildContext context, Today today) {
     if (today.exercise == null) {
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onTap: today.logged == null ? fit.goRecovery : () => fit.openWorkout(today.logged!),
-        child: Center(child: IgnorePointer(child: BodyTintMap(tints: restTints()))),
+      final logged = today.logged;
+      final open = logged == null ? fit.goRecovery : () => fit.openWorkout(logged);
+      return Semantics(
+        button: true,
+        label: '${t.bodyMap}, ${logged == null ? t.recoveryTitle : t.healthWorkoutTitle}',
+        onTap: open,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: open,
+          child: Center(child: IgnorePointer(child: BodyTintMap(tints: restTints()))),
+        ),
       );
     }
     final ex = today.exercise!;
