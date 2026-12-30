@@ -1,7 +1,7 @@
 # Project handover
 
 > Start here. Written on 2026-12-30 for an agent that knows nothing about this project.
-> It describes branch `next-update`, commit `45a7356`, version 1.1.0+28.
+> It describes branch `next-update`, version 1.1.1+29.
 
 ## 1. The project in two minutes
 
@@ -18,7 +18,7 @@
 
 **How it is made:** Flutter 3.41.9 and Kotlin. One global state object `fit`, everything saved as one JSON text on the phone, a string as the current page, plain Dart files for the logic.
 
-**Where it stands:** version 1.1.0 was built and handed over on 2026-12-30. Everything planned for it is in. See [CURRENT_STATE.md](CURRENT_STATE.md).
+**Where it stands:** version 1.1.0 with the owner's big plan was handed over on 2026-12-30, 1.1.1 on the same day after a check of the whole app that fixed 49 faults. See [CURRENT_STATE.md](CURRENT_STATE.md).
 
 ## 2. What to read, in this order
 
@@ -61,6 +61,7 @@ The full list is in `AGENTS.md`. The heart of it:
 | 23 | 1.0.3 to 1.0.5 | workouts that run by themselves; new recovery, food and progress pages; every exercise drawn again, 91 new ones |
 | 24 to 29 | 1.0.6, 1.0.7 | drawings checked and corrected twice, one by one |
 | 27 to 30 | 1.1.0 | the owner's big plan: course, introduction, new look, sets as the default, simpler food, better recovery, "A little", quiet achievements |
+| 30 | 1.1.1 | a check of the whole app by a new agent, Claude (QA audit): 49 faults fixed, nothing new except marking a day off |
 
 With reasons: [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md).
 
@@ -84,10 +85,10 @@ With reasons: [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md).
 
 ## 6. What is open
 
-1. **The check of the whole app.** What was found, fixed and still has to be looked at: [QA_REPORT.md](QA_REPORT.md).
+1. **The check of the whole app** is done. What was found and fixed, and what could not be checked: [QA_REPORT.md](QA_REPORT.md).
 2. **The owner's own phone.** Test phones on GitHub are not a Xiaomi phone with a band. Listen to the owner first.
 3. **Wishes on hold**, not to be started without a word: weekly recap with months and journal, vitamin pills, more exercises without equipment, the rest of "My workouts" in the new look.
-4. **Fixes of the original project** since our starting point, to be looked at one by one.
+4. **New fixes of the original project** after 2.10.0, if there are any: [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md) says how.
 
 ## 7. Your first hour
 
@@ -117,7 +118,7 @@ With reasons: [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md).
 
 - Why the original project decided things before its version 2.9.0. Its history is on GitHub: 762 commits since 5 August 2026.
 - The exact wording of every talk about the early designs. The results and the reasons that matter are written down.
-- How 1.1.0 behaves on the owner's phone.
+- How 1.1.1 behaves on the owner's phone.
 
 If you learn one of these, write it down here or in the history.
 

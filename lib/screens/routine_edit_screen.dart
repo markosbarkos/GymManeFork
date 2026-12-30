@@ -1593,7 +1593,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
               const SizedBox(height: 18),
               PrimaryButton(
                 label: t.delete,
-                bg: context.gc.accent,
+                bg: sheet.gc.accent,
                 onTap: () {
                   Navigator.pop(sheet);
                   fit.deleteRoutine(_id);
@@ -1601,7 +1601,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
                 },
               ),
               const SizedBox(height: 4),
-              LinkButton(t.cancel, color: context.gc.textSecondary, onTap: () => Navigator.pop(sheet)),
+              LinkButton(t.cancel, color: sheet.gc.textSecondary, onTap: () => Navigator.pop(sheet)),
             ],
           );
         },

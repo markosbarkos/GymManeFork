@@ -1,6 +1,6 @@
 # Architecture
 
-> Documented on 2026-12-30 from branch `next-update`, commit `45a7356` (version 1.1.0+28).
+> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
 
 How GymMane works inside. For "which file holds X" use [CODEBASE_MAP.md](CODEBASE_MAP.md), for what each screen does use [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md).
 
@@ -124,11 +124,18 @@ Rules that can be tested alone live in `lib/services/` and `lib/models/` as plai
 ### 5.3 Never lose data
 
 - `openStore()` loads the whole text. If a part throws, it loads key by key, keeps what works, sets the original text aside and shows "Some data couldn't be opened. A copy is kept."
+- When a save fails (a full phone), `Store.troubled` becomes true and the app says "Couldn't save. Is your phone's storage full?". The next change tries again.
 - A file counts as a backup only with a profile and a list of workouts (`looksLikeBackup`). Everything else is refused before anything is touched.
 - Restoring a backup goes through `tryApplyBackup`: if anything fails, the state before is put back. `restoreBackupZip` also takes back every picture it wrote, and deletes old pictures only after the restored data is on the disk (`persistNow`).
 - A workout opened again from the history carries the original inside the running workout (`WorkoutSession.reopened`, saved as `ro`; `fromHistory`, saved as `fh`). It comes back when nothing was ticked or the workout is thrown away, also after Android closed the app.
 - Removed features leave their old data alone. Tape measurements are gone from the app, but `_tapeOnce` still carries saved ones through every save and backup.
 - Exercises that were merged keep working through `packages/sync/lib/merged_exercises.dart` and `withMergedExercises`.
+
+### 5.4 Fast with years of data
+
+- Anything worked out from the whole history goes through `_remember(key, build)`. It is kept until something changes (`_dataRev`).
+- Never search `sessions` or `allExercises` inside a loop over sets. `exerciseById` and `isRepsOnly` look things up directly since QA-041, because they are asked thousands of times per page.
+- To measure: 1,000 workouts and two years of food and health. Numbers of 2026-12-30 are in [QA_REPORT.md](QA_REPORT.md), section 7.
 
 ## 6. Workouts
 
@@ -167,7 +174,7 @@ A training plan that is made after the introduction, never ends and changes itse
 - **The answer** ("Too easy", "Just right", "Too hard") shifts seconds and rest by a small factor (`kEaseStep` 1.046). One answer reaches 4 steps, the same answer twice stays for the whole course, the opposite answer only changes the next workout by half, the same answer three times takes one step out or puts one in. After a short night "Too hard" counts half.
 - **Results win over words.** Each exercise has a hidden skill factor (0.7 to 1.4, 9 decimals) that follows what was really done.
 - **Today's list** (`courseMoves`): the main moves of the step, a second move for muscles that had less work, small extras, core last. A move whose muscles are still tired is replaced (`_fresh`, limit 1.04), first by another move for the same muscle, else by one for the freshest muscles, never above the level, and only with the items the person has. The list is shortened to fit the free time of that day.
-- **Days.** `courseDay` is one of ask, ready, later, tired, moved, sick, rest, done, easy. Workouts are placed in the free times of the week, 2 to 5 days depending on the part, age and BMI.
+- **Days.** `courseDay` is one of ask, ready, later, tired, moved, sick, rest, done, easy. `courseNext` is the first free day on which the muscles will have rested. When that is today, only later, the day is `later` and `courseAsks` names the time. Workouts are placed in the free times of the week, 2 to 5 days depending on the part, age and BMI.
 - **Missed time.** Up to 7 days: nothing. 8 to 28: one set less for a week. 29 to 90: 20 steps back, then faster forward. More: from the start, faster forward. After being sick: half, building up over 4 workouts.
 - **Quiet.** The app never announces a change. `course.log` keeps the last 400 changes for finding faults.
 - The numbers marked as guesses in the plan (`hardness.dart` except the push-ups) are the app's own order of difficulty. They are never shown as health values.
@@ -282,7 +289,7 @@ Sources are in `CREDITS.md`.
 - There are **no home screen widgets**. `GymManeApplication.dropOldFiles` clears what older versions left behind.
 - Permissions are in `AndroidManifest.xml`. `INTERNET` is only for Xiaomi.
 
-**Notifications** (`flutter_local_notifications` for scheduled ones, own service for live ones): rest alarm id 1001, photo reminder 1002, fasting 1004 and 1005, training reminder from 1010 and 1100, recovery from 1200.
+**Notifications** (`flutter_local_notifications` for scheduled ones, own service for live ones): rest alarm id 1001, photo reminder 1002, fasting 1004 and 1005, training reminder from 1010 and 1100, recovery from 1200. The training reminders are planned 14 at a time, at most 28 days ahead, and again whenever the app comes to the front, the day changes or the time zone changes (`_planReminders` in `app_shell.dart`). Nothing is written when the plan is the same.
 
 ## 13. Starting safely
 
@@ -326,3 +333,5 @@ Avoid new packages. The app is offline and small on purpose. A new one needs a c
 - Never commit signing keys. The signing key of the builds is the repository secret `APK_KEY`.
 - Files from outside (backups, imports, pasted AI answers) are untrusted: parse with limits, never throw into the UI, never overwrite good data.
 - `allowBackup` is false, so Android does not copy the data to a cloud.
+- Log lines name only the kind of an error (`e.runtimeType`), because an error text can hold a piece of the data.
+- What was checked in December 2026: [QA_REPORT.md](QA_REPORT.md), section 5.

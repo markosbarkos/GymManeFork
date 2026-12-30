@@ -1,6 +1,6 @@
 # Codebase map
 
-> Documented on 2026-12-30 from branch `next-update`, commit `45a7356` (version 1.1.0+28).
+> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
 
 Where everything is. How it works together is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -97,6 +97,7 @@ Where everything is. How it works together is in [ARCHITECTURE.md](ARCHITECTURE.
 | **Reminders** | `train_reminder.dart`, `progress_reminder.dart`, `notif_sound.dart` |
 | **Food** | `food_library.dart`, `food_measure.dart`, `food_good.dart`, `vitamins.dart`, `kitchen.dart`, `shake_mix.dart`, `meal_ai.dart`, `community_apps.dart` (barcode scanner app) |
 | **Exercises** | `exercise_match.dart` (search and matching names) |
+| **Photos** | `photo_date.dart` (the day a picture was taken) |
 | **Import** | `workout_import.dart`, `fitnotes_backup.dart`, `flex_backup.dart`, `gymkeeper_backup.dart`, `fit_file.dart`, `gpx_file.dart`, `sqlite_reader.dart`, `realm_reader.dart` |
 | **Export and sharing** | `plan_share.dart`, `plan_pdf.dart` with part `report_pdf.dart`, `report_content.dart`, `fit_export.dart`, `file_share.dart`, `incoming_share.dart` |
 | **Phone functions** | `device_kind.dart`, `graphics_mode.dart`, `app_icon.dart`, `nfc_tags.dart`, `quick_tiles.dart`, `open_requests.dart`, `pass_scan.dart`, `sticker_cutout.dart` (cutting out food photos), `host.dart` (which platform) |
@@ -195,10 +196,12 @@ The list of Kotlin files with their channels is in [ARCHITECTURE.md](ARCHITECTUR
 
 ## 13. Tests
 
-- `test/*_test.dart`: logic and widget tests, about 1,990 cases. Names follow the topic (`course_test.dart`, `muscle_rest_test.dart`, `new_look_test.dart`, …).
+- `test/*_test.dart`: logic and widget tests, about 2,100 cases in 156 files. Names follow the topic (`course_test.dart`, `muscle_rest_test.dart`, `new_look_test.dart`, …).
 - `test/flutter_test_config.dart`: runs before every file.
 - `test/on_android/`: opens a check build on real Android systems. `open_check.dart` is the app with made-up band data, a fake Xiaomi server and answers to questions. `open_check.sh` is the driver, `helpers.sh` the shared steps, and `workout_check.sh`, `pages_check.sh`, `coach_check.sh`, `drawings_check.sh` one walk each.
+- `tool/robot/`: random taps and random actions with made-up data. `filled.dart` there fills the app for any test.
 - `packages/sync/test/`, `server/test/`, `mcp/test/`: their own tests.
+- More: [TESTING.md](TESTING.md).
 
 ## 14. If you change this, look at that
 
@@ -210,5 +213,7 @@ The list of Kotlin files with their channels is in [ARCHITECTURE.md](ARCHITECTUR
 | recovery | `muscle_rest.dart`, `course_state.dart` (tired muscles), Ready score, `muscle_rest_card.dart`, tests `muscle_rest`, `readiness`, `course` |
 | a Xiaomi request | `xiaomi_test.dart` (test vectors), `open_check.dart` (fake server) |
 | a food column | `food_library.dart`, `vitamins.dart`, `CREDITS.md`, tests `nutrition`, `vitamins`, `food_good` |
+| something worked out from all workouts | ARCHITECTURE section 5.4, tests `records`, `stats_realdata` |
+| reminders | `train_reminder.dart`, `progress_reminder.dart`, `_planReminders` in `app_shell.dart`, test `reminders` |
 | a label of a button | the scripts in `test/on_android/`, they press buttons by their label |
 | colours or shared components | every page that uses them, dark and light, `docs/DESIGN_SYSTEM.md` |

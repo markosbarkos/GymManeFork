@@ -1,6 +1,6 @@
 # Known issues and open work
 
-> Documented on 2026-12-30 (version 1.1.0+28), kept up to date by Claude (QA audit).
+> Kept up to date by Claude (QA audit). Last change 2026-12-30, version 1.1.1+29.
 
 What is broken, unproven, unfinished or outdated, and what to do about it. Remove an entry when it is fixed and add the fix to `CHANGELOG.md`.
 
@@ -8,7 +8,7 @@ What is broken, unproven, unfinished or outdated, and what to do about it. Remov
 
 ## 1. Faults in the app
 
-The three faults that stood here (streak and rest days of the course, no way to mark a day off, blood pressure page) are fixed: [QA_REPORT.md](QA_REPORT.md), QA-020 to QA-022. New faults are numbered there.
+None is known. 49 were found and fixed for 1.1.1: [QA_REPORT.md](QA_REPORT.md). New faults are numbered there.
 
 Still true: body temperature, floors and elevation are in the code but cannot be switched on, because the list only offers what a Mi Band can fill (`HealthMetric.offered`).
 
@@ -16,8 +16,9 @@ Still true: body temperature, floors and elevation are in the code but cannot be
 
 | What | Detail | What to do |
 |---|---|---|
-| **1.1.0 on a real phone** | The build is green: 1,988 tests passed, 6 skipped. It was never opened on a real Android system by the developer, because the owner chose to skip that. The last version checked on Android 16, 15 and 14 was 1.0.7 with the fixes in `9cef1b8` | If the owner reports a crash or something odd, run `apk.yml` with `phones=true` first |
-| **The check scripts for 1.1.0** | `coach_check.sh` is new, `workout_check.sh` and `pages_check.sh` were rewritten. They ran against a stand-in, not on GitHub's test phones | Expect small corrections in the scripts at the first real run |
+| **1.1.1 on the owner's phone** | It runs on the Android 16 test phone without a crash, also as an update over 1.1.0. That is an emulator: no real band, no real Mi Fitness, no real camera | Listen to the owner first. If something is odd, run `apk.yml` with `phones=true` |
+| **A really full phone** | Saving and restoring were read and tested with stand-ins | Watch for "Couldn't save" |
+| **TalkBack** | Every button has a name, checked by a test. Nobody has listened to it on a phone | Try it when someone needs it |
 | **The numbers of the course** | `hardness.dart`, the step factors and the days per week are careful choices, not measured values. Long simulations stay inside the limits | Listen to how the course feels after some weeks. `course.log` in the saved data shows every decision |
 | **Reps when going by time** | They come from the tempo, nobody counts them. That is why by sets is the default | Nothing. Known and accepted |
 | **Web, iPhone, watch, own server** | Not built or opened since the fork began. The shared code changed a lot | Do not promise them. Build them before anyone uses them |
@@ -88,29 +89,20 @@ Should a workout that someone picks by themselves move the course forward? The o
 
 ## 7. The original project has moved on
 
-Version 2.10.0 came out on 2026-12-27, with 65 commits after our starting point. Nothing of it is in this fork. By their titles, these could be worth a look. They were **not** read or tested, and the same part may have changed here:
+Its fixes up to version 2.10.0 were gone through on 2026-12-30: [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md) lists what was taken over, what was left out and why, and how to do it again.
 
-| Commit | Title |
-|---|---|
-| `2c9ad5b` | Better imports from other apps |
-| `afcfbf3` | Safer backups and shared plans |
-| `edffa90` | Pasted meals are read better |
-| `524168e` | Nutrition: supplements, batches and meal times counted right |
-| `1efe02b` | Records and days counted the same everywhere |
-| `fd7287f` | Picking a workout back up keeps everything, and days with two routines stay done |
-| `24b2e11` | Routines: supersets stay linked and a cleaner editor |
-| `c6a219c` | Skipping the last exercise left a second time ends the workout |
-| `0117d6f` | Voice says the right exercise in a chain and after skipping one |
-| `12bf406`, `d803e8e` | Photos from the gallery keep their own date |
-| `9aa400a`, `9f7d03f` | Editing a recovery session keeps its exact time; a timer under 10 seconds is not saved |
-| `b0dcf5e` | Gyms: plates that are not standard show up too |
-| `badf819` | The comma in big numbers is no longer cut off |
+New functions there that might be wishes of the owner, ask first: fill in past days on Home, an own ingredient while building a dish, a note after a recovery session.
 
-Not of interest here: widgets, medals, translations, measurements, snow, the web server.
+## 8. Known and left as it is
 
-## 8. Recommended next steps
+- The week row of the old Home card (off since 1.1.0) shows no check mark on a past day when only one of two planned routines was done.
+- Logging more from a meal prep than is left and deleting it again makes the rest too big. It can be corrected by hand.
+- If Health Connect refuses a workout, it is sent again only when the workout is changed.
+- The saved data and backup files are not encrypted. Only Android keeps other apps away from them. A backup in a shared folder can be read by anyone who can open that folder.
+- Green lines on light green cards (light look) have 4.3 : 1 instead of 4.5 : 1.
 
-1. Fix 1.1 (streak), 1.2 (day off) and decide 1.3 (blood pressure).
-2. Hear how 1.1.0 runs on the owner's phone, then fix what shows up.
-3. Look through the upstream fixes in section 7, one by one.
-4. When the owner is ready: talk about the weekly recap.
+## 9. Recommended next steps
+
+1. Hear how 1.1.1 runs on the owner's phone, then fix what shows up.
+2. When the owner is ready: talk about the weekly recap.
+3. In some weeks: look at `course.log` with the owner and check whether the course feels right.

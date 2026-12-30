@@ -1,6 +1,6 @@
 # Development guide
 
-> Documented on 2026-12-30 from branch `next-update`, commit `45a7356` (version 1.1.0+28).
+> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
 
 How to change the app safely. The rules that always apply are in [`AGENTS.md`](../AGENTS.md). The look is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
@@ -44,7 +44,7 @@ A build is made only when the owner asks for one.
 - Small widgets, pure functions. A build method reads `fit` and calls its methods, it does not compute statistics.
 - Prefer `switch` expressions, records and collection `if`/`for` over long helper classes, as the code around you does.
 - **Every text a person can read** comes from `t.<key>`. A test finds literals.
-- No `print`. Unexpected errors in background work go to `debugPrint` with a short sentence, and never contain keys, tokens or health data.
+- No `print`. Unexpected errors in background work go to `debugPrint` with a short sentence and `${e.runtimeType}`, never the error itself: its text can hold keys or health data.
 - Do not leave dead code, unused texts or unused files behind.
 
 ### Layout rules that caused faults before
@@ -53,6 +53,10 @@ A build is made only when the owner asks for one.
 - No fixed heights around text. Use minimum heights.
 - Wrap what changes often (the workout clock, a drawing) in its own listener, not the whole page.
 - `PageStorageKey` on every scrolling page, so back returns to the same place.
+- **Inside the builder of a sheet use the sheet's own `context`** (`sheet.gc`), never the one of the page. The page can be gone by then.
+- **A sheet must scroll.** Its content goes into `SheetScroll`. On a small or turned phone, or with large text, it will not fit. A full page that can't scroll uses `TallEnough`, `BottomColumn` or `ShrinkToFit` (`ui_kit.dart`).
+- Text that is only measured: `measured(...)`. Text drawn by a painter: `drawnOnce(TextPainter(...))`. Both clean up by themselves. For a curve on a given animation use `animation.drive(CurveTween(...))`, not a new `CurvedAnimation` in a build method.
+- Every icon button needs a name for the screen reader. `test/names_test.dart` finds missing ones.
 
 ### Dates, numbers, units
 
@@ -183,7 +187,7 @@ The version stands in three places that must agree:
 
 | File | Example |
 |---|---|
-| `pubspec.yaml` | `version: 1.1.0+28` |
+| `pubspec.yaml` | `version: 1.1.1+29` |
 | `lib/screens/about_screen.dart` | `kAppVersion` |
 | `server/lib/src/server.dart` | `serverVersion` |
 
@@ -200,6 +204,7 @@ gh run watch <run id>
 
 - About 9 minutes. The APK is the artifact **GymMane-apk** of the run and is kept for 90 days. Downloading an artifact needs a GitHub login.
 - The job builds and uploads the APK first and then analyzes and tests, so a red run can still have an APK. **Do not hand over an APK from a red run** without saying what failed.
+- `-f lint=true` also makes a debug build and writes everything Android Lint finds into the log.
 - `-f phones=true -f only=everything|workout|pages|coach|drawings` also opens the app on Android 16, the only version the owner wants checked. `-f show=true` writes the pictures into the log for an agent that can't download them. `-f before=<commit>` first installs an older version. `-f built=<run id>` repeats a check without building.
 - **Signing:** the repository secret `APK_KEY` holds the key as base64. It must stay the same, or phones refuse to update over the installed app. Never print it, never replace it, never commit a key.
 - The version code is made from the run number, so every new build installs over the last one.
@@ -215,7 +220,7 @@ gh run watch <run id>
 ## 11. The original project (upstream)
 
 - Upstream is [InlitX/GymMane](https://github.com/InlitX/GymMane). This fork starts at its version 2.9.0 (`782a996`).
-- Upstream has moved on: 2.10.0 came out on 2026-12-27 with 65 commits. None of it is in this fork. A list of what looks useful is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+- Upstream has moved on. Its fixes up to 2.10.0 were gone through on 2026-12-30. What was taken over, what was left out and how to do it the next time: [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md).
 - **Do not merge a whole upstream version.** Both sides changed the same pages completely. Take single fixes instead:
 
 ```bash

@@ -154,8 +154,8 @@ void fillEverything({int seed = 1, bool course = true, int workouts = 90}) {
   }
   fit.measures.addAll([
     BodyMeasure(ago(20, 9), 'bp', 118, low: 76, pulse: 61),
+    BodyMeasure(ago(12, 9), 'bodyfat', 17.4),
     BodyMeasure(ago(2, 9), 'bp', 131, low: 86, pulse: 66, note: 'After coffee'),
-    BodyMeasure(ago(12, 9), 'fat', 17.4),
   ]);
   final eggs = fit.foodById('${kLibraryPrefix}egg')!;
   fit.createFoodForTest('Grandma\'s very long casserole name with extras');

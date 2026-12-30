@@ -691,7 +691,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         return Container(
           decoration: sheetDecoration(gc),
           clipBehavior: Clip.antiAlias,
-          child: SheetScroll(padding: sheetPad(context), child: Column(
+          child: SheetScroll(padding: sheetPad(sheet), child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const SheetHandle(),

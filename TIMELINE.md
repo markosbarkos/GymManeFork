@@ -7,9 +7,9 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ---
 
-## 2026-12-30 · after version 1.1.0 (not in an APK yet) · Claude (QA audit)
+## 2026-12-30 · version 1.1.1 · Claude (QA audit)
 
-Checking the whole app for faults. Nearly done: only the last check on the Android 16 phone is missing. Every number like QA-021 is explained in the quality report.
+The whole app was checked: 49 faults found and fixed. It runs on an Android 16 test phone, also as an update over 1.1.0. Every number like QA-021 is explained in the quality report.
 
 **Fixed, nothing gets lost any more**
 - Picking a wrong file under "Import backup" erased everything and said it worked. Now it is refused.

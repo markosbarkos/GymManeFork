@@ -1,6 +1,6 @@
 # Development history
 
-> Documented on 2026-12-30 from branch `next-update`, commit `45a7356` (version 1.1.0+28).
+> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
 > Built from the Git history, the reasons kept in commit messages, the owner's ideas board and the talks with the owner. Where something is not recorded, this file says so.
 
 "The owner" is the person this fork belongs to. All fork commits are written by an AI coding agent and carry the author name "Claude".
@@ -69,7 +69,13 @@ Times are Toronto time. The full list of commits is in `git log`; the short list
 ### 2026-12-30: version 1.1.0
 
 - Everything above in one version (`eebac34`), then the last two items of the board: **"A little"** on the muscle map from muscle studies (`20a7b18`) and **new, quiet achievements** (`016775d`). Texts cleaned up (`45a7356`).
-- The APK of 1.1.0 was handed over at 02:29. The owner chose to skip the check on test phones, so **1.1.0 has not been opened on a real Android system by the developer yet**.
+- The APK of 1.1.0 was handed over at 02:29. The owner chose to skip the check on test phones, so 1.1.0 was first opened on a real Android system during the check that followed. It did not crash.
+
+### 2026-12-30: version 1.1.1, the check of the whole app
+
+- A new agent, **Claude (QA audit)**, read the whole app, tried it with a robot, on an Android 16 test phone and against the later fixes of the original project. 49 faults, all fixed: [QA_REPORT.md](QA_REPORT.md).
+- The worst: a wrong file under "Import backup" erased everything; reopened workouts could be lost; later changes of a workout were not saved; past workouts got slower with every workout.
+- The owner decided: only Android 16 is checked, every push gets a line in [TIMELINE.md](../TIMELINE.md), and `main` always equals `next-update`.
 
 ## 3. What differs from upstream
 
@@ -127,6 +133,10 @@ By size: 1,683 files changed since the fork point. Merging upstream is not a sim
 - **"A little" only with a study.** A guess would look like a fact. 165 of 606 exercises have it. For the rest no study was found.
 - **Missing values stay missing** in vitamins too. A sum with unknown parts shows a plus.
 - **Drawings are drawn live** instead of as frames: one thickness at every size, any refresh rate, 8 MB for 587 movements.
+- **Single fixes of the original instead of a merge** (1.1.1): both sides rebuilt the same pages. A merge would have brought back what the owner removed.
+- **A rest day waits for the muscles** (1.1.1): the planned day moves on until most main moves are fresh. A fixed plan said "Rest day" and "today" at once.
+- **Everything stays in one saved text** (1.1.1): measured with five years of data, saving takes 17 ms. A database would be a rewrite and a risk for the data without a gain.
+- **The darkest grey got brighter** (1.1.1): the only change of the look, because small labels could not be read well. Three values.
 - **No comments in the code:** the original project's rule. The reason belongs in the commit message. Keep doing that, it made this file possible.
 
 ## 6. Problems that are already solved
@@ -142,10 +152,11 @@ Do not "fix" these again; check that they stay fixed.
 - Health and food days that did not roll over at midnight while the app was open (`6a41576`).
 - Goals that froze after a small change, weights typed in twice, a made-up 75 kg for new people (`6a41576`).
 - Counts such as "1 days" (`45a7356`).
+- QA-001 to QA-049 (1.1.1). Each has a test, except where the report says so.
 
 ## 7. What is not known
 
 - Upstream decisions before 2.9.0 (shallow clone).
 - The exact wording of early talks about the first design demos. The results are in the code.
 - Why motion capture data was not used in the end.
-- How 1.1.0 behaves on the owner's own phone. Ask first.
+- How 1.1.1 behaves on the owner's own phone. Ask first.

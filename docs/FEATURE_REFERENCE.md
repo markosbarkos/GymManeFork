@@ -1,6 +1,6 @@
 # Feature reference
 
-> Documented on 2026-12-30 from branch `next-update`, commit `45a7356` (version 1.1.0+28).
+> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
 
 What the app does today, how each part should behave, where it lives and what else to check when you change it. Labels in quotes are the words on the screen. File names without a folder are in `lib/screens/`.
 
@@ -55,7 +55,7 @@ The bar at the bottom holds Home, Exercises, Health and Food. Swiping on the bar
 | `parked` | a workout was paused and left | "Carry on" |
 | `course` | today's course workout is ready | "What's in it", **"Start workout"**, "Not today" |
 | `ask` | the rest is over: "Ready to train again?" | "Not yet", **"Yes"** |
-| `wait` | the person chose "A few more hours" | "I'm ready now" |
+| `wait` | the person chose "A few more hours", or the muscles will have rested by the free time of today ("Later today") | "I'm ready now" |
 | `sick` | the course is paused because of sickness | **"I'm better"** |
 | `plan` | the person's own routine is planned today | like `course` |
 | `rest`, `easy` | rest day | "Easy stretch, 3 min", "Train anyway" |
@@ -175,7 +175,7 @@ The bar at the bottom holds Home, Exercises, Health and Food. Swiping on the bar
 
 - **Progress:** "Week", "Month", "Year" with time and workouts, the body map with minutes per muscle, "Not yet: …", bars you can tap, the lifts with their change, achievements and body.
 - **Behind the three dots:** past workouts, report, share, colour of the body map.
-- **History:** a calendar per month and a card per workout. One workout shows its sets, muscles, heart rate, calories and notes. A tap on a day without a workout logs one or marks it as a day off (sick, travel, injury, rest); days off have a quiet circle.
+- **History:** a calendar per month and a card per workout. One workout shows its sets, muscles, heart rate, calories and notes. A tap on a day without a workout logs one or marks it as a day off (sick, travel, injury, rest); days off have a quiet circle. Taking away the last set of a past exercise asks first, because the exercise, or the whole workout, goes with it.
 - **Streak:** days in a row with a workout. Days off, days without a plan and the breaks the course plans don't break it. Being sick in the course doesn't either.
 - **Achievements:** a quiet list. 14 first times (first workout, push-up, dip, pull-up, pistol squat, L-sit, handstand, muscle-up, front lever, human flag, planche, and squat, bench and deadlift with your own weight) and 7 lines that go on (workouts, hours, weeks in a row, course parts, nights of 7 hours, days of 8,000 steps, days with enough protein). A tap opens the exercise. Nothing pops up; after a workout a new one is one small chip.
 - **Body:** weight with a trend, goal and rate, and photos.
@@ -211,7 +211,7 @@ First page: profile, "Your training" (course, free times, where, items, how hard
 
 | What | Behaviour | Where |
 |---|---|---|
-| Training reminder | on planned days or free times, at the usual time, once more if wanted, never on a day off or when already trained | `train_reminder.dart` |
+| Training reminder | on planned days or free times, at the usual time, once more if wanted, never on a day off or when already trained. Planned again whenever the app is opened and after a change of the time zone | `train_reminder.dart` |
 | Rest alarm | at the end of a break, also with the screen locked | `rest_alarm.dart`, `beeper.dart` |
 | Fasting | when the goal is reached | `progress_reminder.dart` |
 | Photo reminder | every chosen number of days | `progress_reminder.dart` |
@@ -225,6 +225,7 @@ There are no home screen widgets, on purpose.
 
 ## 17. Data in and out (Original, extended)
 
+- If saving fails (a full phone), the app says so.
 - **Backup ZIP** with everything, **auto backup** to a folder after a workout, daily, weekly, on leaving, or kept in sync between devices.
 - **Import** from Hevy, Strong, Lyfta, Fitbod, Liftosaur, StrongLifts, JEFIT, FitNotes, Flex, GymKeeper, openGym, Garmin, GPX and any CSV with date, exercise, reps and weight.
 - **Health Connect:** workouts and meals can be written to it, each with its own switch. Weigh-ins from other apps and workouts from the band can be read from it.

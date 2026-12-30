@@ -1,6 +1,6 @@
 # Quality report
 
-> Written by **Claude (QA audit)**, started on 2026-12-30 with version 1.1.0+28 (commit `304d765`). **Work in progress:** section 5 says what is still open.
+> Written by **Claude (QA audit)** on 2026-12-30. Started with version 1.1.0+28 (commit `304d765`), finished with 1.1.1+29. The verdict is in section 9.
 
 What was checked, what was broken, what was done about it and how that was proven. The short version for people is [`TIMELINE.md`](../TIMELINE.md).
 
@@ -24,6 +24,14 @@ What was checked, what was broken, what was done about it and how that was prove
 Checks on phones use Android 16 only. The owner decided that on 2026-12-30.
 
 ## 2. Faults found and fixed
+
+| Commit | Faults |
+|---|---|
+| `dcbed24` | QA-001 to QA-024 |
+| `4236c0f` | QA-033 |
+| `be5a145` | QA-025 to QA-032, QA-034 to QA-037, first part of QA-038 |
+| `d9ff9ae` | second part of QA-038, QA-039 to QA-048 |
+| the one of version 1.1.1 | QA-049 |
 
 ### QA-001 · Critical · Importing a wrong file erased everything · fixed, tested
 - **To see it in 1.1.0:** Settings › Data & backup › Import backup, pick any `.json` or `.zip` that is no backup, for example a shared plan. Everything is gone and the app says that it worked.
@@ -226,6 +234,11 @@ Checks on phones use Android 16 only. The owner decided that on 2026-12-30.
 ### QA-048 · Low · An error could write a piece of a damaged backup into Android's log · fixed, tested
 - **Fix:** the log names only the kind of error. **Test:** `test/backup_zip_test.dart`.
 
+### QA-049 · Low · Two quick taps in the workout editor broke the question "Delete workout" · fixed, tested
+- **To see it in 1.1.0:** open one of your workouts for editing, tap "Save" and right after it the bin, while the page is still leaving. The sheet stays empty or grey.
+- **Cause:** the sheet asked the page behind it for a colour, and that page was gone. Found by the robot.
+- **Fix:** it asks itself (`_confirmDelete` in `routine_edit_screen.dart`, the same in `timeline_screen.dart`). All other sheets were looked through for the same mistake. **Test:** `test/routine_edit_jump_set_test.dart`.
+
 ## 3. Register of tests
 
 | Nr | What | Where and how | Result |
@@ -245,6 +258,10 @@ Checks on phones use Android 16 only. The owner decided that on 2026-12-30.
 | T-13 | Contrast of 1,419 texts | sandbox, script not kept | see QA-047 |
 | T-14 | Speed with 1,000 workouts and two years of food and health | sandbox, 1.1.0 and now on the same machine | see section 7 |
 | T-15 | Known security problems of 126 packages | `flutter pub outdated`, list of pub.dev | none, none withdrawn |
+| T-16 | Random actions on the app's memory, saved and opened again in between (`tool/robot/memory_test.dart`) | sandbox | more than 170,000 actions of 135 kinds, nothing lost, nothing disappeared without a deletion |
+| T-17 | Debug build and Android Lint | [run 52744288156](https://github.com/markosbarkos/GymManeFork/actions/runs/52744288156) | the build works. Lint: 16 errors, 163 warnings. All 16 looked at, none is real: 14 are calls for newer Androids that the code only makes there, 2 belong to the watch |
+| T-18 | Commit `d9ff9ae` on Android 16, all six walks, over 1.1.0 | same run | **232 steps right, 0 wrong, no crash.** Version 1.1.1 differs from it by the number and QA-049 |
+| T-19 | Final check of 1.1.1 | sandbox and GitHub | analyzer 0 errors, 0 warnings, 8 hints; 2,102 tests passed, 0 failed, 6 skipped; `packages/sync` 19, `server` 23, `mcp` 6 passed |
 
 ## 4. What the Android 16 phone said
 
@@ -256,7 +273,18 @@ In the first run (T-05) three walks marked steps as wrong although the app was r
 
 The course walk needed more than an hour when something was wrong, because it waited at every step. It was stopped twice. It found both parts of QA-038. In the third run (T-09) it went through to the end in seven minutes.
 
-The pictures of the walks were looked at one by one (86): nothing cut off, nothing missing.
+In the last run (T-18) everything was right:
+
+| Walk | Right | What it covers |
+|---|---|---|
+| Pages | 71 | every main page, sheets, food, settings, sideways, large text, random taps |
+| Workout | 75 | by sets and by time, pause, notification, screen off, swiped away, closed by Android |
+| Course | 48 | introduction, first workout, rest days, the questions, sick, too hard |
+| Update | 19 | 1.1.0 first, then this version over it: data still there, hourly sync, random taps, new install |
+| Drawings | 16 | all 587, twice |
+| Slow graphics | 3 | the safe mode for weak phones |
+
+The pictures of the walks were looked at one by one (147): nothing cut off, nothing missing.
 
 ## 5. Security and privacy
 
@@ -303,9 +331,11 @@ Measured in the sandbox with the same made-up data (1,000 workouts, 5,110 meals,
 | Open Home, Health, Food, Recovery | 88 to 170 ms | 80 to 167 ms |
 | Read all saved data at the start | 121 ms | 111 ms |
 | Save everything (3 MB) | 16 ms | 17 ms |
-| Finish a workout | 46 ms | 74 ms |
+| Finish a workout (middle of 12) | 26 ms | 23 ms |
 
-On the Android 16 phone of GitHub (emulator, release build), all 587 drawings one after the other: 55 to 57 pictures a second in T-06 and T-09, memory about 270 MB.
+On the Android 16 phone of GitHub (emulator, release build):
+- All 587 drawings one after the other: 54 to 57 pictures a second in T-06, T-09 and T-18, memory about 270 MB.
+- A start until the first picture: about 1.1 s with 1.1.1. Version 1.1.0 needed 2.1 s, but it was measured right after the phone itself had started. That is no proof that starting got faster.
 
 ## 8. Seen and left as it is
 
@@ -314,10 +344,20 @@ On the Android 16 phone of GitHub (emulator, release build), all 587 drawings on
 - When Health Connect refuses a workout, it is not sent again until the workout is changed.
 - Everything is saved as one text. That is fast enough for years (section 7) and keeps backups simple.
 
-## 9. Still open
+## 9. Verdict
 
-This list gets shorter with each push.
+**Good enough to use every day.** Of 49 faults 1 was critical, 7 high, 14 medium and 27 low. All are fixed. 45 have a test of their own, QA-035 was tested by the robot. QA-024, QA-037 and QA-044 were only fixed in the code, a part of QA-032 too.
 
-- [ ] Android Lint and a debug build
-- [ ] The last run on the Android 16 phone, over 1.1.0
-- [ ] Final verdict
+This rests on: every test, a robot, one Android 16 test phone, and reading the code. It does **not** rest on a real phone with a real band.
+
+**Not checked**
+- a real Xiaomi phone with the real Mi Fitness and a Mi Band
+- Health Connect with real data of other apps
+- a really full phone, TalkBack, the camera
+- Android versions other than 16 (the owner's decision)
+- the watch, iPhone, web and own server as apps
+
+**Risks that stay**
+- Xiaomi can change its server any day. Health Connect goes on then.
+- The numbers of the course are careful guesses until somebody has trained with it for weeks.
+- The saved data is one text on one phone. Backups are the safety net: Settings › Data & backup.

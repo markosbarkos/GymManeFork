@@ -6,16 +6,15 @@
 |---|---|
 | **Date** | 2026-12-30 |
 | **Branch** | `next-update` |
-| **Commit** | `45a7356` is the app of version 1.1.0. After it came fixes that are in no APK yet: [TIMELINE.md](../TIMELINE.md) |
-| **Version** | 1.1.0, build number 28 (`1.1.0+28`) |
-| **Last APK** | [run 52702436686](https://github.com/markosbarkos/GymManeFork/actions/runs/52702436686), artifact `GymMane-apk`, kept until the end of March 2027 |
-| **That run** | everything green: analyzer without errors or warnings, 1,988 tests passed, 6 skipped |
-| **Handed over** | yes, on 2026-12-30 |
-| **Seen on a real Android system** | yes, on an Android 16 test phone on 2026-12-30, no crash: [QA_REPORT.md](QA_REPORT.md), section 4. Only Android 16 is checked from now on |
+| **Commit** | the newest one on `next-update` is the app of version 1.1.1 |
+| **Version** | 1.1.1, build number 29 (`1.1.1+29`) |
+| **Last APK** | see the newest green run of [Build my APK](https://github.com/markosbarkos/GymManeFork/actions/workflows/apk.yml), artifact `GymMane-apk`, kept for 90 days |
+| **Checks** | analyzer without errors or warnings, 2,102 tests passed, 6 skipped |
+| **Seen on a real Android system** | yes, Android 16 test phone, as a new install and as an update over 1.1.0: [QA_REPORT.md](QA_REPORT.md), section 4. Only Android 16 is checked |
 
 ## 1. In one paragraph
 
-GymMane is a working Android app. The big update that the owner planned on 27 December is finished: a course that adapts, a new introduction, a new look, workouts by sets, simpler food, better recovery, 606 exercises with line drawings, quiet achievements. Nothing is half built in the code. What is open is in the quality report ([QA_REPORT.md](QA_REPORT.md), section 5), and wishes that are on hold.
+GymMane is a working Android app. The big update that the owner planned on 27 December is finished: a course that adapts, a new introduction, a new look, workouts by sets, simpler food, better recovery, 606 exercises with line drawings, quiet achievements. Nothing is half built in the code. After it the whole app was checked: 49 faults were found and fixed for 1.1.1 ([QA_REPORT.md](QA_REPORT.md)). What is open are wishes on hold.
 
 ## 2. What works
 
@@ -25,10 +24,8 @@ Everything in [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md) with the status "Work
 
 | | Where to read |
 |---|---|
-| The check of the whole app goes on | [QA_REPORT.md](QA_REPORT.md), section 5 |
 | Not proven yet | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) 2 |
 | Wishes on hold: weekly recap, vitamin pills, more exercises, rest of the new look | 6 |
-| Fixes of the original project 2.10.0 | 7 |
 
 No other work was started and left unfinished. Everything that exists is pushed.
 
@@ -46,18 +43,18 @@ No other work was started and left unfinished. Everything that exists is pushed.
 |---|---|
 | Exercises | 606 built in: 589 with one of 587 drawings, 17 sports with an icon |
 | Foods, dishes | 561 with photos, 59 |
-| Texts | 2,941, English |
-| Code | 300 Dart files in `lib/`, about 135,000 lines without the generated texts, of which about 20,000 are lists of exercises and body shapes |
-| Kotlin | 25 files, about 5,150 lines |
-| Tests | 149 files, about 1,990 cases |
-| Commits of this fork | 98 after the original's 2.9.0 |
+| Texts | 2,947, English |
+| Code | 301 Dart files in `lib/`, about 135,000 lines without the generated texts, of which about 20,000 are lists of exercises and body shapes |
+| Kotlin | 25 files, about 5,160 lines |
+| Tests | 156 files, about 2,100 cases, and a robot (`tool/robot/`) |
+| Commits of this fork | about 110 after the original's 2.9.0 |
 
 ## 6. Around the code
 
 - **Builds:** GitHub Actions, workflow "Build my APK" (`apk.yml`). It needs the secret `APK_KEY` for the signature.
 - **The drawings** are made with the tool in `tool/figure/`. It was put into the repository with these documents and makes exactly the files that are in the app.
 - **The owner's ideas board** is outside the repository. All its open points are in `KNOWN_ISSUES.md`, section 6, so you do not need it. On the board the finished updates still stand as open.
-- **Saved data:** version 1.1.0 opens data of every earlier version of the fork and backups of the original up to 2.9.0. Data and backups made with 1.1.0 hold new keys (`course`, `coach`, `feats`, …) which older versions ignore.
+- **Saved data:** version 1.1.1 opens data of every earlier version of the fork and backups of the original up to 2.9.0. Data and backups made since 1.1.0 hold new keys (`course`, `coach`, `feats`, …) which older versions ignore.
 
 ## 7. Known differences between documents and code
 

@@ -3,7 +3,7 @@
 It fills the app with made-up data and taps, holds, types, swipes and goes back at random, always choosing what it has tapped least. It uses the real fonts, so text that does not fit is found too. It found most of the cut-off sheets in `docs/QA_REPORT.md` (QA-034, QA-035).
 
 ```bash
-flutter test tool/robot                                        # five robots, one minute each
+flutter test tool/robot                                        # six robots, one minute each
 flutter test tool/robot --dart-define=SEED=7                   # other taps
 flutter test tool/robot/small_test.dart --dart-define=SECONDS=150
 ```
@@ -15,6 +15,7 @@ flutter test tool/robot/small_test.dart --dart-define=SECONDS=150
 | `sideways_test.dart` | 740 x 360 |
 | `large_text_test.dart` | 360 x 740, black, system text at 200 % |
 | `listening_test.dart` | like the first, and it lists what a screen reader could not name (`SILENT`) and what is smaller than 24 x 24 (`TINY`, things cut by the edge of the screen are listed too) |
+| `memory_test.dart` | none. It calls 135 kinds of actions directly (workouts, routines, food, course, weights …), and after every fourth one it saves, opens again and compares everything. Nothing may be lost, and nothing may disappear unless the action was a deletion |
 
 `FOUND` names the place in the code and the last six taps. The same seed on the same day does the same again.
 

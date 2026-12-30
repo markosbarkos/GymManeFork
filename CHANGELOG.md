@@ -6,6 +6,12 @@ Keep it going: add a line under **Unreleased** with every change a person can no
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.1.1 (build 29), 2026-12-30
+
+The whole app was checked. 49 faults fixed. `dcbed24` to the commit that carries this version.
+
 By **Claude (QA audit)**. Each number leads to [docs/QA_REPORT.md](docs/QA_REPORT.md), with the places in the code and the tests.
 
 ### New
@@ -61,11 +67,12 @@ By **Claude (QA audit)**. Each number leads to [docs/QA_REPORT.md](docs/QA_REPOR
 - Food goals of days ahead, meal prep, order of meal plans, snacks after midnight. (QA-018)
 - Food for a later day reaches Health Connect, and "Keep training" leaves no double there. (QA-019)
 - Photo reminder, date of a goal. (QA-023, QA-024)
+- Two quick taps on "Save" and the bin no longer leave an empty sheet. (QA-049)
 
 ### For developers
 - The GitHub job "Build my APK" can also make a debug build and run Android Lint. The phone check prints how long a start takes.
 - The log names only kinds of errors, never content. (QA-048)
-- `tool/robot/`: random taps through the whole app with made-up data and the real fonts. (QA-035)
+- `tool/robot/`: random taps through the whole app with made-up data and the real fonts, and random actions with saving and opening in between. (QA-035)
 - `docs/TESTING.md` and `docs/UPSTREAM_SYNC.md` are new.
 - Phone checks run on Android 16 only and keep pictures. Long answers of the app are no longer cut.
 - Documentation for the next developer: `AGENTS.md`, `docs/`, this file.

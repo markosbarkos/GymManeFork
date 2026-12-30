@@ -1,6 +1,6 @@
 # Instructions for AI coding agents
 
-> Documented on 2026-12-30 from branch `next-update`, commit `45a7356` (version 1.1.0+28).
+> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
 > These rules are mandatory. If a wish typed by the owner in chat says something else, the wish wins. Then update this file.
 
 **The project:** GymManeFork, a free gym app for Android in Flutter and Kotlin. It builds a training course that adapts, leads through every workout with line drawings, reads the Mi Band, and tracks food, sleep and recovery. It is a fork of [InlitX/GymMane](https://github.com/InlitX/GymMane) (GPL-3.0), made for one person, "the owner".

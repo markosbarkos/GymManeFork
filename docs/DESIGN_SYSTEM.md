@@ -1,6 +1,6 @@
 # Design system
 
-> Documented on 2026-12-30 from branch `next-update`, commit `45a7356` (version 1.1.0+28).
+> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
 > Every value below was read from the source file named next to it. If the code and this file ever disagree, the code shows what is live and this file must be corrected in the same change.
 
 Read this before you change anything that a person can see.
@@ -274,6 +274,8 @@ Use these before you write a new one. New screens use the first table. The secon
 | `SheetPage` | a full page with a title that shrinks into the bar (Settings pages, history) |
 | `AskMark` | the small question mark that opens an explanation in place |
 | `Pressable` | wrap anything that can be tapped, for the same press feeling |
+| `SheetScroll` with `sheetPad` | the inside of a sheet. It scrolls when the sheet does not fit |
+| `TallEnough`, `BottomColumn`, `ShrinkToFit` | full pages on low screens: scroll below a height, keep the lower part in place, or shrink |
 
 Sheets, dialogs and messages:
 
@@ -310,6 +312,8 @@ Sheets, dialogs and messages:
 - Phone content is at most 560 wide (900 sideways). On the web, screens from 1000 on get a 252 wide sidebar and up to three card columns (`CardFlow`).
 - The app is edge to edge. Pages add the safe area themselves. Buttons are never under the system bar.
 - The keyboard lifts sheets by itself (`_KeyboardLift`), the bottom bar hides while typing.
+- **Small text needs 4.5 : 1 against its background.** `textSecondary` and `textTertiary` have that on pages and cards in every look (`test/theme_test.dart`). Do not put `textTertiary` on `bgRaised2` for anything that must be read.
+- Everything tappable is at least 24 × 24 with its room around it. Round icon keys are 36 × 36.
 - Everything tappable has a label for screen readers (`Semantics` with `button`, `label`, `selected` or `checked`). Icon-only buttons always need one. The phone checks also find buttons by these labels.
 - Layouts use directional padding (`EdgeInsetsDirectional`, `AlignmentDirectional`).
 - Settings › General › More options › Performance offers Saver (no blur, calm motion, normal refresh rate), Balanced and Maximum. New effects must follow `blurEffects`, `fineEffects` and `calmMotion`.

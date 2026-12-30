@@ -6,6 +6,7 @@ import 'package:gymmane/screens/routine_edit_screen.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -85,6 +86,31 @@ void main() {
       expect(pills, ['JUMP SET', 'SUPERSET', 'SUPERSET']);
       expect(find.bySemanticsLabel('Unchain from the next one'), findsOneWidget);
       expect(find.bySemanticsLabel('Make it a jump set'), findsOneWidget);
+    });
+
+    testWidgets('QA-049 delete tapped while the page is already leaving still asks', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final keep = fit.createRoutine('Keep'), id = fit.createRoutine('Push');
+      fit.openRoutine(id);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark,
+        home: AnimatedBuilder(
+          animation: fit,
+          builder: (_, _) =>
+              Scaffold(body: fit.route == 'routine-edit' ? RoutineEditScreen() : const SizedBox.expand()),
+        ),
+      ));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.byIcon(PhosphorIconsRegular.trash).first);
+      fit.closeRoutineEdit();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      expect(find.text(t.deleteRoutine), findsOneWidget);
+      await tester.tap(find.text(t.delete));
+      await tester.pump(const Duration(seconds: 1));
+      expect(fit.routines.single.id, keep);
     });
 
     testWidgets('el plan va en la unidad del ejercicio y borrar la rutina pide confirmación', (tester) async {

@@ -12,7 +12,7 @@ import 'phone_sync.dart';
 import 'pages.dart';
 import 'state_store.dart';
 
-const serverVersion = '1.1.0';
+const serverVersion = '1.1.1';
 
 class Space {
   Space({required this.person, required this.dataDir, required this.syncDir, required this.password, required int keepDays})
