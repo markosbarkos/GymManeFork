@@ -11,7 +11,7 @@
 
 | Your change | Read first |
 |---|---|
-| any | this file, `docs/PROJECT_HANDOVER.md`, `docs/CURRENT_STATE.md`, `docs/KNOWN_ISSUES.md` |
+| any | this file, `docs/PROJECT_HANDOVER.md`, `docs/CURRENT_STATE.md`, `docs/KNOWN_ISSUES.md`, `docs/NEXT_UPDATES.md` |
 | something a person can see | `docs/DESIGN_SYSTEM.md`, all of it |
 | how a feature behaves | its section in `docs/FEATURE_REFERENCE.md` |
 | state, saving, navigation, sync, native code | `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_GUIDE.md` section 13 |

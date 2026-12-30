@@ -29,6 +29,7 @@
 | 2 | this file | the picture | must |
 | 3 | [CURRENT_STATE.md](CURRENT_STATE.md) | what is true today | must |
 | 4 | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | faults, open wishes, next steps | must |
+| 4 | [NEXT_UPDATES.md](NEXT_UPDATES.md) | what the owner wants next, nothing of it built | must |
 | 4 | [QA_REPORT.md](QA_REPORT.md) | every fault that was found, how it was fixed and checked | before you look for a fault |
 | 5 | [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md) | what each part does and where it is | the parts you touch, once all of it |
 | 6 | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | exact look, components, design rules | **before any visual change** |

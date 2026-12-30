@@ -9,6 +9,10 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ## 2026-12-30 · version 1.1.1 · Claude (QA audit)
 
+Only documents, the app is unchanged. The owner's 21 wishes for the next updates are in [`docs/NEXT_UPDATES.md`](docs/NEXT_UPDATES.md), with pictures. Nothing of it is built yet, the owner says when to start.
+
+## 2026-12-30 · version 1.1.1 · Claude (QA audit)
+
 The whole app was checked: 49 faults found and fixed. It runs on an Android 16 test phone, also as an update over 1.1.0. Every number like QA-021 is explained in the quality report.
 
 **Fixed, nothing gets lost any more**
