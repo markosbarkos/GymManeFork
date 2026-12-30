@@ -350,6 +350,27 @@ On the Android 16 phone of GitHub (emulator, release build):
 
 This rests on: every test, a robot, one Android 16 test phone, and reading the code. It does **not** rest on a real phone with a real band.
 
+**Part by part**
+
+| Part | Checked with | How far |
+|---|---|---|
+| Workouts: start, sets, stop, come back | tests, robots, phone | proven |
+| Clock, rest alarm, running notification | tests, phone (background, screen off, closed by Android) | proven, sound and vibration not heard |
+| Exercises, search, own exercises, drawings, muscle map | tests, robots, phone | proven |
+| Own workouts, plans, rotation | tests, robots | proven |
+| The course | tests, phone | proven, how it feels after weeks is open |
+| Food, recipes, meal prep, vitamins | tests, robots, phone | proven |
+| Progress, records, achievements, recap | tests, robots, phone | proven |
+| Sleep, health and recovery pages | tests, robots, phone, made-up values | proven for made-up values |
+| Saving, backup, import, update | tests, robots, phone | proven, a full phone was not tried |
+| Settings, units, looks, large text, screen reader names | tests, robots, measured | proven, TalkBack was not tried |
+| Reminders | tests | planning is proven, none was waited for on the phone |
+| Xiaomi: sign-in, sync, hourly check | tests and phone with a false server | partly, no real account |
+| Health Connect | code, tests with a stand-in | partly, no real data |
+| Photos and videos | tests, code | partly, no camera, no playing |
+| Android side, security | code, Lint, phone | proven where the phone could show it |
+| Watch, iPhone, web, own server | their tests only | not checked |
+
 **Not checked**
 - a real Xiaomi phone with the real Mi Fitness and a Mi Band
 - Health Connect with real data of other apps
