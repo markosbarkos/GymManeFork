@@ -1145,7 +1145,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   }
 
   bool isDayPartial(int i) {
-    if (!isSessionDay(i)) return false;
+    if (i != todayIndex || !isSessionDay(i)) return false;
     final day = dateForWeekday(i);
     return routinesOn(day).length > 1 && pendingRoutinesOn(day).isNotEmpty;
   }

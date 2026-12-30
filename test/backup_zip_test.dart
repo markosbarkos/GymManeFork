@@ -48,6 +48,41 @@ void main() {
     return f.path;
   }
 
+  test('QA-051 only watch imports accept sessions alone and never change settings', () async {
+    Uint8List zip(Map<String, dynamic> data) =>
+        ZipEncoder().encodeBytes(Archive()..addFile(ArchiveFile.string(kBackupJsonEntry, jsonEncode(data))));
+    final data = {
+      'sessions': [
+        {'d': '2026-12-22T13:00:00.000', 'ex': [], 'dur': 70},
+      ],
+    };
+    fit.updateProfile(name: 'Phone');
+    expect(await restoreBackupZip(zip(data)), isFalse);
+    expect(await mergeBackupZip(zip(data), incomingNewer: true), isNull);
+    Future<bool?> watch(Map<String, dynamic> value) =>
+        mergeBackupZip(zip(value), incomingNewer: true, fromWatch: true);
+    expect(await watch({...data, 'profile': {}}), isNull);
+    expect(await watch({'sessions': [{}]}), isNull);
+    expect(await watch(data), isTrue);
+    expect(await watch(data), isFalse);
+    expect(fit.profile.name, 'Phone');
+    expect(fit.sessions.single.durationSec, 70);
+    expect((Store.instance.load()['sessions'] as List).single['dur'], 70);
+  });
+
+  test('QA-057 an unwritable media folder stops a merge and leaves it retryable', () async {
+    await fit.attachExerciseMedia(bench.id, await source('bench.png', png));
+    final zip = await buildBackupZip();
+    fit.resetAllData();
+    final blocker = await source('blocker', png);
+    MediaStore.directory = '$blocker/missing';
+    expect(await mergeBackupZip(zip, incomingNewer: true), isNull);
+    expect(fit.mediaFor(bench.id), isEmpty);
+    MediaStore.directory = tmp.path;
+    expect(await mergeBackupZip(zip, incomingNewer: true), isTrue);
+    expect(await MediaStore.readBytes(fit.mediaFor(bench.id)), png);
+  });
+
   test('the zip keeps the data json and renames the media after the exercise', () async {
     await fit.attachExerciseMedia(pushUp.id, await source('IMG_1800.png', png));
     await fit.attachExerciseMedia(bench.id, await source('clip.mp4', mp4));

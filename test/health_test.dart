@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/l10n/l10n.dart';
@@ -15,6 +16,18 @@ import 'package:gymmane/widgets/health_cards.dart';
 import 'package:gymmane/widgets/vital_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _WorkoutWriter extends FitState {
+  final writes = <String>[];
+  bool accept = false;
+  Completer<bool>? delayed;
+
+  @override
+  Future<bool> writeHealthWorkout(LoggedSession s) async {
+    writes.add(HealthState.healthWorkoutId(s));
+    return delayed?.future ?? Future.value(accept);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -23,6 +36,46 @@ void main() {
     await Store.instance.init();
     fit.resetAllData();
     fit.onboarded = true;
+  });
+
+  test('QA-055 a rejected workout retries on this phone after restart, once', () async {
+    final writer = _WorkoutWriter()..hcWrite = true;
+    final s = LoggedSession(DateTime(2026, 12, 22, 14), 300, []);
+    writer.sessions.add(s);
+    writer.healthSave(s);
+    await Future<void>.delayed(Duration.zero);
+    expect(writer.writes, [HealthState.healthWorkoutId(s)]);
+    await writer.persistNow();
+    expect(writer.exportJson(), isNot(contains('pendingWorkouts')));
+    final reopened = _WorkoutWriter()..loadFromStore();
+    reopened.accept = true;
+    await Future.wait([reopened.syncHealthExtras(), reopened.syncHealthExtras()]);
+    await reopened.syncHealthExtras();
+    expect(reopened.writes, writer.writes);
+    final later = _WorkoutWriter()..loadFromStore();
+    await later.syncHealthExtras();
+    expect(later.writes, isEmpty);
+  });
+
+  test('QA-055 deletion, opt out and a late response cannot restart sharing', () async {
+    final writer = _WorkoutWriter()..hcWrite = true;
+    final s = LoggedSession(DateTime(2026, 12, 23, 14), 300, []);
+    writer.sessions.add(s);
+    writer.healthSave(s);
+    await Future<void>.delayed(Duration.zero);
+    writer.sessions.clear();
+    await writer.syncHealthExtras();
+    expect(writer.writes, hasLength(1));
+    writer.sessions.add(s);
+    writer.delayed = Completer<bool>();
+    writer.healthSave(s);
+    await writer.setHcWrite(false);
+    writer.delayed!.complete(false);
+    await Future<void>.delayed(Duration.zero);
+    writer.hcWrite = true;
+    await writer.syncHealthExtras();
+    expect(writer.writes, hasLength(2));
+    await writer.persistNow();
   });
 
   double at(int daysAgo, int hour) {

@@ -665,7 +665,9 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       per: set ? perAfter(old, servings) : null,
     );
     _foodByDay = null;
-    _batchTake(old.foodId, foodLog[i].totalGrams - old.totalGrams);
+    if (old.servings != foodLog[i].servings) {
+      foodLog[i] = _takePortion(foodLog[i], previous: old.batchTaken);
+    }
     _persist();
     notifyListeners();
   }
@@ -695,7 +697,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     final i = foodLog.indexWhere((e) => e.id == id);
     if (i < 0) return null;
     final gone = foodLog.removeAt(i);
-    _batchTake(gone.foodId, -gone.totalGrams);
+    _batchTake(gone.foodId, -gone.batchTaken);
     _persist();
     notifyListeners();
     return gone;
@@ -703,8 +705,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   void restoreEntry(FoodEntry e) {
     if (foodLog.any((x) => x.id == e.id)) return;
-    foodLog.add(e);
-    _batchTake(e.foodId, e.totalGrams);
+    foodLog.add(_takePortion(e, restoring: true));
     _persist();
     notifyListeners();
   }
@@ -720,6 +721,15 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
         for (final b in batches)
           if (!b.finished) b,
       ]..sort((a, b) => b.created.compareTo(a.created));
+
+  FoodEntry _takePortion(FoodEntry e, {double previous = 0, bool restoring = false}) {
+    final batch = batchOfEntry(e);
+    if (batch == null) return e;
+    final wanted = restoring ? e.batchTaken : e.totalGrams;
+    final taken = wanted.clamp(0, batch.leftGrams + previous).toDouble();
+    _batchTake(e.foodId, taken - previous);
+    return e.copyWith(batchTaken: taken);
+  }
 
   void _batchTake(String id, double grams) {
     if (!id.startsWith('p') || grams == 0) return;
@@ -986,7 +996,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       final i = foodLog.indexWhere((x) => x.id == e.id);
       if (i < 0) continue;
       final gone = foodLog.removeAt(i);
-      _batchTake(gone.foodId, -gone.totalGrams);
+      _batchTake(gone.foodId, -gone.batchTaken);
     }
     if (guide.isNotEmpty && added.isNotEmpty) {
       final day = _dk(added.first.at);
@@ -1281,13 +1291,11 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   List<FoodEntry> _logCopies(Iterable<FoodEntry> items, Meal meal, {double factor = 1}) {
     final at = _stampFor(nutritionDay);
     final added = [
-      for (final e in items) e.copyWith(id: _newId('e'), at: at, meal: meal, servings: e.servings * factor),
+      for (final e in items)
+        _takePortion(e.copyWith(id: _newId('e'), at: at, meal: meal, servings: e.servings * factor)),
     ];
     if (added.isEmpty) return added;
     foodLog.addAll(added);
-    for (final e in added) {
-      _batchTake(e.foodId, e.totalGrams);
-    }
     _persist();
     notifyListeners();
     return added;
@@ -1579,7 +1587,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     final gone = entriesOn(nutritionDay).where((e) => e.meal == meal).toList();
     for (final e in gone) {
       foodLog.removeWhere((x) => x.id == e.id);
-      _batchTake(e.foodId, -e.totalGrams);
+      _batchTake(e.foodId, -e.batchTaken);
     }
     _persist();
     notifyListeners();
@@ -1589,8 +1597,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   void restoreEntries(List<FoodEntry> list) {
     for (final e in list) {
       if (foodLog.any((x) => x.id == e.id)) continue;
-      foodLog.add(e);
-      _batchTake(e.foodId, e.totalGrams);
+      foodLog.add(_takePortion(e, restoring: true));
     }
     _persist();
     notifyListeners();

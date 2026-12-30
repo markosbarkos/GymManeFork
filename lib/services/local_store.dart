@@ -55,9 +55,16 @@ class Store {
 
   String? note(String key) => _prefs?.getString('gm_$key');
 
-  void setNote(String key, String value) => _prefs?.setString('gm_$key', value);
+  Future<void> setNote(String key, String value) async {
+    try {
+      if (await _prefs?.setString('gm_$key', value) == false) troubled.value = true;
+    } catch (e) {
+      debugPrint('Store.setNote failed: ${e.runtimeType}');
+      troubled.value = true;
+    }
+  }
 
-  Future<void> save(Map<String, dynamic> data, {Map<String, String> raw = const {}}) async {
+  Future<bool> save(Map<String, dynamic> data, {Map<String, String> raw = const {}}) async {
     try {
       var text = encode(data);
       for (final e in raw.entries) {
@@ -66,12 +73,15 @@ class Store {
       final link = ServerLink.instance;
       if (link.available) {
         link.push(text);
-        return;
+        return true;
       }
-      troubled.value = !(await _prefs?.setString(_key, text) ?? true);
+      final saved = await _prefs?.setString(_key, text) ?? false;
+      troubled.value = !saved;
+      return saved;
     } catch (e) {
       debugPrint('Store.save failed: ${e.runtimeType}');
       troubled.value = true;
+      return false;
     }
   }
 

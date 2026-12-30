@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/program_templates.dart';
 import 'package:gymmane/l10n/l10n.dart';
@@ -9,12 +10,14 @@ import 'package:gymmane/models/note.dart';
 import 'package:gymmane/services/heart_rate.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/watch_link.dart';
+import 'package:gymmane/services/watch_phone.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/wear/wear_app.dart';
 import 'package:gymmane/wear/wear_shell.dart';
 import 'package:gymmane/wear/wear_sync.dart';
 import 'package:gymmane/wear/wear_weight_picker.dart';
 import 'package:gymmane/widgets/ui_kit.dart' show sentenceCase;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sync/detailed_muscles.dart';
 import 'package:sync/sync.dart';
 
@@ -333,6 +336,58 @@ void main() {
     expect(fit.routines, hasLength(1));
     expect(fit.weeklyPlan.values.toSet(), {fit.routines.single.id});
     expect(fit.weeklyPlan.keys, containsAll([1, 3, 5]));
+  });
+
+  test('QA-051 an actual watch message adds its workout once and keeps the phone profile', () async {
+    _reset();
+    SharedPreferences.setMockInitialValues({});
+    await Store.instance.init();
+    fit.updateProfile(name: 'Phone');
+    await WatchPhone.init();
+    final link = WatchLink.instance;
+    final date = DateTime(2026, 1, 5).toIso8601String();
+    final data = watchExport({
+      'sessions': [
+        {'d': date, 'ex': [], 'dur': 120},
+      ],
+    }, [date]);
+    final message = unpackLink(packLink({'role': 'watch', ...data}))!;
+    await link.onReply!(message);
+    final response = await link.onRequest!(message);
+    expect(fit.sessions.map((s) => s.date.toIso8601String()), [date]);
+    expect((response!['state']['sessions'] as List).single['dur'], 120);
+    expect(fit.profile.name, 'Phone');
+    expect(fit.importJson(jsonEncode(data)), isFalse);
+  });
+
+  test('QA-052 two simultaneous refreshes make one exchange', () async {
+    const channel = MethodChannel('gymmane/watchlink');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var calls = 0;
+    var enabled = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'state') return {'available': true, 'granted': true, 'enabled': enabled};
+      if (call.method == 'exchange') {
+        calls++;
+        return {'data': packLink({'role': 'watch', 'sessions': []})};
+      }
+      return null;
+    });
+    final link = WatchLink.instance;
+    await WatchPhone.init();
+    link.on = true;
+    addTearDown(() {
+      link.on = false;
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+    expect(await link.exchange(), isFalse);
+    expect(link.busy, isFalse);
+    enabled = true;
+    await Future.wait([link.exchange(), link.exchange()]);
+    expect(calls, 1);
+    expect(link.busy, isFalse);
+    expect(await link.exchange(), isTrue);
+    expect(calls, 2);
   });
 
   group('datos entre el móvil y el reloj', () {

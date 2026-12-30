@@ -36,10 +36,10 @@ class AlarmStore {
   static Future<String?> importSound(String srcPath) =>
       _keep(_ext(srcPath), (to) => File(srcPath).copy(to.path));
 
-  static Future<String?> saveBytes(String name, Uint8List bytes) =>
-      _keep(_ext(name), (to) => to.writeAsBytes(bytes, flush: true));
+  static Future<String?> stage(String name, Uint8List bytes) =>
+      _keep(_ext(name), (to) => to.writeAsBytes(bytes, flush: true), staged: true);
 
-  static Future<String?> _keep(String ext, Future<void> Function(File to) write) async {
+  static Future<String?> _keep(String ext, Future<void> Function(File to) write, {bool staged = false}) async {
     if (_dir == null) return null;
     final base = 'alarm-${DateTime.now().microsecondsSinceEpoch}.$ext';
     final to = File('$_dir/$base');
@@ -49,13 +49,16 @@ class AlarmStore {
       if (to.existsSync()) await to.delete().catchError((_) => to);
       return null;
     }
-    await _clear(but: base);
+    if (!staged) await clear(but: base);
     return base;
   }
 
-  static Future<void> clear() => _clear();
+  static Future<void> discard(String? staged) async {
+    final path = pathFor(staged);
+    if (path != null) await File(path).delete().catchError((_) => File(path));
+  }
 
-  static Future<void> _clear({String? but}) async {
+  static Future<void> clear({String? but}) async {
     if (_dir == null) return;
     try {
       final dir = Directory(_dir!);

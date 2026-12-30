@@ -142,7 +142,32 @@ bool isValidBackupZip(Uint8List zipBytes) {
   }
 }
 
-Future<bool> restoreBackupZip(Uint8List zipBytes) async {
+bool _importing = false;
+
+Future<bool?> _exclusiveImport(Future<bool?> Function() action) async {
+  if (_importing || fit.readOnly) return null;
+  _importing = true;
+  try {
+    return await action();
+  } finally {
+    _importing = false;
+  }
+}
+
+Future<bool> restoreBackupJson(String raw) async {
+  final data = Store.instance.tryParse(raw);
+  if (data == null || !FitState.looksLikeBackup(data)) return false;
+  return await _exclusiveImport(() async {
+    final previous = localSyncState();
+    if (!fit.tryApplyBackup(data, previous: previous)) return false;
+    return fit.saveStagedBackup(previous);
+  }) ?? false;
+}
+
+Future<bool> restoreBackupZip(Uint8List zipBytes) async =>
+    await _exclusiveImport(() => _restoreBackupZip(zipBytes)) ?? false;
+
+Future<bool> _restoreBackupZip(Uint8List zipBytes) async {
   final Archive archive;
   try {
     archive = ZipDecoder().decodeBytes(zipBytes);
@@ -163,8 +188,11 @@ Future<bool> restoreBackupZip(Uint8List zipBytes) async {
 
   if (!FitState.looksLikeBackup(data)) return false;
 
+  final before = localSyncState();
   final previous = MediaStore.names();
   final added = <String>{};
+  final alarmName = data['alarmSound'], alarmLabel = data['alarmSoundName'];
+  String? alarmBase;
   Future<Map<String, String>> unpack(String group, [String? stem]) async {
     final out = <String, String>{};
     final wanted = data[group];
@@ -175,8 +203,7 @@ Future<bool> restoreBackupZip(Uint8List zipBytes) async {
       final bytes = archive.findFile(path)?.readBytes();
       if (bytes == null) continue;
       final base = await MediaStore.saveBytes(stem ?? key, MediaStore.extOf(path), bytes);
-      if (base == null && MediaStore.ready) throw FileSystemException('Could not keep a file of the backup', path);
-      if (base == null) continue;
+      if (base == null) throw FileSystemException('Could not keep a file of the backup', path);
       added.add(base);
       out[key] = base;
     }
@@ -184,6 +211,7 @@ Future<bool> restoreBackupZip(Uint8List zipBytes) async {
   }
 
   Future<bool> undo() async {
+    await AlarmStore.discard(alarmBase);
     for (final name in added) {
       await MediaStore.delete(name);
     }
@@ -198,12 +226,21 @@ Future<bool> restoreBackupZip(Uint8List zipBytes) async {
     restoredMoments = await unpack('momentMedia', 'moment');
     restoredFoods = await unpack('foodMedia', 'food');
     restoredPasses = await unpack('passMedia', 'pass');
+    if (alarmName is String && alarmName.isNotEmpty) {
+      final bytes = archive.findFile('$_alarmDir/$alarmName')?.readBytes();
+      if (bytes != null) {
+        alarmBase = await AlarmStore.stage(alarmName, bytes);
+        if (alarmBase == null) return undo();
+      }
+    }
   } catch (e) {
     debugPrint('restoreBackupZip failed: ${e.runtimeType}');
     return undo();
   }
 
+  if (_stateKey(localSyncState()) != _stateKey(before)) return undo();
   final ok = fit.tryApplyBackup(data,
+      previous: before,
       restoredMedia: restored,
       restoredNoteMedia: restoredNotes,
       restoredShots: restoredShots,
@@ -211,28 +248,24 @@ Future<bool> restoreBackupZip(Uint8List zipBytes) async {
       restoredFoods: restoredFoods,
       restoredPasses: restoredPasses);
   if (!ok) return undo();
-  await fit.persistNow();
+  fit.alarmSound = alarmBase;
+  fit.alarmSoundName = alarmBase != null && alarmLabel is String ? alarmLabel : alarmBase;
+  if (!await fit.saveStagedBackup(before)) return undo();
   for (final name in previous) {
     if (!added.contains(name)) await MediaStore.delete(name);
   }
 
-  final alarmName = data['alarmSound'], alarmLabel = data['alarmSoundName'];
-  String? alarmBase;
-  if (alarmName is String && alarmName.isNotEmpty) {
-    final bytes = archive.findFile('$_alarmDir/$alarmName')?.readBytes();
-    if (bytes != null) alarmBase = await AlarmStore.saveBytes(alarmName, bytes);
-  }
-  if (alarmBase != null) {
-    fit.setAlarmSound(alarmBase, alarmLabel is String ? alarmLabel : alarmBase);
-  } else {
-    await fit.clearAlarmSound();
-  }
+  await AlarmStore.clear(but: alarmBase);
   return true;
 }
 
 Map<String, dynamic> localSyncState() => jsonDecode(jsonEncode(Store.finite(fit.toJson()))) as Map<String, dynamic>;
 
-Future<bool?> mergeBackupZip(Uint8List zipBytes, {required bool incomingNewer, SyncLedger? ledger}) async {
+Future<bool?> mergeBackupZip(Uint8List zipBytes,
+        {required bool incomingNewer, SyncLedger? ledger, bool fromWatch = false}) =>
+    _exclusiveImport(() => _mergeBackupZip(zipBytes, incomingNewer, ledger, fromWatch));
+
+Future<bool?> _mergeBackupZip(Uint8List zipBytes, bool incomingNewer, SyncLedger? ledger, bool fromWatch) async {
   final Archive archive;
   final Map<String, dynamic> incoming;
   SyncLedger? theirs;
@@ -241,18 +274,27 @@ Future<bool?> mergeBackupZip(Uint8List zipBytes, {required bool incomingNewer, S
     final jsonFile = _findJson(archive);
     if (jsonFile == null) return null;
     final decoded = jsonDecode(utf8.decode(jsonFile.readBytes() ?? const []));
-    if (decoded is! Map<String, dynamic> || !FitState.looksLikeBackup(decoded)) return null;
+    if (decoded is! Map<String, dynamic>) return null;
+    if (fromWatch) {
+      final sessions = decoded['sessions'];
+      if (decoded.length != 1 || sessions is! List || fit.isSessionActive) return null;
+      for (final s in sessions) {
+        if (s is! Map || s['d'] is! String || DateTime.tryParse(s['d']) == null || s['ex'] is! List) return null;
+      }
+    } else if (!FitState.looksLikeBackup(decoded)) {
+      return null;
+    }
     incoming = decoded;
     final stamps = archive.findFile(syncLedgerEntry)?.readBytes();
-    if (ledger != null && stamps != null) theirs = SyncLedger.fromJson(jsonDecode(utf8.decode(stamps)));
+    if (!fromWatch && ledger != null && stamps != null) theirs = SyncLedger.fromJson(jsonDecode(utf8.decode(stamps)));
   } catch (_) {
     return null;
   }
-  fit.persistNow();
   final local = localSyncState();
   final before = _stateKey(local);
   ledger?.observe(local, DateTime.now().millisecondsSinceEpoch);
 
+  if (incoming['media'] != null && incoming['media'] is! Map) return null;
   final localEx = (local['media'] as Map?) ?? const {};
   final exPaths = <String, String>{};
   for (final e in ((incoming['media'] as Map?) ?? const {}).entries) {
@@ -273,7 +315,7 @@ Future<bool?> mergeBackupZip(Uint8List zipBytes, {required bool incomingNewer, S
     });
   }
 
-  final merge = mergeTracked(local, incoming, incomingNewer: incomingNewer, mine: ledger, theirs: theirs);
+  final merge = mergeTracked(local, incoming, incomingNewer: !fromWatch && incomingNewer, mine: ledger, theirs: theirs);
   var merged = merge.state;
   final media = Map<String, dynamic>.of((merged['media'] as Map?)?.cast<String, dynamic>() ?? const {});
   final pending = {
@@ -287,19 +329,17 @@ Future<bool?> mergeBackupZip(Uint8List zipBytes, {required bool incomingNewer, S
 
   final have = MediaStore.names();
   final added = <String>[];
-  Future<void> undo() async {
+  Future<bool?> undo() async {
     for (final name in added) {
       await MediaStore.delete(name);
     }
+    return null;
   }
 
   for (final e in pending.entries) {
     final bytes = archive.findFile(e.value)?.readBytes();
     final base = bytes == null ? null : await MediaStore.saveBytes(e.key, MediaStore.extOf(e.value), bytes);
-    if (base == null) {
-      media.remove(e.key);
-      continue;
-    }
+    if (base == null) return undo();
     media[e.key] = base;
     added.add(base);
   }
@@ -318,7 +358,7 @@ Future<bool?> mergeBackupZip(Uint8List zipBytes, {required bool incomingNewer, S
       continue;
     }
     final base = await MediaStore.saveBytes('sync', MediaStore.extOf(e.value), bytes);
-    if (base == null) continue;
+    if (base == null) return undo();
     renames[e.key] = base;
     added.add(base);
   }
@@ -326,14 +366,8 @@ Future<bool?> mergeBackupZip(Uint8List zipBytes, {required bool incomingNewer, S
   merged = renameStrings(legacy, renames) as Map<String, dynamic>;
   if (detail != null) merged[detailedMusclesKey] = detail;
 
-  if (_stateKey(localSyncState()) != before) {
-    await undo();
-    return null;
-  }
-  if (!fit.tryApplyBackup(merged)) {
-    await undo();
-    return null;
-  }
+  if (_stateKey(localSyncState()) != before) return undo();
+  if (!fit.tryApplyBackup(merged, previous: local) || !await fit.saveStagedBackup(local)) return undo();
   ledger?.adopt(merge, syncRecords(localSyncState()));
   return true;
 }

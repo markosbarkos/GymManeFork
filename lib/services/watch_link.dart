@@ -155,12 +155,11 @@ class WatchLink extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> exchange({bool manual = false}) async {
     final make = outgoing;
     if (make == null || busy) return false;
-    await refresh();
-    if (!ready) return false;
     busy = true;
-    notifyListeners();
     var ok = false;
     try {
+      await refresh();
+      if (!ready) return false;
       final r = await _ch.invokeMapMethod<String, dynamic>('exchange', {
         'data': packLink(await make()),
         'last': _address,
@@ -173,11 +172,12 @@ class WatchLink extends ChangeNotifier with WidgetsBindingObserver {
         ok = true;
       }
     } catch (e) {
-      debugPrint('WatchLink: $e');
+      debugPrint('WatchLink: ${e.runtimeType}');
+    } finally {
+      if (!ok && manual) lastOk = false;
+      busy = false;
+      _save();
     }
-    if (!ok && manual) lastOk = false;
-    busy = false;
-    _save();
     return ok;
   }
 
@@ -194,7 +194,7 @@ class WatchLink extends ChangeNotifier with WidgetsBindingObserver {
       _save();
       return packLink(reply);
     } catch (e) {
-      debugPrint('WatchLink request: $e');
+      debugPrint('WatchLink request: ${e.runtimeType}');
       return null;
     }
   }

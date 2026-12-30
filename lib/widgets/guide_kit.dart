@@ -11,6 +11,7 @@ import '../models/workout.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'look_kit.dart' show Place;
 import 'set_kind.dart';
 import 'timer_panel.dart' show clockLabel;
 import 'ui_kit.dart';
@@ -23,14 +24,14 @@ Color phaseTone(Phase phase) => switch (phase) {
       _ => const Color(0xFFFFD24A),
     };
 
-PhaseLook phaseLook(Phase phase) => switch ((phase, fit.dark)) {
-      (Phase.work, true) => (ring: const Color(0xFF3DDC84), ink: const Color(0xFF3DDC84), back: const Color(0xFF1A211D)),
-      (Phase.rest, true) => (ring: const Color(0xFF61C7FF), ink: const Color(0xFF61C7FF), back: const Color(0xFF192129)),
-      (_, true) => (ring: const Color(0xFFFFD24A), ink: const Color(0xFFFFD24A), back: const Color(0xFF23211A)),
-      (Phase.work, false) => (ring: const Color(0xFF22B866), ink: const Color(0xFF14804A), back: const Color(0xFFE2F3E9)),
-      (Phase.rest, false) => (ring: const Color(0xFF35A8E8), ink: const Color(0xFF15699A), back: const Color(0xFFE0EEF7)),
-      (_, false) => (ring: const Color(0xFFF0B400), ink: const Color(0xFF8A6100), back: const Color(0xFFFAF0D4)),
-    };
+PhaseLook phaseLook(Phase phase) {
+  final place = switch (phase) {
+    Phase.work => Place.train,
+    Phase.rest => Place.calm,
+    _ => Place.sleep,
+  };
+  return (ring: place.tone, ink: place.ink, back: place.card);
+}
 
 const levelIcons = [PhosphorIconsFill.leaf, PhosphorIconsFill.fire, PhosphorIconsFill.lightning];
 const _levelBright = [Color(0xFF3DDC84), Color(0xFFFF763B), Color(0xFFFFD24A)];

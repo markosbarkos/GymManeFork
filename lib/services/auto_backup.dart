@@ -352,7 +352,7 @@ class AutoBackup extends ChangeNotifier {
           if (!ok) continue;
           final last = lastAt;
           final result = await mergeBackupZip(await tmp.readAsBytes(),
-              incomingNewer: last == null || f.at.isAfter(last), ledger: ledger);
+              incomingNewer: last == null || f.at.isAfter(last), ledger: ledger, fromWatch: f.device.startsWith('watch'));
           _saveLedger();
           if (result == null) continue;
           _pulled[f.device] = f.at.millisecondsSinceEpoch;

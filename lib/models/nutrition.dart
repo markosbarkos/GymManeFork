@@ -489,7 +489,8 @@ class FoodEntry {
     this.cooked = 0,
     this.per = Macros.zero,
     this.water = 0,
-  });
+    double? batchTaken,
+  }) : _batchTaken = batchTaken;
 
   final String id;
   final DateTime at;
@@ -509,9 +510,13 @@ class FoodEntry {
 
   double get totalGrams => grams * servings;
 
+  final double? _batchTaken;
+  double get batchTaken => _batchTaken?.clamp(0, totalGrams).toDouble() ?? totalGrams;
+
   double get shownGrams => cooked > 0 ? totalGrams * cooked : totalGrams;
 
-  FoodEntry copyWith({String? id, DateTime? at, double? servings, Meal? meal, String? name, Macros? per, String? foodId}) => FoodEntry(
+  FoodEntry copyWith({String? id, DateTime? at, double? servings, Meal? meal, String? name, Macros? per,
+      String? foodId, double? batchTaken}) => FoodEntry(
         id: id ?? this.id,
         at: at ?? this.at,
         meal: meal ?? this.meal,
@@ -523,6 +528,7 @@ class FoodEntry {
         cooked: cooked,
         per: per ?? this.per,
         water: water,
+        batchTaken: batchTaken ?? _batchTaken,
       );
 
   Map<String, dynamic> toJson() => {
@@ -531,6 +537,7 @@ class FoodEntry {
         'ml': meal.id,
         'n': name,
         if (foodId.isNotEmpty) 'fd': foodId,
+        if (_batchTaken != null && batchTaken < totalGrams) 'taken': batchTaken,
         if (servings != 1) 'x': servings,
         if (grams > 0) 'g': grams,
         if (liquid) 'lq': true,
@@ -545,6 +552,7 @@ class FoodEntry {
         meal: Meal(j['ml'] as String? ?? Meal.snacks.id),
         name: j['n'] as String? ?? '',
         foodId: j['fd'] as String? ?? '',
+        batchTaken: j['taken'] is num ? _num(j['taken']) : null,
         servings: _servings(j['x']),
         grams: _num(j['g']),
         liquid: j['lq'] as bool? ?? false,

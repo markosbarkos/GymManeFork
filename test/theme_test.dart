@@ -1,9 +1,12 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_colors.dart';
+import 'package:gymmane/widgets/guide_kit.dart';
+import 'package:gymmane/widgets/look_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -45,6 +48,19 @@ void main() {
         for (final back in [look.pageBg, look.bg, look.bgRaised]) {
           expect(contrast(back, look.textSecondary), greaterThanOrEqualTo(4.5));
           expect(contrast(back, look.textTertiary), greaterThanOrEqualTo(4.5));
+        }
+      }
+    });
+
+    test('QA-054 small coloured labels on tinted cards reach 4.5 to 1', () {
+      for (final theme in ['dark', 'amoled', 'light']) {
+        fit.setThemePref(theme);
+        for (final place in Place.values) {
+          expect(contrast(place.ink, place.card), greaterThanOrEqualTo(4.5), reason: '$theme $place');
+        }
+        for (final phase in Phase.values) {
+          final look = phaseLook(phase);
+          expect(contrast(look.ink, look.back), greaterThanOrEqualTo(4.5), reason: '$theme $phase');
         }
       }
     });

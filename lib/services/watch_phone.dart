@@ -42,10 +42,7 @@ class WatchPhone {
     if (sessions.every((s) => known.contains(sessionKey(s)))) return;
     final bytes = utf8.encode(jsonEncode({'sessions': sessions}));
     final zip = ZipEncoder().encode(Archive()..addFile(ArchiveFile(kBackupJsonEntry, bytes.length, bytes)));
-    try {
-      await mergeBackupZip(Uint8List.fromList(zip), incomingNewer: false);
-    } catch (e) {
-      debugPrint('WatchPhone merge: ${e.runtimeType}');
-    }
+    final result = await mergeBackupZip(Uint8List.fromList(zip), incomingNewer: false, fromWatch: true);
+    if (result == null) throw StateError('Watch sync incomplete');
   }
 }

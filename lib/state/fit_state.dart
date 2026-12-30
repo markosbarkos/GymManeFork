@@ -282,6 +282,8 @@ class FitState extends FitCore
       loadSteps((data['steps'] as Map?)?.cast<String, dynamic>());
       loadRecovery((data['recovery'] as Map?)?.cast<String, dynamic>());
       loadHealth((data['health'] as Map?)?.cast<String, dynamic>());
+      final retries = Store.instance.note(HealthState._retryNote);
+      if (hcWrite && retries != null && retries.isNotEmpty) _pendingWorkouts.addAll(retries.split(','));
       loadCircuits(data['circuits'] as List?);
       loadCoach(data['coach']);
       loadCourse(data['course']);
@@ -962,6 +964,7 @@ class FitState extends FitCore
     recoveryLive = null;
     syncRecoveryNotice();
     loadHealth(null);
+    _clearWorkoutRetries();
     signOutXiaomi(clear: true);
     circuits.clear();
     loadCoach(null);
@@ -1116,15 +1119,17 @@ class FitState extends FitCore
   static bool looksLikeBackup(Map<String, dynamic> map) => map['profile'] is Map && map['sessions'] is List;
 
   bool tryApplyBackup(Map<String, dynamic> backup,
-      {Map<String, String>? restoredMedia,
+      {Map<String, dynamic>? previous,
+      Map<String, String>? restoredMedia,
       Map<String, String>? restoredNoteMedia,
       Map<String, String>? restoredShots,
       Map<String, String>? restoredMoments,
       Map<String, String>? restoredFoods,
       Map<String, String>? restoredPasses}) {
-    final before = jsonDecode(jsonEncode(Store.finite(toJson()))) as Map<String, dynamic>;
+    final before = previous ?? jsonDecode(jsonEncode(Store.finite(toJson()))) as Map<String, dynamic>;
     try {
       applyBackup(backup,
+          publish: previous == null,
           restoredMedia: restoredMedia,
           restoredNoteMedia: restoredNoteMedia,
           restoredShots: restoredShots,
@@ -1142,7 +1147,8 @@ class FitState extends FitCore
   }
 
   void applyBackup(Map<String, dynamic> backup,
-      {Map<String, String>? restoredMedia,
+      {bool publish = true,
+      Map<String, String>? restoredMedia,
       Map<String, String>? restoredNoteMedia,
       Map<String, String>? restoredShots,
       Map<String, String>? restoredMoments,
@@ -1218,7 +1224,25 @@ class FitState extends FitCore
     loadFeats(map['feats']);
     _seedCalculatorsFromProfile();
     _loading = false;
+    if (!publish) return;
     _persist();
+    _publishBackup();
+  }
+
+  Future<bool> saveStagedBackup(Map<String, dynamic> previous) async {
+    if (await persistNow()) {
+      _publishBackup();
+      return true;
+    }
+    alarmSound = previous['alarmSound'] as String?;
+    alarmSoundName = previous['alarmSoundName'] as String?;
+    applyBackup(previous);
+    await persistNow();
+    return false;
+  }
+
+  void _publishBackup() {
+    RestAlarm.instance.customSoundPath = alarmSoundPath;
     syncTrainReminder();
     syncPhotoReminder();
     syncRecoveryNotice();

@@ -993,7 +993,7 @@ class SettingsScreen extends StatelessWidget {
     }
     final success = looksLikeZip(bytes)
         ? await restoreBackupZip(bytes)
-        : fit.importJson(utf8.decode(bytes, allowMalformed: true));
+        : await restoreBackupJson(utf8.decode(bytes, allowMalformed: true));
     if (success) AutoBackup.instance.forgetHistory();
     if (context.mounted) {
       _snack(context, success ? t.backupImported : t.backupFailed);

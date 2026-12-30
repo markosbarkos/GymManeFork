@@ -162,6 +162,24 @@ void main() {
       expect(fit.isDayPartial(fit.todayIndex), isFalse);
     });
 
+    test('QA-056 a past training day counts even with a second plan left', () {
+      fit.toggleMultiPlan();
+      if (fit.todayIndex == 0) fit.weekStartDay = DateTime.sunday;
+      final i = fit.todayIndex - 1;
+      final day = fit.dateForWeekday(i);
+      final a = fit.createRoutine('A');
+      final b = fit.createRoutine('B');
+      fit.togglePlanDay(day.weekday, a);
+      fit.togglePlanDay(day.weekday, b);
+      fit.sessions.add(LoggedSession(day.copyWith(hour: 12), 600, [
+        LoggedExercise('x', 'X', 'chest', [LoggedSet(5, 60)]),
+      ], routineId: a));
+      expect(fit.pendingRoutinesOn(day), hasLength(1));
+      expect(fit.daysDoneThisWeek, 1);
+      expect(fit.isDayDone(i), isTrue);
+      expect(fit.isDayPartial(i), isFalse);
+    });
+
     test('un día con una sola rutina sigue igual que antes', () {
       final a = fit.createRoutine('A');
       fit.togglePlanDay(DateTime.now().weekday, a);

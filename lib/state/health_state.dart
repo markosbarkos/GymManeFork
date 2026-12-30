@@ -86,6 +86,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       }
     }
     hcWrite = on;
+    if (!on) _clearWorkoutRetries();
     _persist();
     notifyListeners();
     if (on) _backfillWorkouts();
@@ -210,8 +211,33 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       s.exercises.single.sets.single.sec == s.durationSec &&
       hcSeenWorkouts.contains(s.day.millisecondsSinceEpoch ~/ 60000);
 
-  Future<bool> _sendWorkout(LoggedSession s) async {
-    if (!hcWrite || s.durationSec <= 0 || isWatchImport(s)) return false;
+  static const _retryNote = 'pendingWorkouts';
+  final _pendingWorkouts = <String>{};
+  final _sendingWorkouts = <String, Object>{};
+
+  void _clearWorkoutRetries() {
+    _pendingWorkouts.clear();
+    _sendingWorkouts.clear();
+    if (!readOnly && Store.instance.note(_retryNote) != null) Store.instance.setNote(_retryNote, '');
+  }
+
+  void _rememberWorkout(String id, bool pending) {
+    final changed = pending ? _pendingWorkouts.add(id) : _pendingWorkouts.remove(id);
+    if (changed && !readOnly) Store.instance.setNote(_retryNote, _pendingWorkouts.join(','));
+  }
+
+  Future<void> _sendWorkout(LoggedSession s) async {
+    if (readOnly || !hcWrite || s.durationSec <= 0 || isWatchImport(s)) return;
+    final id = healthWorkoutId(s);
+    final attempt = Object();
+    _sendingWorkouts[id] = attempt;
+    final sent = await writeHealthWorkout(s);
+    if (_sendingWorkouts[id] != attempt) return;
+    _sendingWorkouts.remove(id);
+    _rememberWorkout(id, !sent && hcWrite && sessions.contains(s));
+  }
+
+  Future<bool> writeHealthWorkout(LoggedSession s) {
     final title = s.name?.trim().isNotEmpty == true ? s.name!.trim() : t.healthWorkoutTitle;
     return HealthMetrics.writeWorkout(
       id: healthWorkoutId(s),
@@ -231,7 +257,10 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
 
   @override
   void healthForget(LoggedSession s) {
-    if (hcWrite) HealthMetrics.deleteWorkout(healthWorkoutId(s));
+    final id = healthWorkoutId(s);
+    _sendingWorkouts.remove(id);
+    _rememberWorkout(id, false);
+    if (hcWrite) HealthMetrics.deleteWorkout(id);
   }
 
   Future<bool> setHcWeights(bool on) async {
@@ -568,6 +597,18 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   }
 
   Future<void> syncHealthExtras() async {
+    if (hcWrite && !readOnly && _pendingWorkouts.isNotEmpty) {
+      for (final id in _pendingWorkouts.toList()) {
+        if (!hcWrite) break;
+        if (_sendingWorkouts.containsKey(id) || !_pendingWorkouts.contains(id)) continue;
+        final s = sessions.where((s) => healthWorkoutId(s) == id).firstOrNull;
+        if (s == null || s.durationSec <= 0 || isWatchImport(s)) {
+          _rememberWorkout(id, false);
+        } else {
+          await _sendWorkout(s);
+        }
+      }
+    }
     if (!hcWeights && !hcWorkouts) return;
     final keys = await HealthMetrics.grantedKeys();
     final now = DateTime.now();

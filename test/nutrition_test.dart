@@ -647,6 +647,31 @@ void main() {
       expect(fit.activeBatches, isEmpty);
     });
 
+    test('QA-053 editing or copying a portion cannot give back more than was left', () {
+      final batch = fit.saveBatch(name: 'Rice', items: [fit.entryFor(lib('Rice'))], cookedGrams: 1000)!;
+      fit.logFromBatch(batch, 700);
+      final e = fit.logFromBatch(batch, 200)!;
+      fit.updateEntry(e.id, servings: 5);
+      expect(fit.batchById(batch.id)!.leftGrams, 0);
+      expect(fit.importJson(fit.exportJson()), isTrue);
+      expect(fit.foodLog.last.totalGrams, 500);
+      expect(fit.foodLog.last.batchTaken, 300);
+      expect(fit.foodLog.first.toJson(), isNot(contains('taken')));
+      final removed = fit.removeEntry(e.id)!;
+      expect(fit.batchById(batch.id)!.leftGrams, 300);
+      fit.restoreEntry(removed);
+      expect(fit.batchById(batch.id)!.leftGrams, 0);
+      final copies = fit.logEntries([e], Meal.dinner);
+      fit.undoLogged(copies);
+      expect(fit.batchById(batch.id)!.leftGrams, 0);
+      fit.updateEntry(e.id, meal: Meal.dinner);
+      final dinner = fit.clearMeal(Meal.dinner);
+      fit.restoreEntries(dinner);
+      expect(fit.batchById(batch.id)!.leftGrams, 0);
+      fit.removeEntry(e.id);
+      expect(fit.batchById(batch.id)!.leftGrams, 300);
+    });
+
     test('#301 una ración del lote se puede dejar para mañana', () {
       final rice = fit.entryFor(lib('Rice'), servings: 10);
       final b = fit.saveBatch(name: 'Táper', items: [rice], cookedGrams: 1000)!;
