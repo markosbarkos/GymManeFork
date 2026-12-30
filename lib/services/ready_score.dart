@@ -2,13 +2,13 @@ import 'dart:math' as math;
 
 enum ReadyCall { hard, easy, rest }
 
-enum ReadyPart { sleep, hrv, resting, muscles }
+enum ReadyPart { sleep, hrv, resting, stress, muscles }
 
-enum ReadyNote { sleptWell, sleptShort, hrvUp, hrvNormal, hrvLow, restingDown, restingNormal, restingUp, tired }
+enum ReadyNote { sleptWell, sleptShort, hrvUp, hrvNormal, hrvLow, restingDown, restingNormal, restingUp, calm, tense, tired }
 
 typedef ReadyNeed = ({int low, int mid});
 
-typedef ReadyToday = ({int? sleep, double? hrv, double? resting, ReadyScore? score, int base, int week});
+typedef ReadyToday = ({int? sleep, double? hrv, double? resting, double? stress, ReadyScore? score, int base, int week});
 
 class ReadyRange {
   const ReadyRange._(this.mean, this.swc);
@@ -65,11 +65,18 @@ class ReadyScore {
     return 33 * math.max(0.0, (shift + 4) / 2);
   }
 
+  static double stressPart(double level) {
+    if (level <= 50) return 100 - 33 * math.max(0.0, level) / 50;
+    if (level <= 80) return 66 - 32 * (level - 50) / 30;
+    return 33 * (100 - math.min(100.0, level)) / 20;
+  }
+
   static ReadyToday? today({
     required int age,
     required int? Function(int day) sleep,
     required double? Function(int day) hrv,
     required double? Function(int day) resting,
+    double? stress,
     int? muscles,
   }) {
     List<double> days(double? Function(int day) of, int from, int to, {bool log = false}) => [
@@ -90,11 +97,13 @@ class ReadyScore {
       sleep: last,
       hrv: real(hrv(0)),
       resting: real(resting(0)) ?? real(resting(-1)),
+      stress: real(stress),
       score: of(
         age: age,
         sleep: last,
         hrv: ReadyRange.from(hrvBase)?.shift(hrvWeek),
         resting: ReadyRange.from(restBase)?.shift(restWeek),
+        stress: real(stress),
         muscles: muscles,
       ),
       base: math.max(hrvBase.length, restBase.length),
@@ -108,12 +117,13 @@ class ReadyScore {
           ? ReadyCall.easy
           : ReadyCall.rest;
 
-  static ReadyScore? of({required int age, int? sleep, double? hrv, double? resting, int? muscles}) {
+  static ReadyScore? of({required int age, int? sleep, double? hrv, double? resting, double? stress, int? muscles}) {
     if (sleep == null || sleep <= 0 || (hrv == null && resting == null)) return null;
     final parts = <ReadyPart, double>{
       ReadyPart.sleep: sleepPart(sleep, need(age)),
       if (hrv != null) ReadyPart.hrv: steadyPart(hrv),
       if (resting != null) ReadyPart.resting: steadyPart(-resting),
+      if (stress != null) ReadyPart.stress: stressPart(stress),
       if (muscles != null) ReadyPart.muscles: muscles.clamp(0, 100).toDouble(),
     };
     final score = parts.values.reduce(math.min).round();
@@ -123,6 +133,7 @@ class ReadyScore {
           ReadyPart.sleep => ReadyNote.sleptShort,
           ReadyPart.hrv => ReadyNote.hrvLow,
           ReadyPart.resting => ReadyNote.restingUp,
+          ReadyPart.stress => ReadyNote.tense,
           ReadyPart.muscles => ReadyNote.tired,
         };
     final weakParts = {for (final e in weak) e.key};
@@ -131,6 +142,7 @@ class ReadyScore {
       if (hrv != null && !weakParts.contains(ReadyPart.hrv)) hrv > 1 ? ReadyNote.hrvUp : ReadyNote.hrvNormal,
       if (resting != null && !weakParts.contains(ReadyPart.resting))
         resting < -1 ? ReadyNote.restingDown : ReadyNote.restingNormal,
+      if (stress != null && !weakParts.contains(ReadyPart.stress)) ReadyNote.calm,
     ];
     final notes = switch (weak.length) {
       0 => fine.take(2).toList(),

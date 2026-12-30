@@ -13,9 +13,11 @@ import '../screens/recovery_player.dart' show showBreathSheet;
 import 'band_sheet.dart';
 import 'day_graph.dart';
 import 'glass.dart';
-import 'look_kit.dart';
 import 'health_cards.dart';
+import 'line_tile.dart';
+import 'look_kit.dart';
 import 'nutrition_art.dart' show ValueLineChart;
+import 'tones.dart';
 import 'ui_kit.dart';
 import 'vital_zones.dart';
 
@@ -262,12 +264,50 @@ class _VitalSheetState extends State<_VitalSheet> {
           ),
         ),
       ],
+      if (metric == HealthMetric.stress && !past) ..._helps(gc),
       const SizedBox(height: 18),
       if (now == null && !fit.xiaomiOn && fit.bandSharing[metric.name] == BandShare.off)
         PrimaryButton(label: t.healthOpenSettings, onTap: HealthSteps.openSharing)
       else
         PrimaryButton(label: t.done, onTap: () => Navigator.of(context).pop()),
     ]);
+  }
+
+  List<Widget> _helps(GymColors gc) {
+    final facts = fit.stressHelps;
+    if (facts.isEmpty) return const [];
+    return [
+      const SizedBox(height: 20),
+      Text(t.stressLowers, style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text)),
+      const SizedBox(height: 10),
+      for (final f in facts)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 7),
+          child: LineTile(
+            icon: switch (f.help) {
+              StressHelp.workout => PhosphorIconsFill.barbell,
+              StressHelp.sleep => PhosphorIconsFill.moon,
+              StressHelp.breathing => PhosphorIconsFill.wind,
+              StressHelp.sauna => PhosphorIconsFill.fire,
+              StressHelp.cold => PhosphorIconsFill.snowflake,
+            },
+            color: switch (f.help) {
+              StressHelp.workout => Tone.green.color,
+              StressHelp.sleep => Tone.yellow.color,
+              StressHelp.sauna => Tone.orange.color,
+              _ => Tone.blue.color,
+            },
+            label: switch (f.help) {
+              StressHelp.workout => t.stressWorkout,
+              StressHelp.sleep => t.stressSleep(ReadyScore.need(fit.profile.age).low ~/ 60),
+              StressHelp.breathing => t.recoveryKindBreath,
+              StressHelp.sauna => t.recoveryKindSauna,
+              StressHelp.cold => t.recoveryKindCold,
+            },
+            value: t.stressLess(f.percent),
+          ),
+        ),
+    ];
   }
 
   Widget _aboutButton(GymColors gc) => Semantics(

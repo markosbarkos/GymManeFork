@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/models/band_workout.dart';
 import 'package:gymmane/models/workout.dart';
@@ -218,6 +220,149 @@ void main() {
       f.sessions.add(s);
       expect(f.burnedOn(s.day), 512);
       expect(guess, isNot(512));
+    });
+  });
+
+  group('the numbers of each exercise', () {
+    const air = HealthMetric.spo2;
+
+    LoggedExercise part(String id, List<SetSpan> spans) =>
+        LoggedExercise(id, id, 'chest', [for (final x in spans) LoggedSet(8, 60, span: x)]);
+
+    SetSpan set(int minute, int seconds) =>
+        (from: _at(1, 18, minute), to: _at(1, 18, minute).add(Duration(seconds: seconds)));
+
+    LoggedSession done(int ago, List<LoggedExercise> parts, {BandHeart band = BandHeart.waiting}) =>
+        LoggedSession(_at(ago, 19).add(const Duration(microseconds: 123456)), 3600, parts, band: band);
+
+    LoggedSession two() => done(1, [
+          part('bench', [set(5, 40), set(8, 40)]),
+          part('squat', [set(30, 60), set(34, 60)]),
+        ]);
+
+    (int?, int?, int?) had(LoggedExercise e) => (e.heart, e.peak, e.oxygen);
+
+    test('come from the band’s readings inside its own sets', () async {
+      f.healthShown.add(air);
+      final s = two();
+      f.sessions.add(s);
+      f.healthReadings[_heart] = [
+        for (var i = 0; i <= 80; i++)
+          (
+            at: _at(1, 18, i),
+            value: switch (i) { 5 || 6 || 8 || 9 => 130.0, 30 || 35 => 150.0, 31 || 34 => 170.0, _ => 95.0 },
+          ),
+      ];
+      f.healthReadings[air] = [
+        (at: _at(1, 18, 6), value: 97),
+        (at: _at(1, 18, 32), value: 94),
+        (at: _at(1, 18, 50), value: 98),
+        (at: _at(1, 20), value: 80),
+      ];
+      await f.fileBand();
+      expect(had(s.exercises.first), (130, 130, 97));
+      expect(had(s.exercises.last), (160, 170, 94));
+      expect((s.oxygen, s.split), (96, true));
+      f.healthReadings[_heart] = _every(1, _at(1, 17), _at(1, 20), (_) => 60);
+      await f.fileBand();
+      expect(had(s.exercises.first), (130, 130, 97), reason: 'done once');
+    });
+
+    test('wait until the band has sent the whole workout', () async {
+      final s = two();
+      f.sessions.add(s);
+      f.healthReadings[_heart] = _every(1, _at(1, 17, 50), _at(1, 18, 20), (_) => 120);
+      await f.fileBand();
+      expect(had(s.exercises.first), (120, 120, null));
+      expect(had(s.exercises.last), (null, null, null));
+      expect(s.split, isFalse);
+      f.healthReadings[_heart] = _every(1, _at(1, 17, 50), _at(1, 19, 20), (_) => 140);
+      await f.fileBand();
+      expect(had(s.exercises.last), (140, 140, null));
+      expect(s.split, isTrue);
+    });
+
+    test('one reading is not enough, and none is said to be measured', () async {
+      f.healthShown.add(air);
+      final s = two();
+      f.sessions.add(s);
+      f.healthReadings[_heart] = [(at: _at(1, 18, 5), value: 120), (at: _at(1, 21), value: 60)];
+      f.healthReadings[air] = [(at: _at(1, 21), value: 97)];
+      await f.fileBand();
+      expect(had(s.exercises.first), (null, null, null));
+      expect((s.oxygen, s.split), (null, true));
+    });
+
+    test('a metric that is switched off is not used', () async {
+      final s = two();
+      f.sessions.add(s);
+      f.healthReadings[_heart] = _every(1, _at(1, 17, 50), _at(1, 19, 20), (_) => 140);
+      f.healthReadings[air] = _every(5, _at(1, 18), _at(1, 19), (_) => 97);
+      await f.fileBand();
+      expect(had(s.exercises.first), (140, 140, null));
+      expect(s.oxygen, isNull);
+    });
+
+    test('sets done one after the other in a superset keep their own numbers', () async {
+      final s = done(1, [
+        part('bench', [set(5, 50), set(9, 50)]),
+        part('row', [set(7, 50), set(11, 50)]),
+      ]);
+      f.sessions.add(s);
+      f.healthReadings[_heart] = [
+        for (var i = 0; i <= 80; i++) (at: _at(1, 18, i), value: i == 5 || i == 9 ? 110.0 : (i == 7 || i == 11 ? 150 : 90)),
+      ];
+      await f.fileBand();
+      expect(s.exercises.map((e) => e.heart), [100, 120]);
+    });
+
+    test('a workout added by hand has no set times, so only the whole counts', () async {
+      f.healthShown.add(air);
+      final s = _lift(_at(1, 19), 60);
+      f.sessions.add(s);
+      f.healthReadings[_heart] = _every(1, _at(1, 17, 50), _at(1, 19, 20), (_) => 140);
+      f.healthReadings[air] = _every(20, _at(1, 18), _at(1, 19), (_) => 97);
+      await f.fileBand();
+      expect(had(s.exercises.first), (null, null, null));
+      expect(s.oxygen, 97);
+    });
+
+    test('an older one asks for its own day, and again when that fails', () async {
+      f.healthShown.add(air);
+      final s = done(6, [
+        LoggedExercise('bench', 'bench', 'chest', [
+          LoggedSet(8, 60, span: (from: _at(6, 18, 5), to: _at(6, 18, 7))),
+        ]),
+      ], band: BandHeart.all);
+      f.sessions.add(s);
+      f.healthReadings[_heart] = _every(5, _at(1, 8), _at(0, 1), (_) => 70);
+      f.answer = null;
+      await f.fileBand();
+      expect((s.split, s.exercises.single.heart), (false, null));
+      final again = _Phone()..healthShown.addAll([_heart, air]);
+      again.sessions.add(s);
+      again.healthReadings[_heart] = _every(5, _at(1, 8), _at(0, 1), (_) => 70);
+      again.answer = _every(1, _at(6, 18), _at(6, 19, 10), (_) => 133);
+      await again.fileBand();
+      expect((s.split, s.exercises.single.heart), (true, 133));
+    });
+
+    test('are saved with the workout, set times too', () {
+      final s = two()
+        ..oxygen = 96
+        ..split = true;
+      s.exercises.first
+        ..heart = 130
+        ..peak = 151
+        ..oxygen = 97;
+      final back = LoggedSession.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
+      expect((back.oxygen, back.split), (96, true));
+      expect(had(back.exercises.first), (130, 151, 97));
+      expect(back.exercises.last.spans, s.exercises.last.spans);
+      expect(LoggedSet.fromJson({'r': 8, 'w': 60}).span, isNull);
+      for (final bad in [<Object>[], [1], ['a', 'b'], 'x', 5]) {
+        expect(LoggedSet.fromJson({'r': 8, 'w': 60, 'at': bad}).span, isNull);
+      }
     });
   });
 

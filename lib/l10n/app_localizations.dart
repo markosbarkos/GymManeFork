@@ -16534,7 +16534,7 @@ abstract class AppLocalizations {
   /// No description provided for @usualKey.
   ///
   /// In en, this message translates to:
-  /// **'The dot is last night. The colour is your usual range.'**
+  /// **'The dot is today. The colour is your usual range.'**
   String get usualKey;
 
   /// No description provided for @stillResting.
@@ -16974,6 +16974,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'helps protect your cells'**
   String get goodCells;
+
+  /// No description provided for @restHeart.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate {n}'**
+  String restHeart(int n);
+
+  /// No description provided for @restAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Age {n}'**
+  String restAge(int n);
+
+  /// No description provided for @restBmi.
+  ///
+  /// In en, this message translates to:
+  /// **'BMI {n}'**
+  String restBmi(String n);
+
+  /// No description provided for @restAwake.
+  ///
+  /// In en, this message translates to:
+  /// **'Awake {n} min'**
+  String restAwake(int n);
+
+  /// No description provided for @restOxygen.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood oxygen {n} %'**
+  String restOxygen(int n);
+
+  /// No description provided for @restStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress: {word}'**
+  String restStress(String word);
+
+  /// No description provided for @restUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'No data: {what}'**
+  String restUnknown(String what);
+
+  /// No description provided for @healthBeats.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} bpm'**
+  String healthBeats(int n);
+
+  /// No description provided for @healthTop.
+  ///
+  /// In en, this message translates to:
+  /// **'top {n}'**
+  String healthTop(int n);
+
+  /// No description provided for @notMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Not measured'**
+  String get notMeasured;
+
+  /// No description provided for @readyCalm.
+  ///
+  /// In en, this message translates to:
+  /// **'your stress is fine'**
+  String get readyCalm;
+
+  /// No description provided for @readyTense.
+  ///
+  /// In en, this message translates to:
+  /// **'your stress is up'**
+  String get readyTense;
+
+  /// No description provided for @stressHighLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your stress is up, so your body needs more rest.'**
+  String get stressHighLine;
+
+  /// No description provided for @higherThanUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher than usual'**
+  String get higherThanUsual;
+
+  /// No description provided for @lowerThanUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower than usual'**
+  String get lowerThanUsual;
+
+  /// No description provided for @stressLowers.
+  ///
+  /// In en, this message translates to:
+  /// **'What lowers your stress'**
+  String get stressLowers;
+
+  /// No description provided for @stressWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout'**
+  String get stressWorkout;
+
+  /// No description provided for @stressSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'{h} hours of sleep'**
+  String stressSleep(int h);
+
+  /// No description provided for @stressLess.
+  ///
+  /// In en, this message translates to:
+  /// **'−{n} %'**
+  String stressLess(int n);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

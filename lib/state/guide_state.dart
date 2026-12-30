@@ -243,8 +243,16 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
         opening: opening);
   }
 
+  void _clockSet(SessionSet st, GuideClock g, {bool whole = false}) {
+    final ends = g.endsAt, now = guideNow();
+    final to = whole && !g.counted && ends != null && ends.isBefore(now) ? ends : now;
+    final from = to.subtract(Duration(milliseconds: g.goneMs));
+    st.span = (from: g.side > 0 ? st.span?.from ?? from : from, to: to);
+  }
+
   void _closeSide({required bool whole, int? did}) {
     final s = session!, g = guide!, ex = currentExercise!, st = ex.sets[g.set];
+    _clockSet(st, g, whole: whole);
     final sides = sidesOf(ex);
     final ran = whole ? g.seconds : g.goneMs ~/ 1000 + guideExtra;
     final timed = modeOf(ex.id).isNotEmpty;
@@ -520,6 +528,7 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
   void _bankRunning(GuideClock g) {
     final ex = currentExercise!, st = ex.sets[g.set];
     if (st.done) return;
+    _clockSet(st, g);
     if (g.counted) {
       if (g.side > 0) {
         st

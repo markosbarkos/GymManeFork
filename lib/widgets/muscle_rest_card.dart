@@ -8,13 +8,16 @@ import '../catalog/exercise_catalog.dart' show kBodyZones;
 import '../l10n/l10n.dart';
 import '../models/exercise.dart';
 import '../models/recovery.dart' show clockOf;
+import '../services/health_metrics.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'body_map.dart';
 import 'glass.dart';
 import 'guide_kit.dart' show levelName;
+import 'health_cards.dart' show healthNumber;
 import 'line_tile.dart';
+import 'look_kit.dart';
 import 'tones.dart';
 import 'ui_kit.dart';
 
@@ -262,28 +265,77 @@ class _RestSheet extends StatelessWidget {
   final RestRow row;
 
   static Color _color(RestWhy why) => switch (why) {
-        RestWhy.base => Tone.blue.color,
+        RestWhy.base => Tone.green.color,
         RestWhy.work => Tone.orange.color,
+        RestWhy.long => Tone.gold.color,
         RestWhy.legs => Tone.peach.color,
+        RestWhy.heart => Place.heart.tone,
+        RestWhy.age || RestWhy.bmi => Tone.rose.color,
         RestWhy.sleep => Tone.yellow.color,
-        RestWhy.food => Tone.rose.color,
+        RestWhy.food => Tone.peach.color,
+        RestWhy.oxygen || RestWhy.stress => Tone.blue.color,
       };
 
-  Widget _line(RestWhy why, IconData icon, String label, MuscleRest rest) {
-    final hours = rest.parts[why] ?? 0;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
-      child: LineTile(
-        icon: icon,
-        color: _color(why),
-        label: label,
-        value: hours == 0 ? null : why == RestWhy.base ? t.restHours(hours) : t.restMore(hours),
-        trailing: hours > 0
-            ? null
-            : Icon(PhosphorIconsFill.checkCircle, size: 25, color: Tone.green.color, semanticLabel: t.restNoExtra),
-      ),
-    );
-  }
+  static IconData _icon(RestWhy why) => switch (why) {
+        RestWhy.base => PhosphorIconsFill.timer,
+        RestWhy.work => PhosphorIconsFill.barbell,
+        RestWhy.long => PhosphorIconsFill.stack,
+        RestWhy.legs => PhosphorIconsFill.sneakerMove,
+        RestWhy.heart => PhosphorIconsFill.heartbeat,
+        RestWhy.age => PhosphorIconsFill.cake,
+        RestWhy.bmi => PhosphorIconsFill.scales,
+        RestWhy.sleep => PhosphorIconsFill.moon,
+        RestWhy.food => PhosphorIconsFill.egg,
+        RestWhy.oxygen => PhosphorIconsFill.drop,
+        RestWhy.stress => PhosphorIconsFill.smileyNervous,
+      };
+
+  static String _name(RestWhy why, MuscleRest rest) => switch (why) {
+        RestWhy.base => t.restBasic,
+        RestWhy.work => t.restWorkout(levelName(rest.effort ?? 0)),
+        RestWhy.long => rest.cardio ? t.recipeMinutes(rest.minutes) : t.setCount(rest.sets),
+        RestWhy.legs => t.restLegs,
+        RestWhy.heart => t.restHeart(rest.heart!),
+        RestWhy.age => t.restAge(fit.profile.age),
+        RestWhy.bmi => t.restBmi(fmt((fit.bodyMass * 10).round() / 10)),
+        RestWhy.sleep => rest.parts.containsKey(why) && rest.night! >= ReadyScore.need(fit.profile.age).low
+            ? t.restAwake(rest.awake!)
+            : t.restSlept(clockOf(rest.night!)),
+        RestWhy.food => t.restProtein(rest.protein!.round()),
+        RestWhy.oxygen => t.restOxygen(rest.oxygen!.round()),
+        RestWhy.stress => t.restStress(healthNumber(HealthMetric.stress, rest.stress!)),
+      };
+
+  static String _unknown(RestWhy why) => switch (why) {
+        RestWhy.heart => t.healthHeartRate,
+        RestWhy.sleep => t.healthSleep,
+        RestWhy.oxygen => t.healthSpo2,
+        RestWhy.stress => t.healthStress,
+        _ => t.foodTab,
+      }
+          .toLowerCase();
+
+  Widget _line(RestWhy why, MuscleRest rest) => Padding(
+        padding: const EdgeInsets.only(bottom: 7),
+        child: LineTile(
+          icon: _icon(why),
+          color: _color(why),
+          label: _name(why, rest),
+          value: why == RestWhy.base ? t.restHours(rest.parts[why]!) : t.restMore(rest.parts[why]!),
+        ),
+      );
+
+  Widget _fine(GymColors gc, RestWhy why, MuscleRest rest) => Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 13, 7),
+        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(100)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(PhosphorIconsFill.checkCircle, size: 17, color: goodInk, semanticLabel: t.restNoExtra),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(_name(why, rest), style: AppTheme.f(13.5, weight: FontWeight.w700, color: softInk(gc))),
+          ),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -293,6 +345,14 @@ class _RestSheet extends StatelessWidget {
     final done = rest.done(now);
     final helped = row.helped;
     final total = rest.parts.values.fold(0, (a, b) => a + b);
+    final fine = [
+      if (rest.heart != null) RestWhy.heart,
+      if (rest.night != null) RestWhy.sleep,
+      if (rest.oxygen != null) RestWhy.oxygen,
+      if (rest.stress != null) RestWhy.stress,
+      if (rest.protein != null) RestWhy.food,
+    ].where((w) => !rest.parts.containsKey(w)).toList();
+    final unknown = fit.restUnknown(rest, now: now);
     return AppSheet(children: [
       const SizedBox(height: 2),
       Row(children: [
@@ -301,7 +361,7 @@ class _RestSheet extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(muscleNames(row.muscles),
-                maxLines: 2,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: AppTheme.f(22, weight: FontWeight.w800, color: gc.text, height: 1.2)),
             const SizedBox(height: 3),
@@ -313,23 +373,13 @@ class _RestSheet extends StatelessWidget {
       const SizedBox(height: 16),
       _RestLine(rest: rest, done: done, color: _color),
       const SizedBox(height: 16),
-      _line(RestWhy.base, PhosphorIconsFill.timer, t.restBasic, rest),
-      _line(
-        RestWhy.work,
-        PhosphorIconsFill.barbell,
-        rest.effort != null
-            ? t.restWorkout(levelName(rest.effort!))
-            : helped == null
-                ? t.restHelped
-                : t.restHelpedMuscle(t.muscle(helped).toLowerCase()),
-        rest,
-      ),
-      if (rest.parts.containsKey(RestWhy.legs))
-        _line(RestWhy.legs, PhosphorIconsFill.sneakerMove, t.restLegs, rest),
-      if (rest.night case final minutes?)
-        _line(RestWhy.sleep, PhosphorIconsFill.moon, t.restSlept(clockOf(minutes)), rest),
-      if (rest.protein case final grams?)
-        _line(RestWhy.food, PhosphorIconsFill.egg, t.restProtein(grams.round()), rest),
+      if (rest.effort == null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(helped == null ? t.restHelped : t.restHelpedMuscle(t.muscle(helped).toLowerCase()),
+              style: AppTheme.f(15.5, weight: FontWeight.w700, color: gc.text)),
+        ),
+      for (final why in rest.parts.keys) _line(why, rest),
       if (total > rest.hours)
         LineTile(
           icon: PhosphorIconsFill.flagCheckered,
@@ -337,6 +387,15 @@ class _RestSheet extends StatelessWidget {
           label: t.restMost,
           value: t.restHours(rest.hours),
         ),
+      if (fine.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Wrap(spacing: 7, runSpacing: 7, children: [for (final why in fine) _fine(gc, why, rest)]),
+      ],
+      if (unknown.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Text(t.restUnknown(unknown.map(_unknown).join(', ')),
+            style: AppTheme.f(13.5, weight: FontWeight.w600, color: gc.textSecondary, height: 1.4)),
+      ],
     ]);
   }
 }
@@ -410,8 +469,9 @@ class _RestLine extends StatelessWidget {
       ),
       const SizedBox(height: 6),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text(_stamp(rest.start), style: label),
-        Text(_stamp(rest.ready), style: label),
+        Flexible(child: FitText(_stamp(rest.start), style: label)),
+        const SizedBox(width: 12),
+        Flexible(child: FitText(_stamp(rest.ready), style: label)),
       ]),
     ]);
   }

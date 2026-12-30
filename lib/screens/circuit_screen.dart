@@ -587,7 +587,9 @@ class _CircuitPlayer extends StatefulWidget {
 
 class _CircuitPlayerState extends State<_CircuitPlayer> {
   late final List<_Phase> _phases = _phasesOf(widget.circuit);
-  final Map<int, int> _done = {};
+  final Map<int, ({int seconds, DateTime to})> _done = {};
+
+  void _did(int seconds) => _done[_index] = (seconds: seconds, to: DateTime.now());
   final DateTime _start = DateTime.now();
   Timer? _timer;
   int _index = 0;
@@ -636,7 +638,7 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
     if (_finished || _paused) return;
     final left = (_leftMs / 1000).ceil();
     if (_leftMs <= 0) {
-      if (_phase.kind == _Kind.work) _done[_index] = _phase.seconds;
+      if (_phase.kind == _Kind.work) _did(_phase.seconds);
       Beeper.instance.go(sound: _sound);
       HapticFeedback.mediumImpact();
       _go(_index + 1);
@@ -669,7 +671,7 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
     HapticFeedback.selectionClick();
     if (_phase.kind == _Kind.work) {
       final did = (_elapsedMs / 1000).floor();
-      if (did > 0) _done[_index] = did;
+      if (did > 0) _did(did);
     }
     _go(_index + 1);
   }
@@ -705,7 +707,7 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
     if (_finished) return;
     _timer?.cancel();
     final now = DateTime.now();
-    final done = [for (final e in _done.entries) (step: _phases[e.key].step, seconds: e.value)];
+    final done = [for (final e in _done.entries) (step: _phases[e.key].step, seconds: e.value.seconds, to: e.value.to)];
     fit.logCircuit(_c, done, _start, now);
     HapticFeedback.heavyImpact();
     setState(() {
@@ -730,7 +732,7 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
     }
     if (_phase.kind == _Kind.work) {
       final did = (_elapsedMs / 1000).floor();
-      if (did > 0) _done[_index] = did;
+      if (did > 0) _did(did);
     }
     if (_done.isEmpty) {
       _timer?.cancel();

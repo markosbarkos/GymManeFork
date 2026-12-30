@@ -15,6 +15,7 @@ class SessionSet {
   bool passed = false;
   int? work;
   int? aim;
+  SetSpan? span;
   SetKind kind;
   double? rpe;
   int? sec;
@@ -37,7 +38,8 @@ class SessionSet {
       note: note.trim(),
       left: repsR == null ? null : reps,
       right: repsR,
-      work: work);
+      work: work,
+      span: span);
 
   SessionSet copy({bool done = false}) =>
       SessionSet(reps, weight, done, kind: kind, rpe: rpe, sec: sec, km: km, repsR: repsR, goal: goal)
@@ -54,6 +56,7 @@ class SessionSet {
         if (passed) 'p': true,
         if (work != null) 'wk': work,
         if (aim != null) 'am': aim,
+        if (span case final s?) 'at': spanJson(s),
         if (kind != SetKind.normal) 'k': kind.index,
         if (rpe != null) 'e': rpe,
         if (sec != null) 't': sec,
@@ -77,7 +80,8 @@ class SessionSet {
         ..half = j['h'] as bool? ?? false
         ..passed = j['p'] as bool? ?? false
         ..work = (j['wk'] as num?)?.toInt()
-        ..aim = (j['am'] as num?)?.toInt();
+        ..aim = (j['am'] as num?)?.toInt()
+        ..span = spanFrom(j['at']);
 }
 
 class SessionExercise {

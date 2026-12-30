@@ -14,6 +14,7 @@ import 'glass.dart';
 import 'look_kit.dart';
 import 'tones.dart';
 import 'ui_kit.dart';
+import 'workout_heart.dart';
 
 void showExerciseHistorySheet(BuildContext context, String exerciseId) {
   showAppSheet<void>(
@@ -126,6 +127,7 @@ class _ExerciseHistorySheetState extends State<ExerciseHistorySheet> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(_summary(rows[i].ex.sets),
                               style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
+                          if (BandLine.has(rows[i].ex)) ...[const SizedBox(height: 4), BandLine(rows[i].ex)],
                           for (var k = 0; k < rows[i].ex.sets.length; k++)
                             if (rows[i].ex.sets[k].note.isNotEmpty) ...[
                               const SizedBox(height: 3),

@@ -23,17 +23,20 @@ String nightPartName(NightPart p) => switch (p) {
       NightPart.rem => t.nightRem,
       NightPart.resting => t.healthRestingHr,
       NightPart.hrv => t.healthHrv,
+      NightPart.stress => t.healthStress,
     };
 
 HealthMetric metricOf(NightPart p) => switch (p) {
       NightPart.resting => HealthMetric.restingHr,
       NightPart.hrv => HealthMetric.hrv,
+      NightPart.stress => HealthMetric.stress,
       _ => HealthMetric.sleep,
     };
 
 String _amount(NightPart p, num v) => switch (p) {
       NightPart.resting => '${v.round()} ${t.healthBpm}',
       NightPart.hrv => '${v.round()} ms',
+      NightPart.stress => healthNumber(HealthMetric.stress, v.toDouble()),
       _ => hoursText(v.round()),
     };
 
@@ -42,6 +45,7 @@ String nightCompare(NightLine line) {
   if (usual == null) return t.readyLearning;
   if (line.now >= usual.low && line.now <= usual.high) return t.inUsual;
   final off = line.now - (usual.low + usual.high) / 2;
+  if (line.part == NightPart.stress) return off > 0 ? t.higherThanUsual : t.lowerThanUsual;
   return off > 0 ? t.moreThanUsual(_amount(line.part, off)) : t.lessThanUsual(_amount(line.part, -off));
 }
 
@@ -83,6 +87,8 @@ String readyStory(ReadyToday today) {
     out.add(t.hrvLowLine);
   } else if (weak(ReadyPart.resting)) {
     out.add(t.restingUpLine);
+  } else if (weak(ReadyPart.stress)) {
+    out.add(t.stressHighLine);
   } else if (tired.isNotEmpty) {
     out.add(t.stillResting(muscleNames(tired).toLowerCase()));
   } else {

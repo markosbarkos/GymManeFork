@@ -35,7 +35,7 @@ void main() {
     });
 
     test('a night under the goal adds 12 hours, at the goal it adds nothing', () {
-      RestNight night(num after, int minutes) => (woke: plus(after), minutes: minutes);
+      RestNight night(num after, int minutes) => (woke: plus(after), minutes: minutes, awake: 0, oxygen: null);
       expect(MuscleRest(start: end, effort: 0, nights: [night(12, 419)]).hours, 60);
       expect(MuscleRest(start: end, effort: 0, nights: [night(12, 420)]).hours, 48);
       final two = MuscleRest(start: end, effort: 0, nights: [night(12, 352), night(36, 300)]);
@@ -47,7 +47,7 @@ void main() {
     });
 
     test('only nights inside the wait count, and the wait can grow to reach the next one', () {
-      RestNight short(num after) => (woke: plus(after), minutes: 200);
+      RestNight short(num after) => (woke: plus(after), minutes: 200, awake: 0, oxygen: null);
       expect(MuscleRest(start: end, effort: 0, nights: [short(-10)]).hours, 48);
       expect(MuscleRest(start: end, effort: 0, nights: [short(0)]).hours, 48);
       expect(MuscleRest(start: end, effort: 0, nights: [short(48)]).hours, 48);
@@ -57,7 +57,7 @@ void main() {
     });
 
     test('too little protein adds 12 hours, only when the weight is known', () {
-      RestDay day(num after, double protein) => (over: plus(after), protein: protein);
+      RestDay day(num after, double protein) => (over: plus(after), protein: protein, stress: null);
       expect(MuscleRest(start: end, effort: 0, proteinNeed: 93.6, days: [day(6, 80)]).hours, 60);
       expect(MuscleRest(start: end, effort: 0, proteinNeed: 93.6, days: [day(6, 94)]).hours, 48);
       expect(MuscleRest(start: end, effort: 0, days: [day(6, 10)]).hours, 48);
@@ -71,8 +71,8 @@ void main() {
         start: end,
         helped: 'chest',
         proteinNeed: 100,
-        nights: [(woke: plus(12), minutes: 300)],
-        days: [(over: plus(6), protein: 50)],
+        nights: [(woke: plus(12), minutes: 300, awake: 0, oxygen: null)],
+        days: [(over: plus(6), protein: 50, stress: null)],
       );
       expect(rest.hours, 72);
       expect(rest.effort, isNull);
@@ -84,7 +84,7 @@ void main() {
         start: end,
         effort: 2,
         legs: true,
-        nights: [for (var i = 0; i < 4; i++) (woke: plus(12 + 24 * i), minutes: 200)],
+        nights: [for (var i = 0; i < 4; i++) (woke: plus(12 + 24 * i), minutes: 200, awake: 0, oxygen: null)],
       );
       expect(rest.hours, 96);
       expect(rest.parts.values.fold(0, (a, b) => a + b), greaterThan(96));
@@ -101,6 +101,56 @@ void main() {
       expect(rest.isReady(plus(48)), isTrue);
     });
 
+    test('eight sets for one muscle take 12 hours more, when it was the main one', () {
+      expect(MuscleRest(start: end, effort: 0, sets: 7).hours, 48);
+      final many = MuscleRest(start: end, effort: 0, sets: 8);
+      expect(many.hours, 60);
+      expect(many.parts, {RestWhy.base: 48, RestWhy.long: 12});
+      expect(MuscleRest(start: end, sets: 12).hours, 48);
+    });
+
+    test('a heart rate in the hard zone for your age takes 12 hours more', () {
+      expect(vigorousHeart(35), 143, reason: 'CDC: 77 % of 185');
+      expect(moderateHeart(50), 109, reason: 'CDC: 64 % of 170');
+      expect(MuscleRest(start: end, effort: 1, age: 35, heart: 142).hours, 60);
+      expect(MuscleRest(start: end, effort: 1, age: 35, heart: 143).hours, 72);
+      expect(MuscleRest(start: end, age: 35, heart: 170).hours, 48, reason: 'a helper does not count it');
+      expect(MuscleRest(start: end, effort: 1, age: 35, heart: 120).heart, 120);
+    });
+
+    test('age and BMI', () {
+      expect(MuscleRest(start: end, effort: 0, age: 39).hours, 48);
+      expect(MuscleRest(start: end, effort: 0, age: 40).parts[RestWhy.age], 12);
+      expect(MuscleRest(start: end, effort: 0, age: 65).parts[RestWhy.age], 24);
+      expect(MuscleRest(start: end, effort: 0, bmi: 24.9).hours, 48);
+      expect(MuscleRest(start: end, effort: 0, bmi: 25).parts[RestWhy.bmi], 12);
+    });
+
+    test('a broken night, low oxygen and a stressful day each take 12 hours more', () {
+      RestNight night(int minutes, int awake, double? oxygen) =>
+          (woke: plus(12), minutes: minutes, awake: awake, oxygen: oxygen);
+      MuscleRest rest({RestNight? n, RestDay? d, int age = 30}) =>
+          MuscleRest(start: end, effort: 0, age: age, nights: [?n], days: [?d]);
+      expect(rest(n: night(450, 40, null)).hours, 48);
+      expect(rest(n: night(450, 41, null)).parts[RestWhy.sleep], 12);
+      expect(rest(n: night(300, 60, null)).parts[RestWhy.sleep], 12, reason: 'short and broken is still one night');
+      expect(rest(n: night(450, 50, null), age: 65).parts.containsKey(RestWhy.sleep), isFalse);
+      expect(rest(n: night(450, 0, 95)).hours, 48);
+      expect(rest(n: night(450, 0, 94.9)).parts[RestWhy.oxygen], 12);
+      expect(rest(d: (over: plus(6), protein: null, stress: 50)).hours, 48);
+      final tense = rest(d: (over: plus(6), protein: null, stress: 51));
+      expect(tense.parts[RestWhy.stress], 12);
+      expect(tense.stress, 51);
+      expect(tense.protein, isNull);
+    });
+
+    test('cardio and sport need a day, two when it was hard', () {
+      expect(MuscleRest(start: end, effort: 0, cardio: true, legs: true, minutes: 30).hours, 24);
+      expect(MuscleRest(start: end, effort: 2, cardio: true, minutes: 30).parts, {RestWhy.base: 24, RestWhy.work: 24});
+      final fast = MuscleRest(start: end, effort: 2, cardio: true, minutes: 75, age: 30, heart: 160);
+      expect(fast.parts, {RestWhy.base: 24, RestWhy.long: 12, RestWhy.heart: 24});
+    });
+
     test('random days never break the limits', () {
       var seed = 7;
       int next(int n) => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n;
@@ -110,12 +160,28 @@ void main() {
           effort: next(4) == 3 ? null : next(3),
           legs: next(2) == 0,
           proteinNeed: next(2) == 0 ? 0 : 90,
-          nights: [for (var k = next(6); k > 0; k--) (woke: plus(next(140) - 20), minutes: next(600))],
-          days: [for (var k = next(6); k > 0; k--) (over: plus(next(140) - 20), protein: next(200).toDouble())],
+          nights: [
+            for (var k = next(6); k > 0; k--)
+              (
+                woke: plus(next(140) - 20),
+                minutes: next(600),
+                awake: next(90),
+                oxygen: next(3) == 0 ? null : 88.0 + next(12),
+              ),
+          ],
+          days: [
+            for (var k = next(6); k > 0; k--)
+              (over: plus(next(140) - 20), protein: next(200).toDouble(), stress: next(3) == 0 ? null : next(100).toDouble()),
+          ],
+          sets: next(20),
+          heart: next(2) == 0 ? null : 80 + next(110),
+          age: 14 + next(70),
+          bmi: 18.0 + next(16),
         );
         expect(rest.hours, inInclusiveRange(48, 96));
         expect(rest.hours % 12, 0);
         expect(rest.parts[RestWhy.base], 48);
+        expect(rest.parts.values.every((h) => h > 0), isTrue);
         final sum = rest.parts.values.fold(0, (a, b) => a + b);
         expect(rest.hours, sum > 96 ? 96 : sum);
       }
@@ -198,6 +264,7 @@ void main() {
 
     test('legs, a short night and little protein add up, four days at most', () {
       final squat = named('Barbell Full Squat');
+      fit.profile.heightCm = 190;
       fit.addBodyweight(80);
       fit.sessions.add(session(end, [(squat, sets(3))], level: 2));
       expect(fit.muscleRests(now: plus(1))['quads']!.hours, 84);
@@ -212,7 +279,73 @@ void main() {
       expect(fit.muscleRests(now: plus(96)), isEmpty);
     });
 
+    test('your own body counts: age, weight for your height', () {
+      fit.profile
+        ..age = 45
+        ..heightCm = 175;
+      fit.sessions.add(session(end, [(bench, sets(3))], level: 0));
+      expect(fit.muscleRests(now: plus(1))['chest']!.parts, {RestWhy.base: 48, RestWhy.age: 12});
+      fit.addBodyweight(80);
+      expect(fit.bodyMass, closeTo(26.1, 0.05));
+      final rest = fit.muscleRests(now: plus(1))['chest']!;
+      expect(rest.parts, {RestWhy.base: 48, RestWhy.age: 12, RestWhy.bmi: 12});
+      expect(fit.muscleRests(now: plus(1))[bench.secondary.first]!.hours, 72, reason: 'helpers too');
+      fit.profile.age = 16;
+      expect(fit.bodyMass, 0, reason: 'adult limits are not for a teenager');
+    });
+
+    test('what the band says about the workout, the nights and the days', () {
+      fit.sessions.add(session(end, [(bench, sets(3)), (named('Dumbbell Bench Press'), sets(5))], level: 0)..hrAvg = 160);
+      var rest = fit.muscleRests(now: plus(1))['chest']!;
+      expect(rest.parts, {RestWhy.base: 48, RestWhy.long: 12, RestWhy.heart: 12});
+      expect((rest.sets, rest.heart), (8, 160));
+      expect(fit.restUnknown(rest, now: plus(1)), [RestWhy.sleep, RestWhy.oxygen, RestWhy.stress, RestWhy.food]);
+      night(plus(12), 460);
+      fit.healthByDay[HealthMetric.spo2] = {HealthMetrics.dayKey(plus(12)): [93.5, 90, 98]};
+      fit.healthByDay[HealthMetric.stress] = {HealthMetrics.dayKey(end): [62, 20, 90]};
+      rest = fit.muscleRests(now: plus(14))['chest']!;
+      expect(rest.parts[RestWhy.oxygen], 12);
+      expect(rest.parts[RestWhy.stress], 12);
+      expect(rest.parts.containsKey(RestWhy.sleep), isFalse);
+      expect((rest.night, rest.oxygen, rest.stress), (460, 93.5, 62));
+      expect(rest.hours, 96);
+      expect(fit.restUnknown(rest, now: plus(14)), [RestWhy.food]);
+    });
+
+    test('a run tires the legs for a day, a walk does not', () {
+      final run = kExercises.firstWhere((e) => e.id == 'outdoor-run');
+      final walk = kExercises.firstWhere((e) => e.id == 'outdoor-walk');
+      LoggedSession moved(Exercise e, int seconds, {int? beats}) =>
+          session(end, [(e, [LoggedSet(0, 0, sec: seconds)])], seconds: seconds)..hrAvg = beats;
+      fit.sessions.add(moved(run, 1800));
+      final rest = fit.muscleRests(now: plus(1))[run.primary]!;
+      expect((rest.hours, rest.cardio, rest.minutes), (24, true, 30));
+      expect(fit.muscleRests(now: plus(25)), isEmpty);
+      fit.sessions
+        ..clear()
+        ..add(moved(walk, 3600));
+      expect(fit.muscleRests(now: plus(1)), isEmpty);
+      fit.sessions
+        ..clear()
+        ..add(moved(run, 300));
+      expect(fit.muscleRests(now: plus(1)), isEmpty, reason: 'a five minute warm-up');
+      fit.sessions
+        ..clear()
+        ..add(moved(run, 1800, beats: 90));
+      expect(fit.muscleRests(now: plus(1)), isEmpty, reason: 'the heart says it was light');
+      fit.sessions
+        ..clear()
+        ..add(moved(run, 1800, beats: 170));
+      expect(fit.muscleRests(now: plus(1))[run.primary]!.hours, 48);
+      final football = kExercises.firstWhere((e) => e.id == 'football');
+      fit.sessions
+        ..clear()
+        ..add(moved(football, 5400));
+      expect(fit.muscleRests(now: plus(1))['quads']!.parts, {RestWhy.base: 24, RestWhy.long: 12});
+    });
+
     test('protein counts for finished days with real food in them', () {
+      fit.profile.heightCm = 190;
       fit.addBodyweight(80);
       fit.setNutritionGoals(const NutritionGoals(kcal: 2000, protein: 140));
       fit.sessions.add(session(end, [(bench, sets(3))], level: 0));
@@ -259,11 +392,25 @@ void main() {
       expect(fit.muscleRests(now: plus(31))['triceps']!.ready, plus(78));
     });
 
-    test('stretching and cardio never tire a muscle', () {
+    test('stretching never tires a muscle, ten minutes of cardio do', () {
       final stretch = fit.allExercises.firstWhere((e) => fit.kindOf(e) == 'stretch');
-      final run = fit.addCustomExercise(name: 'Stairs', primary: 'quads', equipment: 'Machine', mode: 'cardio');
-      fit.sessions.add(session(end, [(stretch, sets(3)), (fit.exerciseById(run)!, [LoggedSet(1, 0, sec: 1200)])]));
+      final stairs = fit.exerciseById(
+          fit.addCustomExercise(name: 'Stairs', primary: 'quads', equipment: 'Machine', mode: 'cardio'))!;
+      LoggedSession both(int seconds) =>
+          session(end, [(stretch, sets(3)), (stairs, [LoggedSet(1, 0, sec: seconds)])], level: 0);
+      fit.sessions.add(both(599));
       expect(fit.muscleRests(now: plus(1)), isEmpty);
+      fit.sessions
+        ..clear()
+        ..add(both(600));
+      expect(fit.muscleRests(now: plus(1)).keys, ['quads']);
+      expect(fit.muscleRests(now: plus(1))['quads']!.hours, 24);
+      fit.sessions.single.hrAvg = 95;
+      expect(fit.muscleRests(now: plus(1)).keys, ['quads'], reason: 'the average is of the stretching too');
+      fit.sessions.single.exercises.last.heart = 95;
+      expect(fit.muscleRests(now: plus(1)), isEmpty);
+      fit.sessions.single.exercises.last.heart = 172;
+      expect(fit.muscleRests(now: plus(1))['quads']!.heart, 172);
     });
 
     test('a workout in the future or older than four days is ignored', () {

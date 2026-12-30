@@ -54,6 +54,7 @@ import '../services/ready_score.dart';
 import '../services/plan_share.dart';
 import '../services/rest_alarm.dart';
 import '../services/train_reminder.dart';
+import '../services/stress_help.dart';
 import '../services/vitamins.dart';
 import '../services/shake_mix.dart';
 import '../services/voice_coach.dart';
@@ -67,6 +68,7 @@ import '../services/xiaomi_inbox.dart';
 export '../models/day_clock.dart';
 export '../services/muscle_rest.dart';
 export '../services/ready_score.dart';
+export '../services/stress_help.dart';
 export '../services/vitamins.dart';
 
 part 'circuit_state.dart';
@@ -111,10 +113,10 @@ class FitState extends FitCore
       sleep: (day) => nightOn(on(day))?.totalMinutes,
       hrv: (day) => healthOnDay(HealthMetric.hrv, on(day))?.first,
       resting: (day) => healthOnDay(HealthMetric.restingHr, on(day))?.first,
+      stress: stressLately,
       muscles: overallRecovery(),
     );
   }
-
 
   final Map<SoundGroup, String> notifSoundNames = {};
 

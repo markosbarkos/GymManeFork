@@ -106,6 +106,24 @@ void main() {
       expect(r.notes, [ReadyNote.sleptWell, ReadyNote.tired]);
     });
 
+    test('stress counts next to sleep, HRV and the muscles', () {
+      expect(ReadyScore.stressPart(0), 100);
+      expect(ReadyScore.stressPart(50).round(), ReadyScore.good);
+      expect(ReadyScore.stressPart(50.5).round(), lessThan(ReadyScore.good));
+      expect(ReadyScore.stressPart(80).round(), ReadyScore.fair);
+      expect(ReadyScore.stressPart(80.5).round(), lessThan(ReadyScore.fair));
+      expect(ReadyScore.stressPart(100), 0);
+      expect(ReadyScore.stressPart(130), 0);
+      final calm = ReadyScore.of(age: 30, sleep: 470, hrv: 0, stress: 24, muscles: 96)!;
+      expect((calm.call, calm.score), (ReadyCall.hard, 84));
+      expect(calm.notes, [ReadyNote.sleptWell, ReadyNote.hrvNormal]);
+      final tense = ReadyScore.of(age: 30, sleep: 470, hrv: 0, stress: 65, muscles: 96)!;
+      expect((tense.call, tense.score), (ReadyCall.easy, 50));
+      expect(tense.notes, [ReadyNote.sleptWell, ReadyNote.tense]);
+      expect(ReadyScore.of(age: 30, sleep: 470, hrv: 0, stress: 90)!.call, ReadyCall.rest);
+      expect(ReadyScore.of(age: 30, sleep: 470, stress: 20), isNull, reason: 'stress alone is no body signal for this');
+    });
+
     test('a lower resting heart rate reads as down', () {
       final r = ReadyScore.of(age: 30, sleep: 470, resting: -1.5)!;
       expect(r.notes, [ReadyNote.sleptWell, ReadyNote.restingDown]);
@@ -124,8 +142,11 @@ void main() {
         sleep: (d) => d == 0 ? 455 : 430,
         hrv: (d) => hrv[d],
         resting: (d) => rest[d],
+        stress: 31,
         muscles: 92,
       )!;
+      expect(day.stress, 31);
+      expect(day.score!.parts[ReadyPart.stress], closeTo(79.5, 0.1));
       expect(day.sleep, 455);
       expect(day.hrv, 40);
       expect(day.resting, 56);

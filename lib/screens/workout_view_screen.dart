@@ -153,6 +153,7 @@ class _ExerciseCard extends StatelessWidget {
           Text('${kcal.own ? '' : '≈ '}${fit.energyOf(kcal.active)} ${fit.energyUnit} ${t.kcalActive}',
               style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
         ],
+        if (BandLine.has(e)) ...[const SizedBox(height: 5), BandLine(e)],
         const SizedBox(height: 8),
         for (final x in e.sets) _setRow(gc, x, x.counts ? ++n : null),
       ]),

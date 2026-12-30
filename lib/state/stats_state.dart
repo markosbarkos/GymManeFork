@@ -488,6 +488,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       left: l,
       right: r,
       work: old.work,
+      span: old.span,
     );
     persistNow();
     notifyListeners();
@@ -511,7 +512,9 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
               km: e.sets[i].km,
               note: e.sets[i].note,
               left: e.sets[i].left,
-              right: e.sets[i].right, work: e.sets[i].work);
+              right: e.sets[i].right,
+              work: e.sets[i].work,
+              span: e.sets[i].span);
         }
       }
     }

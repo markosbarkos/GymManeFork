@@ -322,6 +322,7 @@ String _sessionLine(LoggedSession s, {bool title = true}) => [
       t.setCount(s.setCount),
       if (s.volume > 0) fit.volumeLabel(s.volume),
       if (s.hrAvg != null) '${s.hrAvg} ${t.healthBpm}',
+      if (s.oxygen != null) '${s.oxygen} % ${t.healthSpo2.toLowerCase()}',
       if (s.sleep != null) '${t.checkInSleep} ${s.sleep}/5',
       if (s.energy != null) '${t.checkInEnergy} ${s.energy}/5',
       if (s.deload) t.deloadNow,

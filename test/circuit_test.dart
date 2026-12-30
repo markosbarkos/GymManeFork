@@ -67,11 +67,11 @@ void main() {
     final entry = fit.logCircuit(
       c,
       [
-        (step: 0, seconds: 60),
-        (step: 1, seconds: 45),
-        (step: 2, seconds: 40),
-        (step: 3, seconds: 38),
-        (step: 0, seconds: 60),
+        (step: 0, seconds: 60, to: start.add(const Duration(minutes: 1))),
+        (step: 1, seconds: 45, to: start.add(const Duration(minutes: 1))),
+        (step: 2, seconds: 40, to: start.add(const Duration(minutes: 1))),
+        (step: 3, seconds: 38, to: start.add(const Duration(minutes: 1))),
+        (step: 0, seconds: 60, to: start.add(const Duration(minutes: 1))),
       ],
       start,
       DateTime.now(),

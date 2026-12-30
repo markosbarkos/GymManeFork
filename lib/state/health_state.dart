@@ -6,7 +6,7 @@ typedef Vital = ({DateTime at, List<double> values, VitalKind kind});
 
 enum DayRead { ready, loading, empty, failed }
 
-enum NightPart { total, deep, light, rem, resting, hrv }
+enum NightPart { total, deep, light, rem, resting, hrv, stress }
 
 typedef Usual = ({double low, double high});
 
@@ -427,6 +427,57 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     return before != _bandPart(s);
   }
 
+  static const _after = Duration(seconds: 30);
+
+  static int? _mean(List<VitalReading> all) =>
+      all.isEmpty ? null : (all.fold(0.0, (n, r) => n + r.value) / all.length).round();
+
+  static List<SetSpan> _spansOf(LoggedSession s, LoggedExercise e) => [
+        for (final x in e.spans)
+          if (x.from.isBefore(s.date) && s.day.difference(x.to) < const Duration(hours: 2)) x,
+      ];
+
+  Future<bool?> fileBandParts(LoggedSession s) async {
+    const heart = HealthMetric.heartRate, air = HealthMetric.spo2;
+    final spans = [for (final e in s.exercises) ..._spansOf(s, e)];
+    final newest = healthReadings[heart]?.lastOrNull?.at;
+    if (s.split || newest == null || newest.isBefore(s.day)) return false;
+    final old = _before(s.day);
+    if (old && spans.isEmpty) return false;
+    final from = spans.fold(s.day, (a, x) => x.from.isBefore(a) ? x.from : a);
+    final to = s.date.add(_after);
+    if (old) {
+      final turn = _pastTurn;
+      for (final m in [heart, if (healthShown.contains(air)) air]) {
+        await loadReadings(m, from, to);
+        if (turn != _pastTurn || _pastFailed.any((k) => k.$1 == m && _covers(s, k.$2))) return null;
+      }
+    }
+    if (!sessions.contains(s)) return false;
+    final beats = healthShown.contains(heart) ? readingsDuring(heart, from, to) : const <VitalReading>[];
+    final airs = healthShown.contains(air) ? readingsDuring(air, from, to) : const <VitalReading>[];
+    (int?, List<(int?, int?, int?)>) now() => (s.oxygen, [for (final e in s.exercises) (e.heart, e.peak, e.oxygen)]);
+    final (oxygen, parts) = now();
+    s.oxygen = _mean(airs) ?? s.oxygen;
+    for (final e in s.exercises) {
+      final own = _spansOf(s, e);
+      if (own.isEmpty) continue;
+      bool within(VitalReading r, DateTime a, DateTime b) => !r.at.isBefore(a) && !r.at.isAfter(b);
+      final felt = [for (final r in beats) if (own.any((x) => within(r, x.from, x.to.add(_after)))) r];
+      if (felt.length > 1) {
+        e
+          ..heart = _mean(felt)
+          ..peak = felt.map((r) => r.value).reduce(math.max).round();
+      }
+      final first = own.map((x) => x.from).reduce((a, b) => a.isBefore(b) ? a : b);
+      final last = own.map((x) => x.to).reduce((a, b) => a.isAfter(b) ? a : b);
+      e.oxygen = _mean([for (final r in airs) if (within(r, first, last.add(_after))) r]) ?? e.oxygen;
+    }
+    s.split = newest.isAfter(to);
+    final (after, own) = now();
+    return s.split || after != oxygen || !listEquals(own, parts);
+  }
+
   static bool _covers(LoggedSession s, String day) =>
       HealthMetrics.dayKey(dayOf(s.day)) == day || HealthMetrics.dayKey(dayOf(s.date)) == day;
 
@@ -454,6 +505,11 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       keep([for (final s in open) fileBandWorkouts(s)].contains(true) || fresh);
       for (final s in recent.reversed.where((s) => s.bandWaiting)) {
         final changed = await fileBandHeart(s);
+        if (changed == null) break;
+        keep(changed);
+      }
+      for (final s in recent.reversed.where((s) => !s.split)) {
+        final changed = await fileBandParts(s);
         if (changed == null) break;
         keep(changed);
       }
@@ -498,7 +554,10 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
         ..hrMax = null
         ..band = BandHeart.waiting;
     }
-    s.kcal = null;
+    s
+      ..kcal = null
+      ..oxygen = null
+      ..split = false;
     unawaited(fileBand());
   }
 
@@ -661,6 +720,12 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
 
   Usual? usualRange(HealthMetric m, DateTime day) => _usual((d) => healthOnDay(m, d)?.first, day);
 
+  double? get stressLately {
+    final today = todayDate();
+    double? on(DateTime day) => healthOnDay(HealthMetric.stress, day)?.first;
+    return on(today) ?? on(shiftDays(today, -1));
+  }
+
   List<NightLine> get nightLines {
     final today = todayDate();
     double? of(NightPart part, DateTime day) {
@@ -673,6 +738,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
         NightPart.rem => stage(SleepStage.rem),
         NightPart.resting => healthOnDay(HealthMetric.restingHr, day)?.first,
         NightPart.hrv => healthOnDay(HealthMetric.hrv, day)?.first,
+        NightPart.stress => day == today ? stressLately : healthOnDay(HealthMetric.stress, day)?.first,
       };
     }
 

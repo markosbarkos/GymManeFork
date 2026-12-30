@@ -85,6 +85,37 @@ void main() {
     expect([for (final s in done) (s.reps, s.work)], [(12, null), (12, null), (12, null)]);
   });
 
+  test('the time of a set runs from its start until Continue, both sides together', () {
+    final id = [for (final e in fit.allExercises) if (fit.isSidedReps(e.id) && fit.goesBySets(e.id)) e.id].first;
+    begin([push, id]);
+    final began = at;
+    tick(33);
+    fit.guideSkip();
+    final first = fit.session!.exercises.first.sets.first.span!;
+    expect((first.from, first.to), (began, at));
+    while (fit.session!.currentIndex == 0) {
+      tick(5);
+      fit.guideSkip();
+    }
+    while (fit.guide!.phase != Phase.work) {
+      tick(1);
+    }
+    final side = at;
+    tick(30);
+    fit.guideSkip();
+    while (fit.guide!.phase != Phase.work) {
+      tick(1);
+    }
+    tick(30);
+    fit.guideSkip();
+    final both = fit.session!.exercises.last.sets.first.span!;
+    expect(both.from.difference(side).inSeconds.abs(), lessThan(2));
+    expect(both.to, at);
+    reload();
+    final back = fit.session!.exercises.first.sets.first.span!;
+    expect(back.to.difference(back.from).inSeconds, 33);
+  });
+
   test('both sides follow each other, and each keeps its reps', () {
     final id = [for (final e in fit.allExercises) if (fit.isSidedReps(e.id) && fit.goesBySets(e.id)) e.id].first;
     begin([id]);

@@ -72,6 +72,8 @@ String _note(ReadyNote n, int age) => switch (n) {
       ReadyNote.restingDown => t.readyRestingDown,
       ReadyNote.restingNormal => t.readyRestingNormal,
       ReadyNote.restingUp => t.readyRestingUp,
+      ReadyNote.calm => t.readyCalm,
+      ReadyNote.tense => t.readyTense,
       ReadyNote.tired => t.readyTired,
     };
 

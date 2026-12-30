@@ -1239,9 +1239,12 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     }
     st.half = false;
     st.done = !st.done;
+    st.span = null;
     if (st.done) {
+      final now = DateTime.now();
+      st.span = (from: now.subtract(Duration(seconds: st.sec ?? st.work ?? 40)), to: now);
       session!
-        ..lastDoneAt = DateTime.now()
+        ..lastDoneAt = now
         ..lastDoneElapsed = sessionElapsed;
     }
     _persist();
@@ -2855,6 +2858,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     if (whole) {
       entry
         ..kcal = was.kcal
+        ..oxygen = was.oxygen
+        ..split = was.split
         ..band = was.band;
     }
     for (final e in entry.exercises) {
@@ -2862,7 +2867,10 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       if (old == null) continue;
       e
         ..incline = old.incline
-        ..kcal = old.kcal;
+        ..kcal = old.kcal
+        ..heart = old.heart
+        ..peak = old.peak
+        ..oxygen = old.oxygen;
     }
   }
 
@@ -3004,7 +3012,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
               e.primary,
               e.sets
                   .map((x) => SessionSet(x.sided ? x.left! : x.reps, x.weight, true,
-                      kind: x.kind, rpe: x.rpe, sec: x.sec, km: x.km, note: x.note, repsR: x.right))
+                      kind: x.kind, rpe: x.rpe, sec: x.sec, km: x.km, note: x.note, repsR: x.right)
+                    ..span = x.span)
                   .toList()))
           .toList();
     _restTimer?.cancel();

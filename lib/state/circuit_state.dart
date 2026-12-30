@@ -42,11 +42,13 @@ mixin CircuitState on FitCore, LibraryState {
   Circuit copyCircuit(Circuit c) => Circuit(c.id, c.name,
       steps: [for (final s in c.steps) s.copy()], rounds: c.rounds, roundRest: c.roundRest);
 
-  LoggedSession? logCircuit(Circuit c, List<({int step, int seconds})> done, DateTime start, DateTime end) {
+  LoggedSession? logCircuit(Circuit c, List<({int step, int seconds, DateTime to})> done, DateTime start, DateTime end) {
     final byExercise = <String, List<LoggedSet>>{};
     for (final d in done) {
       if (d.step < 0 || d.step >= c.steps.length || d.seconds <= 0) continue;
-      byExercise.putIfAbsent(c.steps[d.step].exerciseId, () => []).add(LoggedSet(0, 0, sec: d.seconds));
+      byExercise
+          .putIfAbsent(c.steps[d.step].exerciseId, () => [])
+          .add(LoggedSet(0, 0, sec: d.seconds, span: (from: d.to.subtract(Duration(seconds: d.seconds)), to: d.to)));
     }
     final exercises = <LoggedExercise>[
       for (final e in byExercise.entries)

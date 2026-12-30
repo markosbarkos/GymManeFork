@@ -9411,8 +9411,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get comparedUsual => 'Compared with your usual';
 
   @override
-  String get usualKey =>
-      'The dot is last night. The colour is your usual range.';
+  String get usualKey => 'The dot is today. The colour is your usual range.';
 
   @override
   String stillResting(String names) {
@@ -9667,4 +9666,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goodCells => 'helps protect your cells';
+
+  @override
+  String restHeart(int n) {
+    return 'Heart rate $n';
+  }
+
+  @override
+  String restAge(int n) {
+    return 'Age $n';
+  }
+
+  @override
+  String restBmi(String n) {
+    return 'BMI $n';
+  }
+
+  @override
+  String restAwake(int n) {
+    return 'Awake $n min';
+  }
+
+  @override
+  String restOxygen(int n) {
+    return 'Blood oxygen $n %';
+  }
+
+  @override
+  String restStress(String word) {
+    return 'Stress: $word';
+  }
+
+  @override
+  String restUnknown(String what) {
+    return 'No data: $what';
+  }
+
+  @override
+  String healthBeats(int n) {
+    return '$n bpm';
+  }
+
+  @override
+  String healthTop(int n) {
+    return 'top $n';
+  }
+
+  @override
+  String get notMeasured => 'Not measured';
+
+  @override
+  String get readyCalm => 'your stress is fine';
+
+  @override
+  String get readyTense => 'your stress is up';
+
+  @override
+  String get stressHighLine =>
+      'Your stress is up, so your body needs more rest.';
+
+  @override
+  String get higherThanUsual => 'Higher than usual';
+
+  @override
+  String get lowerThanUsual => 'Lower than usual';
+
+  @override
+  String get stressLowers => 'What lowers your stress';
+
+  @override
+  String get stressWorkout => 'Workout';
+
+  @override
+  String stressSleep(int h) {
+    return '$h hours of sleep';
+  }
+
+  @override
+  String stressLess(int n) {
+    return '−$n %';
+  }
 }

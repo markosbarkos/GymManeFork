@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'day_clock.dart';
 import 'route_track.dart';
 
@@ -25,8 +27,17 @@ double Function(String id, double weight, DateTime day)? setLoad;
 
 class LoggedSet {
   LoggedSet(this.reps, this.weight,
-      {this.kind = SetKind.normal, this.rpe, this.sec, this.km, this.note = '', this.left, this.right, this.work});
+      {this.kind = SetKind.normal,
+      this.rpe,
+      this.sec,
+      this.km,
+      this.note = '',
+      this.left,
+      this.right,
+      this.work,
+      this.span});
   final int reps;
+  final SetSpan? span;
   final int? work;
   final int? left;
   final int? right;
@@ -59,6 +70,7 @@ class LoggedSet {
         if (km != null) 'km': km,
         if (note.isNotEmpty) 'n': note,
         if (work != null) 'wk': work,
+        if (span case final s?) 'at': spanJson(s),
       };
   factory LoggedSet.fromJson(Map<String, dynamic> j) => LoggedSet(
         (j['r'] as num).toInt(),
@@ -71,7 +83,19 @@ class LoggedSet {
         left: (j['rl'] as num?)?.toInt(),
         right: (j['rr'] as num?)?.toInt(),
         work: (j['wk'] as num?)?.toInt(),
+        span: spanFrom(j['at']),
       );
+}
+
+typedef SetSpan = ({DateTime from, DateTime to});
+
+List<int> spanJson(SetSpan s) =>
+    [s.from.millisecondsSinceEpoch ~/ 1000, math.max(0, s.to.difference(s.from).inSeconds)];
+
+SetSpan? spanFrom(Object? raw) {
+  if (raw is! List || raw.length != 2 || raw.any((x) => x is! num)) return null;
+  final from = DateTime.fromMillisecondsSinceEpoch((raw[0] as num).toInt() * 1000);
+  return (from: from, to: from.add(Duration(seconds: (raw[1] as num).toInt().clamp(0, 86400))));
 }
 
 enum PrKind {
@@ -91,14 +115,20 @@ enum PrKind {
 typedef PersonalRecord = ({String id, String name, PrKind kind, double best, double oneRm});
 
 class LoggedExercise {
-  LoggedExercise(this.id, this.name, this.primary, this.sets, {this.incline, this.kcal});
+  LoggedExercise(this.id, this.name, this.primary, this.sets,
+      {this.incline, this.kcal, this.heart, this.peak, this.oxygen});
   final String id;
   final String name;
   final String primary;
   final List<LoggedSet> sets;
   double? incline;
   int? kcal;
+  int? heart;
+  int? peak;
+  int? oxygen;
   DateTime? on;
+
+  List<SetSpan> get spans => [for (final s in sets) ?s.span];
 
   List<LoggedSet> get workingSets => sets.where((s) => s.counts).toList();
   int get shownSetCount {
@@ -134,6 +164,9 @@ class LoggedExercise {
         's': sets.map((s) => s.toJson()).toList(),
         if (incline != null) 'g': incline,
         if (kcal != null) 'kc': kcal,
+        if (heart != null) 'hr': heart,
+        if (peak != null) 'hx': peak,
+        if (oxygen != null) 'ox': oxygen,
       };
   factory LoggedExercise.fromJson(Map<String, dynamic> j) => LoggedExercise(
         j['id'] as String,
@@ -142,13 +175,16 @@ class LoggedExercise {
         (j['s'] as List).map((e) => LoggedSet.fromJson(e as Map<String, dynamic>)).toList(),
         incline: (j['g'] as num?)?.toDouble(),
         kcal: (j['kc'] as num?)?.toInt(),
+        heart: (j['hr'] as num?)?.toInt(),
+        peak: (j['hx'] as num?)?.toInt(),
+        oxygen: (j['ox'] as num?)?.toInt(),
       );
 }
 
 enum BandHeart { waiting, some, all, none }
 
 class LoggedSession {
-  LoggedSession(this.date, this.durationSec, this.exercises, {this.routineId, this.name, this.hrAvg, this.hrMax, this.kcal, this.band = BandHeart.waiting, this.sleep, this.energy, this.stars, this.strain, this.deload = false, this.level, this.route}) {
+  LoggedSession(this.date, this.durationSec, this.exercises, {this.routineId, this.name, this.hrAvg, this.hrMax, this.kcal, this.oxygen, this.split = false, this.band = BandHeart.waiting, this.sleep, this.energy, this.stars, this.strain, this.deload = false, this.level, this.route}) {
     for (final e in exercises) {
       e.on ??= date;
     }
@@ -161,6 +197,8 @@ class LoggedSession {
   int? hrAvg;
   int? hrMax;
   int? kcal;
+  int? oxygen;
+  bool split;
   BandHeart band;
   int? sleep;
   int? energy;
@@ -192,6 +230,8 @@ class LoggedSession {
         if (hrAvg != null) 'hra': hrAvg,
         if (hrMax != null) 'hrm': hrMax,
         if (kcal != null) 'kcal': kcal,
+        if (oxygen != null) 'ox': oxygen,
+        if (split) 'sp': true,
         if (band != BandHeart.waiting) 'bd': band.index,
         if (sleep != null) 'sl': sleep,
         if (energy != null) 'en': energy,
@@ -210,6 +250,8 @@ class LoggedSession {
         hrAvg: (j['hra'] as num?)?.toInt(),
         hrMax: (j['hrm'] as num?)?.toInt(),
         kcal: (j['kcal'] as num?)?.toInt(),
+        oxygen: (j['ox'] as num?)?.toInt(),
+        split: j['sp'] == true,
         band: BandHeart.values.elementAtOrNull((j['bd'] as num?)?.toInt() ?? 0) ?? BandHeart.waiting,
         sleep: (j['sl'] as num?)?.toInt().clamp(1, 5),
         energy: (j['en'] as num?)?.toInt().clamp(1, 5),

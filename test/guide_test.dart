@@ -106,6 +106,34 @@ void main() {
     expect(done.exercises[3].sets.first.sec, 40);
   });
 
+  test('every set remembers when it was done', () {
+    begin([fly, plank]);
+    final began = at;
+    for (var i = 0; !fit.session!.complete && i < 4000; i++) {
+      tick(1);
+    }
+    final log = fit.sessions.single;
+    final spans = [for (final e in log.exercises) ...e.spans];
+    expect(spans.length, [for (final e in log.exercises) ...e.sets].length);
+    for (final (i, x) in spans.indexed) {
+      expect(x.to.isAfter(x.from), isTrue);
+      expect(x.from.isBefore(began), isFalse);
+      if (i > 0) expect(x.from.isBefore(spans[i - 1].to), isFalse);
+    }
+    expect(spans.first.to.difference(spans.first.from).inSeconds, closeTo(40, 1));
+    final sided = log.exercises.last.spans.first;
+    expect(sided.to.difference(sided.from).inSeconds, greaterThan(60), reason: 'both sides are one set');
+  });
+
+  test('a set that is cut short has its time too', () {
+    begin([fly]);
+    tick(5 + 21);
+    fit.guideSkip();
+    final st = fit.session!.exercises.first.sets.first;
+    expect(st.span!.to, at);
+    expect(st.span!.to.difference(st.span!.from).inSeconds, closeTo(21, 1));
+  });
+
   test('the line and the title say what is going on', () {
     begin([fly, plank]);
     String line() => guideLine(fit.guide!, fit.currentExercise!, fit.session!.currentIndex);

@@ -756,7 +756,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       case 'history':
         return HistoryScreen();
       case 'workout':
-        return const WorkoutViewScreen();
+        return WorkoutViewScreen();
       case 'nutrition':
         return NutritionScreen();
       case 'recovery':
