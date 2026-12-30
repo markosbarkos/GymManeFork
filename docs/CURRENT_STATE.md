@@ -6,11 +6,11 @@
 |---|---|
 | **Date** | 2026-12-30 |
 | **Branch** | `next-update` |
-| **Commit** | `ff94e36` is the tested source. The last packaged app was `9213809`. |
+| **Commit** | `059bf08` built the audit candidate with application code from `ff94e36`. |
 | **Version** | 1.1.1, build number 29 (`1.1.1+29`) |
-| **Last APK** | [run 52750966002](https://github.com/markosbarkos/GymManeFork/actions/runs/52750966002), artifact `GymMane-apk`, signed with the usual key, kept until the end of March 2027 |
+| **Builds** | [Audit build](https://github.com/markosbarkos/GymManeFork/actions/runs/52840566225) produced debug and release APKs. The [previous 1.1.1 APK](https://github.com/markosbarkos/GymManeFork/actions/runs/52750966002) was built from `9213809`. No new release was published. |
 | **Checks** | 2,119 Flutter tests passed, six skipped for missing private fixtures, zero failed. 48 package tests passed. Zero analyzer errors or warnings, eight existing hints. See [QA_REPORT.md](QA_REPORT.md) section 10 and [QA_SUITES.csv](QA_SUITES.csv). |
-| **Android** | The earlier 1.1.1 build was tested on Android 16 as a new install and over 1.1.0. The changes through `ff94e36` still need an APK and device checks. Prioritize the Galaxy S26+. |
+| **Android** | The Android 16 emulator passed all 71 page checks on `059bf08`. Lint still reports 16 errors and 163 warnings, unchanged from T-17. The earlier 1.1.1 upgrade result does not cover this build. The physical Galaxy S26+ remains untested. |
 
 ## 1. In one paragraph
 

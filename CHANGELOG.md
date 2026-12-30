@@ -8,6 +8,8 @@ Keep it going: add a line under **Unreleased** with every change a person can no
 
 ### 2026-12-30 · Codex · 1.1.1+29 source · `6c03e1e` and `ff94e36`
 
+Verified at `059bf08` in [run 52840566225](https://github.com/markosbarkos/GymManeFork/actions/runs/52840566225). Debug and release builds passed. The Android 16 test app passed 71 page checks. Android Lint still reports 16 errors and 163 warnings, unchanged from T-17. See [QA_REPORT.md](docs/QA_REPORT.md) section 10.
+
 - A failed backup write keeps the original data, pictures and alarm. Restored sounds survive an immediate reload. Folder sync retries when it cannot write a picture (QA-050, QA-057, QA-058).
 - The phone can receive workouts from the watch again. Two simultaneous sync requests no longer start two outgoing transfers (QA-051, QA-052).
 - Deleting a copied or enlarged meal prep portion puts back only the amount taken from the batch (QA-053).

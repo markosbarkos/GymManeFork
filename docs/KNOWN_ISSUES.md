@@ -110,7 +110,7 @@ New functions there that might be wishes of the owner, ask first: fill in past d
 - The saved data and backup files are not encrypted. Only Android keeps other apps away from them. A backup in a shared folder can be read by anyone who can open that folder.
 - QA-054 covers text against solid place and phase cards. Transparency, photos, spoken focus order and the app-wide system text cap at 1.15 still need accessibility review.
 - The screen reader robot flagged four small visible bounds in the exercise picker (T-28). The search field, a filter, a row and its preview may be partly outside the visible area. Check actual tap areas and focus on the Galaxy S26+ before changing the layout.
-- The release workflow can continue after Lint reports errors. Read the XML before accepting a build. The earlier report listed 16 errors and 163 warnings. See T-30 and T-31 for the current build status.
+- Android Lint failed on `059bf08` with the same 16 errors and 163 warnings as the earlier audit. The workflow still shows a successful job. See T-34 in [QA_REPORT.md](QA_REPORT.md) for API guards, watch-specific concerns and remaining checks.
 
 ## 9. Recommended next steps
 

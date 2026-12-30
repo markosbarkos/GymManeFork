@@ -75,6 +75,14 @@ A test of a fixed fault carries its number: `QA-021 a day off can be marked …`
 
 Only Android 16. The owner decided that on 2026-12-30.
 
+For launch and navigation only, use the targeted command below. It also builds the debug and release APKs. The [audit run](https://github.com/markosbarkos/GymManeFork/actions/runs/52840566225) used this command on `059bf08`.
+
+```bash
+gh workflow run apk.yml --ref next-update -f phones=true -f only=pages -f lint=true
+```
+
+For a broader check including the older upgrade fixture, use the full matrix.
+
 ```bash
 gh workflow run apk.yml --ref next-update -f phones=true -f only=everything -f before=45a7356 -f show=true -f lint=true
 ```
