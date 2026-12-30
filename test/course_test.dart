@@ -1,0 +1,959 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/catalog/course_moves.dart';
+import 'package:gymmane/catalog/hardness.dart';
+import 'package:gymmane/catalog/items.dart';
+import 'package:gymmane/models/free_week.dart';
+import 'package:gymmane/models/guide.dart';
+import 'package:gymmane/models/live_session.dart';
+import 'package:gymmane/models/sleep_night.dart';
+import 'package:gymmane/models/workout.dart';
+import 'package:gymmane/services/health_metrics.dart';
+import 'package:gymmane/state/fit_state.dart';
+
+final _noon = DateTime(2026, 6, 15, 12);
+
+CourseResult result({int? answer = 0, double share = 1, bool early = false, bool badNight = false, bool hungry = false, Map<String, double> did = const {}}) =>
+    (answer: answer, share: share, early: early, badNight: badNight, hungry: hungry, did: did);
+
+Course fresh() => Course(made: _noon);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('the steps', () {
+    test('start with one set of every first move, and one new move comes every 4th step', () {
+      final one = courseStep(1);
+      expect((one.kind, one.sets, one.part), (CourseKind.learn, 1, 0));
+      expect(one.rungs, [0, 0, 0, 0, 0]);
+      expect([for (var n = 1; n <= 8; n++) courseStep(n).kind], [
+        CourseKind.learn,
+        CourseKind.shorter,
+        CourseKind.second,
+        CourseKind.move,
+        CourseKind.longer,
+        CourseKind.shorter,
+        CourseKind.sets,
+        CourseKind.move,
+      ]);
+      expect([for (var n = 1; n <= 8; n++) courseStep(n).sets], [1, 1, 2, 2, 2, 2, 3, 2]);
+      expect([for (var n = 4; n <= 20; n += 4) courseStep(n).fresh], CourseSlot.values);
+      expect(courseStep(20).rungs, [1, 1, 1, 1, 1]);
+      expect((courseStep(21).kind, courseStep(21).part), (CourseKind.all, 1));
+      final seen = <(CourseSlot, int)>{for (final s in CourseSlot.values) (s, 0)};
+      for (var n = 2; n <= 400; n++) {
+        final s = courseStep(n);
+        if (s.fresh case final slot?) {
+          expect(s.first != null, seen.add((slot, s.rungOf(slot))), reason: 'step $n: only a move you never had is new');
+        }
+      }
+    });
+
+    test('go on for ever, one small change at a time', () {
+      for (var n = 2; n <= 600; n++) {
+        final was = courseStep(n - 1), now = courseStep(n);
+        final moved = [for (final s in CourseSlot.values) if (was.rungOf(s) != now.rungOf(s)) s];
+        if (now.part < kCourseRungs) expect(moved.length, now.fresh == null ? 0 : 1, reason: 'step $n');
+        for (final s in CourseSlot.values) {
+          expect(now.secondsOf(s), inInclusiveRange(20, 60));
+          expect(now.rungOf(s), inInclusiveRange(0, 4));
+          if (moved.contains(s) && now.part < kCourseRungs) expect(now.secondsOf(s), 20, reason: 'a new move starts short');
+        }
+        expect(now.sets, inInclusiveRange(1, 4));
+        expect(now.rest, anyOf(60, 75));
+      }
+    });
+
+    test('days a week follow the part and the days you have', () {
+      expect([for (final n in [1, 21, 41, 51, 61, 81, 91]) courseDays(courseStep(n), 7)], [2, 3, 3, 4, 4, 4, 5]);
+      expect(courseDays(courseStep(81), 2), 2);
+      expect(courseDays(courseStep(1), 0), 1);
+    });
+  });
+
+  group('the hardness', () {
+    test('is the board’s formula', () {
+      expect(hardnessToday(own: 4.2, seconds: 20, sets: 2, rest: 75), closeTo(4.2, 1e-9));
+      expect(hardnessToday(own: 4.2, seconds: 30, sets: 2, rest: 75), closeTo(5.14, 0.005));
+      expect(hardnessToday(own: 4.2, seconds: 30, sets: 3, rest: 60), closeTo(6.07, 0.005));
+      expect(5 * kEaseStep, closeTo(5.23, 0.001));
+      expect(5 / kEaseStep, closeTo(4.78, 0.001));
+    });
+
+    test('every exercise without weights has its own number, in the right order', () {
+      for (final MapEntry(key: slot, value: rungs) in kCourseLadder.entries) {
+        final own = [for (final ids in rungs) ownHardness(ids.first)!];
+        for (var i = 1; i < own.length; i++) {
+          expect(own[i], greaterThan(own[i - 1]), reason: '$slot $i');
+        }
+      }
+      final missing = <String>[];
+      for (final e in fit.allExercises) {
+        final kind = fit.kindOf(e);
+        final counts = kind != 'stretch' && kind != 'cardio' && kind != 'sport' && !fit.takesWeight(e.id);
+        if (counts && ownHardness(e.id) == null) missing.add(e.id);
+        if (ownHardness(e.id) case final own?) expect(own, inInclusiveRange(1, 10), reason: e.name);
+        final shares = muscleShares(e);
+        expect(shares[e.primary], 1);
+        expect(shares.values.every((v) => v == 1 || v == 0.5 || v == 0.2), isTrue);
+      }
+      expect(missing, isEmpty);
+    });
+
+    test('a level is remembered to the ninth decimal', () {
+      final c = fresh()..finish(result(answer: 1, did: {'x': 1}), pace: 1, now: _noon);
+      expect(c.skill['x'], 1.015);
+      c.finish(result(did: {'x': 0.61}), pace: 1, now: _noon);
+      expect('${c.skill['x']}'.split('.').last.length, inInclusiveRange(7, 9));
+      expect(c.skill['x'], lessThan(1));
+      final back = Course.fromJson(jsonDecode(jsonEncode(c.toJson())))!;
+      expect(back.skill['x'], c.skill['x']);
+    });
+  });
+
+  group('your answer', () {
+    test('once changes the next few steps', () {
+      final c = fresh()..finish(result(answer: 1), pace: 0, now: _noon);
+      expect([for (var n = 1; n <= 6; n++) c.easeAt(n)], [1, 1, 1, 1, 0, 0]);
+      expect(c.restAt(1), 65);
+      expect(c.secondsAt(1, CourseSlot.push), closeTo(21.9, 0.05));
+    });
+
+    test('twice changes the whole course, and more', () {
+      final c = fresh()
+        ..finish(result(answer: -1), pace: 0, now: _noon)
+        ..finish(result(answer: -1), pace: 0, now: _noon);
+      expect([for (final n in [1, 4, 5, 300]) c.easeAt(n)], [-2.5, -2.5, -1.5, -1.5]);
+      expect(c.restAt(1), 100);
+    });
+
+    test('the other way counts half, and only for the next workout', () {
+      final c = fresh()
+        ..finish(result(answer: 1), pace: 0, now: _noon)
+        ..finish(result(answer: -1), pace: 0, now: _noon);
+      expect(c.easeAt(c.step), 0.5);
+      expect(c.easeAt(c.step + 1), 1);
+      c.finish(result(), pace: 0, now: _noon);
+      expect(c.easeAt(c.step), 1);
+    });
+
+    test('three times in a row adds a step or takes one out, never a new move', () {
+      final hard = fresh()..step = 5;
+      for (var i = 0; i < 3; i++) {
+        hard.finish(result(answer: -1), pace: 1, now: _noon);
+      }
+      expect(hard.step, 5);
+      expect((hard.stepAt(6).kind, hard.stepAt(6).at), (CourseKind.again, 5));
+      expect(hard.stepAt(7).at, 6);
+      final easy = fresh()..step = 2;
+      for (var i = 0; i < 3; i++) {
+        easy.finish(result(answer: 1), pace: 0, now: _noon);
+      }
+      final seen = [for (var n = 1; n <= 30; n++) easy.stepAt(n).at];
+      expect({for (var m = 1; m <= 30; m++) m}.difference(seen.toSet()), hasLength(1));
+      expect(seen.where((m) => courseStep(m).fresh != null), containsAll([4, 8, 12, 16, 20]));
+      expect(easy.partStart(1), 20);
+    });
+
+    test('after a bad night too hard counts half, too easy does not', () {
+      final c = fresh()..finish(result(answer: -1, badNight: true), pace: 0, now: _noon);
+      expect(c.easeAt(1), -0.5);
+      final d = fresh()..finish(result(answer: 1, badNight: true), pace: 0, now: _noon);
+      expect(d.easeAt(1), 1);
+    });
+
+    test('rest and sets never leave the safe limits', () {
+      for (final f in [1, -1]) {
+        final c = fresh();
+        for (var i = 0; i < 80; i++) {
+          c.finish(result(answer: f), pace: 1, now: _noon);
+          for (final n in [c.step, c.step + 7, c.step + 90]) {
+            expect(c.restAt(n), inInclusiveRange(60, 120));
+            for (final slot in CourseSlot.values) {
+              expect(c.secondsAt(n, slot), inInclusiveRange(10, 60));
+            }
+          }
+        }
+      }
+    });
+  });
+
+  group('moving on', () {
+    test('age and weight only set a gentler start and the most', () {
+      expect([
+        for (final (age, bmi) in [(30, 22.0), (30, 0.0), (45, 22.0), (45, 32.0), (70, 22.0), (70, 35.0), (25, 31.0), (25, 17.0)])
+          courseGentle(age: age, bmi: bmi),
+      ], [0, 0, 1, 2, 2, 2, 1, 1]);
+      expect([for (final (age, gentle) in [(30, 0), (45, 1), (70, 2), (16, 0)]) courseMost(age: age, gentle: gentle)],
+          [5, 4, 3, 3]);
+      final slow = fresh()..startSlow(2), plain = fresh()..startSlow(0);
+      expect(plain.eases, isEmpty);
+      expect((slow.restAt(1), plain.restAt(1)), (95, 75));
+      expect(slow.secondsAt(1, CourseSlot.push), closeTo(20 * math.pow(1.046, -4), 0.001));
+      expect((slow.easeAt(20), slow.easeAt(21)), (-2, 0));
+      expect(slow.secondsAt(21, CourseSlot.push), plain.secondsAt(21, CourseSlot.push));
+    });
+
+    test('takes 6, 4 or 3 good workouts', () {
+      for (final (pace, need) in [(0, 6), (1, 4), (2, 3)]) {
+        final c = fresh();
+        for (var i = 1; i < need; i++) {
+          c.finish(result(), pace: pace, now: _noon);
+          expect((c.step, c.good), (1, i));
+        }
+        c.finish(result(), pace: pace, now: _noon);
+        expect((c.step, c.good, c.best), (2, 0, 2));
+      }
+    });
+
+    test('too hard, ended early or half done does not count, too easy needs fewer', () {
+      final c = fresh()
+        ..finish(result(answer: -1), pace: 1, now: _noon)
+        ..finish(result(early: true), pace: 1, now: _noon)
+        ..finish(result(share: 0.7), pace: 1, now: _noon);
+      expect((c.step, c.good), (1, 0));
+      c.finish(result(answer: 1), pace: 1, now: _noon);
+      expect((c.good, c.needed(1)), (1, 3));
+      c.finish(result(answer: 1), pace: 1, now: _noon);
+      expect(c.step, 2);
+    });
+
+    test('a week with too little food moves up slower', () {
+      final c = fresh();
+      for (var i = 0; i < 4; i++) {
+        c.finish(result(hungry: true), pace: 1, now: _noon);
+      }
+      expect(c.step, 1);
+      c.finish(result(hungry: true), pace: 1, now: _noon);
+      expect(c.step, 2);
+    });
+
+    test('time off: a week changes nothing, a month is lighter, three months go back, more starts again', () {
+      Course at(int step) => fresh()
+        ..step = step
+        ..best = step;
+      expect((at(30)..missed(7, _noon)).lightUntil, isNull);
+      final month = at(30)..missed(20, _noon);
+      expect((month.step, month.lightUntil != null), (30, true));
+      final long = at(30)..missed(60, _noon);
+      expect((long.step, long.quick, long.best), (10, 30, 30));
+      for (var i = 0; i < 20; i++) {
+        long.finish(result(), pace: 0, now: _noon);
+      }
+      expect((long.step, long.quick), (30, 0), reason: 'one workout per step on the way back');
+      final all = at(30)..missed(120, _noon);
+      expect((all.step, all.quick), (1, 30));
+    });
+
+    test('2,000 made-up people that are up to 30% off find their level in a few workouts', () {
+      final dice = math.Random(7);
+      var found = 0;
+      for (var i = 0; i < 2000; i++) {
+        final real = 0.7 + dice.nextDouble() * 0.6;
+        final c = fresh()..step = 5;
+        double felt() {
+          final own = ownHardness(kCourseLadder[CourseSlot.legs]!.first.first)!;
+          final base = courseStep(5);
+          final able = hardnessToday(own: own, seconds: base.secondsOf(CourseSlot.legs), sets: 2, rest: 75) / kJustRight * real;
+          return hardnessToday(own: own, seconds: c.secondsAt(c.step, CourseSlot.legs), sets: 2, rest: c.restAt(c.step)) / able;
+        }
+
+        for (var w = 0; w < 4; w++) {
+          final f = felt() + (dice.nextDouble() - 0.5) * 0.04;
+          c.finish(result(answer: f < 0.7 ? 1 : (f > 0.88 ? -1 : 0), share: 0.5), pace: 1, now: _noon);
+        }
+        if ((felt() - kJustRight).abs() < 0.12) found++;
+      }
+      expect(found / 2000, greaterThan(0.95));
+    });
+
+    test('everything is saved, and broken data never breaks it', () {
+      final c = fresh()
+        ..step = 27
+        ..quick = 30
+        ..spot = 'gym'
+        ..due = DateTime(2026, 6, 18)
+        ..sick = _noon
+        ..wait = CourseWait.busy
+        ..say = CourseSay.hard
+        ..saidOn = DateTime(2026, 6, 15)
+        ..left = ['a']
+        ..back = 3
+        ..off = true;
+      c.liked['a'] = 'b';
+      c.skips['x'] = 2;
+      c.learned.add('y');
+      for (final f in [1, 1, 1, -1, 0]) {
+        c.finish(result(answer: f, did: {'a': 0.8}), pace: 1, now: _noon);
+      }
+      final json = jsonEncode(c.toJson());
+      expect(jsonEncode(Course.fromJson(jsonDecode(json))!.toJson()), json);
+      expect(Course.fromJson(null), isNull);
+      expect(Course.fromJson({'at': 4}), isNull);
+      final odd = Course.fromJson({
+        'made': _noon.toIso8601String(),
+        'at': -4,
+        'good': 'x',
+        'ease': [1, [1], ['a', 'b']],
+        'shift': [[0, 5], [3, -1]],
+        'skill': {'a': 99, 'b': 'c'},
+        'wait': 77,
+        'log': 5,
+        'liked': [1],
+        'due': 'never',
+      })!;
+      expect((odd.step, odd.good, odd.eases.length, odd.shifts.length, odd.skill['a'], odd.wait, odd.due),
+          (1, 0, 0, 1, 1.4, null, null));
+    });
+
+    test('the log of what changed stays small', () {
+      final c = fresh();
+      for (var i = 0; i < 600; i++) {
+        c.finish(result(answer: i % 3 - 1), pace: 2, now: _noon);
+      }
+      expect(c.log.length, 400);
+      expect(c.log.last.length, greaterThan(1));
+    });
+  });
+
+  group('in the app', () {
+    late DateTime at;
+
+    void tick(num seconds) {
+      for (var i = 0; i < (seconds * 2).round(); i++) {
+        at = at.add(const Duration(milliseconds: 500));
+        fit.guideTick();
+      }
+    }
+
+    setUp(() {
+      at = DateTime.now();
+      guideNow = () => at;
+      fit.resetAllData();
+      fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 17 * 60, to: 19 * 60)]]));
+      fit.toggleSpot('home');
+    });
+
+    tearDown(() {
+      if (fit.session != null) fit.saveAndExit();
+      guideNow = DateTime.now;
+    });
+
+    void later(int days) {
+      DateTime? back(DateTime? d) => d == null ? null : DateTime(d.year, d.month, d.day - days, d.hour, d.minute, d.second, d.millisecond, d.microsecond);
+      final moved = [
+        for (final s in fit.sessions)
+          LoggedSession.fromJson({...s.toJson(), 'd': back(s.date)!.toIso8601String()}),
+      ];
+      fit.sessions
+        ..clear()
+        ..addAll(moved);
+      final c = fit.course!;
+      c
+        ..due = back(c.due)
+        ..saidOn = back(c.saidOn)
+        ..askAt = back(c.askAt)
+        ..lightUntil = back(c.lightUntil)
+        ..easyWeek = back(c.easyWeek)
+        ..sick = back(c.sick);
+      fit.notifyListeners();
+      fit.courseTidy();
+    }
+
+    void play({int? answer, double part = 1}) {
+      if (fit.courseDay != CourseDay.ready) fit.courseYes(CourseSay.normal);
+      fit.startCourse();
+      expect(fit.session!.course, isNotNull);
+      for (var i = 0; i < 4000 && !fit.session!.complete; i++) {
+        final g = fit.guide!;
+        if (g.counted && part < 1) {
+          fit.guideFewer((g.reps! * part).floor());
+        } else if (g.counted || g.phase != Phase.work) {
+          fit.guideSkip();
+          if (!fit.session!.complete && identical(fit.guide, g)) tick(3);
+        } else {
+          tick(part < 1 ? g.seconds * part : g.seconds + 1);
+          if (part < 1 && identical(fit.guide, g)) fit.guideSkip();
+        }
+      }
+      expect(fit.session!.complete, isTrue);
+      fit.courseAnswer(answer);
+    }
+
+    test('is made right after the introduction, with the first workout ready', () {
+      expect((fit.course, fit.courseOn), (null, false));
+      fit.finishSetup();
+      expect((fit.course!.step, fit.courseDay), (1, CourseDay.ready));
+      final today = fit.today;
+      expect((today.kind, today.title), (TodayKind.course, 'Full body'));
+      expect([for (final e in today.plan!.exercises) (e.id, e.sets.length)], [
+        ('wall-push-up', 1),
+        ('vertical-row', 1),
+        ('assisted-squat', 1),
+        ('glute-bridge', 1),
+        ('knee-plank', 1),
+      ]);
+      expect(fit.profile.weeklyGoal, 2);
+    });
+
+    test('a workout runs from start to end, asks once, and rests until the next day', () {
+      fit.finishSetup();
+      play(answer: 0);
+      final log = fit.sessions.single;
+      expect((log.course, log.felt, log.exercises.length), (1, 0, 5));
+      expect((fit.course!.good, fit.courseDay, fit.route), (1, CourseDay.done, 'home'));
+      expect(fit.today.kind, TodayKind.done);
+      expect(daysBetween(todayDate(), fit.course!.due!), inInclusiveRange(2, 4));
+      expect(fit.sessionTitle(log), 'Course workout');
+      later(1);
+      expect((fit.courseDay, fit.today.kind), (CourseDay.rest, TodayKind.rest));
+      later(daysBetween(todayDate(), fit.course!.due!));
+      expect((fit.courseDay, fit.today.title), (CourseDay.ask, 'Ready to train again?'));
+    });
+
+    test('every new move shows its three steps first, and a new exercise asks if you are ready', () {
+      fit
+        ..finishSetup()
+        ..startCourse();
+      expect((fit.guide!.phase, fit.guide!.seconds), (Phase.learn, 20));
+      fit.guideSkip();
+      expect((fit.guide!.phase, fit.guide!.counted), (Phase.work, true));
+      fit.guideSkip();
+      expect((fit.guide!.phase, fit.guide!.seconds), (Phase.rest, 75));
+      tick(75);
+      expect((fit.guide!.phase, fit.guide!.left), (Phase.again, 10));
+      fit.guideWait(30);
+      expect((fit.guide!.phase, fit.guide!.seconds), (Phase.rest, 30));
+      tick(30);
+      expect(fit.guide!.phase, Phase.again);
+      tick(10);
+      expect(fit.guide!.phase, Phase.learn);
+      tick(20);
+      expect((fit.guide!.phase, fit.currentExercise!.id), (Phase.work, 'vertical-row'));
+      fit.guideSkip();
+      fit.guideSkip();
+      expect(fit.guide!.phase, Phase.learn, reason: 'who skips the break is ready');
+      expect(fit.session!.course!.tough, {'vertical-row': 1});
+    });
+
+    test('make it easier leaves one set of the rest, stopping early asks nothing', () {
+      fit.finishSetup();
+      fit.course!
+        ..step = 7
+        ..learned.addAll([for (final m in fit.courseStepMoves(7)) m.ex.id]);
+      fit.startCourse();
+      expect([for (final e in fit.session!.exercises) e.sets.length], everyElement(3));
+      while (fit.guide!.phase != Phase.again) {
+        fit.guide!.phase == Phase.work && fit.guide!.counted ? fit.guideSkip() : tick(5);
+      }
+      fit.courseEasier();
+      expect([for (final e in fit.session!.exercises) e.sets.length], [3, 1, 1, 1, 1]);
+      fit.endGuide(EndWhy.hard);
+      expect(fit.session!.complete, isTrue);
+      fit.saveAndExit();
+      expect((fit.course!.good, fit.course!.last, fit.sessions.single.felt), (0, -1, -1));
+    });
+
+    test('when the first exercise goes badly, the others get a set less', () {
+      fit.finishSetup();
+      fit.course!
+        ..step = 7
+        ..learned.addAll([for (final m in fit.courseStepMoves(7)) m.ex.id]);
+      fit.startCourse();
+      for (var i = 0; i < 3; i++) {
+        while (fit.guide!.phase != Phase.work) {
+          tick(5);
+        }
+        fit.guideFewer(1);
+      }
+      expect([for (final e in fit.session!.exercises) e.sets.length], [3, 2, 2, 2, 2]);
+    });
+
+    test('sick pauses, better starts at half and builds up', () {
+      fit
+        ..setLevel(0)
+        ..finishSetup();
+      fit.course!
+        ..step = 7
+        ..learned.addAll([for (final m in fit.courseStepMoves(7)) m.ex.id]);
+      fit.startCourse();
+      fit.guideSkip();
+      fit.endGuide(EndWhy.sick);
+      expect((fit.session, fit.courseDay, fit.today.kind), (null, CourseDay.sick, TodayKind.sick));
+      later(12);
+      expect(fit.courseDay, CourseDay.sick);
+      fit.courseBetter();
+      expect(fit.courseDay, CourseDay.ready);
+      final sets = <int>[];
+      for (var i = 0; i < 5; i++) {
+        sets.add(fit.coursePlan().exercises.first.sets.length);
+        play(answer: 0);
+        later(4);
+        fit.courseYes(CourseSay.normal);
+      }
+      expect(sets, [2, 2, 2, 2, 3]);
+      expect(fit.course!.lightUntil, isNull, reason: 'being sick is not time off');
+    });
+
+    test('sick before the first set still pauses the course', () {
+      fit
+        ..finishSetup()
+        ..startCourse()
+        ..endGuide(EndWhy.sick);
+      expect((fit.session, fit.sessions.length, fit.courseDay), (null, 0, CourseDay.sick));
+    });
+
+    test('a workout left halfway is saved the next day, and what was left comes first', () {
+      fit.finishSetup();
+      fit.startCourse();
+      fit.guideSkip();
+      fit.guideSkip();
+      fit.parkSession();
+      expect(fit.today.kind, TodayKind.parked);
+      final run = fit.session!.course!;
+      final old = WorkoutSession.fromJson(jsonDecode(jsonEncode(fit.session!.toJson())) as Map<String, dynamic>);
+      expect(old.course!.toJson(), run.toJson());
+      final json = fit.session!.toJson();
+      (json['cr'] as Map)['d'] = shiftDays(todayDate(), -1).toIso8601String();
+      fit.session = WorkoutSession.fromJson(jsonDecode(jsonEncode(json)) as Map<String, dynamic>);
+      fit.courseTidy();
+      expect((fit.session, fit.sessions.length, fit.course!.good), (null, 1, 0));
+      expect(fit.sessions.single.exercises.single.id, 'wall-push-up');
+      expect(fit.course!.left, ['vertical-row', 'assisted-squat', 'glute-bridge', 'knee-plank']);
+      later(1);
+      fit.courseYes(CourseSay.normal);
+      expect([for (final m in fit.courseMoves(tired: const {})) m.ex.id],
+          ['vertical-row', 'assisted-squat', 'glute-bridge', 'knee-plank', 'wall-push-up']);
+    });
+
+    test('yes and not yet', () {
+      fit.finishSetup();
+      play(answer: 0);
+      later(4);
+      fit.course!.step = 7;
+      expect(fit.courseDay, CourseDay.ask);
+      fit.courseYes(CourseSay.easy);
+      expect([for (final m in fit.courseToday()) m.sets], everyElement(1));
+      fit.courseYes(CourseSay.hard);
+      expect([for (final m in fit.courseToday()) m.sets], everyElement(4));
+      fit.courseYes(CourseSay.normal);
+      expect([for (final m in fit.courseToday()) m.sets], everyElement(3));
+      fit.courseWait(CourseWait.later);
+      if (DateTime.now().hour < 21) {
+        expect((fit.courseDay, fit.today.kind), (CourseDay.later, TodayKind.wait));
+      } else {
+        expect(fit.courseDay, CourseDay.moved, reason: 'three hours from now is tomorrow');
+      }
+      fit.course!
+        ..due = todayDate()
+        ..askAt = DateTime.now().subtract(const Duration(minutes: 1));
+      expect(fit.courseDay, CourseDay.ask);
+      fit.courseWait(CourseWait.tired);
+      expect((fit.courseDay, fit.today.title), (CourseDay.tired, 'One more rest day'));
+      fit.courseWait(CourseWait.busy);
+      expect((fit.courseDay, fit.today.title), (CourseDay.moved, 'Moved to tomorrow'));
+      later(1);
+      expect(fit.courseDay, CourseDay.ask);
+      fit.courseSick();
+      expect(fit.courseDay, CourseDay.sick);
+    });
+
+    test('free days decide when, and a missed day waits for the next one', () {
+      void only(int day) => fit.setFreeWeek(FreeWeek([
+            for (var d = 0; d < 7; d++) d == day ? const [(from: 600, to: 660)] : const [],
+          ]));
+      only(todayDate().weekday - 1);
+      fit.finishSetup();
+      play(answer: 0);
+      expect(daysBetween(todayDate(), fit.course!.due!), 7);
+      later(8);
+      expect((fit.courseDay, fit.courseNext), (CourseDay.ask, todayDate()));
+      only(shiftDays(todayDate(), -1).weekday - 1);
+      expect((fit.courseDay, daysBetween(todayDate(), fit.courseNext)), (CourseDay.rest, 6));
+      expect(fit.isCourseDay(shiftDays(todayDate(), 6)), isTrue);
+      expect(fit.restOn(shiftDays(todayDate(), 3)), isTrue);
+    });
+
+    test('a short free time gets a shorter workout', () {
+      fit.finishSetup();
+      fit.course!.step = 47;
+      final long = fit.secondsFor(fit.coursePlan().exercises);
+      expect(long, greaterThan(1500));
+      fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 600, to: 620)]]));
+      final short = fit.coursePlan();
+      expect(fit.secondsFor(short.exercises), lessThanOrEqualTo(1200));
+      expect(short.exercises.length, greaterThanOrEqualTo(5));
+    });
+
+    test('tired abs: nothing that uses them, even a little, and the rest stays', () {
+      fit.finishSetup();
+      fit.course!.step = 22;
+      final normal = [for (final m in fit.courseMoves()) m.ex.id];
+      expect(normal, containsAll(['incline-push-up', 'plank-hold', '6YUfHPL']));
+      final now = DateTime.now().subtract(const Duration(hours: 3));
+      fit.sessions.add(LoggedSession(now, 2400, [
+        for (final id in ['TFqbd8t', 'RqOtqD7', 'curl-up'])
+          LoggedExercise(id, id, 'abdomen', [for (var i = 0; i < 5; i++) LoggedSet(20, 0)]),
+      ]));
+      final moves = fit.courseMoves();
+      for (final m in moves) {
+        expect(muscleShares(m.ex).keys, isNot(contains('abdomen')), reason: m.ex.name);
+      }
+      expect([for (final m in moves) m.ex.id], containsAll(['incline-row', '6YUfHPL', 'single-leg-glute-bridge']));
+      expect(moves.length, greaterThanOrEqualTo(4));
+      expect({for (final m in moves) m.ex.id}.length, moves.length);
+    });
+
+    test('skipped twice means another one, a swap stays, and can be undone', () {
+      fit.finishSetup();
+      final c = fit.course!..step = 22;
+      expect([for (final m in fit.courseMoves()) m.ex.id], contains('plank-hold'));
+      c.skips['plank-hold'] = 2;
+      final other = fit.courseMoves().last;
+      expect((other.ex.id != 'plank-hold', other.ex.primary), (true, 'abdomen'));
+      c.skips.clear();
+      final squat = fit.courseMoves().firstWhere((m) => m.slot == CourseSlot.legs);
+      final to = fit.courseSwaps(squat.ex).first;
+      expect(to.primary, 'quads');
+      fit.swapCourse(squat, to.id);
+      final now = fit.courseMoves().firstWhere((m) => m.base == squat.base);
+      expect(now.ex.id, to.id);
+      fit.swapCourse(now, squat.base);
+      expect(fit.courseMoves().firstWhere((m) => m.slot == CourseSlot.legs).ex.id, squat.ex.id);
+    });
+
+    test('a swap and a skip inside the workout are learned', () {
+      fit.finishSetup();
+      fit.startCourse();
+      final to = fit.guideSwapTo!;
+      expect(canDoWith(to, fit.gear['home']!, 'home'), isTrue);
+      fit.guideSwap();
+      expect(fit.currentExercise!.id, to.id);
+      expect(fit.currentExercise!.sets.length, 1);
+      while (!fit.session!.complete) {
+        if (fit.currentExercise!.id == 'vertical-row') {
+          fit.guidePass();
+        } else if (fit.guide!.phase == Phase.work && !fit.guide!.counted) {
+          tick(fit.guide!.seconds + 1);
+        } else {
+          final g = fit.guide;
+          fit.guideSkip();
+          if (!fit.session!.complete && identical(fit.guide, g)) tick(4);
+        }
+      }
+      fit.courseAnswer(0);
+      expect(fit.course!.liked, {'wall-push-up': to.id});
+      expect(fit.course!.skips, {'vertical-row': 1});
+    });
+
+    test('results win: too easy with half the reps does not go up', () {
+      fit.finishSetup();
+      play(answer: 1, part: 0.5);
+      final c = fit.course!;
+      expect(c.skill['wall-push-up'], lessThan(1));
+    });
+
+    test('a workout of your own counts partly', () {
+      fit.finishSetup();
+      final moves = fit.courseStepMoves(1);
+      void own(Iterable<String> ids) {
+        fit.startPicking();
+        ids.forEach(fit.togglePick);
+        fit.startSession();
+        while (!fit.session!.complete) {
+          final g = fit.guide;
+          fit.guideSkip();
+          if (!fit.session!.complete && identical(fit.guide, g)) tick(4);
+        }
+      }
+
+      own([for (final m in moves.take(2)) m.ex.id]);
+      expect((fit.couldCount, fit.session!.course), (false, null));
+      fit.saveAndExit();
+      expect(fit.course!.count, 0);
+      own([for (final m in moves.take(4)) m.ex.id]);
+      expect(fit.couldCount, isTrue);
+      fit.countForCourse();
+      expect((fit.couldCount, fit.course!.good, fit.courseDay), (false, 1, CourseDay.done));
+      fit.saveAndExit();
+      expect(fit.course!.count, 1);
+    });
+
+    test('a person of 70 starts gentler, and never gets too much', () {
+      fit.profile
+        ..age = 70
+        ..heightCm = 175;
+      fit.finishSetup();
+      final c = fit.course!;
+      expect((c.eases.single.by, c.eases.single.steps), (-2, kPartSteps));
+      final first = fit.courseToday().first;
+      expect((first.sets, first.seconds, first.rest), (1, 17, 95));
+      c
+        ..step = 95
+        ..best = 95
+        ..count = 95;
+      expect(fit.courseDaysAWeek, 3);
+      for (final say in CourseSay.values) {
+        expect(fit.courseMoves(say: say).map((m) => m.sets), everyElement(inInclusiveRange(1, 3)), reason: say.name);
+      }
+      fit.profile.age = 30;
+      expect(fit.courseDaysAWeek, 5);
+      expect(fit.courseMoves(say: CourseSay.hard).map((m) => m.sets), contains(greaterThan(3)));
+      fit.profile.age = 15;
+      expect((fit.courseDaysAWeek, fit.courseSplit), (3, CourseSplit.whole));
+    });
+
+    LoggedSession done(int ago, {int? course, List<String> ids = const ['wall-push-up'], int sets = 2}) =>
+        LoggedSession(DateTime.now().subtract(Duration(days: ago)), 900, [
+          for (final id in ids)
+            LoggedExercise(id, id, fit.exerciseById(id)!.primary, [for (var i = 0; i < sets; i++) LoggedSet(8, 0)]),
+        ])
+          ..course = course;
+
+    test('five steady weeks bring an easy week, and so do many workouts without a step up', () {
+      fit.finishSetup();
+      final made = shiftDays(todayDate(), -70);
+      Course at(int step) => fit.course = Course(made: made)
+        ..step = step
+        ..best = step
+        ..count = 30
+        ..due = todayDate()
+        ..up = shiftDays(todayDate(), -2);
+      at(25);
+      final into = todayDate().difference(fit.weekStartOf(todayDate())).inDays;
+      for (var week = 1; week <= 5; week++) {
+        for (var i = 0; i < 3; i++) {
+          fit.sessions.add(done(into + week * 7 - i * 2, course: 25));
+        }
+      }
+      fit.notifyListeners();
+      final full = fit.courseMoves(tired: const {}).first.sets;
+      fit.courseTidy();
+      expect(fit.course!.easyWeek, fit.weekStartOf(todayDate()));
+      expect(fit.courseMoves(tired: const {}).first.sets, full - 1);
+      fit.sessions.removeAt(4);
+      fit.notifyListeners();
+      at(25);
+      fit.courseTidy();
+      expect(fit.course!.easyWeek, isNull, reason: 'one week had a workout less');
+
+      fit.sessions.clear();
+      for (var i = 0; i < 7; i++) {
+        fit.sessions.add(done(2 + i * 3, course: 25));
+      }
+      at(25).up = shiftDays(todayDate(), -30);
+      fit.courseTidy();
+      expect(fit.course!.easyWeek, isNull);
+      fit.sessions.add(done(25, course: 25));
+      fit.notifyListeners();
+      fit.courseTidy();
+      expect(fit.course!.easyWeek, fit.weekStartOf(todayDate()), reason: '8 workouts and still the same step');
+      at(10).up = shiftDays(todayDate(), -30);
+      fit.courseTidy();
+      expect(fit.course!.easyWeek, isNull, reason: 'the start is easy anyway');
+    });
+
+    test('the muscles that got the least come first, and a favourite wins', () {
+      fit.finishSetup();
+      final c = fit.course!
+        ..step = 22
+        ..best = 22;
+      String small() => fit
+          .courseMoves(tired: const {})
+          .firstWhere((m) => kCourseExtras.values.any((ids) => ids.contains(m.ex.id)))
+          .ex
+          .primary;
+      c.count = 1;
+      expect(small(), 'calves');
+      fit.sessions.add(done(4, ids: ['bJYHBIN'], sets: 4));
+      fit.notifyListeners();
+      expect(small(), 'biceps', reason: 'the calves had their sets this week');
+      fit.sessions.clear();
+      fit.sessions.add(done(9, ids: ['bJYHBIN'], sets: 4));
+      fit.notifyListeners();
+      expect(small(), 'calves', reason: 'that was too long ago');
+
+      Set<String> again() => {for (final m in fit.courseMoves(tired: const {})) m.ex.id};
+      c
+        ..step = 62
+        ..best = 62
+        ..count = 31;
+      expect(fit.courseSplit, CourseSplit.lower);
+      final most = ownHardness('bulgarian-split-squat')! * 1.1;
+      final ids = [
+        for (final id in kCourseSeconds[CourseSlot.legs]!)
+          if (fit.exerciseById(id) case final e? when canDoWith(e, fit.gear['home']!, 'home'))
+            if ((fit.hardnessOf(e) ?? 0) <= most) id,
+      ];
+      final loved = ids.lastWhere((id) => !again().contains(id));
+      fit.favorites[loved] = true;
+      fit.notifyListeners();
+      expect(again(), contains(loved));
+    });
+
+    test('time off is noticed once', () {
+      fit.finishSetup();
+      play(answer: 0);
+      fit.course!
+        ..step = 30
+        ..best = 30;
+      later(50);
+      expect((fit.course!.step, fit.course!.quick), (10, 30));
+      fit.courseTidy();
+      expect(fit.course!.step, 10);
+      expect(fit.courseDay, CourseDay.ask);
+    });
+
+    test('pausing gives Home back, and nothing is lost', () {
+      fit.finishSetup();
+      play(answer: 1);
+      fit.setCourseOff(true);
+      expect((fit.courseOn, fit.today.kind == TodayKind.course), (false, false));
+      later(200);
+      expect(fit.course!.step, 1);
+      fit.course!.step = 9;
+      fit.setCourseOff(false);
+      expect((fit.course!.step, fit.courseDay), (9, CourseDay.ask));
+      fit.restartCourse();
+      expect((fit.course!.step, fit.course!.count, fit.sessions.length), (1, 0, 1));
+    });
+
+    test('a routine of today shows on a rest day of the course', () {
+      fit.finishSetup();
+      final id = fit.createRoutine('Mine');
+      fit.routines.firstWhere((r) => r.id == id).exerciseIds.addAll(['I4hDWkc', '6YUfHPL']);
+      fit.assignRoutineToDay(DateTime.now().weekday, id);
+      expect(fit.today.kind, TodayKind.course);
+      play(answer: 0);
+      later(1);
+      fit.assignRoutineToDay(DateTime.now().weekday, id);
+      expect((fit.courseDay, fit.today.kind), (CourseDay.rest, TodayKind.plan));
+    });
+
+    test('everything survives a restart, in the middle of a workout too', () {
+      fit.finishSetup();
+      fit.startCourse();
+      fit.guideSkip();
+      fit.guideSkip();
+      final json = jsonEncode(fit.toJson());
+      fit.resetAllData();
+      expect(fit.course, isNull);
+      fit.loadFromStore(jsonDecode(json) as Map<String, dynamic>);
+      expect((fit.course!.step, fit.session!.course!.step), (1, 1));
+      fit.resumeSession();
+      while (!fit.session!.complete) {
+        final g = fit.guide;
+        fit.guideSkip();
+        if (!fit.session!.complete && identical(fit.guide, g)) tick(4);
+      }
+      fit.courseAnswer(0);
+      expect(fit.course!.good, 1);
+    });
+
+    test('every step works in every place, with nothing at all or with everything', () {
+      final dice = math.Random(3);
+      for (final spot in kSpots) {
+        for (final items in [<String>{}, kSpotStart[spot]!.toSet(), kItems.toSet(), {for (final i in kItems) if (dice.nextBool()) i}]) {
+          for (final s in [...fit.gear.keys]) {
+            fit.gear.remove(s);
+          }
+          fit.gear[spot] = items;
+          if (fit.course == null) fit.makeCourse();
+          for (var n = 1; n <= 130; n++) {
+            fit.course!
+              ..step = n
+              ..count = n;
+            final moves = fit.courseMoves(tired: const {}), steps = fit.courseStepMoves(n);
+            expect(steps.length, 5, reason: '$spot $n');
+            expect({for (final m in moves) m.ex.id}.length, moves.length, reason: '$spot $n twice');
+            expect(moves.length, inInclusiveRange(5, 8), reason: '$spot $n');
+            for (final m in [...moves, ...steps]) {
+              expect(canDoWith(m.ex, items, spot), isTrue, reason: '$spot $n ${m.ex.name}');
+              expect(m.sets, inInclusiveRange(1, 5));
+              expect(m.seconds, inInclusiveRange(10, 60));
+              expect(m.rest, inInclusiveRange(60, 120));
+            }
+          }
+        }
+      }
+    });
+
+    test('four years of training stay inside the limits', () {
+      fit.finishSetup();
+      final dice = math.Random(11);
+      var steps = 1, gap = 0;
+      for (var w = 0; w < 260; w++) {
+        if (fit.courseDay != CourseDay.ready) fit.courseYes(CourseSay.values[dice.nextInt(3)]);
+        final plan = fit.coursePlan();
+        expect(plan.exercises.length, greaterThanOrEqualTo(3), reason: 'workout $w');
+        expect(fit.secondsFor(plan.exercises), lessThanOrEqualTo(7200));
+        final now = DateTime.now().subtract(const Duration(hours: 1));
+        final felt = dice.nextInt(10) < 6 ? 0 : (dice.nextInt(3) == 0 ? -1 : 1);
+        final s = LoggedSession(now, 1800, [
+          for (final e in plan.exercises)
+            LoggedExercise(e.id, e.name, e.primary, [for (final st in e.sets) st.logged]),
+        ])
+          ..course = fit.course!.step
+          ..felt = felt;
+        fit.sessions.add(s);
+        fit.course!
+          ..finish(result(answer: felt, did: {for (final e in plan.exercises) e.id: dice.nextInt(6) == 0 ? 0.8 : 1}),
+              pace: 2, now: now)
+          ..saidOn = null
+          ..say = null;
+        fit.course!.due = shiftDays(todayDate(), 2);
+        gap = 2 + dice.nextInt(3);
+        later(gap);
+        while (fit.sessions.length > 12) {
+          fit.sessions.removeAt(0);
+        }
+        expect(fit.course!.step, greaterThanOrEqualTo(steps));
+        steps = fit.course!.step;
+      }
+      expect(steps, greaterThan(50));
+      for (final v in fit.course!.skill.values) {
+        expect(v, inInclusiveRange(0.7, 1.4));
+      }
+    });
+  });
+
+  test('a night of three hours makes it an easy day, a short one a shorter workout', () {
+    fit.resetAllData();
+    fit.toggleSpot('home');
+    fit.finishSetup();
+    fit.course!
+      ..step = 7
+      ..count = 3
+      ..due = todayDate();
+    final today = todayDate();
+    void sleep(int ago, double hours) {
+      final end = shiftDays(today, -ago).add(const Duration(hours: 7));
+      final start = end.subtract(Duration(minutes: (hours * 60).round()));
+      fit.healthNights[HealthMetrics.dayKey(end)] =
+          SleepNight(start: start, end: end, parts: [(stage: SleepStage.light, start: start, end: end)]);
+      fit.notifyListeners();
+    }
+
+    for (var i = 0; i <= 40; i++) {
+      final day = shiftDays(today, -i);
+      (fit.healthByDay[HealthMetric.hrv] ??= {})[HealthMetrics.dayKey(day)] = [50.0 + i % 3];
+    }
+    expect((fit.readyToday?.score, fit.courseDay), (null, CourseDay.ask), reason: 'no sleep, no score');
+    for (var i = 0; i <= 40; i++) {
+      sleep(i, 8);
+    }
+    expect((fit.readyToday!.score!.call, fit.courseDay), (ReadyCall.hard, CourseDay.ask));
+    expect(fit.courseMoves().map((m) => m.sets), everyElement(3));
+    sleep(0, 5.5);
+    expect((fit.readyToday!.score!.call, fit.courseDay), (ReadyCall.easy, CourseDay.ask));
+    expect(fit.courseMoves().map((m) => m.sets), everyElement(2));
+    sleep(0, 3);
+    expect((fit.readyToday!.score!.call, fit.courseDay), (ReadyCall.rest, CourseDay.easy));
+    expect(fit.today.kind, TodayKind.easy);
+    fit.courseYes(CourseSay.normal);
+    expect((fit.courseDay, fit.today.kind), (CourseDay.ready, TodayKind.course), reason: 'you decide');
+    expect(fit.courseMoves().map((m) => m.sets), everyElement(2));
+  });
+}

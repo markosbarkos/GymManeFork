@@ -2731,6 +2731,8 @@ Future<void> showYourTraining(BuildContext context) => showAppSheet<void>(
           builder: (sheet, _) => AppSheet(children: [
             SheetTitle(t.yourTraining),
             const SizedBox(height: 10),
+            if (fit.course case final course? when fit.route != 'course')
+              _trainingRow(sheet, t.yourCourse, course.off ? t.coursePaused : t.stepNo(course.step), fit.openCourse),
             for (final (step, label, value) in [
               (Setup.free, t.freeTimes, [for (final d in fit.freeWeek.days) t.weekdayShort(d + 1)].join(', ')),
               (Setup.where, t.whereShort, fit.spots.map(t.placePresetName).join(', ')),
@@ -2738,39 +2740,40 @@ Future<void> showYourTraining(BuildContext context) => showAppSheet<void>(
               (Setup.hard, t.howHard, levelName(fit.level)),
             ])
               if (step != Setup.items || fit.spots.isNotEmpty)
-                Semantics(
-                  button: true,
-                  child: Pressable(
-                    scale: 0.98,
-                    onTap: () {
-                      Navigator.of(sheet).pop();
-                      fit.pushRoute('setup/${step.name}');
-                    },
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 66),
-                      child: Row(children: [
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(label,
-                                  style: AppTheme.f(17.5, weight: FontWeight.w800, color: sheet.gc.text, height: 1.3)),
-                              Text(value.isEmpty ? t.notSet : value,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTheme.f(14.5, weight: FontWeight.w700, color: sheet.gc.textSecondary)),
-                            ],
-                          ),
-                        ),
-                        Icon(PhosphorIconsBold.caretRight, size: 15, color: sheet.gc.textTertiary),
-                        const SizedBox(width: 4),
-                      ]),
-                    ),
-                  ),
-                ),
+                _trainingRow(sheet, label, value, () => fit.pushRoute('setup/${step.name}')),
           ]),
         );
       },
+    );
+
+Widget _trainingRow(BuildContext sheet, String label, String value, VoidCallback open) => Semantics(
+      button: true,
+      child: Pressable(
+        scale: 0.98,
+        onTap: () {
+          Navigator.of(sheet).pop();
+          open();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 66),
+          child: Row(children: [
+            const SizedBox(width: 4),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: AppTheme.f(17.5, weight: FontWeight.w800, color: sheet.gc.text, height: 1.3)),
+                  Text(value.isEmpty ? t.notSet : value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.f(14.5, weight: FontWeight.w700, color: sheet.gc.textSecondary)),
+                ],
+              ),
+            ),
+            Icon(PhosphorIconsBold.caretRight, size: 15, color: sheet.gc.textTertiary),
+            const SizedBox(width: 4),
+          ]),
+        ),
+      ),
     );

@@ -2980,7 +2980,7 @@ abstract class AppLocalizations {
   /// No description provided for @habitFocus.
   ///
   /// In en, this message translates to:
-  /// **'what you usually train on {day}'**
+  /// **'What you usually train on {day}'**
   String habitFocus(String day);
 
   /// No description provided for @duplicateRoutine.
@@ -17088,6 +17088,480 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'−{n} %'**
   String stressLess(int n);
+
+  /// No description provided for @readyAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready?'**
+  String get readyAsk;
+
+  /// No description provided for @newMove.
+  ///
+  /// In en, this message translates to:
+  /// **'New move'**
+  String get newMove;
+
+  /// No description provided for @waitAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need?'**
+  String get waitAsk;
+
+  /// No description provided for @wait30.
+  ///
+  /// In en, this message translates to:
+  /// **'30 more seconds'**
+  String get wait30;
+
+  /// No description provided for @wait60.
+  ///
+  /// In en, this message translates to:
+  /// **'1 more minute'**
+  String get wait60;
+
+  /// No description provided for @waitEasier.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it easier'**
+  String get waitEasier;
+
+  /// No description provided for @waitStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop for today'**
+  String get waitStop;
+
+  /// No description provided for @notYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get notYet;
+
+  /// No description provided for @upperBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Upper body'**
+  String get upperBody;
+
+  /// No description provided for @lowerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower body'**
+  String get lowerBody;
+
+  /// No description provided for @yes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get yes;
+
+  /// No description provided for @readyAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to train again?'**
+  String get readyAgain;
+
+  /// No description provided for @restOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rest is over'**
+  String get restOver;
+
+  /// No description provided for @laterToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Later today'**
+  String get laterToday;
+
+  /// No description provided for @askAgainAt.
+  ///
+  /// In en, this message translates to:
+  /// **'You get asked again at {time}'**
+  String askAgainAt(String time);
+
+  /// No description provided for @moreRest.
+  ///
+  /// In en, this message translates to:
+  /// **'One more rest day'**
+  String get moreRest;
+
+  /// No description provided for @workoutMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to {day}'**
+  String workoutMoved(String day);
+
+  /// No description provided for @nothingLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing lost'**
+  String get nothingLost;
+
+  /// No description provided for @getWell.
+  ///
+  /// In en, this message translates to:
+  /// **'Get well first'**
+  String get getWell;
+
+  /// No description provided for @courseWaits.
+  ///
+  /// In en, this message translates to:
+  /// **'Your course waits'**
+  String get courseWaits;
+
+  /// No description provided for @easyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy day'**
+  String get easyDay;
+
+  /// No description provided for @bodyNeedsRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Your body needs rest'**
+  String get bodyNeedsRest;
+
+  /// No description provided for @courseWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Course workout'**
+  String get courseWorkout;
+
+  /// No description provided for @readyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m ready now'**
+  String get readyNow;
+
+  /// No description provided for @imBetter.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m better'**
+  String get imBetter;
+
+  /// No description provided for @howToGo.
+  ///
+  /// In en, this message translates to:
+  /// **'How do you want to go?'**
+  String get howToGo;
+
+  /// No description provided for @goEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Go easy'**
+  String get goEasy;
+
+  /// No description provided for @goEasyWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'One set each'**
+  String get goEasyWhat;
+
+  /// No description provided for @goNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Go normal'**
+  String get goNormal;
+
+  /// No description provided for @goNormalWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan you have'**
+  String get goNormalWhat;
+
+  /// No description provided for @goHarder.
+  ///
+  /// In en, this message translates to:
+  /// **'A little harder'**
+  String get goHarder;
+
+  /// No description provided for @goHarderWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'One more set each'**
+  String get goHarderWhat;
+
+  /// No description provided for @noHours.
+  ///
+  /// In en, this message translates to:
+  /// **'A few more hours'**
+  String get noHours;
+
+  /// No description provided for @noTired.
+  ///
+  /// In en, this message translates to:
+  /// **'Still tired, one more rest day'**
+  String get noTired;
+
+  /// No description provided for @noBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Too busy, do it {day}'**
+  String noBusy(String day);
+
+  /// No description provided for @noSick.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m sick, pause my course'**
+  String get noSick;
+
+  /// No description provided for @breakAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} s break after each set'**
+  String breakAfter(int n);
+
+  /// No description provided for @canChange.
+  ///
+  /// In en, this message translates to:
+  /// **'It can change with how you train.'**
+  String get canChange;
+
+  /// No description provided for @sameMuscles.
+  ///
+  /// In en, this message translates to:
+  /// **'Same muscles, so your course stays on track.'**
+  String get sameMuscles;
+
+  /// No description provided for @nothingFits.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing else fits here'**
+  String get nothingFits;
+
+  /// No description provided for @howWasIt.
+  ///
+  /// In en, this message translates to:
+  /// **'How was it?'**
+  String get howWasIt;
+
+  /// No description provided for @wasEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Too easy'**
+  String get wasEasy;
+
+  /// No description provided for @wasRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Just right'**
+  String get wasRight;
+
+  /// No description provided for @wasHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Too hard'**
+  String get wasHard;
+
+  /// No description provided for @allMovesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All exercises done'**
+  String get allMovesDone;
+
+  /// No description provided for @stepLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn the moves'**
+  String get stepLearn;
+
+  /// No description provided for @stepSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'A second set'**
+  String get stepSecond;
+
+  /// No description provided for @stepLonger.
+  ///
+  /// In en, this message translates to:
+  /// **'Longer sets'**
+  String get stepLonger;
+
+  /// No description provided for @stepShorter.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorter breaks'**
+  String get stepShorter;
+
+  /// No description provided for @stepSets.
+  ///
+  /// In en, this message translates to:
+  /// **'One more set'**
+  String get stepSets;
+
+  /// No description provided for @stepAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Same again'**
+  String get stepAgain;
+
+  /// No description provided for @stepFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'A fresh mix'**
+  String get stepFresh;
+
+  /// No description provided for @stepAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All the new moves'**
+  String get stepAll;
+
+  /// No description provided for @partStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get partStart;
+
+  /// No description provided for @partBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Base'**
+  String get partBase;
+
+  /// No description provided for @partBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Build'**
+  String get partBuild;
+
+  /// No description provided for @partGrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Grow'**
+  String get partGrow;
+
+  /// No description provided for @partAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get partAdvanced;
+
+  /// No description provided for @partMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced {n}'**
+  String partMore(int n);
+
+  /// No description provided for @stepNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n}'**
+  String stepNo(int n);
+
+  /// No description provided for @fromStep.
+  ///
+  /// In en, this message translates to:
+  /// **'From step {n}'**
+  String fromStep(int n);
+
+  /// No description provided for @partFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{part}, from step {n}'**
+  String partFrom(String part, int n);
+
+  /// No description provided for @daysAWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 day a week} other{{n} days a week}}'**
+  String daysAWeek(int n);
+
+  /// No description provided for @workoutsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {all} workouts done'**
+  String workoutsOf(int done, int all);
+
+  /// No description provided for @setsEach.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 set each} other{{n} sets each}}'**
+  String setsEach(int n);
+
+  /// No description provided for @newMoveWith.
+  ///
+  /// In en, this message translates to:
+  /// **'New move, {what}'**
+  String newMoveWith(String what);
+
+  /// No description provided for @workoutsN.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 workout} other{{n} workouts}}'**
+  String workoutsN(int n);
+
+  /// No description provided for @alsoMuscles.
+  ///
+  /// In en, this message translates to:
+  /// **'Also {names}'**
+  String alsoMuscles(String names);
+
+  /// No description provided for @andMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 more move, it changes each time} other{{n} more moves, they change each time}}'**
+  String andMore(int n);
+
+  /// No description provided for @coursePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause the course'**
+  String get coursePause;
+
+  /// No description provided for @courseCarryOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Carry on with the course'**
+  String get courseCarryOn;
+
+  /// No description provided for @courseOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over'**
+  String get courseOver;
+
+  /// No description provided for @courseOverSure.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the course over?'**
+  String get courseOverSure;
+
+  /// No description provided for @courseOverWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'You go back to step 1. Your history stays.'**
+  String get courseOverWhy;
+
+  /// No description provided for @coursePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'The course is paused'**
+  String get coursePaused;
+
+  /// No description provided for @andLast.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {last}'**
+  String andLast(String first, String last);
+
+  /// No description provided for @countForCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'Count for your course'**
+  String get countForCourse;
+
+  /// No description provided for @moreTime.
+  ///
+  /// In en, this message translates to:
+  /// **'More time'**
+  String get moreTime;
+
+  /// No description provided for @imReady.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m ready'**
+  String get imReady;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

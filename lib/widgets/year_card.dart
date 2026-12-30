@@ -26,6 +26,7 @@ class YearPill extends StatelessWidget {
       button: true,
       label: t.yearCardTitle('$year'),
       excludeSemantics: true,
+      onTap: () => openRecap(context, year: year),
       child: Pressable(
         onTap: () => openRecap(context, year: year),
         scale: 0.94,

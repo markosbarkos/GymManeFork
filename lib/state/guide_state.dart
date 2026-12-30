@@ -97,7 +97,7 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
       for (final p in rest.skip(1)) {
         ahead[p.own] += p.seconds;
       }
-      if (g.phase == Phase.rest || g.phase == Phase.ready) {
+      if (g.phase != Phase.work && g.phase != Phase.turn) {
         final own = g.own >= 0 && g.own < exs.length ? g.own : at.ex;
         ahead[own] += g.left;
       }
@@ -126,9 +126,21 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     _arriveAt(at, run: run);
   }
 
+  bool learnsFirst(SetSpot at) => false;
+
+  bool asksReady(GuideClock g) => false;
+
+  void restStarted() {}
+
+  void restCut(GuideClock g) {}
+
+  void exerciseOver(int ex) {}
+
   void _arriveAt(SetSpot at, {bool run = true, int own = -1}) {
     session!.currentIndex = at.ex;
-    if (goesBySets(session!.exercises[at.ex].id)) {
+    if (learnsFirst(at)) {
+      _enter(GuideClock(Phase.learn, kLearnSeconds, set: at.set, own: own), run: run, opening: true);
+    } else if (goesBySets(session!.exercises[at.ex].id)) {
       _startWork(at.set, 0, run: run, opening: true);
     } else {
       _enter(GuideClock(Phase.ready, kReadySeconds, set: at.set, own: own), run: run);
@@ -162,6 +174,8 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
       Phase.ready => next,
       Phase.rest => next == null ? null : '${t.voiceRest(voiceDuration(g.seconds))} $next',
       Phase.turn => t.switchSides,
+      Phase.learn => next,
+      Phase.again => t.readyAsk,
       Phase.work when g.counted && g.side > 0 => t.switchSides,
       Phase.work => opening ? next : t.voiceGo,
     };
@@ -223,9 +237,20 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
       _closeSide(whole: true);
     } else {
       if (g.phase == Phase.rest) restDoneTick++;
-      _startWork(g.set, g.phase == Phase.turn ? 1 : 0);
+      _moveOn(g);
     }
     if (slept && guiding && !sessionPaused) toggleSessionPause();
+  }
+
+  void _moveOn(GuideClock g, {bool ready = false}) {
+    final at = (ex: session!.currentIndex, set: g.set);
+    if (!ready && g.phase == Phase.rest && asksReady(g)) {
+      _enter(GuideClock(Phase.again, kAgainSeconds, set: g.set, own: g.own));
+    } else if ((g.phase == Phase.rest || g.phase == Phase.again) && learnsFirst(at)) {
+      _enter(GuideClock(Phase.learn, kLearnSeconds, set: g.set, own: g.own));
+    } else {
+      _startWork(g.set, g.phase == Phase.turn ? 1 : 0);
+    }
   }
 
   void _dropSleep(int ms) {
@@ -291,6 +316,7 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
       st.passed = true;
     }
     s.trail.add(spot);
+    if (!ex.sets.any((x) => x.open)) exerciseOver(spot.ex);
     final next = nextSpot(s.exercises, spot.ex, (i, j) => s.exercises[i].sets[j].open);
     if (next == null) {
       guideEnd();
@@ -302,6 +328,7 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
       return;
     }
     s.currentIndex = next.ex;
+    restStarted();
     _enter(GuideClock(Phase.rest, rest, set: next.set, own: spot.ex));
   }
 
@@ -344,19 +371,27 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
   void guideSkip() {
     final g = guide, ex = currentExercise;
     if (g == null || ex == null || !guiding) return;
+    if (g.phase == Phase.rest) restCut(g);
     if (g.phase == Phase.work) {
       _closeSide(whole: g.counted);
-    } else if (goesBySets(ex.id)) {
-      _startWork(g.set, g.phase == Phase.turn ? 1 : 0);
+    } else if (g.phase == Phase.learn || g.phase == Phase.again || goesBySets(ex.id)) {
+      _moveOn(g, ready: true);
     } else if (g.leftMs > kLeadMs + 200) {
       g.lead();
       _guideShown = g.left;
       clock.value++;
       notifyListeners();
     } else {
-      _startWork(g.set, g.phase == Phase.turn ? 1 : 0);
+      _moveOn(g, ready: true);
     }
     if (guiding && sessionPaused) toggleSessionPause();
+  }
+
+  void guideWait(int seconds) {
+    final g = guide;
+    if (g == null || !guiding || g.phase != Phase.again) return;
+    _enter(GuideClock(Phase.rest, seconds, set: g.set, own: g.own));
+    if (sessionPaused) toggleSessionPause();
   }
 
   void guideBack() {

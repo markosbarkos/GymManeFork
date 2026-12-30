@@ -442,18 +442,21 @@ class DockKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final ink = main ? gc.onEmber : color ?? gc.text;
+    void press() {
+      HapticFeedback.mediumImpact();
+      onTap();
+    }
+
     return Expanded(
       flex: flex ?? (main ? 19 : 10),
       child: Semantics(
         button: true,
         label: label,
         excludeSemantics: true,
+        onTap: press,
         child: Pressable(
           scale: 0.94,
-          onTap: () {
-            HapticFeedback.mediumImpact();
-            onTap();
-          },
+          onTap: press,
           child: Container(
             height: height,
             padding: const EdgeInsets.symmetric(horizontal: 8),

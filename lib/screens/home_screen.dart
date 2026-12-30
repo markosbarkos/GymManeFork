@@ -77,7 +77,7 @@ class HomeScreen extends StatelessWidget {
 
   Widget _doors(GymColors gc) => Row(children: [
         Expanded(
-            child: _door(gc, PhosphorIconsRegular.path, t.yourCourse, () => fit.pushRoute('make-course'))),
+            child: _door(gc, PhosphorIconsRegular.path, t.yourCourse, fit.openCourse)),
         const SizedBox(width: 10),
         Expanded(child: _door(gc, PhosphorIconsRegular.listBullets, t.myWorkouts, fit.goRoutines)),
       ]);

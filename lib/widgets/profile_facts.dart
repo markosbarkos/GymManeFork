@@ -147,6 +147,7 @@ class _Fact extends StatelessWidget {
       button: true,
       label: '$name, $value',
       excludeSemantics: true,
+      onTap: onTap,
       child: Pressable(
         scale: 0.97,
         onTap: onTap,

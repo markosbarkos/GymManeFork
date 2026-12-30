@@ -8,6 +8,8 @@ import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/body_map.dart';
+import '../widgets/course_sheets.dart';
+import '../widgets/do_row.dart';
 import '../widgets/exercise_media.dart';
 import '../widgets/exercise_preview.dart';
 import '../widgets/glass.dart';
@@ -85,7 +87,11 @@ class TodayCard extends StatelessWidget {
     return FigureCard(
       title: today.kind == TodayKind.free ? sentenceCase(today.title) : today.title,
       line: today.line,
-      muscles: today.plan == null ? null : fit.routineMuscleSets(today.routine!),
+      muscles: switch (today) {
+        Today(plan: null) => null,
+        Today(kind: TodayKind.course, :final plan?) => fit.planMuscles(plan),
+        _ => fit.routineMuscleSets(today.routine!),
+      },
       onMuscles: () => _inside(context, today),
       ring: switch (today.left) { final left? => (size) => _ring(gc, left, size), _ => null },
       middle: _middle(context, today),
@@ -93,8 +99,10 @@ class TodayCard extends StatelessWidget {
     );
   }
 
-  void _inside(BuildContext context, Today today) => showWhatsInIt(context, today.plan!,
-      title: t.todayYouDo, line: _place(today), edit: () => fit.openRoutine(today.routine!.id));
+  void _inside(BuildContext context, Today today) => today.kind == TodayKind.course
+      ? showCourseList(context)
+      : showWhatsInIt(context, today.plan!,
+          title: t.todayYouDo, line: _place(today), edit: () => fit.openRoutine(today.routine!.id));
 
   static String? _place(Today today) {
     if (fit.rotating) return t.rotationPlace(fit.rotationStep + 1, fit.rotationSteps.length);
@@ -131,7 +139,7 @@ class TodayCard extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => switch (today.kind) {
-        TodayKind.plan => _inside(context, today),
+        TodayKind.plan || TodayKind.course => _inside(context, today),
         TodayKind.parked => fit.stepBackIntoSession(),
         _ => showExercisePreview(context, ex),
       },
@@ -157,6 +165,23 @@ class TodayCard extends StatelessWidget {
               label: t.notToday,
               onTap: () => showTodayPlanMenu(context, today.routine!)),
         ];
+      case TodayKind.course:
+        return [
+          DockKey(icon: PhosphorIconsRegular.listBullets, label: t.whatsInIt, onTap: () => _inside(context, today)),
+          DockKey(
+              icon: PhosphorIconsFill.play, size: 30, main: true, label: t.startWorkout, onTap: fit.startCourse),
+          DockKey(
+              icon: PhosphorIconsRegular.calendarBlank, label: t.notToday, onTap: () => showCourseNo(context)),
+        ];
+      case TodayKind.ask:
+        return [
+          DockKey(label: t.notYet, flex: 15, onTap: () => showCourseNo(context)),
+          DockKey(label: t.yes, main: true, onTap: () => showCourseYes(context)),
+        ];
+      case TodayKind.wait:
+        return [DockKey(label: t.readyNow, onTap: () => showCourseYes(context))];
+      case TodayKind.sick:
+        return [DockKey(label: t.imBetter, main: true, onTap: fit.courseBetter)];
       case TodayKind.free:
         return [
           DockKey(
@@ -166,8 +191,8 @@ class TodayCard extends StatelessWidget {
               label: t.startWorkout,
               onTap: () => today.exercise == null ? showStartSheet(context) : fit.startFocusWorkout()),
         ];
-      case TodayKind.rest || TodayKind.done:
-        final rest = today.kind == TodayKind.rest;
+      case TodayKind.rest || TodayKind.done || TodayKind.easy:
+        final rest = today.kind != TodayKind.done;
         return [
           DockKey(
               icon: PhosphorIconsFill.play,
@@ -179,7 +204,9 @@ class TodayCard extends StatelessWidget {
           DockKey(
               icon: PhosphorIconsRegular.barbell,
               label: rest ? t.trainAnyway : t.trainAgain,
-              onTap: () => showStartSheet(context)),
+              onTap: () => rest && fit.courseOn && fit.courseDay != CourseDay.done
+                  ? showCourseYes(context)
+                  : showStartSheet(context)),
         ];
     }
   }
@@ -281,39 +308,3 @@ Future<void> showWhatsInIt(BuildContext context, WorkoutSession plan,
         ],
       ]),
     );
-
-class DoRow extends StatelessWidget {
-  const DoRow(this.ex, this.line, {super.key, required this.onTap, this.trailing});
-
-  final Exercise ex;
-  final String line;
-  final VoidCallback onTap;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    return Semantics(
-      button: true,
-      child: Pressable(
-        scale: 0.98,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Row(children: [
-            SizedBox(width: 72, child: ExerciseMedia(ex: ex, height: 64, radius: 16, bordered: false, plain: true)),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(exerciseName(ex), style: AppTheme.f(17, weight: FontWeight.w700, color: gc.text, height: 1.25)),
-                const SizedBox(height: 1),
-                Text(line, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.textSecondary, height: 1.35)),
-              ]),
-            ),
-            ?trailing,
-          ]),
-        ),
-      ),
-    );
-  }
-}

@@ -56,6 +56,7 @@ Color get weightColor => fit.dark ? const Color(0xFFFF763B) : const Color(0xFFE2
 String guideTitle(GuideClock g, SessionExercise e) => switch (g.phase) {
       Phase.rest => t.circuitRest,
       Phase.turn => t.switchSides,
+      Phase.again => t.readyAsk,
       _ => e.name,
     };
 
@@ -64,6 +65,10 @@ String guideLine(GuideClock g, SessionExercise e, int at) {
   switch (g.phase) {
     case Phase.ready:
       return t.getReady;
+    case Phase.learn:
+      return t.newMove;
+    case Phase.again:
+      return t.nextMove(e.name);
     case Phase.turn:
       return t.rightSideNext;
     case Phase.rest:
@@ -132,6 +137,7 @@ class RepRing extends StatelessWidget {
       button: onTap != null,
       label: '$text $unit',
       excludeSemantics: true,
+      onTap: onTap,
       child: Pressable(
         scale: 0.96,
         onTap: onTap,

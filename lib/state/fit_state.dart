@@ -11,10 +11,13 @@ import 'package:sync/detailed_muscles.dart';
 
 import '../widgets/glass.dart';
 import '../catalog/detailed_muscles.dart';
+import '../catalog/course_moves.dart';
 import '../catalog/exercise_catalog.dart';
 import '../catalog/guide_moves.dart';
+import '../catalog/hardness.dart';
 import '../catalog/items.dart';
 import '../catalog/program_templates.dart';
+import '../catalog/short_steps.dart';
 import '../l10n/l10n.dart';
 import '../models/band_workout.dart';
 import '../models/exercise.dart';
@@ -50,6 +53,7 @@ import '../services/merged_ids.dart';
 import '../services/notif_sound.dart';
 import '../services/progress_reminder.dart';
 import '../services/muscle_rest.dart';
+import '../services/course.dart';
 import '../services/ready_score.dart';
 import '../services/plan_share.dart';
 import '../services/rest_alarm.dart';
@@ -66,6 +70,8 @@ import '../services/xiaomi_health.dart';
 import '../services/xiaomi_inbox.dart';
 
 export '../models/day_clock.dart';
+export '../catalog/course_moves.dart' show CourseSlot, CourseExtra;
+export '../services/course.dart';
 export '../services/muscle_rest.dart';
 export '../services/ready_score.dart';
 export '../services/stress_help.dart';
@@ -73,6 +79,7 @@ export '../services/vitamins.dart';
 
 part 'circuit_state.dart';
 part 'coach_state.dart';
+part 'course_state.dart';
 part 'today_state.dart';
 part 'detailed_muscle_state.dart';
 part 'fit_core.dart';
@@ -100,11 +107,12 @@ part 'workout_state.dart';
 part 'xiaomi_state.dart';
 
 class FitState extends FitCore
-    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, RestState, ReportState, RoutinesState, LevelState, TimeState, WorkoutState, GuideState, CoachState, TodayState {
+    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, RestState, ReportState, RoutinesState, LevelState, TimeState, WorkoutState, GuideState, CoachState, CourseState, TodayState {
   FitState() {
     setLoad = loadOf;
   }
 
+  @override
   ReadyToday? get readyToday {
     final today = todayDate();
     DateTime on(int day) => shiftDays(today, day);
@@ -273,6 +281,7 @@ class FitState extends FitCore
       loadHealth((data['health'] as Map?)?.cast<String, dynamic>());
       loadCircuits(data['circuits'] as List?);
       loadCoach(data['coach']);
+      loadCourse(data['course']);
       _restoreLiveSession(data);
       restoreRecoveryLive(data['recoveryLive']);
     }
@@ -863,6 +872,7 @@ class FitState extends FitCore
         'health': healthJson(),
         if (circuits.isNotEmpty) 'circuits': circuitsJson(),
         'coach': ?coachJson(),
+        'course': ?course?.toJson(),
         if (session != null && !session!.complete) ...{
           'live': session!.toJson(),
           'liveStart': _runningSince?.toIso8601String(),
@@ -908,6 +918,7 @@ class FitState extends FitCore
     final now = todayDate();
     if (now == was) return;
     if (nutritionDay == was) nutritionDay = now;
+    courseTidy();
   }
 
   void resetAllData() {
@@ -939,6 +950,7 @@ class FitState extends FitCore
     signOutXiaomi(clear: true);
     circuits.clear();
     loadCoach(null);
+    loadCourse(null);
     healthGranted = {};
     bandSources = {};
     bandSharing = {};
@@ -1173,6 +1185,7 @@ class FitState extends FitCore
     loadHealth((map['health'] as Map?)?.cast<String, dynamic>());
     loadCircuits(map['circuits'] as List?);
     loadCoach(map['coach']);
+    loadCourse(map['course']);
     _seedCalculatorsFromProfile();
     _loading = false;
     _persist();
@@ -1217,6 +1230,7 @@ class FitState extends FitCore
     final habit = _reminderHabit;
     TrainReminder.instance.schedule(
       minuteOfDay: reminderMinute,
+      minuteOn: courseOn ? (day) => isCourseDay(day) ? courseMinute(day) : null : null,
       skipToday: trainedToday,
       againMinutes: trainAgainMin,
       restOn: (day) => _reminderRests(day, habit),
@@ -1227,6 +1241,7 @@ class FitState extends FitCore
 
   bool _reminderRests(DateTime day, Set<int> habit) {
     if (daysOff.containsKey(dayIdOf(day)) || (rotating && rotationRestOn(day))) return true;
+    if (courseOn) return !isCourseDay(day) && routinesOn(day).isEmpty;
     if (habit.isNotEmpty) return !habit.contains(day.weekday);
     return !rotating && weeklyPlan.isNotEmpty && routinesOn(day).isEmpty;
   }

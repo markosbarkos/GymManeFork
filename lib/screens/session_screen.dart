@@ -37,8 +37,9 @@ class SessionScreen extends StatelessWidget {
     final s = fit.session;
     if (s == null) return const SizedBox.shrink();
     if (!s.complete) return s.manual ? const LogScreen() : const GuideScreen();
+    final asks = s.course != null && s.ended == null && (s.summarySets ?? 0) > 0;
     return _Celebrate(
-      active: (s.summarySets ?? 0) > 0 && s.ended == null,
+      active: (s.summarySets ?? 0) > 0 && s.ended == null && !asks,
       child: SafeArea(
         bottom: false,
         child: Center(
@@ -52,7 +53,9 @@ class SessionScreen extends StatelessWidget {
                   TopKey(PhosphorIconsBold.dotsThree, size: 25, label: t.moreOptions, onTap: () => _more(context)),
                 ]),
                 const SizedBox(height: 10),
-                Expanded(child: _card(context, context.gc, s)),
+                Expanded(
+                  child: asks ? _howWasIt(context, context.gc) : _card(context, context.gc, s),
+                ),
               ]),
             ),
           ),
@@ -60,6 +63,33 @@ class SessionScreen extends StatelessWidget {
       ),
     );
   }
+
+  void _answer(BuildContext context, GymColors gc, int felt) {
+    _cheer(context, gc);
+    fit.courseAnswer(felt);
+  }
+
+  Widget _howWasIt(BuildContext context, GymColors gc) => LookCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          CardHead(t.courseWorkout, line: t.allMovesDone),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(t.howWasIt, style: AppTheme.f(40, weight: FontWeight.w900, color: gc.text, height: 1.1)),
+                ),
+              ),
+            ),
+          ),
+          for (final (i, (label, felt)) in [(t.wasEasy, 1), (t.wasRight, 0), (t.wasHard, -1)].indexed) ...[
+            if (i > 0) const SizedBox(height: 8),
+            BigChoice(label, onTap: () => _answer(context, gc, felt)),
+          ],
+        ]),
+      );
 
   Widget _card(BuildContext context, GymColors gc, WorkoutSession s) {
     final filed = fit.filedSession;
@@ -147,6 +177,7 @@ class SessionScreen extends StatelessWidget {
       if (forgot != null)
         (PhosphorIconsBold.clockCounterClockwise, t.forgotEndAction(t.clockTime(forgot)), fit.endAtLastSet),
       if (next != null) (PhosphorIconsFill.play, t.nextNamed(fit.routineTitle(next)), fit.startNextRoutine),
+      if (fit.couldCount) (PhosphorIconsBold.path, t.countForCourse, fit.countForCourse),
       if (fit.sessionRoutine != null && fit.sessionEditedRoutine)
         (PhosphorIconsBold.listChecks, t.saveChangesShort, () => _saveRoutine(context)),
       if (fit.summaryPrs > 0) (PhosphorIconsFill.trophy, t.prCount(fit.summaryPrs), () => _details(context)),
@@ -636,6 +667,9 @@ class SessionScreen extends StatelessWidget {
   }
 }
 
+void _cheer(BuildContext context, GymColors gc) =>
+    celebrate(context, colors: [gc.accent, gc.brass, gc.sage, gc.text]);
+
 class _Celebrate extends StatefulWidget {
   const _Celebrate({required this.active, required this.child});
 
@@ -656,9 +690,7 @@ class _CelebrateState extends State<_Celebrate> {
     if (!widget.active || s == null || identical(_shownFor, s)) return;
     _shownFor = s;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final gc = context.gc;
-      celebrate(context, colors: [gc.accent, gc.brass, gc.sage, gc.text]);
+      if (mounted) _cheer(context, context.gc);
     });
   }
 

@@ -1,10 +1,13 @@
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../catalog/short_steps.dart';
 import '../l10n/l10n.dart';
+import '../models/exercise.dart';
 import '../models/guide.dart';
 import '../models/live_session.dart';
 import '../models/workout.dart';
@@ -195,7 +198,13 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
               Expanded(
                 child: Column(children: [
                   Expanded(
-                    child: SingleChildScrollView(child: Column(children: [_head(context, s, e, g, look), note])),
+                    child: SingleChildScrollView(
+                      child: Column(children: [
+                        _head(context, s, e, g, look),
+                        note,
+                        if (g.phase == Phase.learn && ex != null) ...[const SizedBox(height: 12), _steps(gc, ex)],
+                      ]),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   _fewer(gc, e, g),
@@ -207,7 +216,11 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
               _head(context, s, e, g, look),
               note,
               const SizedBox(height: 8),
-              Expanded(child: SizedBox(width: double.infinity, child: art)),
+              Expanded(
+                child: g.phase == Phase.learn && ex != null
+                    ? _learning(gc, ex, art)
+                    : SizedBox(width: double.infinity, child: art),
+              ),
               const SizedBox(height: 14),
               _fewer(gc, e, g),
               _dock(gc),
@@ -371,13 +384,61 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
     if (did != null && identical(fit.guide, g)) fit.guideFewer(did);
   }
 
+  Widget _learning(GymColors gc, Exercise ex, Widget art) => LayoutBuilder(builder: (context, room) {
+        final line = MediaQuery.textScalerOf(context).scale(17) * 1.35;
+        final words = shortSteps(ex).length * (line * 2 + 10) + 12;
+        return SingleChildScrollView(
+          child: Column(children: [
+            SizedBox(height: math.max(140, room.maxHeight - words), width: double.infinity, child: art),
+            const SizedBox(height: 12),
+            _steps(gc, ex),
+          ]),
+        );
+      });
+
+  Widget _steps(GymColors gc, Exercise ex) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Column(children: [
+          for (final (i, step) in shortSteps(ex).indexed) ...[
+            if (i > 0) const SizedBox(height: 10),
+            StepLine(i + 1, step),
+          ],
+        ]),
+      );
+
+  Future<void> _wait() async {
+    final went = !fit.sessionPaused;
+    if (went) fit.toggleSessionPause();
+    final pick = await askWait(context);
+    if (!fit.guiding) return;
+    switch (pick) {
+      case GuideWait.short:
+        fit.guideWait(30);
+      case GuideWait.long:
+        fit.guideWait(60);
+      case GuideWait.easier:
+        fit.courseEasier();
+      case GuideWait.stop:
+        if (mounted) await _end();
+        if (went && fit.guiding && fit.sessionPaused) fit.toggleSessionPause();
+      case null:
+        if (went && fit.sessionPaused) fit.toggleSessionPause();
+    }
+  }
+
   Widget _dock(GymColors gc) {
+    if (fit.guide?.phase == Phase.again) {
+      return Dock([
+        DockKey(label: t.notYet, flex: 15, onTap: _wait),
+        DockKey(label: t.yes, main: true, onTap: fit.guideSkip),
+      ]);
+    }
     final paused = fit.sessionPaused;
     final hold = paused ? PhosphorIconsFill.play : PhosphorIconsFill.pause;
     final holdLabel = paused ? t.liveResume : t.livePause;
     return Dock([
       DockKey(icon: PhosphorIconsFill.skipBack, size: 24, label: t.backOneSet, onTap: fit.guideBack),
-      if (fit.guideCounts) ...[
+      if (fit.guideCounts || fit.guide?.phase == Phase.learn) ...[
         DockKey(label: titleCase(t.continueBtn), main: true, onTap: _go),
         DockKey(icon: hold, label: holdLabel, onTap: fit.toggleSessionPause),
       ] else ...[
@@ -405,25 +466,27 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
       fit.skipDeload();
     } else if (pick is int && pick != fit.session!.currentIndex) {
       fit.guideJump(pick);
-    } else if (pick == _end) {
-      if (!mounted) return;
-      final why = await askEnd(context);
-      if (!fit.guiding) return;
-      if (why == EndWhy.time) {
-        fit.parkSession();
-        if (mounted) showNotchToast(context, t.endLater, icon: PhosphorIconsFill.checkCircle, accent: phaseTone(Phase.work));
-        return;
-      }
-      if (why != null) {
-        fit.endGuide(why);
-        return;
-      }
+    } else if (pick == _finish) {
+      if (!mounted || await _end()) return;
     }
     if (went && fit.guiding && fit.sessionPaused) fit.toggleSessionPause();
   }
+
+  Future<bool> _end() async {
+    final why = await askEnd(context);
+    if (!fit.guiding) return true;
+    if (why == null) return false;
+    if (why == EndWhy.time) {
+      fit.parkSession();
+      if (mounted) showNotchToast(context, t.endLater, icon: PhosphorIconsFill.checkCircle, accent: phaseTone(Phase.work));
+    } else {
+      fit.endGuide(why);
+    }
+    return true;
+  }
 }
 
-const _swap = 'swap', _end = 'end', _full = 'full', _pass = 'pass';
+const _swap = 'swap', _finish = 'end', _full = 'full', _pass = 'pass';
 
 class _MoreSheet extends StatelessWidget {
   const _MoreSheet();
@@ -471,12 +534,12 @@ class _MoreSheet extends StatelessWidget {
           Expanded(
             child: fit.guideCounts
                 ? _button(context, gc, PhosphorIconsRegular.skipForward, t.skipSet, _pass)
-                : _button(context, gc, PhosphorIconsRegular.flag, t.endWorkout, _end),
+                : _button(context, gc, PhosphorIconsRegular.flag, t.endWorkout, _finish),
           ),
         ]),
         if (fit.guideCounts) ...[
           const SizedBox(height: 8),
-          _button(context, gc, PhosphorIconsRegular.flag, t.endWorkout, _end),
+          _button(context, gc, PhosphorIconsRegular.flag, t.endWorkout, _finish),
         ],
       ]),
     );

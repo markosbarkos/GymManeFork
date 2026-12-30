@@ -312,17 +312,20 @@ class SetupPaneState extends State<SetupPane> {
 
   Widget _dayKey(GymColors gc, int d, bool free) {
     final here = d == _day;
+    void pick() {
+      HapticFeedback.selectionClick();
+      setState(() => _day = d);
+    }
+
     return Semantics(
       button: true,
       selected: here,
       label: '${t.weekday(d + 1)}${free ? '' : ', ${t.notFree}'}',
       excludeSemantics: true,
+      onTap: pick,
       child: Pressable(
         scale: 0.94,
-        onTap: () {
-          HapticFeedback.selectionClick();
-          setState(() => _day = d);
-        },
+        onTap: pick,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           height: 60,

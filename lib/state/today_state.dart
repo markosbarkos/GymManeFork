@@ -1,6 +1,6 @@
 part of 'fit_state.dart';
 
-enum TodayKind { parked, plan, free, rest, done }
+enum TodayKind { parked, plan, free, rest, done, course, ask, wait, sick, easy }
 
 class Today {
   const Today(this.kind, {required this.title, this.line, this.exercise, this.plan, this.routine, this.logged, this.left});
@@ -15,7 +15,7 @@ class Today {
   final ({double done, int n, bool minutes})? left;
 }
 
-mixin TodayState on RestState, WorkoutState, GuideState, CoachState {
+mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState {
   static const _stretchFirst = [
     'cat-cow-stretch',
     'childs-pose',
@@ -68,6 +68,9 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState {
     final live = session;
     if (sessionParked && live != null) return _parkedToday(live);
     final day = todayDate();
+    if (courseOn) {
+      if (_courseToday case final today?) return today;
+    }
     if (restingToday) {
       final next = rotating ? null : nextPlannedAfter(day);
       final routine = next?.routine ?? rotationUpcoming;
@@ -100,11 +103,64 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState {
     }
     if (!showFocus) return Today(TodayKind.free, title: t.nothingPlanned);
     final focus = suggestedFocus;
-    final moves = getFilteredExercises(focus.muscles);
     return Today(TodayKind.free,
         title: focus.title,
-        line: hasData ? '${focus.subtitle} · ${t.exerciseCount(moves.length)}' : t.firstSessionHint,
-        exercise: moves.firstOrNull);
+        line: hasData ? focus.subtitle : t.firstSessionHint,
+        exercise: _remember(('focus', focus.title),
+            () => _defaultPicks(focus.muscles).firstOrNull ?? getFilteredExercises(focus.muscles).firstOrNull,
+            (todayDate(), activePlaceId, level)));
+  }
+
+  String get courseTitle => switch (courseSplit) {
+        CourseSplit.whole => t.fullBody,
+        CourseSplit.upper => t.upperBody,
+        CourseSplit.lower => t.lowerBody,
+      };
+
+  String get courseNextLine {
+    final day = courseNext, minute = courseMinute(day);
+    return t.nextNamed([
+      daysBetween(todayDate(), day) == 1 ? t.tomorrow : t.weekday(day.weekday),
+      if (minute != null) t.clockTime(day.add(Duration(minutes: minute))),
+    ].join(', '));
+  }
+
+  Exercise? get _nextMove => courseStepMoves(course!.step).firstOrNull?.ex;
+
+  Today? get _courseToday {
+    final now = courseDay;
+    final routine = todayRoutine;
+    final own = routine != null && routineSlots(routine).isNotEmpty && pendingRoutinesOn(todayDate()).isNotEmpty;
+    switch (now) {
+      case CourseDay.ready:
+        final plan = coursePlan();
+        if (plan.exercises.isEmpty) return null;
+        return Today(TodayKind.course,
+            title: courseTitle,
+            line: '${t.exerciseCount(plan.exercises.length)} · ${minutesLabel(plan)}',
+            exercise: exerciseById(plan.exercises.first.id),
+            plan: plan);
+      case CourseDay.ask:
+        return Today(TodayKind.ask, title: t.readyAgain, line: t.restOver);
+      case CourseDay.later:
+        return Today(TodayKind.wait, title: t.laterToday, line: t.askAgainAt(t.clockTime(course!.askAt!)), exercise: _nextMove);
+      case CourseDay.tired:
+        return own ? null : Today(TodayKind.wait, title: t.moreRest, line: courseNextLine);
+      case CourseDay.moved:
+        final day = courseNext;
+        final when = daysBetween(todayDate(), day) == 1 ? t.tomorrow.toLowerCase() : t.weekday(day.weekday);
+        return own ? null : Today(TodayKind.wait, title: t.workoutMoved(when), line: t.nothingLost, exercise: _nextMove);
+      case CourseDay.sick:
+        return Today(TodayKind.sick, title: t.getWell, line: t.courseWaits);
+      case CourseDay.easy:
+        return own ? null : Today(TodayKind.easy, title: t.easyDay, line: t.bodyNeedsRest);
+      case CourseDay.rest:
+        return own ? null : Today(TodayKind.rest, title: t.restDayShort, line: courseNextLine);
+      case CourseDay.done:
+        if (own) return null;
+        final logged = [for (final s in sessionsOn(todayDate())) if (!FitCore.isStretching(s)) s];
+        return Today(TodayKind.done, title: t.doneToday, line: courseNextLine, logged: logged.lastOrNull);
+    }
   }
 
   Today _parkedToday(WorkoutSession s) {
@@ -116,7 +172,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState {
         : (guideProgress.left / 60).ceil();
     final r = s.routineId == null ? null : routineById(s.routineId!);
     return Today(TodayKind.parked,
-        title: r == null ? t.yourWorkout : routineTitle(r),
+        title: s.course != null ? t.courseWorkout : (r == null ? t.yourWorkout : routineTitle(r)),
         line: t.stoppedHalfway,
         exercise: currentExercise == null ? null : exerciseById(currentExercise!.id),
         left: (done: done, n: left, minutes: !counts));

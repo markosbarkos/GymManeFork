@@ -55,13 +55,14 @@ class TrainReminder {
   Future<void> schedule({
     required int minuteOfDay,
     required bool Function(DateTime day) restOn,
+    int? Function(DateTime day)? minuteOn,
     bool skipToday = false,
     int againMinutes = 0,
   }) =>
-      _serial(() => _schedule(minuteOfDay, skipToday, againMinutes, restOn));
+      _serial(() => _schedule((day) => minuteOn?.call(day) ?? minuteOfDay, skipToday, againMinutes, restOn));
 
-  Future<void> _schedule(
-      int minuteOfDay, bool skipToday, int againMinutes, bool Function(DateTime day) restOn) async {
+  Future<void> _schedule(int Function(DateTime day) minuteOn, bool skipToday, int againMinutes,
+      bool Function(DateTime day) restOn) async {
     if (!enabled) return;
     await _cancel();
     final mode = await reminderMode(_plugin);
@@ -70,6 +71,7 @@ class TrainReminder {
     var slot = 0;
     for (var i = skipToday ? 1 : 0; i < _horizonDays && slot < _slots; i++) {
       final key = DateTime(today.year, today.month, today.day + i);
+      final minuteOfDay = minuteOn(key);
       final day = atClock(key, minuteOfDay ~/ 60, minuteOfDay % 60);
       final again = againMinutes > 0 && minuteOfDay + againMinutes < 24 * 60
           ? day.add(Duration(minutes: againMinutes))

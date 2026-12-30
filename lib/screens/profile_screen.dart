@@ -311,6 +311,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               button: true,
               label: '${titleCase(t.nameLabel)}, ${fit.displayName}',
               excludeSemantics: true,
+              onTap: _rename,
               child: Pressable(
                 scale: 0.97,
                 onTap: _rename,

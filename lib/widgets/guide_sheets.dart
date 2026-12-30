@@ -45,6 +45,27 @@ class _RepsSheetState extends State<_RepsSheet> {
       ]);
 }
 
+enum GuideWait { short, long, easier, stop }
+
+Future<GuideWait?> askWait(BuildContext context) => showAppSheet<GuideWait>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheet) => AppSheet(children: [
+        SheetTitle(t.waitAsk),
+        const SizedBox(height: 18),
+        for (final (i, (what, label)) in [
+          (GuideWait.short, t.wait30),
+          (GuideWait.long, t.wait60),
+          (GuideWait.easier, t.waitEasier),
+          (GuideWait.stop, t.waitStop),
+        ].indexed) ...[
+          if (i > 0) const SizedBox(height: 8),
+          BigChoice(label, onTap: () => Navigator.of(sheet).pop(what)),
+        ],
+      ]),
+    );
+
 Future<EndWhy?> askEnd(BuildContext context) => showAppSheet<EndWhy>(
       context: context,
       isScrollControlled: true,

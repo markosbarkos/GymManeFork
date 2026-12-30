@@ -372,6 +372,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   String? sessionTitle(LoggedSession s) {
     final name = s.name;
     if (name != null) return name;
+    if (s.course != null) return t.courseWorkout;
     final r = routines.where((r) => r.id == s.routineId).firstOrNull;
     if (r == null) return null;
     return r.name.isEmpty ? t.newRoutineName : r.name;

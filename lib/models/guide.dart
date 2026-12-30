@@ -2,11 +2,13 @@ import 'dart:math' as math;
 
 import 'live_session.dart';
 
-enum Phase { ready, work, turn, rest }
+enum Phase { ready, work, turn, rest, learn, again }
 
 enum MoveKind { reps, hold, move, cardio }
 
 const int kReadySeconds = 5;
+const int kLearnSeconds = 20;
+const int kAgainSeconds = 10;
 const int kLeadMs = 3000;
 const int kMediumLevel = 1;
 

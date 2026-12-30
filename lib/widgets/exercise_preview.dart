@@ -149,17 +149,7 @@ class _ExercisePreviewState extends State<_ExercisePreview> {
                             Text(exerciseName(ex),
                                 style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, height: 1.1)),
                             const SizedBox(height: 16),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _meta(gc, t.primaryLabel, muscleLabel(ex.primary)),
-                                const SizedBox(width: 18),
-                                _meta(gc, t.secondaryLabel,
-                                    ex.secondary.isEmpty ? t.none : ex.secondary.map(muscleLabel).join(', ')),
-                                const SizedBox(width: 18),
-                                _meta(gc, t.equipmentLabel, t.equipment(ex.equipment)),
-                              ],
-                            ),
+                            _facts(gc),
                             if (steps.isNotEmpty) ...[
                               const SizedBox(height: 24),
                               Text(titleCase(t.howTo),
@@ -244,19 +234,33 @@ class _ExercisePreviewState extends State<_ExercisePreview> {
         ),
       );
 
-  Widget _meta(GymColors gc, String label, String value) => Flexible(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label.toUpperCase(),
-                style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
-            const SizedBox(height: 5),
-            Text(value,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
-          ],
-        ),
+  Widget _facts(GymColors gc) {
+    final facts = [
+      _meta(gc, t.primaryLabel, muscleLabel(ex.primary)),
+      _meta(gc, t.secondaryLabel, ex.secondary.isEmpty ? t.none : ex.secondary.map(muscleLabel).join(', ')),
+      _meta(gc, t.equipmentLabel, t.equipment(ex.equipment)),
+    ];
+    final tight = MediaQuery.textScalerOf(context).scale(1) * 240 > MediaQuery.sizeOf(context).width - 108;
+    if (tight) return Wrap(spacing: 22, runSpacing: 12, children: facts);
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (final (i, fact) in facts.indexed) ...[
+        if (i > 0) const SizedBox(width: 18),
+        Flexible(child: fact),
+      ],
+    ]);
+  }
+
+  Widget _meta(GymColors gc, String label, String value) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label.toUpperCase(),
+              style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
+          const SizedBox(height: 5),
+          Text(value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
+        ],
       );
 
   Widget _step(GymColors gc, int i, String text, VideoPlayerController? video) {

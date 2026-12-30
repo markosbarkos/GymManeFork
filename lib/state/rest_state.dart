@@ -83,51 +83,64 @@ mixin RestState on FitCore, SettingsState, LibraryState, StatsState, RecoverySta
     return beats == null ? !e.id.contains('walk') : beats >= moderateHeart(profile.age);
   }
 
+  Map<String, MuscleRest> _restsOf(LoggedSession s, List<RestNight> nights, List<RestDay> days) {
+    final known = {for (final m in kMuscles) m.id};
+    final out = <String, MuscleRest>{};
+    final own = <(String, bool), List<LoggedExercise>>{};
+    final helped = <(String, bool), LoggedExercise>{};
+    for (final e in s.exercises) {
+      if (e.workingSets.isEmpty) continue;
+      final kind = _kindOf(e);
+      final cardio = _isCardio(kind);
+      if (kind == 'stretch' || cardio && !_tires(s, e)) continue;
+      (own[(e.primary, cardio)] ??= []).add(e);
+      for (final id in exerciseById(e.id)?.secondary ?? const <String>[]) {
+        final most = helped[(id, cardio)];
+        if (most == null || e.workingSets.length > most.workingSets.length) helped[(id, cardio)] = e;
+      }
+    }
+    for (final key in {...own.keys, ...helped.keys}) {
+      final (id, cardio) = key;
+      if (!known.contains(id)) continue;
+      final main = own[key];
+      final beats = [for (final e in main ?? const <LoggedExercise>[]) ?_cardioHeart(s, e)];
+      final rest = MuscleRest(
+        start: s.date,
+        effort: main == null ? null : _effortFor(s, main, cardio: cardio),
+        helped: main == null ? helped[key]?.primary : null,
+        legs: kLegMuscles.contains(id),
+        cardio: cardio,
+        sets: main?.fold<int>(0, (n, e) => n + e.workingSets.length) ?? 0,
+        minutes: (main?.fold<int>(0, (n, e) => n + _secondsOf(s, e)) ?? 0) ~/ 60,
+        heart: cardio ? (beats.isEmpty ? null : beats.reduce(math.max)) : s.hrAvg,
+        age: profile.age,
+        bmi: bodyMass,
+        sleepNeed: ReadyScore.need(profile.age).low,
+        proteinNeed: (knownWeightKg ?? 0) * kProteinPerKg,
+        nights: nights,
+        days: days,
+      );
+      final other = out[id];
+      if (other == null || rest.ready.isAfter(other.ready)) out[id] = rest;
+    }
+    return out;
+  }
+
+  int _effortFor(LoggedSession s, List<LoggedExercise> main, {required bool cardio}) {
+    if (s.felt case final felt?) return 1 - felt;
+    if (s.course != null && s.level == null) return 1;
+    return s.level ?? (cardio ? ((s.strain ?? 0) >= 4 ? 2 : 0) : _effortOf(main));
+  }
+
   Map<String, MuscleRest> muscleRests({DateTime? now}) {
     final at = now ?? DateTime.now();
-    final known = {for (final m in kMuscles) m.id};
     final out = <String, MuscleRest>{};
     List<RestNight>? nights;
     List<RestDay>? days;
     for (final s in sessions) {
       if (s.date.isAfter(at) || at.difference(s.date).inHours >= kRestMost) continue;
-      final own = <(String, bool), List<LoggedExercise>>{};
-      final helped = <(String, bool), LoggedExercise>{};
-      for (final e in s.exercises) {
-        if (e.workingSets.isEmpty) continue;
-        final ex = exerciseById(e.id);
-        final kind = _kindOf(e);
-        final cardio = _isCardio(kind);
-        if (kind == 'stretch' || cardio && !_tires(s, e)) continue;
-        (own[(e.primary, cardio)] ??= []).add(e);
-        for (final id in ex?.secondary ?? const <String>[]) {
-          final most = helped[(id, cardio)];
-          if (most == null || e.workingSets.length > most.workingSets.length) helped[(id, cardio)] = e;
-        }
-      }
-      for (final key in {...own.keys, ...helped.keys}) {
-        final (id, cardio) = key;
-        if (!known.contains(id)) continue;
-        final main = own[key];
-        final beats = [for (final e in main ?? const <LoggedExercise>[]) ?_cardioHeart(s, e)];
-        final rest = MuscleRest(
-          start: s.date,
-          effort: main == null
-              ? null
-              : s.level ?? (cardio ? ((s.strain ?? 0) >= 4 ? 2 : 0) : _effortOf(main)),
-          helped: main == null ? helped[key]?.primary : null,
-          legs: kLegMuscles.contains(id),
-          cardio: cardio,
-          sets: main?.fold<int>(0, (n, e) => n + e.workingSets.length) ?? 0,
-          minutes: (main?.fold<int>(0, (n, e) => n + _secondsOf(s, e)) ?? 0) ~/ 60,
-          heart: cardio ? (beats.isEmpty ? null : beats.reduce(math.max)) : s.hrAvg,
-          age: profile.age,
-          bmi: bodyMass,
-          sleepNeed: ReadyScore.need(profile.age).low,
-          proteinNeed: (knownWeightKg ?? 0) * kProteinPerKg,
-          nights: nights ??= _restNights,
-          days: days ??= _restDays(at),
-        );
+      final rests = _restsOf(s, nights ??= _restNights, days ??= _restDays(at));
+      for (final MapEntry(key: id, value: rest) in rests.entries) {
         final other = out[id];
         if (!rest.isReady(at) && (other == null || rest.ready.isAfter(other.ready))) out[id] = rest;
       }

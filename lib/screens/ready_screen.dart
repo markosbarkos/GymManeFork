@@ -9,6 +9,7 @@ import '../services/health_metrics.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../widgets/course_sheets.dart';
 import '../widgets/entrance.dart';
 import '../widgets/health_cards.dart';
 import '../widgets/look_kit.dart';
@@ -120,7 +121,7 @@ class ReadyScreen extends StatelessWidget {
               child: TopKey(PhosphorIconsRegular.caretLeft, size: 22, label: t.back, onTap: fit.popRoute),
             ),
             const SizedBox(height: 10),
-            if (today != null) _center(_card(gc, today)),
+            if (today != null) _center(_card(context, gc, today)),
             if (lines.isNotEmpty) ...[
               const SizedBox(height: 22),
               _center(Padding(
@@ -153,8 +154,9 @@ class ReadyScreen extends StatelessWidget {
         ),
       );
 
-  Widget _card(GymColors gc, ReadyToday today) {
+  Widget _card(BuildContext context, GymColors gc, ReadyToday today) {
     final face = readyFace(gc, today);
+    final asks = fit.courseOn && !const {CourseDay.ready, CourseDay.done, CourseDay.sick}.contains(fit.courseDay);
     return LookCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -167,6 +169,13 @@ class ReadyScreen extends StatelessWidget {
             child: Text(readyStory(today),
                 style: AppTheme.f(16.5, weight: FontWeight.w600, color: gc.text, height: 1.45)),
           ),
+        if (asks) ...[
+          const SizedBox(height: 12),
+          Dock([
+            DockKey(label: t.moreTime, flex: 15, onTap: () => showCourseNo(context)),
+            DockKey(label: t.imReady, main: true, onTap: () => showCourseYes(context)),
+          ]),
+        ],
       ]),
     );
   }
@@ -233,7 +242,7 @@ class _UsualPainter extends CustomPainter {
     bar(0, size.width);
     final usual = line.usual;
     if (usual == null) return;
-    final wide = usual.high - usual.low;
+    final wide = usual.high > usual.low ? usual.high - usual.low : 1.0;
     final from = math.min(usual.low - wide * 1.6, line.now - wide * 0.3);
     final to = math.max(usual.high + wide * 1.6, line.now + wide * 0.3);
     double at(double v) => (v - from) / (to - from) * size.width;

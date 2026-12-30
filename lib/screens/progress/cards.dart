@@ -107,17 +107,20 @@ class _TimeCardState extends State<_TimeCard> {
           : year
               ? _timeText(seconds)
               : '${(seconds / 60).round()}';
+      void pick() {
+        HapticFeedback.selectionClick();
+        setState(() => _picked = chosen || seconds <= 0 ? null : i);
+      }
+
       return Semantics(
         button: true,
         selected: chosen,
         label: '${_full(slot)}, ${_timeText(seconds)}',
         excludeSemantics: true,
+        onTap: pick,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () {
-            HapticFeedback.selectionClick();
-            setState(() => _picked = chosen || seconds <= 0 ? null : i);
-          },
+          onTap: pick,
           child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
             SizedBox(
               height: 17,

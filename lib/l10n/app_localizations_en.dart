@@ -1623,7 +1623,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String habitFocus(String day) {
-    return 'what you usually train on $day';
+    return 'What you usually train on $day';
   }
 
   @override
@@ -9746,4 +9746,297 @@ class AppLocalizationsEn extends AppLocalizations {
   String stressLess(int n) {
     return '−$n %';
   }
+
+  @override
+  String get readyAsk => 'Ready?';
+
+  @override
+  String get newMove => 'New move';
+
+  @override
+  String get waitAsk => 'What do you need?';
+
+  @override
+  String get wait30 => '30 more seconds';
+
+  @override
+  String get wait60 => '1 more minute';
+
+  @override
+  String get waitEasier => 'Make it easier';
+
+  @override
+  String get waitStop => 'Stop for today';
+
+  @override
+  String get notYet => 'Not yet';
+
+  @override
+  String get upperBody => 'Upper body';
+
+  @override
+  String get lowerBody => 'Lower body';
+
+  @override
+  String get yes => 'Yes';
+
+  @override
+  String get readyAgain => 'Ready to train again?';
+
+  @override
+  String get restOver => 'Your rest is over';
+
+  @override
+  String get laterToday => 'Later today';
+
+  @override
+  String askAgainAt(String time) {
+    return 'You get asked again at $time';
+  }
+
+  @override
+  String get moreRest => 'One more rest day';
+
+  @override
+  String workoutMoved(String day) {
+    return 'Moved to $day';
+  }
+
+  @override
+  String get nothingLost => 'Nothing lost';
+
+  @override
+  String get getWell => 'Get well first';
+
+  @override
+  String get courseWaits => 'Your course waits';
+
+  @override
+  String get easyDay => 'Easy day';
+
+  @override
+  String get bodyNeedsRest => 'Your body needs rest';
+
+  @override
+  String get courseWorkout => 'Course workout';
+
+  @override
+  String get readyNow => 'I’m ready now';
+
+  @override
+  String get imBetter => 'I’m better';
+
+  @override
+  String get howToGo => 'How do you want to go?';
+
+  @override
+  String get goEasy => 'Go easy';
+
+  @override
+  String get goEasyWhat => 'One set each';
+
+  @override
+  String get goNormal => 'Go normal';
+
+  @override
+  String get goNormalWhat => 'The plan you have';
+
+  @override
+  String get goHarder => 'A little harder';
+
+  @override
+  String get goHarderWhat => 'One more set each';
+
+  @override
+  String get noHours => 'A few more hours';
+
+  @override
+  String get noTired => 'Still tired, one more rest day';
+
+  @override
+  String noBusy(String day) {
+    return 'Too busy, do it $day';
+  }
+
+  @override
+  String get noSick => 'I’m sick, pause my course';
+
+  @override
+  String breakAfter(int n) {
+    return '$n s break after each set';
+  }
+
+  @override
+  String get canChange => 'It can change with how you train.';
+
+  @override
+  String get sameMuscles => 'Same muscles, so your course stays on track.';
+
+  @override
+  String get nothingFits => 'Nothing else fits here';
+
+  @override
+  String get howWasIt => 'How was it?';
+
+  @override
+  String get wasEasy => 'Too easy';
+
+  @override
+  String get wasRight => 'Just right';
+
+  @override
+  String get wasHard => 'Too hard';
+
+  @override
+  String get allMovesDone => 'All exercises done';
+
+  @override
+  String get stepLearn => 'Learn the moves';
+
+  @override
+  String get stepSecond => 'A second set';
+
+  @override
+  String get stepLonger => 'Longer sets';
+
+  @override
+  String get stepShorter => 'Shorter breaks';
+
+  @override
+  String get stepSets => 'One more set';
+
+  @override
+  String get stepAgain => 'Same again';
+
+  @override
+  String get stepFresh => 'A fresh mix';
+
+  @override
+  String get stepAll => 'All the new moves';
+
+  @override
+  String get partStart => 'Start';
+
+  @override
+  String get partBase => 'Base';
+
+  @override
+  String get partBuild => 'Build';
+
+  @override
+  String get partGrow => 'Grow';
+
+  @override
+  String get partAdvanced => 'Advanced';
+
+  @override
+  String partMore(int n) {
+    return 'Advanced $n';
+  }
+
+  @override
+  String stepNo(int n) {
+    return 'Step $n';
+  }
+
+  @override
+  String fromStep(int n) {
+    return 'From step $n';
+  }
+
+  @override
+  String partFrom(String part, int n) {
+    return '$part, from step $n';
+  }
+
+  @override
+  String daysAWeek(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days a week',
+      one: '1 day a week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String workoutsOf(int done, int all) {
+    return '$done of $all workouts done';
+  }
+
+  @override
+  String setsEach(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n sets each',
+      one: '1 set each',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String newMoveWith(String what) {
+    return 'New move, $what';
+  }
+
+  @override
+  String workoutsN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n workouts',
+      one: '1 workout',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alsoMuscles(String names) {
+    return 'Also $names';
+  }
+
+  @override
+  String andMore(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n more moves, they change each time',
+      one: '1 more move, it changes each time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get coursePause => 'Pause the course';
+
+  @override
+  String get courseCarryOn => 'Carry on with the course';
+
+  @override
+  String get courseOver => 'Start over';
+
+  @override
+  String get courseOverSure => 'Start the course over?';
+
+  @override
+  String get courseOverWhy => 'You go back to step 1. Your history stays.';
+
+  @override
+  String get coursePaused => 'The course is paused';
+
+  @override
+  String andLast(String first, String last) {
+    return '$first and $last';
+  }
+
+  @override
+  String get countForCourse => 'Count for your course';
+
+  @override
+  String get moreTime => 'More time';
+
+  @override
+  String get imReady => 'I’m ready';
 }

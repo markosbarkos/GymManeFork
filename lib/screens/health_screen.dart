@@ -190,6 +190,7 @@ class ReadyDoor extends StatelessWidget {
       button: true,
       label: '${t.readyTitle}, ${face.line}${face.score == null ? '' : ', ${face.score}'}',
       excludeSemantics: true,
+      onTap: () => fit.pushRoute('ready'),
       child: Pressable(
         scale: 0.98,
         onTap: () => fit.pushRoute('ready'),

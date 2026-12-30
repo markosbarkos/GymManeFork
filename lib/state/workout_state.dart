@@ -2252,7 +2252,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       final entry = LoggedSession(s.loggedAt ?? DateTime.now(), s.summaryDuration ?? 0, logged, routineId: s.routineId,
           name: s.name,
           deload: s.deload,
-          level: s.level ?? (guided && !s.manual ? level : null));
+          level: s.level ?? (guided && !s.manual && s.course == null ? level : null),
+          course: s.course?.step);
       final rated = _checkInBefore;
       if (rated != null) {
         entry.sleep = rated.sleep;
@@ -2860,6 +2861,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
         ..kcal = was.kcal
         ..oxygen = was.oxygen
         ..split = was.split
+        ..course = was.course
+        ..felt = was.felt
         ..band = was.band;
     }
     for (final e in entry.exercises) {

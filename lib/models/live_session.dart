@@ -124,6 +124,51 @@ class SessionExercise {
 
 enum EndWhy { hard, time, sick, just }
 
+class CourseRun {
+  CourseRun(this.step, this.sets, this.day, {Map<String, String>? bases}) : bases = {...?bases};
+
+  final int step;
+  final int sets;
+  final DateTime day;
+  final Map<String, String> bases;
+  final Map<String, int> tough = {};
+  int rests = 0;
+  int cuts = 0;
+  bool eased = false;
+
+  Map<String, dynamic> toJson() => {
+        's': step,
+        'n': sets,
+        'd': day.toIso8601String(),
+        'b': bases,
+        if (tough.isNotEmpty) 't': tough,
+        if (rests > 0) 'r': rests,
+        if (cuts > 0) 'c': cuts,
+        if (eased) 'e': true,
+      };
+
+  static CourseRun? fromJson(Object? raw) {
+    if (raw is! Map || raw['s'] is! num) return null;
+    final day = DateTime.tryParse('${raw['d']}');
+    if (day == null) return null;
+    int n(String k) => raw[k] is num ? (raw[k] as num).toInt() : 0;
+    final bases = raw['b'], tough = raw['t'];
+    return CourseRun(n('s'), n('n'), day, bases: {
+      if (bases is Map)
+        for (final e in bases.entries)
+          if (e.key is String && e.value is String) e.key as String: e.value as String,
+    })
+      ..rests = n('r')
+      ..cuts = n('c')
+      ..eased = raw['e'] == true
+      ..tough.addAll({
+        if (tough is Map)
+          for (final e in tough.entries)
+            if (e.key is String && e.value is num) e.key as String: (e.value as num).toInt(),
+      });
+  }
+}
+
 class WorkoutSession {
   WorkoutSession();
 
@@ -148,8 +193,9 @@ class WorkoutSession {
   GuideClock? guide;
   List<SetSpot> trail = [];
   EndWhy? ended;
+  CourseRun? course;
 
-  bool get lone => exercises.length == 1 && routineId == null && !manual;
+  bool get lone => exercises.length == 1 && routineId == null && !manual && course == null;
 
   int? get restRemaining {
     final frozen = restFrozen;
@@ -187,6 +233,8 @@ class WorkoutSession {
         if (lastDoneElapsed != null) 'le': lastDoneElapsed,
         if (guide != null) 'gd': guide!.toJson(),
         if (trail.isNotEmpty) 'tr': [for (final t in trail) [t.ex, t.set]],
+        if (ended case final why?) 'why': why.index,
+        if (course case final run?) 'cr': run.toJson(),
       };
 
   factory WorkoutSession.fromJson(Map<String, dynamic> j) => WorkoutSession()
@@ -210,6 +258,8 @@ class WorkoutSession {
     ..lastDoneAt = DateTime.tryParse((j['ld'] as String?) ?? '')
     ..lastDoneElapsed = (j['le'] as num?)?.toInt()
     ..guide = GuideClock.fromJson(j['gd'])
+    ..ended = j['why'] is num ? EndWhy.values.elementAtOrNull((j['why'] as num).toInt()) : null
+    ..course = CourseRun.fromJson(j['cr'])
     ..trail = [
       for (final t in j['tr'] is List ? j['tr'] as List : const [])
         if (t is List && t.length == 2 && t[0] is num && t[1] is num) (ex: (t[0] as num).toInt(), set: (t[1] as num).toInt()),
