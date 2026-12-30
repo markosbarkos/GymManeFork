@@ -2,11 +2,41 @@
 
 Changes of this fork, newest first. The original project's own changes up to 2.9.0 are in [its releases](https://github.com/InlitX/GymMane/releases).
 
-Keep it going: add a line under **Unreleased** with every change a person can notice, and move the lines under a version when one is built. Commit ids are on branch `next-update`.
+Keep it going: add a line under **Unreleased** with every change a person can notice, and move the lines under a version when one is built. Commit ids are on branch `next-update`. A short version with names is in [TIMELINE.md](TIMELINE.md).
 
 ## Unreleased
 
-- Documentation for the next developer: `AGENTS.md`, `docs/`, this file. No change in the app.
+By **Claude (QA audit)**. Each number leads to [docs/QA_REPORT.md](docs/QA_REPORT.md), with the places in the code and the tests.
+
+### New
+- Mark a day off in the past workouts: tap the day, "Mark as day off". Days off have a quiet circle in the calendar. (QA-021)
+
+### Fixed, data
+- A wrong file under "Import backup" is refused. It used to erase everything. (QA-001)
+- Restoring a backup is all or nothing. (QA-005, QA-006)
+- A workout that was opened again survives when Android closes the app, and comes back when nothing was ticked. (QA-002, QA-003)
+- Answers and band numbers added to a finished workout are saved. (QA-004)
+- "Delete everything" also resets the settings around training, photos and voice. (QA-011)
+
+### Fixed, numbers
+- Meals by AI: decimals, kJ, grams and milligrams are read right. (QA-008)
+- Workouts from other apps: dates, AM and PM, units, other alphabets, no doubles. (QA-007)
+- An exercise with its own unit shows it everywhere. (QA-010)
+- Records are counted the same everywhere. (QA-012)
+- A light week makes assisted machines easier, not harder. (QA-013)
+- The streak knows the rest days of the course and sick days. (QA-020)
+
+### Fixed, small
+- Saved blood pressure can be opened again. (QA-022)
+- Pasted plans and shared meal plans with odd values no longer crash. (QA-009, QA-018)
+- Rotation, workouts after midnight, taking out an exercise, times over an hour. (QA-014 to QA-017)
+- Food goals of days ahead, meal prep, order of meal plans, snacks after midnight. (QA-018)
+- Food for a later day reaches Health Connect, and "Keep training" leaves no double there. (QA-019)
+- Photo reminder, date of a goal. (QA-023, QA-024)
+
+### For developers
+- Phone checks run on Android 16 only and keep pictures. Long answers of the app are no longer cut.
+- Documentation for the next developer: `AGENTS.md`, `docs/`, this file.
 - The tool that makes the exercise drawings is now in the repository: `tool/figure/`.
 
 ## 1.1.0 (build 28), 2026-12-30

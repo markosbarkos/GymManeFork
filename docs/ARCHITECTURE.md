@@ -124,7 +124,9 @@ Rules that can be tested alone live in `lib/services/` and `lib/models/` as plai
 ### 5.3 Never lose data
 
 - `openStore()` loads the whole text. If a part throws, it loads key by key, keeps what works, sets the original text aside and shows "Some data couldn't be opened. A copy is kept."
-- Restoring a backup goes through `tryApplyBackup`: if anything fails, the state before is put back.
+- A file counts as a backup only with a profile and a list of workouts (`looksLikeBackup`). Everything else is refused before anything is touched.
+- Restoring a backup goes through `tryApplyBackup`: if anything fails, the state before is put back. `restoreBackupZip` also takes back every picture it wrote, and deletes old pictures only after the restored data is on the disk (`persistNow`).
+- A workout opened again from the history carries the original inside the running workout (`WorkoutSession.reopened`, saved as `ro`; `fromHistory`, saved as `fh`). It comes back when nothing was ticked or the workout is thrown away, also after Android closed the app.
 - Removed features leave their old data alone. Tape measurements are gone from the app, but `_tapeOnce` still carries saved ones through every save and backup.
 - Exercises that were merged keep working through `packages/sync/lib/merged_exercises.dart` and `withMergedExercises`.
 

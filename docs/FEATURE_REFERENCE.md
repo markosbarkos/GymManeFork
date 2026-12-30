@@ -130,7 +130,7 @@ The bar at the bottom holds Home, Exercises, Health and Food. Swiping on the bar
 
 ## 9. Health (Works)
 
-- **What:** Ready to train at the top, two tiles for Sleep and Muscles, then one row per value: heart rate, resting heart rate, stress, blood oxygen, HRV, breathing rate, steps, distance, active calories. Only values that exist or were turned on are shown. The page for blood pressure is still in the code (`pressure_screen.dart`), but no button leads to it any more, see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+- **What:** Ready to train at the top, two tiles for Sleep and Muscles, then one row per value: heart rate, resting heart rate, stress, blood oxygen, HRV, breathing rate, steps, distance, active calories. Only values that exist or were turned on are shown. Blood pressure (`pressure_screen.dart`) has a row only when readings are saved, because the band can't measure it.
 - **One value:** a tap opens a sheet with a graph of the day (tap or slide for the time), the last 7 days, lowest, average, highest, "What's normal" behind a question mark, and where the value came from. Stress also offers "Breathe for a minute" while it is high, and "What lowers your stress" once enough days are known.
 - **Sleep:** total time, stages edge to edge, one line at a time under it (heart rate, oxygen or stress), naps, the week, a sleep goal, and "Full view" for the night on its side.
 - **Rules:** a value that is missing is missing. Nothing is estimated, and nothing on this page can be typed in. The line "Your band is not a medical device." stays.
@@ -175,13 +175,14 @@ The bar at the bottom holds Home, Exercises, Health and Food. Swiping on the bar
 
 - **Progress:** "Week", "Month", "Year" with time and workouts, the body map with minutes per muscle, "Not yet: …", bars you can tap, the lifts with their change, achievements and body.
 - **Behind the three dots:** past workouts, report, share, colour of the body map.
-- **History:** a calendar per month and a card per workout. One workout shows its sets, muscles, heart rate, calories and notes.
+- **History:** a calendar per month and a card per workout. One workout shows its sets, muscles, heart rate, calories and notes. A tap on a day without a workout logs one or marks it as a day off (sick, travel, injury, rest); days off have a quiet circle.
+- **Streak:** days in a row with a workout. Days off, days without a plan and the breaks the course plans don't break it. Being sick in the course doesn't either.
 - **Achievements:** a quiet list. 14 first times (first workout, push-up, dip, pull-up, pistol squat, L-sit, handstand, muscle-up, front lever, human flag, planche, and squat, bench and deadlift with your own weight) and 7 lines that go on (workouts, hours, weeks in a row, course parts, nights of 7 hours, days of 8,000 steps, days with enough protein). A tap opens the exercise. Nothing pops up; after a workout a new one is one small chip.
 - **Body:** weight with a trend, goal and rate, and photos.
 - **Report:** summary, training, nutrition or everything over chosen dates, as PDF or CSV.
 - **Recap:** the month or the year as pages to swipe and a card to share. It opens by pulling down on the profile page, and in the Christmas season (December to 6 January) from a button on Home. It is part of the original app. The "weekly recap" on the owner's list is something else and does not exist yet.
 - **Inside:** `progress_screen.dart` with `progress/`, `feats.dart`, `feats_state.dart`, `feats_sheet.dart`, `stats_state.dart`, `time_state.dart`, `report_state.dart`, `report_content.dart`, `history_screen.dart`, `recap_screen.dart`.
-- **Tests:** `feats`, `stats_totals`, `stats_realdata`, `train_time`, `records`, `history`, `three_pages`, `report`, `report_csv`, `report_kinds`.
+- **Tests:** `feats`, `stats_totals`, `stats_realdata`, `train_time`, `records`, `history`, `three_pages`, `report`, `report_csv`, `report_kinds`, `day_off`.
 
 ## 14. Profile, photos and gym pass (Original, tidied)
 

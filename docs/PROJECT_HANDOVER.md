@@ -24,10 +24,12 @@
 
 | | Document | Why | When |
 |---|---|---|---|
+| 0 | [`TIMELINE.md`](../TIMELINE.md) | who changed what last, in which version. Add your own entry with every push | must |
 | 1 | [`AGENTS.md`](../AGENTS.md) | the rules, the owner's wishes, what is forbidden | must |
 | 2 | this file | the picture | must |
 | 3 | [CURRENT_STATE.md](CURRENT_STATE.md) | what is true today | must |
 | 4 | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | faults, open wishes, next steps | must |
+| 4 | [QA_REPORT.md](QA_REPORT.md) | every fault that was found, how it was fixed and checked | before you look for a fault |
 | 5 | [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md) | what each part does and where it is | the parts you touch, once all of it |
 | 6 | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | exact look, components, design rules | **before any visual change** |
 | 7 | [ARCHITECTURE.md](ARCHITECTURE.md) | how it works inside | **before changes to state, saving, navigation, sync, native code** |
@@ -82,8 +84,8 @@ With reasons: [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md).
 
 ## 6. What is open
 
-1. **Three small faults** found while writing this: the streak ignores the course's rest days, days off can't be marked without a hidden card, and the blood pressure page has no way in. [KNOWN_ISSUES.md](KNOWN_ISSUES.md), section 1.
-2. **Proof on a real phone.** Version 1.1.0 was never opened on a real Android system by the developer. Listen to the owner first.
+1. **The check of the whole app.** What was found, fixed and still has to be looked at: [QA_REPORT.md](QA_REPORT.md).
+2. **The owner's own phone.** Test phones on GitHub are not a Xiaomi phone with a band. Listen to the owner first.
 3. **Wishes on hold**, not to be started without a word: weekly recap with months and journal, vitamin pills, more exercises without equipment, the rest of "My workouts" in the new look.
 4. **Fixes of the original project** since our starting point, to be looked at one by one.
 

@@ -200,14 +200,14 @@ gh run watch <run id>
 
 - About 9 minutes. The APK is the artifact **GymMane-apk** of the run and is kept for 90 days. Downloading an artifact needs a GitHub login.
 - The job builds and uploads the APK first and then analyzes and tests, so a red run can still have an APK. **Do not hand over an APK from a red run** without saying what failed.
-- `-f phones=true -f only=everything|workout|pages|coach|drawings` also opens the app on Android 16, 15 and 14. `-f before=<commit>` first installs an older version. `-f built=<run id>` repeats a check without building.
+- `-f phones=true -f only=everything|workout|pages|coach|drawings` also opens the app on Android 16, the only version the owner wants checked. `-f show=true` writes the pictures into the log for an agent that can't download them. `-f before=<commit>` first installs an older version. `-f built=<run id>` repeats a check without building.
 - **Signing:** the repository secret `APK_KEY` holds the key as base64. It must stay the same, or phones refuse to update over the installed app. Never print it, never replace it, never commit a key.
 - The version code is made from the run number, so every new build installs over the last one.
 - `build-apk.yml`, `build-ios.yml`, `selfhost.yml` and the issue workflows belong to the original project's releases. Do not use them.
 
 ## 10. Git
 
-- Work on `next-update`. `main` is what people and new agents see first on GitHub. It was moved up to `next-update` on 2026-12-30. When a version is finished, offer to move it up again (`git push origin next-update:main`, it only ever goes forward). Do not merge, rename or force-push branches without being asked.
+- Work on `next-update`. `main` is what people and new agents see first on GitHub. The owner wants both to hold the same, without being asked: after every push also `git push origin next-update:main` (it only ever goes forward). Do not merge, rename or force-push branches without being asked.
 - One topic per commit. First line: what the person notices, in plain words. Body: the reason and anything odd. That is where the "why" of this project lives.
 - Never commit keys, tokens, backups, personal data or real health data. The repository is public.
 - Push after every finished step, so that nothing exists only in a sandbox.
@@ -236,7 +236,9 @@ These files are part of the product. A change is finished when they are right ag
 
 | You changed | Update |
 |---|---|
+| anything at all that you push | an entry on top of `TIMELINE.md`: date, version, your name, the basic changes |
 | anything a person can notice | `CHANGELOG.md` under Unreleased, `FEATURE_REFERENCE.md` |
+| a fault, found or fixed | `QA_REPORT.md` |
 | a colour, size, part, motion | `DESIGN_SYSTEM.md` |
 | files added, moved, removed | `CODEBASE_MAP.md` |
 | state, saving, navigation, a bridge, a sync, a rule with numbers | `ARCHITECTURE.md` |

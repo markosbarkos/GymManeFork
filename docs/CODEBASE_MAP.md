@@ -62,7 +62,7 @@ Where everything is. How it works together is in [ARCHITECTURE.md](ARCHITECTURE.
 | `measures_state.dart` | `MeasuresState` | blood pressure, body fat from imports, height label |
 | `moments_state.dart` | `MomentsState` | photos of a workout |
 | `timeline_state.dart` | `TimelineState` | progress photos and comparison |
-| `stats_state.dart` | `StatsState` | history, records, streaks, volume, heat, goals, editing logged workouts |
+| `stats_state.dart` | `StatsState` | history, records, streaks (`excusedOn` and `restRoom` are answered by the course in `course_state.dart`), volume, heat, goals, editing logged workouts |
 | `xiaomi_state.dart` | `XiaomiState` | sign-in, sign-out, Xiaomi refresh, inbox of the background job |
 | `steps_state.dart` | `StepsState` | steps from band or phone |
 | `recovery_state.dart` | `RecoveryState` | sauna, cold, contrast, breathing sessions |

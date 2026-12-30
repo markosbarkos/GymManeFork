@@ -5,7 +5,7 @@
 
 **The project:** GymManeFork, a free gym app for Android in Flutter and Kotlin. It builds a training course that adapts, leads through every workout with line drawings, reads the Mi Band, and tracks food, sleep and recovery. It is a fork of [InlitX/GymMane](https://github.com/InlitX/GymMane) (GPL-3.0), made for one person, "the owner".
 
-**You have no memory of earlier work. The documents are your memory.** Start with [`docs/PROJECT_HANDOVER.md`](docs/PROJECT_HANDOVER.md). It says what to read, in which order.
+**You have no memory of earlier work. The documents are your memory.** Look at [`TIMELINE.md`](TIMELINE.md) for what changed last and who did it, then start with [`docs/PROJECT_HANDOVER.md`](docs/PROJECT_HANDOVER.md). It says what to read, in which order.
 
 ## 1. Before you change anything
 
@@ -67,7 +67,7 @@
 5. Keep the global `fit` with its mixins. No new state library, no new packages without a strong reason.
 6. Add or change tests for the behaviour.
 7. Check: analyzer, all tests, and for anything visible dark, light, 320 × 568 with large text, sideways, calm motion. Look at real pictures of the page.
-8. Update the documents (section 7), commit with the reason, push to `next-update`.
+8. Update `TIMELINE.md` and the documents (section 7), commit with the reason, push to `next-update` and `main`. The owner allowed that without asking (2026-12-30). Both branches always hold the same.
 
 Details and recipes: `docs/DEVELOPMENT_GUIDE.md`.
 
@@ -75,11 +75,15 @@ Details and recipes: `docs/DEVELOPMENT_GUIDE.md`.
 
 - **Build an APK only when the owner asks for one.** Not after every change.
 - A build is `gh workflow run apk.yml --ref next-update -f phones=false`. Wait until it is finished and green, then give the link to the artifact and say how to install it in one line.
-- **Checks on test phones** (`phones=true`) only when a fault on a phone is being looked for, or when the owner asks. They take too long otherwise.
+- **Checks on test phones** (`phones=true`) only when a fault on a phone is being looked for, or when the owner asks. They take too long otherwise. **Android 16 only** (the owner, 2026-12-30).
 - Raise the version when a new APK with changes is handed over. It stands in three files (`docs/DEVELOPMENT_GUIDE.md` section 8).
 - Before a bigger update tell the owner to save a backup first (Settings › Data & backup › Export backup).
 
 ## 7. Documents are part of the work
+
+**First [`TIMELINE.md`](TIMELINE.md), with every push** (the owner, 2026-12-30): one entry on top with the date, the version of the app, **your own name**, and the basic changes in plain words. Other agents and the owner must see at a glance who changed what, when, and in which version. Never rewrite the entry of another agent.
+
+**A fault you found or fixed** goes into [`docs/QA_REPORT.md`](docs/QA_REPORT.md) with the next number: how to see it, why it happened, what you changed, which test proves it.
 
 A change is not finished until these are true again: `CHANGELOG.md`, `docs/FEATURE_REFERENCE.md`, `docs/DESIGN_SYSTEM.md`, `docs/ARCHITECTURE.md`, `docs/CODEBASE_MAP.md`, `docs/CURRENT_STATE.md`, `docs/KNOWN_ISSUES.md`, `docs/DEVELOPMENT_HISTORY.md` for decisions and dropped ideas, and this file for new rules. Which one for which change: `docs/DEVELOPMENT_GUIDE.md` section 12. Set the date and commit at the top.
 

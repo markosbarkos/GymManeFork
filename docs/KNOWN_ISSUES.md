@@ -1,6 +1,6 @@
 # Known issues and open work
 
-> Documented on 2026-12-30 from branch `next-update`, commit `45a7356` (version 1.1.0+28).
+> Documented on 2026-12-30 (version 1.1.0+28), kept up to date by Claude (QA audit).
 
 What is broken, unproven, unfinished or outdated, and what to do about it. Remove an entry when it is fixed and add the fix to `CHANGELOG.md`.
 
@@ -8,23 +8,9 @@ What is broken, unproven, unfinished or outdated, and what to do about it. Remov
 
 ## 1. Faults in the app
 
-### 1.1 The streak does not know the course's rest days (proven)
+The three faults that stood here (streak and rest days of the course, no way to mark a day off, blood pressure page) are fixed: [QA_REPORT.md](QA_REPORT.md), QA-020 to QA-022. New faults are numbered there.
 
-- **What happens:** someone who follows the course exactly, for example every second day, never gets a streak over 1. After a rest day it is 0 or 1 again.
-- **Why:** `_streak()` in `lib/state/stats_state.dart` lets a day pass only when it is marked as a day off, or when the person has an own weekly plan or rotation. The course is newer and was not added there. The weekly goal does follow the course (`course_state.dart`), so the option "Streak by weekly goal" gives the right number.
-- **Tested on 2026-12-30:** workouts today and 2, 4 and 6 days ago with a course running give a streak of 1.
-- **Suggested fix:** while a course is on, let the days between two course workouts pass, up to the day the next one was due, or count by the weekly goal while a course is on. Add a case to `test/course_test.dart`.
-
-### 1.2 No way to mark a sick, travel or rest day unless a hidden Home card is on (proven)
-
-- **What happens:** the only way in is a long press on a day in the week card on Home (`showDayOffSheet` in `home_screen.dart`). That card is off by default since 1.1.0. Two help answers ("How do I mark a rest, sick or travel day?", "Why did my streak break?") still tell people to press a day on Home.
-- **Suggested fix:** open the same sheet from a place that is always there, for example a day in Progress or History, and correct the two answers. In the course "I'm sick" already covers sickness.
-
-### 1.3 The blood pressure page cannot be opened (proven)
-
-- **What happens:** `lib/screens/pressure_screen.dart` works, but no button leads to it since the tape measurements were removed (`163c634`). They were its last way in. Saved readings stay in the data and in reports.
-- **Same reason:** body temperature, floors and elevation are still in the code but cannot be switched on, because the list only offers what a Mi Band can fill (`HealthMetric.offered`).
-- **Suggested fix:** ask the owner whether blood pressure is wanted. If yes, a row in "Health data"; if no, remove the page and keep the saved readings.
+Still true: body temperature, floors and elevation are in the code but cannot be switched on, because the list only offers what a Mi Band can fill (`HealthMetric.offered`).
 
 ## 2. Not proven yet
 

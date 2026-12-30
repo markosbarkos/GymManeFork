@@ -6,16 +6,16 @@
 |---|---|
 | **Date** | 2026-12-30 |
 | **Branch** | `next-update` |
-| **Commit** | `45a7356` (the app), plus the documentation commits after it, which do not change the app |
+| **Commit** | `45a7356` is the app of version 1.1.0. After it came fixes that are in no APK yet: [TIMELINE.md](../TIMELINE.md) |
 | **Version** | 1.1.0, build number 28 (`1.1.0+28`) |
 | **Last APK** | [run 52702436686](https://github.com/markosbarkos/GymManeFork/actions/runs/52702436686), artifact `GymMane-apk`, kept until the end of March 2027 |
 | **That run** | everything green: analyzer without errors or warnings, 1,988 tests passed, 6 skipped |
 | **Handed over** | yes, on 2026-12-30 |
-| **Seen on a real Android system** | no. The owner skipped the phone checks for this version. Version 1.0.7 passed them on Android 16, 15 and 14 |
+| **Seen on a real Android system** | yes, on an Android 16 test phone on 2026-12-30, no crash: [QA_REPORT.md](QA_REPORT.md), section 4. Only Android 16 is checked from now on |
 
 ## 1. In one paragraph
 
-GymMane is a working Android app. The big update that the owner planned on 27 December is finished: a course that adapts, a new introduction, a new look, workouts by sets, simpler food, better recovery, 606 exercises with line drawings, quiet achievements. Nothing is half built in the code. What is open are three small faults that were found while writing these documents, the proof on a real phone, and wishes that are on hold.
+GymMane is a working Android app. The big update that the owner planned on 27 December is finished: a course that adapts, a new introduction, a new look, workouts by sets, simpler food, better recovery, 606 exercises with line drawings, quiet achievements. Nothing is half built in the code. What is open is in the quality report ([QA_REPORT.md](QA_REPORT.md), section 5), and wishes that are on hold.
 
 ## 2. What works
 
@@ -25,10 +25,8 @@ Everything in [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md) with the status "Work
 
 | | Where to read |
 |---|---|
-| Streak ignores the course's rest days | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) 1.1 |
-| No visible way to mark a day off | 1.2 |
-| Blood pressure page has no way in | 1.3 |
-| 1.1.0 unproven on a real phone | 2 |
+| The check of the whole app goes on | [QA_REPORT.md](QA_REPORT.md), section 5 |
+| Not proven yet | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) 2 |
 | Wishes on hold: weekly recap, vitamin pills, more exercises, rest of the new look | 6 |
 | Fixes of the original project 2.10.0 | 7 |
 
@@ -67,5 +65,4 @@ No other work was started and left unfinished. Everything that exists is pushed.
 |---|---|---|
 | `README.md` | tap muscles, pick Easy, Medium or Hard, every set on a timer | the course comes first, by sets is the default |
 | `CONTRIBUTING.md` | the original's way of working, an older folder list | `AGENTS.md` and `docs/DEVELOPMENT_GUIDE.md` count |
-| Help in the app: day off, streak | long press a day on Home | only if the week card is switched on |
 | `SELFHOST.md`, `WEAR.md`, `MCP.md` | the original's releases and links | not maintained here |

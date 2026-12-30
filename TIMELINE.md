@@ -1,0 +1,64 @@
+# Timeline
+
+Who changed what, in which version of the app, newest first. Plain words only.
+
+**Every agent adds an entry on top with every push:** date, app version, your name, the basic changes. That is all.
+More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [`docs/QA_REPORT.md`](docs/QA_REPORT.md).
+
+---
+
+## 2026-12-30 · after version 1.1.0 (not in an APK yet) · Claude (QA audit)
+
+Checking the whole app for faults. Still going on, about a third is done.
+
+**Fixed, nothing gets lost any more**
+- Picking a wrong file under "Import backup" erased everything and said it worked. Now it is refused.
+- A backup that can't be restored completely puts everything back as it was.
+- A workout opened again from the history was lost when Android closed the app, or when it ended without a ticked set.
+- The answer to "How was it?" and the band numbers of an exercise were gone after a restart.
+
+**Fixed, wrong numbers**
+- Meals by AI: 0.125 g was read as 125 g, kJ as calories, grams as milligrams.
+- An exercise with its own unit (lb or kg) shows it everywhere now.
+- Workouts taken over from other apps: dates, AM and PM, units and names in other alphabets.
+- A light week made machines that help you harder instead of easier.
+- The list and the page of a workout show the same number of records.
+
+**Fixed, small things**
+- Your streak knows the rest days of your course, and being sick doesn't break it.
+- Saved blood pressure can be opened again.
+- Smaller faults around meal plans, reminders, workouts after midnight and the rotation of routines.
+
+**New**
+- Mark a day off: Progress, three dots, Past workouts, tap the day.
+
+## 2026-12-30 · version 1.1.0 · Claude (earlier chats)
+
+- Documents for other agents, and the tool that makes the drawings.
+- Your course, the introduction in 7 steps, the new look, workouts by sets, more recovery and food.
+
+## 2026-12-29 · version 1.0.7 · Claude (earlier chats)
+
+- Every exercise drawing gone over again.
+
+## 2026-12-25 · version 1.0.6 · Claude (earlier chats)
+
+- Better hands, bodies and views in the drawings.
+
+## 2026-12-23 · versions 1.0.3 to 1.0.5 · Claude (earlier chats)
+
+- Every exercise drawn anew, 91 more exercises without equipment.
+- New Recovery, Nutrition, Progress and Sleep pages. Workouts run by themselves.
+
+## 2026-12-22 · versions 1.0.1 and 1.0.2 · Claude (earlier chats)
+
+- Fixed: the app closed after the Xiaomi sign-in.
+- Band numbers in every workout, sync every hour, Ready to train, vitamins and minerals.
+
+## 2026-12-21 · version 1.0.0 · Claude (earlier chats)
+
+- First own version: sign in with Xiaomi, meals that fit, shake builder.
+
+## Before · GymMane 2.9.0 · InlitX and helpers
+
+- The original app: [InlitX/GymMane](https://github.com/InlitX/GymMane).
