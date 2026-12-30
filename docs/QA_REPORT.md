@@ -128,6 +128,62 @@ Checks on phones use Android 16 only. The owner decided that on 2026-12-30.
 ### QA-024 · Medium · The date of a goal could not be changed once it had passed · fixed, not tested
 - **Cause:** the date picker was given a start date before its first day and closed with an error (`exercise_detail_screen.dart`).
 
+### QA-025 · Medium · A damaged file could freeze the import, or do nothing without a word · fixed, tested
+- **To see it in 1.1.0:** import a damaged FitNotes or Flex backup. Pages of the file that point at each other kept the app busy for ever; other damage ended the import silently.
+- **Fix:** `SqliteDb` reads each page once, `RealmDb.open` checks the names first, and `_importFromApp` in `settings_screen.dart` says "Couldn't read that file" for every failure. Old text files with other letters are decoded (`decodeImportText`).
+- **Test:** `test/import_backups_test.dart` reads two small real databases and 1,600 damaged ones.
+
+### QA-026 · Low · Editing a sauna or cold session rounded its time, a timer under 10 seconds asked for a rating · fixed, tested
+- **Fix:** taken over from the original (`9aa400a`, `9f7d03f`), `recovery_screen.dart`. **Test:** `test/recovery_test.dart`.
+
+### QA-027 · Low · Photos from the gallery were filed under today · fixed, tested
+- **Fix:** taken over (`d803e8e`, `12bf406`): `lib/services/photo_date.dart` reads the day out of the picture. **Test:** `test/photo_date_test.dart`.
+
+### QA-028 · Low · The food picked for shakes was forgotten after a restart · fixed, tested
+- **When:** it was one of the app's own foods. **Where:** `loadNutrition`. **Test:** `test/nutrition_test.dart`.
+
+### QA-029 · Low · Taking an exercise out of a workout plan linked its neighbours · fixed, tested
+- **Fix:** taken over (`24b2e11`): `Routine.dropSlot`, `reorderRoutineExercise`, undo, joining two own exercises. **Test:** `test/supersets_test.dart`, `rotation_test.dart`, `custom_exercises_test.dart`.
+
+### QA-030 · Low · "Last time" showed the warm-up for a working set, +15 s started a paused rest · fixed, tested
+- **Where:** `previousFor`, `nudgeRest`, `startWithExercise` in `workout_state.dart`. **Test:** `test/set_kinds_test.dart`, `test/rest_timer_test.dart`.
+
+### QA-031 · Low · Recap: six days a week on some phones, no records without weights · fixed, tested
+- **Fix:** taken over (`3ae9dc0`, `ed29e77`). **Test:** `test/profile_test.dart`, `test/records_test.dart`.
+
+### QA-032 · Low · Plates of odd sizes were hidden, the gym pass did not fit sideways, the screen could go dark in a sauna session · fixed, tested
+- **Fix:** `plateSizesAt`, `_PassView`, and every page that keeps the screen on now asks `fit.screenStaysOn` when it closes. **Test:** `test/places_test.dart`, `test/recap_fit_test.dart`. The screen part is not tested.
+
+### QA-033 · High · Joining two backups lost one of two things with the same date · fixed, tested
+- **To see it:** two photos of one workout have the same second. After the automatic backup joins the copies of two devices, one photo is gone.
+- **Fix:** taken over (`3bd2386`): `packages/sync/lib/sync.dart` keeps twins apart. The own server also refuses paths outside its folder. `liveSpent` is no longer carried from one device to another.
+- **Test:** `packages/sync/test/merge_test.dart`, `server/test/server_test.dart`.
+
+### QA-034 · Medium · 24 sheets and 9 other places were cut off on small phones, sideways or with large text · fixed, tested
+- **To see it in 1.1.0:** turn the phone and open "Workout voice", the menu of a past workout, the ruler, or the recap. The lower part can't be reached.
+- **Cause:** the sheets did not scroll.
+- **Fix:** they use `SheetScroll` now. New parts in `ui_kit.dart`: `TallEnough` (scrolls when the room is too low), `BottomColumn` and `ShrinkToFit` (shrink a full page).
+- **Test:** `test/recap_fit_test.dart`; the robot in `tool/robot/`.
+
+### QA-035 · Low · Faulty clean-up of pages · fixed, tested by the robot
+- "Clear filters" after the page behind the sheet was gone; breathing started twice by a double tap; the menu of a workout after its page was gone; clocks made while a page was closing; the soft edge of lists changed during layout.
+- **Where:** `exercises_screen.dart`, `recovery_player.dart`, `routines_screen.dart`, `guide_screen.dart`, `exercise_card.dart`, `name_ticker.dart`, `recap_screen.dart`, `ScrollFade` in `ui_kit.dart`.
+
+### QA-036 · Medium · 46 buttons had no name for a screen reader, some were very small · fixed, tested
+- Back buttons, the handle of sheets, photos, colours, plus and minus, the switches in food goals and others. The body map offers each muscle as an action.
+- Text links of 12 to 16 points height have more room around them now.
+- **Test:** `test/names_test.dart` checks all 24 pages; the robot `listening_test.dart` checks the sheets.
+
+### QA-037 · Medium · Opening a very large file with the app closed it, a slow one froze it · fixed, not tested on a phone
+- **Cause:** `MainActivity.kt` read a shared file whole and on the main thread. A file from a cloud drive is loaded while it is read.
+- **Fix:** it is read in the background and only up to 2 MB.
+
+### QA-038 · Medium · "Rest day, next: Friday" on that same Friday · fixed, tested
+- **Found by:** the course walk on the Android 16 phone.
+- **To see it in 1.1.0:** train with the course and sleep badly. On the planned day the muscles still rest, so Home says "Rest day", but it still names today as the next day. The reminder rang too.
+- **Fix:** `courseNext` in `course_state.dart` is the first free day on which the muscles will have rested.
+- **Test:** `test/course_test.dart`.
+
 ## 3. Register of tests
 
 | Nr | What | Where and how | Result |
@@ -137,17 +193,21 @@ Checks on phones use Android 16 only. The owner decided that on 2026-12-30.
 | T-03 | 58 short checks written to show the faults above | same | 50 failed before the fixes, all passed after them. They live on as the tests named above |
 | T-04 | Analyzer and all tests after QA-001 to QA-024 | same, 2026-12-30 | 0 errors, 0 warnings, 8 hints; 2,047 passed, 0 failed, 6 skipped |
 | T-05 | 1.1.0 on Android 16, five walks through the app and one over an older version | GitHub, Pixel 7 emulator | no crash, see section 4 |
+| T-06 | Commit `fb655a9` on Android 16, same walks, over 1.0.7 | [run 52723888065](https://github.com/markosbarkos/GymManeFork/actions/runs/52723888065) | pages 71 of 71, workout 75 of 75, drawings 16 of 16, slow graphics 3 of 3, update 19 of 19 right; course: introduction and first workout right, then QA-038 |
+| T-07 | Random taps, five screens (`tool/robot`) | sandbox, real fonts | more than 40 runs of 1 to 2.5 minutes, each tapping 190 to 940 different things; everything found is fixed (QA-034 to QA-036) |
+| T-08 | 1,600 damaged import files | `test/import_backups_test.dart` | no hang, no crash |
 
 ## 4. What the Android 16 phone said
 
-| Walk | Result | Why |
-|---|---|---|
-| drawings | all 587 drawings there and moving, 41 to 46 pictures a second on an emulator without graphics hardware; one step marked wrong | the check looked for the old kind of drawing. Check corrected |
-| pages | one group marked wrong | the keyboard covered the list during the check. Check corrected |
-| workout | the whole walk is right, the last two steps marked wrong | the answer of the app was longer than one line of the Android log and was cut. Check corrected |
-| slow, update | right | |
+In the first run (T-05) three walks marked steps as wrong although the app was right. The checks were corrected, and the second run (T-06) proved it:
 
-These corrections are in the check scripts (`test/on_android/`), not in the app. They are not proven until the next run.
+- drawings: the check looked for the old kind of drawing
+- pages: the keyboard covered the list
+- workout: the answer of the app was longer than one line of the Android log and was cut
+
+The course walk needs more than an hour when something is wrong, because it waits at every step. It was stopped twice. It found QA-038.
+
+The pictures of the walks were looked at one by one (63): nothing cut off, nothing missing.
 
 ## 5. Still open
 

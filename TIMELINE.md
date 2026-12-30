@@ -9,7 +9,7 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ## 2026-12-30 · after version 1.1.0 (not in an APK yet) · Claude (QA audit)
 
-Checking the whole app for faults. Still going on, about a third is done.
+Checking the whole app for faults. Still going on, more than half is done. Every number like QA-021 is explained in the quality report.
 
 **Fixed, nothing gets lost any more**
 - Picking a wrong file under "Import backup" erased everything and said it worked. Now it is refused.
@@ -28,9 +28,17 @@ Checking the whole app for faults. Still going on, about a third is done.
 - Your streak knows the rest days of your course, and being sick doesn't break it.
 - Saved blood pressure can be opened again.
 - Smaller faults around meal plans, reminders, workouts after midnight and the rotation of routines.
+- Photos from the gallery keep their own day. Joining two backups keeps every photo.
+- "Rest day" now names the next day on which your muscles have really rested.
+
+**Fixed, screens**
+- 24 pop-up sheets were cut off on small phones, sideways or with large text. They scroll now.
+- Every button has a name for people who use a screen reader.
+- A very large or damaged file can't freeze or close the app any more.
 
 **New**
 - Mark a day off: Progress, three dots, Past workouts, tap the day.
+- For agents: a robot that taps at random through the whole app (`tool/robot/`).
 
 ## 2026-12-30 · version 1.1.0 · Claude (earlier chats)
 

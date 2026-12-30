@@ -11,12 +11,19 @@ By **Claude (QA audit)**. Each number leads to [docs/QA_REPORT.md](docs/QA_REPOR
 ### New
 - Mark a day off in the past workouts: tap the day, "Mark as day off". Days off have a quiet circle in the calendar. (QA-021)
 
+### Fixed, small screens and screen readers
+- 24 sheets scroll now when they do not fit: small phones, sideways, large text. The recap shrinks to the room it has. (QA-034)
+- Every button has a name for a screen reader, tiny links are easier to hit, the body map can be used by voice. (QA-036)
+
 ### Fixed, data
 - A wrong file under "Import backup" is refused. It used to erase everything. (QA-001)
 - Restoring a backup is all or nothing. (QA-005, QA-006)
 - A workout that was opened again survives when Android closes the app, and comes back when nothing was ticked. (QA-002, QA-003)
 - Answers and band numbers added to a finished workout are saved. (QA-004)
 - "Delete everything" also resets the settings around training, photos and voice. (QA-011)
+- Joining two backups keeps two photos of the same second. (QA-033)
+- Damaged files of other apps say so instead of freezing the import. (QA-025)
+- Opening a very large or slow file no longer closes or freezes the app. (QA-037)
 
 ### Fixed, numbers
 - Meals by AI: decimals, kJ, grams and milligrams are read right. (QA-008)
@@ -26,7 +33,16 @@ By **Claude (QA audit)**. Each number leads to [docs/QA_REPORT.md](docs/QA_REPOR
 - A light week makes assisted machines easier, not harder. (QA-013)
 - The streak knows the rest days of the course and sick days. (QA-020)
 
+### Fixed, course
+- "Rest day" names a day on which the muscles have really rested, and the reminder waits for it. (QA-038)
+
 ### Fixed, small
+- Photos from the gallery keep the day they were taken. (QA-027)
+- Editing a sauna or cold session keeps its exact time, a timer under 10 seconds says that it wasn't saved. (QA-026)
+- The recap always shows seven days a week and counts records without weights. (QA-031)
+- Taking an exercise out of a plan no longer links its neighbours. (QA-029)
+- "Last time" compares the right sets, and the food picked for shakes is remembered. (QA-028, QA-030)
+- Plates of odd sizes are listed, the gym pass fits sideways. (QA-032)
 - Saved blood pressure can be opened again. (QA-022)
 - Pasted plans and shared meal plans with odd values no longer crash. (QA-009, QA-018)
 - Rotation, workouts after midnight, taking out an exercise, times over an hour. (QA-014 to QA-017)
@@ -35,6 +51,8 @@ By **Claude (QA audit)**. Each number leads to [docs/QA_REPORT.md](docs/QA_REPOR
 - Photo reminder, date of a goal. (QA-023, QA-024)
 
 ### For developers
+- `tool/robot/`: random taps through the whole app with made-up data and the real fonts. (QA-035)
+- `docs/TESTING.md` and `docs/UPSTREAM_SYNC.md` are new.
 - Phone checks run on Android 16 only and keep pictures. Long answers of the app are no longer cut.
 - Documentation for the next developer: `AGENTS.md`, `docs/`, this file.
 - The tool that makes the exercise drawings is now in the repository: `tool/figure/`.
