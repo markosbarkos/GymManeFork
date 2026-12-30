@@ -33,6 +33,8 @@ Free, for Android, and it reads your Mi Band through your Xiaomi account.
 
 </div>
 
+> **For developers and AI agents:** start with [`AGENTS.md`](AGENTS.md) and [`docs/PROJECT_HANDOVER.md`](docs/PROJECT_HANDOVER.md).
+
 ## What it does
 
 <table>

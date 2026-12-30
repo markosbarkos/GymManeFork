@@ -6,6 +6,8 @@
 
 ---
 
+> This is the guide of the original project. For this fork `AGENTS.md` and `docs/DEVELOPMENT_GUIDE.md` come first.
+
 ## Before you start
 
 - **Bugs and small fixes:** open a pull request straight away.
@@ -41,7 +43,7 @@ Everything else has to work on a phone in flight mode.
 
 ```bash
 flutter pub get
-flutter test          # 350+ tests, all of them should pass
+flutter test          # about 1,990 tests, all of them should pass
 flutter run
 ```
 
@@ -78,7 +80,7 @@ scrolling past the rest of the app. `fit` is its one global instance.
   never a literal in a widget. A test enforces this.
 - Prefer small widgets and pure functions. Statistics must be computed from real
   logged sets, never estimated or faked.
-- Run `dart format` before pushing, keep `flutter analyze` clean.
+- Keep `flutter analyze` clean. Do not run `dart format` on existing files, they are not formatted that way.
 
 ## Tests
 

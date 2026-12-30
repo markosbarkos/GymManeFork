@@ -39,7 +39,7 @@ A build is made only when the owner asks for one.
 ## 3. Code rules
 
 - **No comments in the app's code.** Names and structure carry the meaning. The reason goes into the commit message. (The scripts in `test/on_android/` and the workflows may have short ones.)
-- Single quotes. Lines up to about 110. **Do not run `dart format` on existing files:** none of them follows it (checked on 2026-12-30; the original project's files do not either), and it would bury your change in noise. `CONTRIBUTING.md` still says otherwise, that is the original's text.
+- Single quotes. Lines up to about 110. **Do not run `dart format` on existing files:** none of them follows it (checked on 2026-12-30; the original project's files do not either), and it would bury your change in noise.
 - Names: classes `UpperCamel`, everything else `lowerCamel`, constants with a leading `k` when they are public and at the top level (`kExercises`), private things with `_`. Names say what a thing is, in plain English (`restTints`, `courseMoves`).
 - Small widgets, pure functions. A build method reads `fit` and calls its methods, it does not compute statistics.
 - Prefer `switch` expressions, records and collection `if`/`for` over long helper classes, as the code around you does.
@@ -114,7 +114,7 @@ Follow the eight steps in [ARCHITECTURE.md](ARCHITECTURE.md), section 5.2. This 
 
 1. `lib/catalog/exercise_catalog.dart`: a new unique `id`, name, main muscle, helper muscles, equipment, difficulty, `art`, steps.
 2. Three short steps in `short_steps.dart`, other names in `exercise_aliases.dart`, needed items in `items.dart`, tempo or special kind in `guide_moves.dart`, hardness in `hardness.dart`.
-3. A drawing (section 6). Without one, use the `art` of an exercise that really looks the same.
+3. A drawing (section 6). Without one, use the `art` of an exercise that really looks the same. Never leave `art` out, only the 17 sports have none.
 4. "A little" muscles only with a study: `muscle_studies.dart` and `docs/muscle-studies.md`.
 5. Never change or reuse an existing `id`: logged workouts point to it. If two become one, add the pair to `packages/sync/lib/merged_exercises.dart`.
 6. Tests `catalog`, `exercise_library`, `figure`, `muscle_studies` enforce most of this.
@@ -142,9 +142,17 @@ Do not change it to fix one page. If the change is right for all pages, look at 
 
 ## 6. Drawings
 
-The three files in `assets/figure/` are made by a separate Python tool, not by hand and not by the app.
+The three files in `assets/figure/` are made by the Python tool in `tool/figure/`, not by hand and not by the app. Its [README](../tool/figure/README.md) explains everything. In short:
 
-The tool is not in the repository yet. Without it a drawing cannot be changed or added; an exercise can only borrow a drawing that exists.
+```bash
+cd tool/figure
+./setup.sh                                          # once: Python packages, C helpers, viewer
+python3 dview.py out.png 400 4 push-up@0,.33,.67,1  # look at a drawing
+# write the change into moves_own.py, then
+python3 make.py push-up                             # solve it, put it into the app's files, draw a picture
+```
+
+`make.py` replaces only the movements you name. All others stay byte for byte the same. Loading takes about four minutes each time, so change several at once.
 
 **What a drawing must be:** see section 9 of [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). The short form: white lines only, one thickness, a real body inside human limits, hands that grip, nothing passing through anything, head and working hands visible, the same tempo as the counter, no visible restart.
 

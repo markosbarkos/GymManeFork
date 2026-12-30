@@ -7,6 +7,7 @@ Keep it going: add a line under **Unreleased** with every change a person can no
 ## Unreleased
 
 - Documentation for the next developer: `AGENTS.md`, `docs/`, this file. No change in the app.
+- The tool that makes the exercise drawings is now in the repository: `tool/figure/`.
 
 ## 1.1.0 (build 28), 2026-12-30
 

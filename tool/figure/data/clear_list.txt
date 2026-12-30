@@ -1,0 +1,143 @@
+# name, then way=(x,y,z): the only way the hands may go aside (x: outward); without it: straight out of the body
+incline-dumbbell-curl way=(1,0,0)
+barbell-curl way=(0,0,1) tol=.001 n=24
+wide-grip-barbell-curl way=(0,0,1) tol=.001 n=24
+reverse-curl way=(0,0,1)
+barbell-close-grip-curl way=(0,0,1)
+cable-curl way=(0,0,1)
+plate-front-raise way=(0,0,1)
+dumbbell-reverse-curl way=(0,0,1)
+cable-lateral-raise way=(0,0,1)
+deadlift way=(0,0,1) tol=.001 n=24
+sumo-deadlift way=(0,0,1) tol=.001 n=24
+dumbbell-sumo-deadlift way=(0,0,1)
+dumbbell-romanian-deadlift way=(0,0,1)
+single-leg-romanian-deadlift way=(0,0,1)
+kettlebell-romanian-deadlift way=(0,0,1)
+kettlebell-single-leg-deadlift way=(0,0,1)
+barbell-seated-overhead-press way=(0,0,1) tol=.001 n=24
+barbell-wide-military-press way=(0,0,1) tol=.001 n=24
+push-press way=(0,0,1) tol=.001 n=24
+goblet-squat
+heel-elevated-goblet-squat
+cossack-squat
+kettlebell-goblet-squat
+t-bar-row way=(0,-1,.3)
+one-arm-dumbbell-row way=(1,0,0)
+kettlebell-row way=(1,0,0)
+tricep-kickback way=(1,0,0)
+dumbbell-bent-over-row way=(0,0,1)
+pendlay-row way=(0,0,1) tol=.001 n=24
+dumbbell-upright-row way=(0,0,1)
+cable-upright-row way=(0,0,1)
+upright-row way=(0,0,1)
+dumbbell-around-pullover
+single-dumbbell-skullcrusher way=(0,1,-.4)
+skull-crusher way=(0,1,-.3)
+cable-lying-triceps-extension way=(0,1,-.3)
+decline-close-grip-skull-press way=(0,1,-.3)
+dumbbell-close-grip-press way=(0,1,0)
+cable-lying-curl way=(0,1,0)
+cable-lying-close-grip-curl way=(0,1,0)
+skierg way=(1,0,0)
+cable-internal-rotation
+kettlebell-lunge-pass-through
+hip-thrust way=(0,1,0)
+smith-machine-hip-thrust way=(0,1,0)
+barbell-glute-bridge way=(0,1,0)
+bayesian-cable-curl
+# hands that rest on the body or pass close to it
+
+
+
+cable-pull-through way=(0,0,1)
+dumbbell-sumo-squat way=(0,0,1)
+
+single-arm-cable-row
+kettlebell-sumo-deadlift way=(0,0,1)
+band-upright-row way=(0,0,1)
+smith-upright-row way=(0,0,1) tol=.001 n=24
+kettlebell-snatch
+kettlebell-high-pull
+barbell-one-arm-snatch way=(0,0,1) leave="R" tol=.002 n=24
+kettlebell-clean-and-press
+meadows-row
+cable-kneeling-concentration-extension
+cable-bent-over-rear-delt-raise
+half-kneeling-pallof-press way=(0,0,1)
+pallof-press way=(0,0,1)
+banded-pallof-press way=(0,0,1)
+tricep-pushdown way=(0,0,1)
+v-bar-pushdown way=(0,0,1)
+rope-tricep-pushdown way=(0,0,1)
+reverse-grip-triceps-pushdown way=(0,0,1)
+cable-front-raise way=(0,0,1)
+cable-shrug way=(0,0,1)
+side-plank-hip-dip leave='L'
+side-plank leave='L'
+side-plank-leg-lift leave='L'
+knee-side-plank leave='L'
+copenhagen-plank leave='L'
+towel-biceps-curl
+ball-side-bend
+walking-lunge
+step-up
+step-down
+single-arm-dumbbell-tricep-extension
+single-arm-dumbbell-shoulder-press
+single-arm-cable-pushdown
+single-arm-cable-curl
+self-resisted-curl
+reverse-lunge
+forward-lunge
+one-leg-stand
+leg-swings-stretch leave='L'
+kneeling-hip-flexor-stretch
+kettlebell-push-press
+kettlebell-one-arm-military-press
+cable-standing-hip-adduction
+cable-standing-hip-abduction
+banded-standing-hip-abduction
+bodyweight-split-squat
+bodyweight-bulgarian-split-squat
+neck-side-stretch
+landmine-press
+chin-tuck
+overhead-triceps-stretch arms=1
+bent-knee-calf-raise
+banded-lateral-walk
+banded-monster-walk
+banded-hip-thrust
+dumbbell-seated-one-leg-calf-raise
+hip-adduction-machine
+hip-abduction-machine
+close-grip-bench-press way=(0,1,0)
+smith-close-grip-bench-press way=(0,1,0)
+bodyweight-cossack-squat
+wrist-extension
+
+shrug way=(0,0,1) tol=.001 n=24
+smith-shrug way=(0,0,1) tol=.001 n=24
+romanian-deadlift way=(0,0,1) tol=.001 n=24
+rack-pull way=(0,0,1) tol=.001 n=24
+drag-curl way=(0,0,1) tol=.001 n=24
+smith-machine-romanian-deadlift way=(0,0,1) tol=.001 n=24
+skater-hop
+russian-twist
+weighted-russian-twist
+seated-forward-fold-stretch
+swimming
+banded-dead-bug
+curtsy-lunge
+lateral-lunge
+cross-body-crunch leave=''
+
+# weights that touch the chest, the legs or the forearm
+arnold-press way=(0,0,1)
+cross-body-hammer-curl way=(0,0,1)
+kettlebell-swing
+bicep-curl way=(1,0,0)
+hammer-curl way=(1,0,0)
+incline-hammer-curl way=(1,0,0)
+dumbbell-squat way=(1,0,0)
+kettlebell-side-bend way=(1,0,0)

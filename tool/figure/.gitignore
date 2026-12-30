@@ -1,0 +1,6 @@
+*.so
+*.part
+__pycache__/
+baked/
+view/render
+data/hands.pkl

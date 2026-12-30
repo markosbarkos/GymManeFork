@@ -61,7 +61,8 @@ __pycache__/
 
 # Not published
 doc-personal/
-tool/
+tool/*
+!tool/figure/
 fdroid/
 test/fixtures/
 test/failures/

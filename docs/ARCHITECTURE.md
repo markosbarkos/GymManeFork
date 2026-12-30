@@ -246,7 +246,7 @@ Sources are in `CREDITS.md`.
 
 ## 11. Exercises and drawings
 
-- `lib/catalog/exercise_catalog.dart` holds the 606 built-in exercises (`kExercises`). Each names its drawing in `art:`; several can share one. Own exercises are `Exercise` objects in `customExercises`.
+- `lib/catalog/exercise_catalog.dart` holds the 606 built-in exercises (`kExercises`). 589 of them name their drawing in `art:` (587 drawings, two are shared). The other 17 are sports such as tennis or climbing, they show an icon (`kSportIcons`). Own exercises are `Exercise` objects in `customExercises`.
 - Around it: aliases for search and imports, items needed (`items.dart`), short steps (`short_steps.dart`), tempo and special kinds (`guide_moves.dart`), hardness, muscle studies, detailed muscles, ids of other apps.
 - **Drawings:** `Figures.load()` reads `assets/figure/body.bin` (one body with skeleton and muscle lines), `gear.bin` (equipment) and `moves.bin` (587 movements as key poses). `FigureEngine` poses the body, hides what lies behind something else with a small depth picture, and returns thin triangles for the lines. `FigureView` paints them with `drawVertices`. It keeps 48 decoded movements and skips frames only when a phone is too slow.
 - The bin files are **built**, not written by hand. See section "Drawings" in [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md).

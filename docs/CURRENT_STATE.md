@@ -46,7 +46,7 @@ No other work was started and left unfinished. Everything that exists is pushed.
 
 | | |
 |---|---|
-| Exercises | 606 built in, 587 drawings |
+| Exercises | 606 built in: 589 with one of 587 drawings, 17 sports with an icon |
 | Foods, dishes | 561 with photos, 59 |
 | Texts | 2,941, English |
 | Code | 300 Dart files in `lib/`, about 135,000 lines without the generated texts, of which about 20,000 are lists of exercises and body shapes |
@@ -57,7 +57,7 @@ No other work was started and left unfinished. Everything that exists is pushed.
 ## 6. Around the code
 
 - **Builds:** GitHub Actions, workflow "Build my APK" (`apk.yml`). It needs the secret `APK_KEY` for the signature.
-- **The drawings** are made with a separate tool, see `docs/DEVELOPMENT_GUIDE.md`, section 6.
+- **The drawings** are made with the tool in `tool/figure/`. It was put into the repository with these documents and makes exactly the files that are in the app.
 - **The owner's ideas board** is outside the repository. All its open points are in `KNOWN_ISSUES.md`, section 6, so you do not need it. On the board the finished updates still stand as open.
 - **Saved data:** version 1.1.0 opens data of every earlier version of the fork and backups of the original up to 2.9.0. Data and backups made with 1.1.0 hold new keys (`course`, `coach`, `feats`, …) which older versions ignore.
 
@@ -66,6 +66,6 @@ No other work was started and left unfinished. Everything that exists is pushed.
 | Document | Says | Code |
 |---|---|---|
 | `README.md` | tap muscles, pick Easy, Medium or Hard, every set on a timer | the course comes first, by sets is the default |
-| `CONTRIBUTING.md` | run `dart format`, 350+ tests | files are not formatted that way, about 1,990 tests |
+| `CONTRIBUTING.md` | the original's way of working, an older folder list | `AGENTS.md` and `docs/DEVELOPMENT_GUIDE.md` count |
 | Help in the app: day off, streak | long press a day on Home | only if the week card is switched on |
 | `SELFHOST.md`, `WEAR.md`, `MCP.md` | the original's releases and links | not maintained here |

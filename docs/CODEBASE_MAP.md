@@ -16,6 +16,7 @@ Where everything is. How it works together is in [ARCHITECTURE.md](ARCHITECTURE.
 | `.github/workflows/` | `apk.yml` builds this fork's APK; the others come from upstream | `apk.yml` only |
 | `packages/sync/` | merging two saved states, merged exercise ids | when saved data changes |
 | `scripts/food_sticker.py` | cuts a food photo out and gives it the app's look | rarely |
+| `tool/figure/` | the Python tool that makes the exercise drawings, with its own README. Not part of the app | when a drawing changes |
 | `ios/`, `web/`, `wear/`, `server/`, `selfhost/`, `mcp/`, `Dockerfile`, `compose.yaml` | iPhone, browser, watch, server, AI access from upstream | no, but do not break them |
 | `README.md`, `CREDITS.md`, `ADDITIONAL_TERMS.md`, `LICENSE`, `MCP.md`, `SELFHOST.md`, `WEAR.md`, `CONTRIBUTING.md` | project pages | `README.md`, `CREDITS.md`, `CONTRIBUTING.md` |
 
@@ -182,7 +183,7 @@ The list of Kotlin files with their channels is in [ARCHITECTURE.md](ARCHITECTUR
 
 | Path | Content |
 |---|---|
-| `assets/figure/body.bin`, `gear.bin`, `moves.bin` | the exercise drawings, built files |
+| `assets/figure/body.bin`, `gear.bin`, `moves.bin` | the exercise drawings, built by `tool/figure/` |
 | `assets/data/foods.tsv` | 561 foods, tab separated, first line names the columns |
 | `assets/data/dishes.tsv` | 59 ready meals and shakes |
 | `assets/food/*.webp` | one cut-out photo per food |

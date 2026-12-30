@@ -1,0 +1,932 @@
+{
+"arnold-press": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.00197
+},
+"assault-bike": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.01902
+},
+"banded-seated-hip-abduction": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.01332
+},
+"barbell-behind-head-triceps-extension": {
+"a": 0.0415,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01206
+},
+"barbell-bench-front-squat": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00821
+},
+"barbell-bench-squat": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00884
+},
+"barbell-bent-arm-pullover": {
+"a": 0.05381,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01233
+},
+"barbell-concentration-curl": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.02472
+},
+"barbell-decline-wide-grip-press": {
+"a": 0.03187,
+"hands": true,
+"n": [
+0.0,
+0.96593,
+-0.25882
+],
+"t": 0.00936
+},
+"barbell-decline-wide-grip-pullover": {
+"a": 0.02744,
+"hands": true,
+"n": [
+0.0,
+0.96593,
+-0.25882
+],
+"t": 0.00945
+},
+"barbell-front-raise-and-pullover": {
+"a": 0.06384,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01257
+},
+"barbell-incline-triceps-extension": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+0.99027,
+-0.13917
+],
+"t": -0.00462
+},
+"barbell-seated-overhead-press": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.00197
+},
+"barbell-seated-overhead-triceps-extension": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00803
+},
+"barbell-wide-bench-press": {
+"a": 0.06034,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01248
+},
+"bench-press": {
+"a": 0.06045,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01249
+},
+"cable-incline-triceps-extension": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+0.99027,
+-0.13917
+],
+"t": -0.00462
+},
+"cable-kneeling-concentration-extension": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.01995
+},
+"cable-lying-close-grip-curl": {
+"a": 0.06367,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01256
+},
+"cable-lying-curl": {
+"a": 0.06198,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01253
+},
+"cable-lying-triceps-extension": {
+"a": 0.04993,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.0122
+},
+"cable-preacher-curl": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00365
+},
+"chin-tuck": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.01877
+},
+"close-grip-bench-press": {
+"a": 0.0621,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01252
+},
+"close-grip-lat-pulldown": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.00226
+},
+"concentration-curl": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.02653
+},
+"cycling": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.01511
+},
+"decline-bench-press": {
+"a": 0.03227,
+"hands": true,
+"n": [
+0.0,
+0.96593,
+-0.25882
+],
+"t": 0.00935
+},
+"decline-close-grip-skull-press": {
+"a": 0.02392,
+"hands": true,
+"n": [
+0.0,
+0.96593,
+-0.25882
+],
+"t": 0.00954
+},
+"decline-dumbbell-press": {
+"a": 0.03266,
+"hands": true,
+"n": [
+0.0,
+0.96593,
+-0.25882
+],
+"t": 0.00934
+},
+"dumbbell-alternate-hammer-preacher-curl": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00365
+},
+"dumbbell-alternate-preacher-curl": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00365
+},
+"dumbbell-around-pullover": {
+"a": 0.06179,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01252
+},
+"dumbbell-bench-press": {
+"a": 0.06081,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01249
+},
+"dumbbell-bench-squat": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00849
+},
+"dumbbell-close-grip-press": {
+"a": 0.06355,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01255
+},
+"dumbbell-decline-fly": {
+"a": 0.03343,
+"hands": true,
+"n": [
+0.0,
+0.96593,
+-0.25882
+],
+"t": 0.00933
+},
+"dumbbell-decline-triceps-extension": {
+"a": 0.02404,
+"hands": true,
+"n": [
+0.0,
+0.96593,
+-0.25882
+],
+"t": 0.00954
+},
+"dumbbell-fly": {
+"a": 0.06159,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01251
+},
+"dumbbell-lying-leg-curl": {
+"a": -0.05828,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01182
+},
+"dumbbell-lying-triceps-extension": {
+"a": 0.04658,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01214
+},
+"dumbbell-preacher-curl": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00365
+},
+"dumbbell-pullover": {
+"a": 0.0501,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01224
+},
+"dumbbell-seated-one-leg-calf-raise": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.00996
+},
+"flat-bench-cable-fly": {
+"a": 0.06104,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.0125
+},
+"hip-abduction-machine": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+0.99863,
+-0.05234
+],
+"t": 0.00742
+},
+"hip-adduction-machine": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+0.99863,
+-0.05234
+],
+"t": 0.00786
+},
+"incline-bench-press": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+0.99027,
+-0.13917
+],
+"t": -0.00462
+},
+"incline-cable-fly": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+0.99027,
+-0.13917
+],
+"t": -0.00462
+},
+"incline-dumbbell-curl": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+0.99027,
+-0.13917
+],
+"t": 0.01142
+},
+"incline-dumbbell-fly": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+0.99027,
+-0.13917
+],
+"t": -0.00462
+},
+"incline-dumbbell-hammer-press": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+0.99027,
+-0.13917
+],
+"t": -0.00462
+},
+"incline-dumbbell-press": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+0.99027,
+-0.13917
+],
+"t": -0.00462
+},
+"incline-hammer-curl": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+0.99027,
+-0.13917
+],
+"t": 0.01142
+},
+"jm-press": {
+"a": 0.06329,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01255
+},
+"kettlebell-seated-military-press": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00803
+},
+"lat-pulldown": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.00226
+},
+"leg-curl": {
+"a": -0.0582,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.00694
+},
+"leg-extension": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+0.99863,
+-0.05234
+],
+"t": -0.00151
+},
+"leg-press": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+0.99027,
+-0.13917
+],
+"t": 0.00197
+},
+"lying-rear-lateral-raise": {
+"a": -0.09847,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.02487
+},
+"machine-biceps-curl": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00365
+},
+"machine-chest-press": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+0.99863,
+-0.05234
+],
+"t": -0.00469
+},
+"machine-lateral-raise": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.01057
+},
+"machine-row": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.01088
+},
+"machine-shoulder-press": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+0.99863,
+-0.05234
+],
+"t": -0.00469
+},
+"machine-triceps-extension": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00365
+},
+"neck-side-stretch": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.01877
+},
+"outdoor-cycling": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.01151
+},
+"pec-deck": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+0.99863,
+-0.05234
+],
+"t": -0.00469
+},
+"preacher-curl": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01035
+},
+"reverse-grip-bench-press": {
+"a": 0.06121,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01251
+},
+"reverse-grip-lat-pulldown": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.00226
+},
+"reverse-hyperextension": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.0113
+},
+"reverse-pec-deck": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.01094
+},
+"seated-calf-raise": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01041
+},
+"seated-dumbbell-curl": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.00432
+},
+"seated-dumbbell-press": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00803
+},
+"seated-row": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00767
+},
+"shoulder-blade-squeeze": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.01877
+},
+"single-arm-cable-row": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.00767
+},
+"single-arm-dumbbell-bench-press": {
+"a": 0.06418,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01257
+},
+"single-dumbbell-skullcrusher": {
+"a": 0.04983,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.0122
+},
+"skull-crusher": {
+"a": 0.0501,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01221
+},
+"smith-close-grip-bench-press": {
+"a": 0.06191,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01252
+},
+"smith-incline-bench-press": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+0.99027,
+-0.13917
+],
+"t": -0.00462
+},
+"smith-machine-bench-press": {
+"a": 0.06084,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01249
+},
+"smith-shoulder-press": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.00197
+},
+"swim-bench": {
+"a": -0.00122,
+"hands": false,
+"n": [
+0.0,
+0.99939,
+0.0349
+],
+"t": -0.00466
+},
+"tate-press": {
+"a": 0.0577,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.01242
+},
+"wide-grip-lat-pulldown": {
+"a": 0.0,
+"hands": false,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": -0.00226
+},
+"wrist-curl": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.01248
+},
+"wrist-extension": {
+"a": 0.0,
+"hands": true,
+"n": [
+0.0,
+1.0,
+0.0
+],
+"t": 0.01248
+}
+}

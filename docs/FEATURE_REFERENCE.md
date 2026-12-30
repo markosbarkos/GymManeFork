@@ -79,7 +79,7 @@ The bar at the bottom holds Home, Exercises, Health and Food. Swiping on the bar
 
 ## 5. Exercises (Works)
 
-- **The list:** 606 built-in exercises plus own ones. Search understands other names, typos and equipment. Filters: area (Push, Pull, Legs, Core), muscle, equipment, level, type, place, favourites, own, in My workouts, archived. Hold a filter to pin it to the bar.
+- **The list:** 606 built-in exercises plus own ones. 17 of them are sports, they show an icon instead of a drawing and are used for cardio and workouts from the band. Search understands other names, typos and equipment. Filters: area (Push, Pull, Legs, Core), muscle, equipment, level, type, place, favourites, own, in My workouts, archived. Hold a filter to pin it to the bar.
 - **One exercise:** a page with the moving drawing, its muscle map and three buttons: "?" (three short steps, "More about it" for the full text), **play** (starts this exercise alone, or adds it to an open workout), and "+" (adds it to one of your workouts). The three dots hold sets or time, number of sets, reps or seconds, weight, rest, progress, notes, similar exercises, stopwatch and all settings of the exercise.
 - **The muscle map** has Most, Some and "A little". "A little" only appears where a study measured it (165 exercises). Tap a muscle to read its name and share.
 - **Own exercises:** name is enough. Muscle, equipment, level, how it is logged, steps, other names and an own picture, GIF or video are optional. Two exercises can be merged, one can be archived.

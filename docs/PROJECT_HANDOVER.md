@@ -36,7 +36,7 @@
 | 10 | [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md) | why things are as they are, what failed | **before you propose something new** |
 | 11 | [`CHANGELOG.md`](../CHANGELOG.md) | what changed in which version | to look something up |
 
-Also useful: [`CREDITS.md`](../CREDITS.md) (sources of food values, studies, pictures), [muscle-studies.md](muscle-studies.md) (studies behind "A little"), [`ADDITIONAL_TERMS.md`](../ADDITIONAL_TERMS.md) (what must stay visible). `README.md`, `CONTRIBUTING.md`, `WEAR.md`, `SELFHOST.md` and `MCP.md` are partly outdated or describe the original project.
+Also useful: [`tool/figure/README.md`](../tool/figure/README.md) (how the exercise drawings are made, **before you change a drawing**), [`CREDITS.md`](../CREDITS.md) (sources of food values, studies, pictures), [muscle-studies.md](muscle-studies.md) (studies behind "A little"), [`ADDITIONAL_TERMS.md`](../ADDITIONAL_TERMS.md) (what must stay visible). `README.md`, `CONTRIBUTING.md`, `WEAR.md`, `SELFHOST.md` and `MCP.md` are partly outdated or describe the original project.
 
 ## 3. How the owner wants to work
 

@@ -1,0 +1,322 @@
+{
+"bench-press": [
+-22.0,
+30.0
+],
+"barbell-wide-bench-press": [
+-22.0,
+30.0
+],
+"close-grip-bench-press": [
+-22.0,
+30.0
+],
+"reverse-grip-bench-press": [
+-22.0,
+30.0
+],
+"smith-machine-bench-press": [
+-22.0,
+30.0
+],
+"smith-close-grip-bench-press": [
+-22.0,
+30.0
+],
+"dumbbell-bench-press": [
+-22.0,
+30.0
+],
+"single-arm-dumbbell-bench-press": [
+-22.0,
+30.0
+],
+"dumbbell-fly": [
+-22.0,
+30.0
+],
+"flat-bench-cable-fly": [
+-22.0,
+30.0
+],
+"tate-press": [
+-22.0,
+30.0
+],
+"jm-press": [
+-22.0,
+30.0
+],
+"incline-bench-press": [
+-32.0,
+18.0
+],
+"incline-dumbbell-press": [
+-32.0,
+18.0
+],
+"smith-incline-bench-press": [
+-32.0,
+18.0
+],
+"incline-cable-fly": [
+-32.0,
+18.0
+],
+"barbell-incline-triceps-extension": [
+-32.0,
+18.0
+],
+"incline-dumbbell-hammer-press": [
+-32.0,
+18.0
+],
+"incline-dumbbell-fly": [
+-40.0,
+18.0
+],
+"cable-incline-triceps-extension": [
+-120.0,
+18.0
+],
+"decline-bench-press": [
+-145.0,
+18.0
+],
+"barbell-decline-wide-grip-press": [
+-145.0,
+18.0
+],
+"decline-dumbbell-press": [
+-145.0,
+18.0
+],
+"barbell-decline-wide-grip-pullover": [
+-145.0,
+18.0
+],
+"decline-close-grip-skull-press": [
+-145.0,
+18.0
+],
+"dumbbell-decline-fly": [
+-130.0,
+20.0
+],
+"dumbbell-decline-triceps-extension": [
+-130.0,
+20.0
+],
+"decline-sit-up": [
+-80.0,
+22.0
+],
+"skull-crusher": [
+-32.0,
+30.0
+],
+"barbell-behind-head-triceps-extension": [
+-32.0,
+30.0
+],
+"barbell-bent-arm-pullover": [
+-50.0,
+32.0
+],
+"barbell-front-raise-and-pullover": [
+-55.0,
+32.0
+],
+"dumbbell-lying-triceps-extension": [
+-135.0,
+18.0
+],
+"single-dumbbell-skullcrusher": [
+-135.0,
+18.0
+],
+"cable-lying-triceps-extension": [
+-125.0,
+18.0
+],
+"dumbbell-pullover": [
+-130.0,
+22.0
+],
+"hip-thrust": [
+-58.0,
+28.0
+],
+"smith-machine-hip-thrust": [
+-58.0,
+28.0
+],
+"banded-hip-thrust": [
+-58.0,
+28.0
+],
+"dumbbell-hip-thrust": [
+-58.0,
+28.0
+],
+"barbell-glute-bridge": [
+-75.0,
+32.0
+],
+"dumbbell-glute-bridge": [
+-72.0,
+28.0
+],
+"frog-pump": [
+-50.0,
+24.0
+],
+"banded-frog-pump": [
+-50.0,
+24.0
+],
+"bench-hip-extension": [
+-130.0,
+18.0
+],
+"dragon-flag": [
+-140.0,
+16.0
+],
+"bench-leg-raise": [
+-60.0,
+28.0
+],
+"arch-hang": [
+-30.0,
+9.0
+],
+"swimmers": [
+-18.0,
+16.0
+],
+"superman": [
+-22.0,
+14.0
+],
+"superman-hold": [
+-22.0,
+9.0
+],
+"ring-face-pull": [
+-22.0,
+12.0
+],
+"wide-inverted-row": [
+-26.0,
+14.0
+],
+"preacher-curl": [
+-26.0,
+12.0
+],
+"dumbbell-preacher-curl": [
+-30.0,
+12.0
+],
+"dumbbell-alternate-preacher-curl": [
+-30.0,
+12.0
+],
+"spider-curl": [
+-30.0,
+12.0
+],
+"wall-handstand-push-up": [
+-150.0,
+9.0
+],
+"dead-bug": [
+-75.0,
+22.0
+],
+"banded-dead-bug": [
+-75.0,
+22.0
+],
+"v-up": [
+-75.0,
+22.0
+],
+"alternating-toe-touch": [
+-75.0,
+20.0
+],
+"neutral-grip-floor-press": [
+-75.0,
+18.0
+],
+"weighted-crunch": [
+-78.0,
+20.0
+],
+"cross-body-crunch": [
+-48.0,
+26.0
+],
+"plank-arm-reach": [
+-72.0,
+24.0
+],
+"swimming": [
+-45.0,
+26.0
+],
+"barbell-rollout": [
+-45.0,
+26.0
+],
+"windshield-wipers": [
+-45.0,
+30.0
+],
+"good-morning": [
+-38.0,
+10.0
+],
+"barbell-single-leg-split-squat": [
+-38.0,
+10.0
+],
+"barbell-one-leg-squat": [
+-38.0,
+10.0
+],
+"barbell-rear-delt-row": [
+-38.0,
+10.0
+],
+"barbell-reverse-lunge": [
+-42.0,
+12.0
+],
+"barbell-step-up": [
+-42.0,
+12.0
+],
+"barbell-lunge": [
+-42.0,
+12.0
+],
+"barbell-seated-overhead-triceps-extension": [
+-42.0,
+12.0
+],
+"advanced-shrimp-squat": [
+-100.0,
+9.0
+],
+"kettlebell-turkish-get-up": [
+60.0,
+12.0
+],
+"dumbbell-close-grip-press": [
+-70.0,
+20.0
+]
+}
