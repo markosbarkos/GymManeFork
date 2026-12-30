@@ -1,4 +1,5 @@
 import '../models/exercise.dart';
+import 'muscle_studies.dart';
 
 const kMost = 1.0;
 const kSome = 0.5;
@@ -20,6 +21,7 @@ Map<String, double> muscleShares(Exercise e) =>
     _shares[e.id] ??
     {
       for (final m in _littleOf[e.id] ?? const <String>[]) m: kLittle,
+      for (final m in littleWork(e)) m: kLittle,
       for (final m in e.secondary) m: kSome,
       e.primary: kMost,
     };

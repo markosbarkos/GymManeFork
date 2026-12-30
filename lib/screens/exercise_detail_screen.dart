@@ -7,6 +7,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../app/desktop.dart';
 import '../catalog/detailed_muscles.dart';
+import '../catalog/muscle_studies.dart';
 import '../catalog/short_steps.dart';
 import '../l10n/l10n.dart';
 import '../models/exercise.dart';

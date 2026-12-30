@@ -10033,4 +10033,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get imReady => 'I’m ready';
+
+  @override
+  String get littleWork => 'A little of the work';
+
+  @override
+  String get heatLittle => 'A little';
 }

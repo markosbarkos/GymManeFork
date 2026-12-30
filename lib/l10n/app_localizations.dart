@@ -17550,6 +17550,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I’m ready'**
   String get imReady;
+
+  /// No description provided for @littleWork.
+  ///
+  /// In en, this message translates to:
+  /// **'A little of the work'**
+  String get littleWork;
+
+  /// No description provided for @heatLittle.
+  ///
+  /// In en, this message translates to:
+  /// **'A little'**
+  String get heatLittle;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

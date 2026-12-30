@@ -3543,5 +3543,7 @@
   "@andLast": {"placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
   "countForCourse": "Count for your course",
   "moreTime": "More time",
-  "imReady": "I’m ready"
+  "imReady": "I’m ready",
+  "littleWork": "A little of the work",
+  "heatLittle": "A little"
 }

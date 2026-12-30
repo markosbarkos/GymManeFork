@@ -129,6 +129,7 @@ void main() {
       name: 'Upper, "A"',
       hrAvg: 108,
       kcal: 312,
+      oxygen: 97,
       sleep: 4,
       energy: 3,
     );
@@ -155,7 +156,7 @@ void main() {
       'date,kcal,protein_g,carbs_g,fat_g,fiber_g,water_ml,foods\n2026-11-09,200,20,0,0,0,0,1\n',
     );
     expect(fit.reportSectionCsv(r, ReportSection.sessions).split('\n').skip(1), [
-      '2026-11-09,2026-11-09T23:45:00.000,2026-11-10T00:15:00.000,"Upper, ""A""",1800,1,1,400.0,108,,4,3,false,312',
+      '2026-11-09,2026-11-09T23:45:00.000,2026-11-10T00:15:00.000,"Upper, ""A""",1800,1,1,400.0,108,,4,3,false,312,97',
       '',
     ]);
   });

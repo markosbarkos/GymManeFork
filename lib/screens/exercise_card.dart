@@ -268,6 +268,7 @@ class _ExerciseCardState extends State<_ExerciseCard> with SingleTickerProviderS
 }
 
 Map<String, double> _heat(Exercise ex) => {
+      for (final m in littleWork(ex)) m: 0.4,
       for (final m in ex.secondary) m: 2,
       ex.primary: 3,
     };
@@ -351,13 +352,16 @@ class _MusclesSheetState extends State<_MusclesSheet> {
           final ex = fit.exerciseById(widget.id);
           if (ex == null) return const SizedBox.shrink();
           final ramp = heatRamp(gc, fit.heatTone);
-          final most = ramp[3], some = ramp[2];
+          final most = ramp[3], some = ramp[2], bit = ramp[0];
+          final little = littleWork(ex);
           final at = _picked ?? ex.primary;
           final share = at == ex.primary
               ? t.mostWork
               : ex.secondary.contains(at)
                   ? t.someWork
-                  : t.noWork;
+                  : little.contains(at)
+                      ? t.littleWork
+                      : t.noWork;
           final room = MediaQuery.sizeOf(context);
           return AppSheet(children: [
             SheetTitle(t.detailAnatomy),
@@ -366,7 +370,7 @@ class _MusclesSheetState extends State<_MusclesSheet> {
               child: SizedBox(
                 width: math.min(room.width - 40, room.height * 0.36 / kBodyAspect),
                 child: BodyTintMap(
-                  tints: {for (final m in ex.secondary) m: some, ex.primary: most},
+                  tints: {for (final m in little) m: bit, for (final m in ex.secondary) m: some, ex.primary: most},
                   outline: at,
                   onTap: (id) {
                     HapticFeedback.selectionClick();
@@ -389,6 +393,10 @@ class _MusclesSheetState extends State<_MusclesSheet> {
             const SizedBox(height: 10),
             _level(gc, some, t.heatSome, ex.secondary, at,
                 onEdit: () => widget.parts._editSecondary(context, ex.id)),
+            if (little.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              _level(gc, bit, t.heatLittle, little, at),
+            ],
             if (fit.countsForMuscles(ex.id)) ...[
               const SizedBox(height: 20),
               widget.parts._detailField(context, ex),
@@ -400,12 +408,14 @@ class _MusclesSheetState extends State<_MusclesSheet> {
   Widget _level(GymColors gc, Color color, String label, List<String> muscles, String at, {VoidCallback? onEdit}) =>
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(
-          width: 82,
+          width: 27 + math.min(MediaQuery.textScalerOf(context).scale(58), 80),
           height: 44,
           child: Row(children: [
             Container(width: 14, height: 14, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
             const SizedBox(width: 9),
-            Text(label, style: AppTheme.f(15, weight: FontWeight.w700, color: gc.textSecondary)),
+            Expanded(
+              child: FitText(label, style: AppTheme.f(15, weight: FontWeight.w700, color: gc.textSecondary)),
+            ),
           ]),
         ),
         Expanded(
@@ -423,7 +433,7 @@ class _MusclesSheetState extends State<_MusclesSheet> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
                     height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
                     decoration: BoxDecoration(
                       color: m == at ? gc.ember : gc.bgRaised2,
                       borderRadius: BorderRadius.circular(22),
