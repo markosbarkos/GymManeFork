@@ -1,6 +1,6 @@
 # Architecture
 
-> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
+> Updated by Codex on 2026-12-30 for `next-update`, version 1.1.1+29. Changes since the APK are in `6c03e1e` and `ff94e36`.
 
 How GymMane works inside. For "which file holds X" use [CODEBASE_MAP.md](CODEBASE_MAP.md), for what each screen does use [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md).
 
@@ -100,7 +100,7 @@ Rules that can be tested alone live in `lib/services/` and `lib/models/` as plai
 |---|---|
 | Everything the app knows | `SharedPreferences`, key `gymmane_v1` (one JSON object) |
 | Copy of data that could not be read | key `gymmane_v1_aside` |
-| Small notes that are not user data (entrance played today, …) | keys `gm_<name>` |
+| Device settings and sync metadata | `gm_<name>` preferences. Treat them as private. `gm_pendingWorkouts` contains time-based Health Connect record IDs on this device only |
 | Photos, videos, GIFs | `<app documents>/exercise_media/` (`MediaStore`) |
 | Own alarm sounds | `AlarmStore` |
 | Auto backup settings and sync ledger | keys `autoBackup`, `syncLedger` |
@@ -125,8 +125,10 @@ Rules that can be tested alone live in `lib/services/` and `lib/models/` as plai
 
 - `openStore()` loads the whole text. If a part throws, it loads key by key, keeps what works, sets the original text aside and shows "Some data couldn't be opened. A copy is kept."
 - When a save fails (a full phone), `Store.troubled` becomes true and the app says "Couldn't save. Is your phone's storage full?". The next change tries again.
-- A file counts as a backup only with a profile and a list of workouts (`looksLikeBackup`). Everything else is refused before anything is touched.
-- Restoring a backup goes through `tryApplyBackup`: if anything fails, the state before is put back. `restoreBackupZip` also takes back every picture it wrote, and deletes old pictures only after the restored data is on the disk (`persistNow`).
+- A manual backup needs a profile object and a workout list. A watch message uses a separate sessions-only format. Never make the manual import accept a partial sync message.
+- The settings picker calls `restoreBackupJson` or `restoreBackupZip`. They share one import lock with `mergeBackupZip`. ZIP stages media and the alarm under new names. The caller snapshots state before staging and checks for intervening changes. The check excludes keys in `syncLocalOnly`.
+- Passing `previous` to `tryApplyBackup` stages the parsed values in memory. The caller must then await `saveStagedBackup(previous)`. On Android, `persistNow` returns that particular preference write's result. On failure the caller keeps the old files, restores the snapshot and rewrites the preference cache. A second failure leaves the save warning active. Success publishes changes, updates reminders and permits file cleanup. Synchronous `importJson` alone cannot confirm a disk write.
+- The Android preference acknowledgement does not guarantee recovery across power loss. App termination between staging and cleanup can leave unused files. The web server path merely queues a push.
 - A workout opened again from the history carries the original inside the running workout (`WorkoutSession.reopened`, saved as `ro`; `fromHistory`, saved as `fh`). It comes back when nothing was ticked or the workout is thrown away, also after Android closed the app.
 - Removed features leave their old data alone. Tape measurements are gone from the app, but `_tapeOnce` still carries saved ones through every save and backup.
 - Exercises that were merged keep working through `packages/sync/lib/merged_exercises.dart` and `withMergedExercises`.
@@ -302,6 +304,17 @@ Sources are in `CREDITS.md`.
 - A crash fix is proven on a real Android system, not only in tests.
 
 ## 14. Backup, import and other devices
+
+### Device boundaries after QA-050 to QA-058
+
+| Path | State and failure behaviour |
+|---|---|
+| Phone and watch | `WearSync` exports workouts recorded on the watch. `WatchPhone` handles a direct message. `AutoBackup.pull` recognizes the watch device prefix in a folder. Both send a map containing only `sessions` through the merge path. The phone keeps its own settings. A filename identifies a format, never a trusted identity. `WatchLink.exchange` claims its busy flag before checking adapter state and releases it even on early exit. |
+| Folder | The merge result is `true` for applied, `false` for already current and `null` for incomplete. Only the first two advance the device time. Do not adopt the remote ledger on a failed write. |
+| Health Connect | A refused workout leaves its stable ID on the phone. `loadFromStore` recovers the IDs. `syncHealthExtras` finds the current session and uses the same client ID. Attempts for a deleted session or a superseded request cannot repopulate the queue. Disabling export or resetting data clears it. This is foreground work, with no new background writer. A process killed before the rejection is recorded can still miss a retry. |
+| Meal prep | A log entry can be larger than the food left. `FoodEntry.totalGrams` remains the logged amount. The optional `taken` field records a smaller debit, including zero. A legacy entry defaults to its full weight. `NutritionState._takePortion` debits each copy in order. Remove and undo refund the recorded debit. |
+
+### Other data paths
 
 - **Backup ZIP** (`lib/services/backup_zip.dart`): the JSON plus all media. **Auto backup** writes it to a folder and can keep several devices in sync through a synced folder; `packages/sync` merges two states record by record with a ledger of changes and deletions.
 - **Import** (`workout_import.dart` and friends): Hevy, Strong, Lyfta, Liftosaur, JEFIT, StrongLifts, FitNotes, openGym, Flex, GymKeeper, Garmin and FIT/GPX files.

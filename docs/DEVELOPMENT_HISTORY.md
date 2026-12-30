@@ -1,9 +1,9 @@
 # Development history
 
-> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
+> Updated by Codex on 2026-12-30 for `next-update`, version 1.1.1+29. Changes since the APK are in `6c03e1e` and `ff94e36`.
 > Built from the Git history, the reasons kept in commit messages, the owner's ideas board and the talks with the owner. Where something is not recorded, this file says so.
 
-"The owner" is the person this fork belongs to. All fork commits are written by an AI coding agent and carry the author name "Claude".
+"The owner" is the person this fork belongs to. The earlier fork work was by Claude. Codex contributed the maintenance changes listed below.
 
 ## 1. Where the project comes from
 
@@ -153,6 +153,8 @@ Do not "fix" these again; check that they stay fixed.
 - Goals that froze after a small change, weights typed in twice, a made-up 75 kg for new people (`6a41576`).
 - Counts such as "1 days" (`45a7356`).
 - QA-001 to QA-049 (1.1.1). Each has a test, except where the report says so.
+- Codex, 2026-12-30, `6c03e1e` (unreleased). QA-050 through QA-058 keep the existing preference format. Storage returns a per-write result because the warning flag can change during another save. A workout-only watch transfer has its own validation so a partial file cannot be used for a full restore. Meal prep keeps the actual debit alongside the logged amount only when necessary. Failed health exports stay on the originating device to avoid sending a restored backup's queue elsewhere. See [QA_REPORT.md](QA_REPORT.md) for tests and limits.
+- Codex, 2026-12-30, `ff94e36` (unreleased). QA-059 gives the Home body map room for large text and exposes the existing shortcut as a named button. After this check the owner asked to prioritize the Galaxy S26+ and skip unnecessary small-screen runs.
 
 ## 7. What is not known
 

@@ -1,6 +1,6 @@
 # Codebase map
 
-> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
+> Updated by Codex on 2026-12-30 for `next-update`, version 1.1.1+29. Changes since the APK are in `6c03e1e` and `ff94e36`.
 
 Where everything is. How it works together is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -11,7 +11,7 @@ Where everything is. How it works together is in [ARCHITECTURE.md](ARCHITECTURE.
 | `lib/` | the app (about 163,000 lines, of which 28,000 are generated texts and 20,000 are exercise data) | yes |
 | `android/` | native Android side, Kotlin | yes |
 | `assets/` | drawings, food photos, food data, fonts, icons, sounds, one shader | yes |
-| `test/` | 149 test files, plus `test/on_android/` for real Android systems | yes |
+| `test/` | 157 test suites, the opt-in `audit_probe.dart` and `test/on_android/` for Android | yes |
 | `docs/` | documentation, README pictures | yes |
 | `.github/workflows/` | `apk.yml` builds this fork's APK; the others come from upstream | `apk.yml` only |
 | `packages/sync/` | merging two saved states, merged exercise ids | when saved data changes |
@@ -196,7 +196,7 @@ The list of Kotlin files with their channels is in [ARCHITECTURE.md](ARCHITECTUR
 
 ## 13. Tests
 
-- `test/*_test.dart`: logic and widget tests, about 2,100 cases in 156 files. Names follow the topic (`course_test.dart`, `muscle_rest_test.dart`, `new_look_test.dart`, …).
+- `test/*_test.dart` holds 157 suites. `test/audit_probe.dart` runs separately to capture screens and measure synthetic loads, saves and record lookup. See [TESTING.md](TESTING.md).
 - `test/flutter_test_config.dart`: runs before every file.
 - `test/on_android/`: opens a check build on real Android systems. `open_check.dart` is the app with made-up band data, a fake Xiaomi server and answers to questions. `open_check.sh` is the driver, `helpers.sh` the shared steps, and `workout_check.sh`, `pages_check.sh`, `coach_check.sh`, `drawings_check.sh` one walk each.
 - `tool/robot/`: random taps and random actions with made-up data. `filled.dart` there fills the app for any test.
@@ -204,6 +204,18 @@ The list of Kotlin files with their channels is in [ARCHITECTURE.md](ARCHITECTUR
 - More: [TESTING.md](TESTING.md).
 
 ## 14. If you change this, look at that
+
+The following paths start at `lib/`. Test names are under `test/` with the suffix `_test.dart`.
+
+| Change | Follow the call in this order | Also test |
+|---|---|---|
+| Restore and media | `screens/settings_screen.dart` → `services/backup_zip.dart` → `services/media_store.dart` and `services/alarm_store.dart` → `state/fit_state.dart` → `state/fit_core.dart` → `services/local_store.dart` | `backup_write`, `backup_zip`, `backup_complete`, `backup_roundtrip`, `alarm_sound`, `persistence` |
+| Watch, transfer or retry | `wear/wear_sync.dart` → `services/watch_link.dart` and Kotlin `WatchLinkBridge` → `services/watch_phone.dart` or `services/auto_backup.dart` → `mergeBackupZip` → `packages/sync/lib/sync.dart` at the root. Verify the workout date in `models/workout.dart` | `wear`, `backup_zip`, `backup_write`, sync package |
+| Health export | `state/workout_state.dart`, `state/circuit_state.dart` and `state/stats_state.dart` → `state/health_state.dart` → `services/health_metrics.dart` → Kotlin `HealthBridge.writeWorkout`. Check restart, app reset and consent in `state/fit_state.dart` and `widgets/health_cards.dart` | `health`, `continue_session`, `backup_complete` |
+| Meal portions | `models/nutrition.dart` → `state/nutrition_state.dart` → meal editor, copy, restore, undo and Health Connect food records. Keep the intake distinct from the batch debit | `nutrition`, `batch_portions`, `nutrition_log` |
+| Week row, phase labels | `screens/home_screen.dart` reads `isDayDone` in `state/stats_state.dart` and `isDayPartial` in `state/workout_state.dart`. `widgets/guide_kit.dart` reads the shared `Place` palette in `widgets/look_kit.dart` | `home`, `weekly_plan`, `theme`, `guide_screen`, screen probe |
+
+### Other common changes
 
 | You change | Also check |
 |---|---|

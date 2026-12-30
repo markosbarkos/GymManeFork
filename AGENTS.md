@@ -1,6 +1,6 @@
 # Instructions for AI coding agents
 
-> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
+> Updated by Codex on 2026-12-30 for `next-update`, version 1.1.1+29. Changes since the APK are in `6c03e1e` and `ff94e36`.
 > These rules are mandatory. If a wish typed by the owner in chat says something else, the wish wins. Then update this file.
 
 **The project:** GymManeFork, a free gym app for Android in Flutter and Kotlin. It builds a training course that adapts, leads through every workout with line drawings, reads the Mi Band, and tracks food, sleep and recovery. It is a fork of [InlitX/GymMane](https://github.com/InlitX/GymMane) (GPL-3.0), made for one person, "the owner".
@@ -66,8 +66,12 @@
 4. Texts only through `lib/l10n/app_en.arb`. **No comments in the app's code.** Single quotes. **Do not run `dart format`** on existing files.
 5. Keep the global `fit` with its mixins. No new state library, no new packages without a strong reason.
 6. Add or change tests for the behaviour.
-7. Check: analyzer, all tests, and for anything visible dark, light, 320 × 568 with large text, sideways, calm motion. Look at real pictures of the page.
+7. Run the analyzer and relevant tests. Run the full suite for changes with broad effects. For visible changes, prioritize the owner's Galaxy S26+ on Android 16. Check the affected page in light and dark mode, with large text, sideways and with calm motion where relevant. Look at real pictures of the page. Skip separate small-screen runs unless needed to reproduce a fault.
 8. Update `TIMELINE.md` and the documents (section 7), commit with the reason, push to `next-update` and `main`. The owner allowed that without asking (2026-12-30). Both branches always hold the same.
+
+Before publishing, check both remote tips again and reread the first timeline entry. If another agent moved a branch, inspect the difference and keep their work. Use a fast-forward only. If GitHub rejects the write, keep the commits locally and report which branches were actually updated.
+
+For restore and sync changes, exercise refused writes and retry with synthetic files. Check the original files, in-memory state, saved state and sync markers. Record automated checks separately from emulator or hardware observations. Use [TESTING.md](docs/TESTING.md) for the screen probe and the test register.
 
 Details and recipes: `docs/DEVELOPMENT_GUIDE.md`.
 

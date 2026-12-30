@@ -2,6 +2,7 @@
 
 > Start here. Written on 2026-12-30 for an agent that knows nothing about this project.
 > It describes branch `next-update`, version 1.1.1+29.
+> Codex, 2026-12-30. Changes through `ff94e36` are unreleased. Check [CURRENT_STATE.md](CURRENT_STATE.md) and [QA_REPORT.md](QA_REPORT.md) section 10 before relying on earlier Android results.
 
 ## 1. The project in two minutes
 
@@ -63,6 +64,7 @@ The full list is in `AGENTS.md`. The heart of it:
 | 24 to 29 | 1.0.6, 1.0.7 | drawings checked and corrected twice, one by one |
 | 27 to 30 | 1.1.0 | the owner's big plan: course, introduction, new look, sets as the default, simpler food, better recovery, "A little", quiet achievements |
 | 30 | 1.1.1 | a check of the whole app by a new agent, Claude (QA audit): 49 faults fixed, nothing new except marking a day off |
+| 30 | unreleased | Codex, QA-050 through QA-059. Safer restore, watch transfers, health retries, meal portions and Home fixes. Android verification remains open. |
 
 With reasons: [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md).
 
@@ -87,7 +89,7 @@ With reasons: [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md).
 ## 6. What is open
 
 1. **The check of the whole app** is done. What was found and fixed, and what could not be checked: [QA_REPORT.md](QA_REPORT.md).
-2. **The owner's own phone.** Test phones on GitHub are not a Xiaomi phone with a band. Listen to the owner first.
+2. **The owner's own phone.** Prioritize the Galaxy S26+. GitHub emulators cannot verify the physical Mi Band or Samsung's background restrictions. Keep host and device observations separate.
 3. **Wishes on hold**, not to be started without a word: weekly recap with months and journal, vitamin pills, more exercises without equipment, the rest of "My workouts" in the new look.
 4. **New fixes of the original project** after 2.10.0, if there are any: [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md) says how.
 

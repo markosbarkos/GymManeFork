@@ -1,8 +1,11 @@
 # Testing
 
 > Written by Claude (QA audit), 2026-12-30. What was tested and what came out: [QA_REPORT.md](QA_REPORT.md).
+> Codex added the 1.1.1+29 regression procedure on 2026-12-30 for `6c03e1e` and `ff94e36`.
 
 ## 1. The short way
+
+Choose checks that cover the change. Prioritize the owner's Galaxy S26+ and use Android 16 for device tests. Extra small-screen runs are optional. Keep the existing regression cases. The complete commands below reproduce the broader audit.
 
 ```bash
 export PATH=<flutter>/bin:$PATH
@@ -14,6 +17,29 @@ flutter test tool/robot                   # random taps and actions, 6 minutes, 
 ```
 
 One file: `flutter test test/course_test.dart`. One test: add `--name "part of its name"`.
+
+### Repeat the maintenance checks
+
+Use the pinned toolchain in [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md). Run from the project root. Use a new output directory for each revision. All UI fixtures are generated locally.
+
+```bash
+flutter pub get --enforce-lockfile
+flutter analyze --no-pub --no-fatal-infos
+flutter test --no-pub -r expanded -j 1 --timeout 5m --name 'QA-05[0-9]' \
+  test/backup_write_test.dart test/backup_zip_test.dart test/alarm_sound_test.dart \
+  test/wear_test.dart test/nutrition_test.dart test/theme_test.dart test/health_test.dart test/home_test.dart \
+  test/new_look_test.dart
+flutter test --no-pub -r expanded test -j 2 --timeout 10m --file-reporter json:build/suite.jsonl
+flutter test --no-pub -r expanded test/audit_probe.dart --timeout 10m -j 1 --dart-define=STAGE=after
+flutter test --no-pub -r expanded tool/robot --dart-define=SEED=7 --timeout 5m -j 1
+flutter pub outdated --show-all --json
+```
+
+In each of `packages/sync`, `server` and `mcp`, run `dart pub get --enforce-lockfile`, `dart analyze` and `dart test -r expanded`. Check skipped files and hidden setup errors in the JSON event stream. Expanded output can show another active test's name when jobs overlap.
+
+The opt-in probe writes PNGs to `build/qa-screens/` or the directory passed with `--dart-define=QA_DIR=…`. It uses real fonts, mock preferences, seed 7, calm motion, large in-app text and blur off. Inspect Home, exercise detail, the guide, settings and landscape clipping by eye. A rendered image alone does not verify navigation, focus, spoken labels, playback or persistence. The timing line gives nine wall-clock samples in microseconds and process RSS in bytes. Compare repeated runs at the same load. For the original code, copy the probe to the old checkout and drop only the checks on the returned boolean because `persistNow` returned void.
+
+For a real Android check use a disposable API 36 image, signed synthetic upgrade fixtures and the existing scripts in section 4. Try loss of permission, rotation, offline to online, force-stop and reopening, low storage, rapid Back and screen reader focus. Verify the saved records and media after each interruption. Keep raw logs private. Never use an owner's backup, account, paired device or health history as test input.
 
 ## 2. What there is
 
@@ -43,7 +69,7 @@ A test of a fixed fault carries its number: `QA-021 a day off can be marked …`
 5. Phone functions answer through channels. Give them a stand-in with `setMockMethodCallHandler` (examples: `rest_alarm_test.dart`, `health_test.dart`).
 6. Pages: set `tester.view.physicalSize` and `devicePixelRatio`, pump with a length. Never `pumpAndSettle` on pages with moving drawings, it does not end. At the end pump an empty box and 3 to 5 seconds, so that no clock is left.
 7. The letters in tests are wider than the real ones. If a line only overflows there, load the real ones: `loadFonts()` from `tool/robot/filled.dart`.
-8. A lot of data at once: `fillEverything()` from the same file.
+8. Use `fillEverything()` from the same file for large data sets. It creates fictional profiles and intentionally long workout names. Label any shared screenshots as synthetic. Never use a real backup for these tests.
 
 ## 4. On a real Android system
 
@@ -63,13 +89,23 @@ gh workflow run apk.yml --ref next-update -f phones=true -f only=everything -f b
 
 - `OK` and `WRONG` stand in the log of each job. `show=true` writes the pictures into the log (`PICTURE name data`, base64, WebP).
 - The update walk prints how long the older and the new version need until the first picture, five starts each.
-- `before=` is the version people have on their phones: `45a7356` is 1.1.0, `9cef1b8` is 1.0.7.
-- `lint=true` makes a debug build and lists what Android Lint says (`LINT …`). On 2026-12-30: 16 errors, all looked at, none real (section 4 of the quality report).
+- Choose `before=` for the source of the upgrade. The example above starts at 1.1.0 (`45a7356`). For the last packaged 1.1.1 use `9213809`. Confirm the revision and signature match the intended test.
+- `lint=true` builds a debug APK and prints findings. The 16 errors in the earlier report are historical. Review the actual Gradle task status and current XML even when the workflow is green.
 - The app in this check answers questions about its state (`test/on_android/open_check.dart`). It has a false Xiaomi server and made-up data. No real account is ever used.
+
+### Device evidence to collect for the maintenance fixes
+
+Use an isolated Android 16 device or emulator with generated data. Record model, API, display and font scale, refresh rate, battery settings, commit and build mode. Keep any logs private and remove identifiers before reporting.
+
+1. Install the signed baseline. Create a routine, a workout, a custom alarm, a photo, a partially used batch and a non-default unit setting. Export a backup. Install the same-signed candidate over the baseline without clearing data. Compare records, media, food balance and settings after relaunch.
+2. Restore a second synthetic archive. Interrupt the file provider and deny writes in a disposable test profile. Verify the first archive's data and media after failure. Restore again with access and verify the second archive, including its sound, immediately after restart.
+3. With a test watch, interrupt one transfer, reconnect and sync twice. Check one workout on the phone and unchanged phone settings. Revoke Health Connect workout write access, save, restore access and refresh twice. Verify one client record. Repeat with sharing disabled and verify no retry.
+4. Lock the phone during a rest and resume. Compare elapsed time, alarm and notification controls. Enable TalkBack and activate the Home map both after training and on a rest day. Check that the destination is announced correctly.
+5. Establish a baseline and candidate under the same conditions. Use Flutter profile mode and DevTools for frame and memory traces. Compare repeated starts, Home to workout, drawing playback and a return from the background. Record ADB startup timings and `dumpsys gfxinfo`, process memory, skipped frames and relevant Logcat errors with each result. Separate debug instrumentation from release performance.
 
 ## 5. What is not covered
 
-- a real Xiaomi phone with a real band and the real Mi Fitness: only the owner can do that
+- Galaxy S26+ with a paired Mi Band and authorized Mi Fitness test account
 - the real Health Connect with data of other apps
 - a really full phone
 - the watch, iPhone, web and own server: not built since the fork began (the server's own tests run)

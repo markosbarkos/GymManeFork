@@ -1,6 +1,6 @@
 # Feature reference
 
-> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
+> Updated by Codex on 2026-12-30 for `next-update`, version 1.1.1+29. Changes since the APK are in `6c03e1e` and `ff94e36`.
 
 What the app does today, how each part should behave, where it lives and what else to check when you change it. Labels in quotes are the words on the screen. File names without a folder are in `lib/screens/`.
 
@@ -46,6 +46,10 @@ The bar at the bottom holds Home, Exercises, Health and Food. Swiping on the bar
 - **Check when changing:** `free_week.dart` (reads the AI answer), `items.dart`, `course_state.dart`. Tests: `onboarding`, `free_week`, `course_screen`, `test/on_android/coach_check.sh`.
 
 ## 3. Home (Works)
+
+The optional week row counts a past day with a workout even if a second routine was left. Today can still show unfinished plans.
+
+Tap the Home body map to open the logged workout when one is shown, or Recovery otherwise. The screen reader label includes the destination.
 
 - **What:** one big card for today, two doors under it ("Your course", "My workouts"), and in the top row Progress (with the streak) and Settings.
 - **The card** has one of ten states (`TodayKind` in `lib/state/today_state.dart`):
@@ -166,7 +170,7 @@ The bar at the bottom holds Home, Exercises, Health and Food. Swiping on the bar
 - **AI:** "Photo with AI", "Meals with AI", "Ask AI with my foods", "Fill in the food". The app only writes a text and reads the answer. Values from a guess show a `≈`. Settings › General › "Features with AI" turns all of it off.
 - **Vitamins and minerals:** 18, with the need for the person's age and sex, what is low and which food of the day helped. A plus means that some foods have no value.
 - **Fasting:** pick the hours, start, see the time left. Past fasts can be added and changed.
-- **Meal plans and meal prep** (Original): plans per weekday, and batches that are eaten portion by portion.
+- **Meal plans and meal prep** support plans per weekday and batches eaten portion by portion. If an edit or copy exceeds the remaining batch, undo returns only what came out of that batch.
 - **Barcode:** the app does not look up barcodes itself, because it stays offline. It can open the separate community app GymMane Scanner (`community_apps.dart`).
 - **Inside:** `nutrition_screen.dart` and `lib/screens/nutrition/*`, `nutrition_state.dart`, `lib/models/nutrition.dart`, `food_library.dart`, `food_measure.dart`, `food_good.dart`, `vitamins.dart`, `kitchen.dart`, `shake_mix.dart`, `meal_ai.dart`, `nutrition_art.dart`.
 - **Tests:** `nutrition`, `nutrition_log`, `food_measure`, `food_good`, `food_look`, `kitchen`, `vitamins`, `meal_ai`, `recipe_steps`, `batch_portions`, `usual_foods`.
@@ -226,14 +230,15 @@ There are no home screen widgets, on purpose.
 ## 17. Data in and out (Original, extended)
 
 - If saving fails (a full phone), the app says so.
+- Settings reports a completed restore only after the main save succeeds. A failed write keeps the previous photos and alarm available. Folder sync can try an incomplete copy again.
 - **Backup ZIP** with everything, **auto backup** to a folder after a workout, daily, weekly, on leaving, or kept in sync between devices.
 - **Import** from Hevy, Strong, Lyfta, Fitbod, Liftosaur, StrongLifts, JEFIT, FitNotes, Flex, GymKeeper, openGym, Garmin, GPX and any CSV with date, exercise, reps and weight.
-- **Health Connect:** workouts and meals can be written to it, each with its own switch. Weigh-ins from other apps and workouts from the band can be read from it.
+- **Health Connect** has separate switches for exporting workouts and meals. While workout sharing is enabled, this phone retries refused workouts on a later health refresh. Weigh-ins from other apps and workouts from the band can be read from it.
 - **Tests:** `backup_complete`, `backup_roundtrip`, `backup_zip`, `import`, `garmin_import`, `fitnotes_backup`, `gymkeeper_import`, `liftosaur_import`, `lyfta_import`, `fit_export`, `export`, `persistence`.
 
 ## 18. From the original project, not developed here
 
-These build and their tests run, but this fork neither tests nor improves them: Wear OS app (`lib/wear/`, `WEAR.md`), web version and own server (`web/`, `server/`, `SELFHOST.md`), AI access to a backup (`mcp/`, `MCP.md`), iPhone (`ios/`). Their documents describe the original project. The iPhone version has no Xiaomi sign-in and no background sync.
+Wear OS (`lib/wear/`, `WEAR.md`) sends workouts to the phone over Bluetooth or a shared folder. The format and phone-side merge have automated checks. A paired watch still needs a device check. The web app and server (`web/`, `server/`, `SELFHOST.md`), MCP (`mcp/`, `MCP.md`) and iPhone (`ios/`) have separate build requirements. Their documents describe the original project. The iPhone version has no Xiaomi sign-in and no background sync.
 
 ## 19. Planned, not in the app
 

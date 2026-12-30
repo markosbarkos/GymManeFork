@@ -7,6 +7,14 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ---
 
+## 2026-12-30 · version 1.1.1+29 · Codex (unreleased)
+
+- A failed restore keeps the old photos and alarm. Folder sync can try again if a file cannot be saved.
+- The phone accepts workouts from the watch and avoids starting the same transfer twice. Health Connect can retry a refused workout.
+- Fixed meal prep amounts after undo, past training days on the week row and green text on light cards.
+- Gave the Home body map more space with large text and named its action for screen readers.
+- Added regression tests, screen checks and audit notes for QA-050 through QA-059.
+
 ## 2026-12-30 · version 1.1.1 · Claude (QA audit)
 
 Only documents, the app is unchanged. The owner's 21 wishes for the next updates are in [`docs/NEXT_UPDATES.md`](docs/NEXT_UPDATES.md), with pictures. Nothing of it is built yet, the owner says when to start.

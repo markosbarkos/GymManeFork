@@ -1,11 +1,13 @@
 # Design system
 
-> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
+> Updated by Codex on 2026-12-30 for `next-update`, version 1.1.1+29. Changes since the APK are in `6c03e1e` and `ff94e36`.
 > Every value below was read from the source file named next to it. If the code and this file ever disagree, the code shows what is live and this file must be corrected in the same change.
 
 Read this before you change anything that a person can see.
 
 ## 1. The rules that come first
+
+Home keeps the existing scrollable layout. `HomeScreen` takes the larger of 330 logical pixels and the scaled value of 300 as the minimum card height. At 200% requested system text the app caps the system factor at 1.15. Large in-app text multiplies it by 1.12. Test both settings together with a long next routine. `TodayCard` exposes the whole body map as a single button named for its destination. See QA-059 and `test/new_look_test.dart`.
 
 These come from the owner of the fork. They are **mandatory**. The section "How to tell a rule from a habit" at the end explains what is optional.
 
@@ -81,13 +83,14 @@ The new look gives each part of the app one tint. A page or a sheet uses exactly
 
 | Place | For | Tone dark / light | Ink dark / light | Card dark / light | Sheet, soft, pill (dark) |
 |---|---|---|---|---|---|
-| `train` | Home, exercises, workouts, course, progress, settings | `#3DDC84` / `#22B866` | `#3DDC84` / `#14804A` | `#1A211D` / `#E2F3E9` | `#262D29`, `#2F3532`, `#3B443F` |
+| `train` | Home, exercises, workouts, course, progress, settings | `#3DDC84` / `#22B866` | `#3DDC84` / `#137C48` | `#1A211D` / `#E2F3E9` | `#262D29`, `#2F3532`, `#3B443F` |
 | `sleep` | sleep | `#FFD24A` / `#F0B400` | `#FFD24A` / `#8A6100` | `#23211A` / `#FAF0D4` | `#2E2A22`, `#36322A`, `#474136` |
 | `heart` | heart rate, resting heart rate, blood pressure | `#E8A98B` / `#D0693C` | `#E8A98B` / `#9E4E27` | `#241F1C` / `#F8E6DD` | `#2F2925`, `#37302C`, `#483F3A` |
 | `calm` | stress, blood oxygen, HRV, breathing rate, temperature | `#61C7FF` / `#35A8E8` | `#61C7FF` / `#15699A` | `#192129` / `#E0EEF7` | `#242D33`, `#2C353C`, `#3A464F` |
 | `food` | food, burned calories | `#FF9E6B` / `#E8752F` | `#FF9E6B` / `#A84A12` | `#251F1A` / `#FBE8DA` | `#302821`, `#392F27`, `#4A3E34` |
 
 - `tone` fills shapes and picked tiles, `ink` is for coloured text, `card` is the big card behind a page.
+- QA-054 changed only the light training ink. On `#E2F3E9` the old green measured 4.32 to 1 and the new green measures 4.55 to 1. The general accent and `goodInk` stay as before. For phase cards `phaseLook` now uses `Place.train` during work, `Place.calm` at rest and `Place.sleep` otherwise. Recheck each actual background when changing a tint.
 - `placeOf(HealthMetric)` picks the place for a health value. `null` means `train`.
 - Wrap a page in `PlaceTheme(Place.x, child: …)`. Every sheet opened from inside takes the same tint by itself (`showAppSheet` reads it), or pass `place:`.
 - In a light theme the sheet colours are mixed from white, the card and the tone. In Amoled the dark sheet colours are mixed 40% with black.
@@ -307,7 +310,7 @@ Sheets, dialogs and messages:
 ## 12. Different screens and accessibility
 
 - Text follows the phone's text size up to 115% (`GymManeApp.maxTextScale`), times the app's own setting (0.9, 1, 1.12). Numbers inside rings do not scale.
-- Always check a **320 × 568 screen with large text**: no split words, nothing cut, the main button visible.
+- Prioritize the **Galaxy S26+**. Keep words readable and the main button reachable with large text. Extra small-screen checks are optional.
 - Turned sideways, the workout and exercise pages put the drawing on the left and the text on the right (height below 520).
 - Phone content is at most 560 wide (900 sideways). On the web, screens from 1000 on get a 252 wide sidebar and up to three card columns (`CardFlow`).
 - The app is edge to edge. Pages add the safe area themselves. Buttons are never under the system bar.
@@ -342,7 +345,7 @@ Sheets, dialogs and messages:
 3. One card, one main button. What can go behind three dots or a question mark?
 4. Only parts from section 10. Only values from sections 3 to 6.
 5. All texts in the ARB, singular and plural handled, as few words as possible.
-6. Dark, light, 320 × 568 with large text, sideways.
+6. Dark, light, large text and sideways on the target phone.
 7. Calm motion on. Screen reader labels there.
 8. Put a picture of the old and the new page side by side before you ship.
 

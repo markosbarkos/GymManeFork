@@ -1,20 +1,20 @@
 # Current state
 
-> A snapshot. If you change the version, a branch or a build, write a new one here.
+> Snapshot by Codex. Update it when a version, branch or build changes.
 
 | | |
 |---|---|
 | **Date** | 2026-12-30 |
 | **Branch** | `next-update` |
-| **Commit** | `9213809` is the app of version 1.1.1 |
+| **Commit** | `ff94e36` is the tested source. The last packaged app was `9213809`. |
 | **Version** | 1.1.1, build number 29 (`1.1.1+29`) |
 | **Last APK** | [run 52750966002](https://github.com/markosbarkos/GymManeFork/actions/runs/52750966002), artifact `GymMane-apk`, signed with the usual key, kept until the end of March 2027 |
-| **Checks** | analyzer without errors or warnings, 2,102 tests passed, 6 skipped |
-| **Seen on a real Android system** | yes, Android 16 test phone, as a new install and as an update over 1.1.0: [QA_REPORT.md](QA_REPORT.md), section 4. Only Android 16 is checked |
+| **Checks** | 2,119 Flutter tests passed, six skipped for missing private fixtures, zero failed. 48 package tests passed. Zero analyzer errors or warnings, eight existing hints. See [QA_REPORT.md](QA_REPORT.md) section 10 and [QA_SUITES.csv](QA_SUITES.csv). |
+| **Android** | The earlier 1.1.1 build was tested on Android 16 as a new install and over 1.1.0. The changes through `ff94e36` still need an APK and device checks. Prioritize the Galaxy S26+. |
 
 ## 1. In one paragraph
 
-GymMane is a working Android app. The big update that the owner planned on 27 December is finished: a course that adapts, a new introduction, a new look, workouts by sets, simpler food, better recovery, 606 exercises with line drawings, quiet achievements. Nothing is half built in the code. After it the whole app was checked: 49 faults were found and fixed for 1.1.1 ([QA_REPORT.md](QA_REPORT.md)). What is open are wishes on hold.
+The December update added an adaptive course, a new introduction and look, workouts by sets, simpler food, recovery guidance, 606 exercises with line drawings and quiet achievements. The earlier audit covered 49 fixes for 1.1.1. The unreleased changes cover restore and sync failures, watch and Health Connect transfers, meal prep, the weekly row, contrast and the Home map. See QA-050 through QA-059 in [QA_REPORT.md](QA_REPORT.md).
 
 ## 2. What works
 
@@ -27,7 +27,7 @@ Everything in [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md) with the status "Work
 | Not proven yet | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) 2 |
 | Wishes on hold: weekly recap, vitamin pills, more exercises, rest of the new look | 6 |
 
-No other work was started and left unfinished. Everything that exists is pushed.
+The maintenance changes build on `0c63586`, including the other agent's [NEXT_UPDATES.md](NEXT_UPDATES.md). Those plans are still pending. Check both branch tips and the latest [timeline entry](../TIMELINE.md) before editing.
 
 ## 4. Branches
 
@@ -46,7 +46,7 @@ No other work was started and left unfinished. Everything that exists is pushed.
 | Texts | 2,947, English |
 | Code | 301 Dart files in `lib/`, about 135,000 lines without the generated texts, of which about 20,000 are lists of exercises and body shapes |
 | Kotlin | 25 files, about 5,160 lines |
-| Tests | 156 files, about 2,100 cases, and a robot (`tool/robot/`) |
+| Tests | 157 suites, the opt-in `test/audit_probe.dart` and a robot (`tool/robot/`) |
 | Commits of this fork | about 110 after the original's 2.9.0 |
 
 ## 6. Around the code

@@ -6,7 +6,17 @@ Keep it going: add a line under **Unreleased** with every change a person can no
 
 ## Unreleased
 
-Nothing yet.
+### 2026-12-30 · Codex · 1.1.1+29 source · `6c03e1e` and `ff94e36`
+
+- A failed backup write keeps the original data, pictures and alarm. Restored sounds survive an immediate reload. Folder sync retries when it cannot write a picture (QA-050, QA-057, QA-058).
+- The phone can receive workouts from the watch again. Two simultaneous sync requests no longer start two outgoing transfers (QA-051, QA-052).
+- Deleting a copied or enlarged meal prep portion puts back only the amount taken from the batch (QA-053).
+- Light green training cards have darker text (QA-054).
+- Health Connect can retry a rejected workout after a restart, while sharing is enabled (QA-055).
+- The optional week row shows a completed past day even if a second routine was left (QA-056).
+- The Home body map has room at large text sizes and announces whether it opens Recovery or a workout (QA-059).
+
+The [quality report](docs/QA_REPORT.md) records the evidence and remaining device checks. No new APK or version number.
 
 ## 1.1.1 (build 29), 2026-12-30
 

@@ -1,6 +1,6 @@
 # Known issues and open work
 
-> Kept up to date by Claude (QA audit). Last change 2026-12-30, version 1.1.1+29.
+> Updated by Codex, 2026-12-30, 1.1.1+29 source `ff94e36`. Claude's two phone reports below are still open.
 
 What is broken, unproven, unfinished or outdated, and what to do about it. Remove an entry when it is fixed and add the fix to `CHANGELOG.md`.
 
@@ -13,7 +13,7 @@ Two, seen on the owner's phone on 2026-12-30, cause not found yet. Details in [N
 - The round profile picture comes loose when you swipe down on the profile page.
 - The lower half of the button "Copy request" on "Meals with AI" turns grey.
 
-49 others were found and fixed for 1.1.1: [QA_REPORT.md](QA_REPORT.md). New faults are numbered there.
+The earlier release fixed 49 issues. The [quality report](QA_REPORT.md) covers the next ten changes, QA-050 through QA-059. These have host tests. The updated code still needs Android verification.
 
 Still true: body temperature, floors and elevation are in the code but cannot be switched on, because the list only offers what a Mi Band can fill (`HealthMetric.offered`).
 
@@ -103,11 +103,14 @@ New functions there that might be wishes of the owner, ask first: fill in past d
 
 ## 8. Known and left as it is
 
-- The week row of the old Home card (off since 1.1.0) shows no check mark on a past day when only one of two planned routines was done.
-- Logging more from a meal prep than is left and deleting it again makes the rest too big. It can be corrected by hand.
-- If Health Connect refuses a workout, it is sent again only when the workout is changed.
+- An older meal entry without the optional batch debit cannot tell us how much food was left at the time of logging. New edits and copies keep that amount when needed.
+- A failed workout export can be retried only once the phone records the failure. A process kill during the original call is still a gap. Test deletion during a native write, revoked permission and user opt-out on Android.
+- Storage failures are simulated. A crash between staging a file and cleanup may leave an unused file. A success response from preferences is weaker than a transaction spanning data and media. Also verify real provider failures, very large archives and edits during a slow save.
+- The watch sender and receiver were checked with synthetic messages. Simultaneous traffic, interrupted Bluetooth and a phone/watch software mismatch still need a paired test.
 - The saved data and backup files are not encrypted. Only Android keeps other apps away from them. A backup in a shared folder can be read by anyone who can open that folder.
-- Green lines on light green cards (light look) have 4.3 : 1 instead of 4.5 : 1.
+- QA-054 covers text against solid place and phase cards. Transparency, photos, spoken focus order and the app-wide system text cap at 1.15 still need accessibility review.
+- The screen reader robot flagged four small visible bounds in the exercise picker (T-28). The search field, a filter, a row and its preview may be partly outside the visible area. Check actual tap areas and focus on the Galaxy S26+ before changing the layout.
+- The release workflow can continue after Lint reports errors. Read the XML before accepting a build. The earlier report listed 16 errors and 163 warnings. See T-30 and T-31 for the current build status.
 
 ## 9. Recommended next steps
 

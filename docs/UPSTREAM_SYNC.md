@@ -1,6 +1,14 @@
 # The original project and this fork
 
 > Written by Claude (QA audit), 2026-12-30. Compared with the original's version 2.10.0 (`14b8557`).
+> Codex added the following fork notes on 2026-12-30 for 1.1.1+29, commits `6c03e1e` and `ff94e36`.
+
+### Local changes to check on the next sync
+
+1. Keep the Android preference write result through `Store.save` and `FitCore.persistNow`. Compare the restore, alarm and folder paths together. Confirm a failed write cannot remove old media or mark a device up to date.
+2. Compare `watchExport`, `WatchPhone`, `WatchLink` and `AutoBackup` with the upstream sender and receiver. Retain the strict manual restore check. Run the phone, watch and sync package tests in both directions.
+3. Preserve the optional JSON key `taken` for `FoodEntry.batchTaken`. Older readers can lose this extra precision if they rewrite an overdrawn portion. Keep `gm_pendingWorkouts` local and preserve the native Health Connect client record ID.
+4. Recheck the week row, Home map semantics and the palette shared by `Place` and `phaseLook`. Run QA-050 through QA-059 and the [screen probe](TESTING.md). These changes require no version migration, plugin, new permission or fork of the sync library.
 
 This app is a fork of [InlitX/GymMane](https://github.com/InlitX/GymMane), taken at version 2.9.0 (`782a996`). The original has made 65 commits since then. This file says what was taken over, what was left out and why, and how to do it next time.
 

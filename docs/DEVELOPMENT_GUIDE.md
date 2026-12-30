@@ -1,6 +1,6 @@
 # Development guide
 
-> Documented on 2026-12-30 from branch `next-update`, brought up to date for version 1.1.1+29.
+> Updated by Codex on 2026-12-30 for `next-update`, version 1.1.1+29. Changes since the APK are in `6c03e1e` and `ff94e36`.
 
 How to change the app safely. The rules that always apply are in [`AGENTS.md`](../AGENTS.md). The look is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
@@ -13,9 +13,9 @@ How to change the app safely. The rules that always apply are in [`AGENTS.md`](.
 | Android SDK | compile and target 36, minimum 24 |
 
 ```bash
-flutter pub get
+flutter pub get --enforce-lockfile
 flutter analyze --no-fatal-infos   # 8 known style hints, no warnings, no errors
-flutter test                       # about 1,990 tests, 6 are skipped on purpose
+flutter test                       # over 2,100 cases, including private fixture skips
 flutter run
 ```
 
@@ -23,12 +23,18 @@ flutter run
 
 ## 2. The workflow for every change
 
+Record `git rev-parse HEAD`, `git status --short`, `flutter --version`, `java -version` and `flutter doctor -v` before testing. For 1.1.1 use Dart 3.11.5 with Flutter 3.41.9. The project pins Gradle 8.14, Android Gradle Plugin 8.9.1 and Kotlin 2.1.0. Flutter supplies NDK 28.2.13676358. Use an SDK with platform 36, build tools and accepted Android licences. Keep machine paths in ignored `android/local.properties`.
+
+Use a separate checkout to reproduce a fault before a fix. Copy only the regression test and its synthetic fixtures. A test that needs a new method cannot demonstrate the old failure by failing to compile. For storage tests, simulate both a rejected write and an exception. Reload the saved state and inspect the files before retrying. See [TESTING.md](TESTING.md).
+
+For a local build run `flutter build apk --debug`, then `flutter build apk --release --split-per-abi`. Run `./gradlew :app:lintDebug` from `android/` after Flutter prepares the wrapper. Inspect the XML even if the workflow job is green. A Flutter bundle alone does not test Gradle, Kotlin or installation. Never substitute a debug key for an upgrade test of a signed build.
+
 1. **Read.** `AGENTS.md`, the part of [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md) you touch, and for anything visible [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 2. **Look at what is there.** Open the page's file, find the state behind it, and find a page that already does something close. Read its tests: they say what the owner reported before.
 3. **Find what else it touches.** Section 14 of [CODEBASE_MAP.md](CODEBASE_MAP.md), then search for every use of the function or field.
 4. **Decide the smallest change that fits the pattern.** Reuse parts. Do not clean up unrelated code on the way.
 5. **Build it** by the rules in sections 3 to 6.
-6. **Check it.** Analyzer, the tests of the part, new tests, then the whole suite. For anything visible: dark, light, 320 × 568 with large text, sideways, calm motion. Look at real pictures of the page, next to the page before the change.
+6. **Check it.** Run the analyzer, affected tests and new regressions. Use the full suite for changes with broad effects. For visible changes, prioritize the Galaxy S26+ on Android 16. Compare pictures before and after in the relevant modes, including large text, dark, light, sideways and calm motion. Skip separate small-screen runs unless they reproduce a fault.
 7. **Think about old data.** Does a phone with last version's data open? Does an old backup restore?
 8. **Update the documents** (section 12).
 9. **Commit** with the reason, **push** to the work branch.
@@ -168,12 +174,12 @@ python3 make.py push-up                             # solve it, put it into the 
 
 ```bash
 flutter test test/course_test.dart     # one file
-flutter test                           # everything, before every push
+flutter test                           # full regression for broad changes
 ```
 
 - One file per topic. Add to the one that fits. Many older tests have Spanish names, they come from the original project.
 - `test/flutter_test_config.dart` sets the season to June, so that snow does not change the pictures.
-- Test the rule, not the picture. Widget tests check that the right words and buttons are there, that they do the right thing, and that nothing overflows on 320 × 568 with large text.
+- Widget tests check that the right words and buttons are there, that they do the right thing, and that the layout has room for large text.
 - Anything saved gets a round trip: save, load, backup, restore, and old data without the field.
 - Time: use the clocks that can be replaced (`guideNow`, `seasonNow`), never wait for real seconds.
 
