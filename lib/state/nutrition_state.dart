@@ -1952,10 +1952,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     nutritionDay = todayDate();
     _nutritionSetOn = nutritionDay;
     FoodLibrary.load().then((_) => notifyListeners());
-    pushRoute('nutrition');
+    _openTab('nutrition');
   }
-
-  void backFromNutrition() => popRoute();
 
   static const fastLeast = 8, fastMost = 23;
   int fastGoalHours = 16;

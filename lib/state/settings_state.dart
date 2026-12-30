@@ -2,7 +2,7 @@ part of 'fit_state.dart';
 
 const String kBgPhotoId = 'bg';
 
-const List<String> kHomeBlocks = ['weekdays', 'ready', 'steps', 'week', 'routines', 'activity', 'recommended', 'folders', 'nutrition', 'recovery'];
+const List<String> kHomeBlocks = ['weekdays', 'ready', 'steps', 'week', 'routines', 'activity', 'recommended'];
 
 DateTime Function() seasonNow = DateTime.now;
 
@@ -41,13 +41,8 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   String bgPattern = 'dots';
   double bgDim = 0.55;
   bool showFocus = true;
-  bool showRecommended = false;
-  bool showWeekStats = false;
-  bool showHomeActivity = false;
-  bool showReady = true;
-  static const homeLook = 2;
-  bool showRoutineRow = true;
-  List<String> homeOrder = List.of(kHomeBlocks);
+  Set<String> homeCards = {};
+  List<String> homeOrder = [];
   List<String> customGear = [];
   bool levelHints = true;
   bool toastSound = true;
@@ -244,6 +239,11 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     profile.photo = '';
     _persist();
     notifyListeners();
+  }
+
+  void setProfileArt(String id) {
+    profile.art = id;
+    clearProfilePhoto();
   }
 
   Uint8List? _bannerBytes;
@@ -696,32 +696,8 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     notifyListeners();
   }
 
-  void toggleRecommended() {
-    showRecommended = !showRecommended;
-    _persist();
-    notifyListeners();
-  }
-
-  void toggleHomeActivity() {
-    showHomeActivity = !showHomeActivity;
-    _persist();
-    notifyListeners();
-  }
-
-  void toggleReady() {
-    showReady = !showReady;
-    _persist();
-    notifyListeners();
-  }
-
-  void toggleWeekStats() {
-    showWeekStats = !showWeekStats;
-    _persist();
-    notifyListeners();
-  }
-
-  void toggleRoutineRow() {
-    showRoutineRow = !showRoutineRow;
+  void toggleHomeCard(String id) {
+    if (!homeCards.remove(id)) homeCards.add(id);
     _persist();
     notifyListeners();
   }

@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -14,7 +12,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../app/desktop.dart';
 import '../l10n/l10n.dart';
 import '../models/profile.dart';
-import '../widgets/band_sheet.dart' show pairHeart;
+import '../widgets/band_sheet.dart';
 import '../widgets/activity_guide.dart';
 import '../widgets/hevy_paste_sheet.dart';
 import '../services/graphics_mode.dart';
@@ -50,6 +48,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/entrance.dart';
 import '../widgets/file_thumb.dart';
 import '../widgets/glass.dart';
+import '../widgets/guide_kit.dart' show levelName;
 import '../widgets/health_cards.dart';
 import '../widgets/home_cards_panel.dart';
 import '../widgets/import_card.dart';
@@ -57,14 +56,15 @@ import '../widgets/liquid_notch.dart';
 import '../widgets/photo_source_sheet.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/report_sheet.dart';
+import '../widgets/look_kit.dart';
+import '../widgets/profile_facts.dart' show showPictureSheet;
 import '../widgets/ruler_picker.dart';
 import '../widgets/sheet_page.dart';
-import '../widgets/steps_card.dart';
-import '../widgets/svg_icon.dart';
 import '../widgets/timer_panel.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/voice_sheet.dart';
 import 'profile_screen.dart';
+import 'setup_panes.dart' show Setup;
 import 'strava_sheet.dart';
 
 import '../services/host.dart';
@@ -407,10 +407,7 @@ class SettingsScreen extends StatelessWidget {
         ];
       case 'home':
         return [
-          HomeCardsPanel(onSteps: () async {
-            if (await fit.setStepsOn(!fit.stepsOn) || !context.mounted) return;
-            showStepsSheet(context);
-          }),
+          HomeCardsPanel(),
           const SizedBox(height: 14),
           _card(gc, [
             if (fit.stepsAvailable)
@@ -2055,19 +2052,8 @@ class _ProfileSheetState extends State<_ProfileSheet> {
   }
 
   Future<void> _pickPhoto() async {
-    final source = await pickPhotoSource(context);
-    if (source == null) return;
-
-    final shot = await ImagePicker().pickImage(
-      source: source,
-      maxWidth: 512,
-      maxHeight: 512,
-      imageQuality: 80,
-    );
-    if (shot == null) return;
-    final bytes = await shot.readAsBytes();
-    if (!mounted) return;
-    _up(() => fit.setProfilePhoto(bytes));
+    await showPictureSheet(context);
+    if (mounted) setState(() {});
   }
 
   Widget _badgeDots(GymColors gc) {
@@ -2292,11 +2278,7 @@ class _SettingsHomeState extends State<_SettingsHome> {
   final _focus = FocusNode();
   final _scroll = ScrollController();
   String? _openHelp;
-  static const _span = 96.0;
-  static const _back = 36.0;
-  static const _pill = 52.0;
-  static const _titleSize = 32.0;
-  static const _small = 0.56;
+  bool _searching = false;
 
   @override
   void initState() {
@@ -2305,18 +2287,15 @@ class _SettingsHomeState extends State<_SettingsHome> {
     LibrePodsHrm.installed();
   }
 
-  double get _folded {
-    if (!_scroll.hasClients) return 0;
-    final v = (_scroll.offset / _span).clamp(0.0, 1.0);
-    return Curves.easeInOut.transform(v);
-  }
-
-  Future<void> _openSearch() async {
+  void _search(bool on) {
     HapticFeedback.selectionClick();
-    if (_scroll.hasClients && _scroll.offset > 0) {
-      await _scroll.animateTo(0, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
+    setState(() => _searching = on);
+    if (on) {
+      _focus.requestFocus();
+    } else {
+      _query.clear();
+      _focus.unfocus();
     }
-    if (mounted) _focus.requestFocus();
   }
 
   @override
@@ -2346,7 +2325,7 @@ class _SettingsHomeState extends State<_SettingsHome> {
     final gc = context.gc;
     final cats = widget.screen._categories();
     final q = _plain(_query.text.trim());
-    final searching = q.isNotEmpty || _focus.hasFocus;
+    final searching = _searching;
     final hits = <(_Category, String, IconData)>[
       if (q.isNotEmpty)
         for (final c in cats)
@@ -2358,162 +2337,202 @@ class _SettingsHomeState extends State<_SettingsHome> {
         ? [for (final id in kHelpCommon) ...topics.where((h) => h.id == id)]
         : topics.where((h) => h.matches(_query.text)).toList();
 
-    final pad = MediaQuery.paddingOf(context).top;
-    final titleTop = pad + 12 + _back + 18;
-    final pillTop = titleTop + _titleSize * 1.05 + 18;
-
+    final wide = DesktopScope.of(context);
     return RiseScope(
       id: 'settings',
       once: false,
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: _focus.unfocus,
-        child: Stack(
-          children: [
-            SingleChildScrollView(
-            key: const PageStorageKey('settings-home'),
-            controller: _scroll,
-            clipBehavior: Clip.none,
-            padding: EdgeInsets.fromLTRB(20, pillTop + _pill + 18, 20, 40),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: riseAll([
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, a) => FadeTransition(
-                    opacity: a,
-                    child: SlideTransition(
-                      position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(a),
-                      child: child,
-                    ),
-                  ),
-                  child: searching
-                      ? _results(gc, cats, hits, asked, q.isEmpty)
-                      : Column(
-                          key: const ValueKey('cats'),
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final (i, c) in cats.indexed) ...[
-                              Rise(index: i + 2, child: _bubble(gc, c)),
-                              const SizedBox(height: 10),
-                            ],
-                          ],
-                        ),
-                ),
-              ]),
+      child: SafeArea(
+        bottom: false,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: _focus.unfocus,
+          child: Column(children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(wide ? 32 : 12, wide ? 30 : 8, 12, 6),
+              child: _top(gc),
             ),
-          ),
-            Positioned.fill(child: IgnorePointer(child: _bar(pad))),
-            _header(gc, pad, titleTop, pillTop),
-          ],
+            Expanded(
+              child: ScrollFade(
+                child: ListView(
+                  key: const PageStorageKey('settings-home'),
+                  controller: _scroll,
+                  padding: EdgeInsets.fromLTRB(wide ? 32 : 12, 4, 12, 40),
+                  children: [
+                    if (searching)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: _results(gc, cats, hits, asked, q.isEmpty),
+                      )
+                    else
+                      ...riseAll([
+                        _profile(gc),
+                        const SizedBox(height: 10),
+                        _box([
+                          _line(gc, t.yourTraining, value: _trainingValue(), onTap: () => showYourTraining(context)),
+                          if (onAndroid || fit.bandSources.isNotEmpty)
+                            _line(gc, t.bandYours, value: _bandValue(gc), onTap: () => showBandSheet(context)),
+                          _line(gc, t.workoutsGoBy,
+                              trailing: _pick([(true, t.bySetsShort), (false, t.byTimeShort)], fit.bySets, fit.setBySets)),
+                          _line(gc, t.voiceSetting, onTap: () {
+                            fit.toggleVoiceCoach();
+                            if (fit.voiceCoach) showVoiceSheet(context);
+                          }, trailing: TinySwitch(on: fit.voiceCoach)),
+                          _line(gc, titleCase(t.weightLabel),
+                              trailing: _pick([('kg', 'kg'), ('lb', 'lb')], fit.units, fit.setUnits)),
+                          _line(gc, t.lookSetting,
+                              trailing: _pick([(true, t.darkTheme), (false, t.lightTheme)], fit.dark,
+                                  (v) => fit.setThemePref(v ? 'dark' : 'light'))),
+                          for (final c in cats)
+                            if (const {'data', 'about'}.contains(c.id)) _section(gc, c),
+                        ]),
+                        const SizedBox(height: 22),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                          child: Text(t.allSettings,
+                              style: AppTheme.f(21, weight: FontWeight.w800, color: gc.text, height: 1.2)),
+                        ),
+                        _box([
+                          for (final c in cats)
+                            if (!const {'data', 'about'}.contains(c.id)) _section(gc, c),
+                        ]),
+                      ]),
+                  ],
+                ),
+              ),
+            ),
+          ]),
         ),
       ),
     );
   }
 
-  Widget _bar(double pad) {
-    final blur = EdgeBlur(height: pad + 64, sigma: 14);
-    return AnimatedBuilder(
-      animation: _scroll,
-      builder: (context, _) {
-        final p = _folded;
-        if (p <= 0.001) return const SizedBox.shrink();
-        return Align(alignment: Alignment.topCenter, child: Opacity(opacity: p, child: blur));
-      },
-    );
+  String? _trainingValue() {
+    final days = fit.trainTimes(fit.trainDays);
+    return days.isEmpty ? null : [for (final d in days) t.weekdayShort(d.day + 1)].join(', ');
   }
 
-  Widget _header(GymColors gc, double pad, double titleTop, double pillTop) {
-    return Positioned.fill(
-      child: LayoutBuilder(builder: (context, box) {
-        final w = box.maxWidth;
-        return AnimatedBuilder(
-          animation: _scroll,
-          builder: (context, _) {
-            final p = _folded;
-            final blur = math.sin(p * math.pi) * 5;
-            final scale = 1 - (1 - _small) * p;
-            final titleH = _titleSize * 1.05;
-            final small = pad + 12 + _back / 2 - titleH * _small / 2;
-            final pillX = 20 + (w - 20 - _back - 20) * p;
-            final pillY = pillTop + (pad + 12 - pillTop) * p;
-            final pillW = (w - 40) + (_back - (w - 40)) * p;
-            final pillH = _pill + (_back - _pill) * p;
-            return Stack(
-              children: [
-                Positioned(
-                  left: 20,
-                  top: pad + 12,
-                  child: RoundBtn(icon: Ic.chevronLeft, onTap: fit.backFromPreferences),
-                ),
-                Positioned(
-                  left: 20 + (_back + 12) * p,
-                  top: titleTop + (small - titleTop) * p,
-                  child: IgnorePointer(
-                    child: Transform.scale(
-                      scale: scale,
-                      alignment: Alignment.topLeft,
-                      child: ImageFiltered(
-                        enabled: blur > 0.3,
-                        imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-                        child: Text(titleCase(t.settings),
-                            style: AppTheme.f(_titleSize,
-                                weight: FontWeight.w800, color: gc.text, letterSpacing: -0.9, height: 1.05)),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: pillX,
-                  top: pillY,
-                  width: pillW,
-                  height: pillH,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    decoration: BoxDecoration(
-                      color: gc.bgRaised,
-                      borderRadius: BorderRadius.circular(pillH / 2),
-                      border: Border.all(color: gc.text.withValues(alpha: _focus.hasFocus ? 0.16 : 0)),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Stack(
-                      children: [
-                        IgnorePointer(
-                          ignoring: p > 0.5,
-                          child: Opacity(
-                            opacity: (1 - p / 0.6).clamp(0.0, 1.0),
-                            child: OverflowBox(
-                              alignment: Alignment.centerLeft,
-                              minWidth: w - 40,
-                              maxWidth: w - 40,
-                              child: _search(gc),
-                            ),
+  String _bandValue(GymColors gc) => bandCalls ? bandStatus(gc).$1 : t.bandConnected;
+
+  Widget _top(GymColors gc) => SizedBox(
+        height: 50,
+        child: _searching
+            ? Row(children: [
+                Expanded(
+                  child: Container(
+                    height: 50,
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(25)),
+                    child: Row(children: [
+                      Icon(PhosphorIconsRegular.magnifyingGlass, size: 20, color: gc.textSecondary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextField(
+                          controller: _query,
+                          focusNode: _focus,
+                          onChanged: (_) => setState(() {}),
+                          textInputAction: TextInputAction.search,
+                          style: AppTheme.f(16.5, weight: FontWeight.w600, color: gc.text),
+                          cursorColor: gc.text,
+                          decoration: InputDecoration(
+                            isCollapsed: true,
+                            border: InputBorder.none,
+                            hintText: t.settingsSearch,
+                            hintStyle: AppTheme.f(16.5, weight: FontWeight.w600, color: gc.textTertiary),
                           ),
                         ),
-                        if (p > 0.45)
-                          Positioned.fill(
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: _openSearch,
-                              child: Opacity(
-                                opacity: ((p - 0.45) / 0.55).clamp(0.0, 1.0),
-                                child: Icon(PhosphorIconsRegular.magnifyingGlass, size: 16, color: gc.text),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
+                      ),
+                    ]),
                   ),
                 ),
-              ],
-            );
-          },
-        );
-      }),
-    );
-  }
+                const SizedBox(width: 4),
+                TopKey(PhosphorIconsRegular.x, label: t.closeSearch, size: 22, onTap: () => _search(false)),
+              ])
+            : Row(children: [
+                TopKey(PhosphorIconsRegular.caretLeft, size: 22, label: t.back, onTap: fit.backFromPreferences),
+                const SizedBox(width: 4),
+                Expanded(child: BigTitle(titleCase(t.settings))),
+                TopKey(PhosphorIconsRegular.magnifyingGlass, size: 23, label: t.settingsSearch, onTap: () => _search(true)),
+              ]),
+      );
+
+  Widget _profile(GymColors gc) => Semantics(
+        button: true,
+        child: Pressable(
+          scale: 0.98,
+          onTap: fit.goSettings,
+          child: Container(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 20, 14),
+            decoration: BoxDecoration(color: Place.train.card, borderRadius: BorderRadius.circular(42)),
+            child: Row(children: [
+              const ProfileAvatar(size: 70, hat: true),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(fit.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.f(22, weight: FontWeight.w800, color: gc.text, height: 1.25)),
+                  Text(sentenceCase(t.yourProfile),
+                      style: AppTheme.f(15, weight: FontWeight.w700, color: gc.textSecondary)),
+                ]),
+              ),
+              const SizedBox(width: 10),
+              Icon(PhosphorIconsBold.caretRight, size: 16, color: gc.textTertiary),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _box(List<Widget> rows) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: BoxDecoration(color: context.gc.bgRaised, borderRadius: BorderRadius.circular(36)),
+        child: Column(children: rows),
+      );
+
+  Widget _pick<T>(List<(T, String)> options, T now, ValueChanged<T> set) =>
+      SizedBox(width: 144, child: LookSeg(options, value: now, onPick: set, height: 42, size: 14.5));
+
+  Widget _line(GymColors gc, String label, {String? value, Widget? trailing, VoidCallback? onTap}) => Semantics(
+        button: onTap != null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 16, 6),
+              child: Row(children: [
+                Expanded(child: Text(label, style: AppTheme.f(17, weight: FontWeight.w700, color: gc.text))),
+                const SizedBox(width: 12),
+                if (value != null)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 170),
+                    child: Text(value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.f(16, weight: FontWeight.w600, color: gc.textSecondary)),
+                  ),
+                if (trailing != null)
+                  trailing
+                else ...[
+                  const SizedBox(width: 8),
+                  Icon(PhosphorIconsBold.caretRight, size: 15, color: gc.textTertiary),
+                ],
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  Widget _section(GymColors gc, _Category c) => ValueListenableBuilder<String>(
+        valueListenable: SettingsScreen._desk,
+        builder: (context, now, _) => DecoratedBox(
+          decoration: BoxDecoration(
+            color: SettingsScreen._deskOn && now == c.id ? softFill(gc) : Colors.transparent,
+          ),
+          child: _line(gc, c.title, onTap: () => _go(c, null)),
+        ),
+      );
 
   Widget _circle(GymColors gc, IconData icon, {double size = 40}) => Container(
         width: size,
@@ -2521,83 +2540,6 @@ class _SettingsHomeState extends State<_SettingsHome> {
         decoration: BoxDecoration(color: gc.text.withValues(alpha: 0.09), shape: BoxShape.circle),
         child: Icon(icon, size: size * 0.48, color: gc.text),
       );
-
-  Widget _search(GymColors gc) {
-    final on = _focus.hasFocus;
-    return Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      child: Row(
-        children: [
-          Icon(PhosphorIconsRegular.magnifyingGlass, size: 18, color: on ? gc.text : gc.textTertiary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: TextField(
-              controller: _query,
-              focusNode: _focus,
-              onChanged: (_) => setState(() {}),
-              textInputAction: TextInputAction.search,
-              style: AppTheme.f(16, weight: FontWeight.w500, color: gc.text),
-              cursorColor: gc.text,
-              decoration: InputDecoration(
-                isCollapsed: true,
-                border: InputBorder.none,
-                hintText: t.settingsSearch,
-                hintStyle: AppTheme.f(16, weight: FontWeight.w500, color: gc.textTertiary),
-              ),
-            ),
-          ),
-          AnimatedScale(
-            scale: _query.text.isEmpty ? 0 : 1,
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutBack,
-            child: GestureDetector(
-              onTap: () => setState(_query.clear),
-              child: Icon(PhosphorIconsRegular.xCircle, size: 20, color: gc.textSecondary),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _bubble(GymColors gc, _Category c) {
-    return ValueListenableBuilder<String>(
-      valueListenable: SettingsScreen._desk,
-      builder: (context, sec, _) => _bubbleBody(gc, c, SettingsScreen._deskOn && sec == c.id),
-    );
-  }
-
-  Widget _bubbleBody(GymColors gc, _Category c, bool on) {
-    return Pressable(
-      onTap: () => _go(c, null),
-      scale: 0.975,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        height: 64,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: gc.bgRaised,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: on ? gc.text.withValues(alpha: 0.55) : Colors.transparent, width: 1.4),
-        ),
-        child: Row(
-          children: [
-            _circle(gc, c.icon),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(c.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.f(16, weight: FontWeight.w600, color: gc.text)),
-            ),
-            Icon(PhosphorIconsRegular.caretRight, size: 16, color: gc.textTertiary),
-            const SizedBox(width: 6),
-          ],
-        ),
-      ),
-    );
-  }
 
   void _goHelp(List<_Category> cats, HelpTopic h) {
     final section = h.section;
@@ -2772,3 +2714,55 @@ class _SettingsHomeState extends State<_SettingsHome> {
     );
   }
 }
+
+Future<void> showYourTraining(BuildContext context) => showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheet) => ListenableBuilder(
+        listenable: fit,
+        builder: (sheet, _) => AppSheet(children: [
+          SheetTitle(t.yourTraining),
+          const SizedBox(height: 10),
+          for (final (step, label, value) in [
+            (Setup.free, t.freeTimes, [for (final d in fit.freeWeek.days) t.weekdayShort(d + 1)].join(', ')),
+            (Setup.where, t.whereShort, fit.spots.map(t.placePresetName).join(', ')),
+            (Setup.items, t.itemsShort, t.itemsPicked({for (final g in fit.gear.values) ...g}.length)),
+            (Setup.hard, t.howHard, levelName(fit.level)),
+          ])
+            if (step != Setup.items || fit.spots.isNotEmpty)
+              Semantics(
+                button: true,
+                child: Pressable(
+                  scale: 0.98,
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    fit.pushRoute('setup/${step.name}');
+                  },
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 66),
+                    child: Row(children: [
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(label,
+                                style: AppTheme.f(17.5, weight: FontWeight.w800, color: sheet.gc.text, height: 1.3)),
+                            Text(value.isEmpty ? t.notSet : value,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.f(14.5, weight: FontWeight.w700, color: sheet.gc.textSecondary)),
+                          ],
+                        ),
+                      ),
+                      Icon(PhosphorIconsBold.caretRight, size: 15, color: sheet.gc.textTertiary),
+                      const SizedBox(width: 4),
+                    ]),
+                  ),
+                ),
+              ),
+        ]),
+      ),
+    );

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../catalog/body_art.dart';
@@ -7,6 +9,7 @@ import '../theme/app_colors.dart';
 import 'svg_icon.dart';
 
 const double kBodyAspect = bodyViewH / bodyViewW;
+const kBodyFront = Rect.fromLTWH(2, 0, 226, bodyViewH);
 
 BodyArt get currentBody => bodyArtFor(fit.profile.sex);
 
@@ -158,14 +161,35 @@ class BodyTintMap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final keys = tints.keys.toList()..sort();
     return _BodyCanvas(
       onTap: onTap,
       painter: BodyPainter(
         gc: gc,
-        token: 't${keys.map((k) => '$k${tints[k]!.toARGB32()}').join(',')}',
+        token: _tintToken(tints),
         outline: outline,
         color: (id) => tints[id] ?? idleMuscle(gc),
+      ),
+    );
+  }
+}
+
+String _tintToken(Map<String, Color> tints) =>
+    't${(tints.keys.toList()..sort()).map((k) => '$k${tints[k]!.toARGB32()}').join(',')}';
+
+class MiniTints extends StatelessWidget {
+  const MiniTints(this.tints, {super.key, required this.height});
+
+  final Map<String, Color> tints;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: Size(height / kBodyAspect, height),
+        painter: BodyPainter(
+            gc: gc, token: _tintToken(tints), color: (id) => tints[id] ?? idleMuscle(gc), quiet: true),
       ),
     );
   }
@@ -200,7 +224,7 @@ class _BodyCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
-      final w = c.maxWidth;
+      final w = c.hasBoundedHeight ? math.min(c.maxWidth, c.maxHeight / kBodyAspect) : c.maxWidth;
       final scale = w / bodyViewW;
       return TapRegion(
         child: GestureDetector(

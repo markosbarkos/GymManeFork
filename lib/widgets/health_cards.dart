@@ -5,24 +5,18 @@ import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
-import '../screens/pressure_screen.dart' show openPressureScreen;
 import '../screens/trend_screen.dart';
-import '../models/sleep_night.dart';
 import '../services/health_metrics.dart';
 import '../services/health_steps.dart';
-import '../services/host.dart';
 import '../services/vital_scale.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'band_sheet.dart';
-import 'charts.dart';
-import 'entrance.dart';
 import 'glass.dart';
 import 'liquid_notch.dart';
 import 'nutrition_art.dart' show ValueLineChart;
 import 'sleep_sheet.dart';
-import 'steps_card.dart';
 import 'ui_kit.dart';
 import 'vital_sheet.dart';
 import 'vital_zones.dart';
@@ -123,370 +117,14 @@ String? healthUpdatedLine() => fit.healthBusy
     ? t.healthUpdating
     : switch (fit.healthSyncedAt) { final at? => t.healthUpdated(t.clockTime(at)), _ => null };
 
-const _pageOrder = [
-  [HealthMetric.sleep],
-  [HealthMetric.heartRate, HealthMetric.restingHr, HealthMetric.hrv],
-  [
-    HealthMetric.stress,
-    HealthMetric.spo2,
-    HealthMetric.respiration,
-    HealthMetric.bloodPressure,
-    HealthMetric.temperature,
-  ],
-  [HealthMetric.distance, HealthMetric.floors, HealthMetric.elevation, HealthMetric.activeKcal],
-];
+String vitalName(HealthMetric m) => m == HealthMetric.hrv ? t.readyHrv : healthName(m);
 
-class HealthScreen extends StatelessWidget {
-  const HealthScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final shown = fit.healthMetrics;
-    final banded = onAndroid || fit.bandSources.isNotEmpty;
-    return RiseScope(
-      id: 'health',
-      child: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          color: gc.accent,
-          backgroundColor: gc.bgRaised2,
-          onRefresh: () => fit.freshen(asked: true),
-          child: SingleChildScrollView(
-          key: const PageStorageKey('health'),
-          physics: const AlwaysScrollableScrollPhysics(),
-          clipBehavior: Clip.none,
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: riseAll([
-              Row(children: [
-                RoundAction(
-                  label: t.back,
-                  onTap: fit.popRoute,
-                  child: Icon(PhosphorIconsBold.caretLeft, size: 16, color: gc.text),
-                ),
-                const Spacer(),
-                RoundAction(
-                  label: t.healthPickTitle,
-                  onTap: () => showHealthPicker(context),
-                  child: Icon(PhosphorIconsBold.slidersHorizontal, size: 16, color: gc.text),
-                ),
-              ]),
-              const SizedBox(height: 18),
-              Text(t.healthTitle,
-                  style: AppTheme.f(32, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.9, height: 1.05)),
-              if (healthUpdatedLine() case final line? when !banded) ...[
-                const SizedBox(height: 4),
-                Text(line, style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
-              ],
-              if (banded) ...[
-                const SizedBox(height: 18),
-                const BandCard(),
-              ],
-              if (shown.isEmpty && !fit.xiaomiOn) ...[
-                const SizedBox(height: 14),
-                Center(
-                  child: GhostButton(
-                    label: health(t.healthUseConnect),
-                    icon: PhosphorIconsFill.heartbeat,
-                    onTap: () async {
-                      if (!await fit.allowAllHealth()) await HealthSteps.openSettings();
-                    },
-                  ),
-                ),
-              ],
-              for (final group in _pageOrder)
-                if ([
-                  if (group.contains(HealthMetric.distance) && fit.stepsOn) const _StepsRow(),
-                  for (final m in group) if (shown.contains(m)) HealthRow(m),
-                ]
-                    case final rows when rows.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  _RowCard(rows),
-                ],
-              if (shown.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 22, 4, 0),
-                  child: Text(t.vitalNotMedical,
-                      textAlign: TextAlign.center,
-                      style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary)),
-                ),
-            ]),
-          ),
-          ),
-        ),
-      ),
-    );
-  }
+String hoursText(int minutes) {
+  final h = minutes ~/ 60, m = minutes % 60;
+  return h == 0 ? t.doseMinutes(m) : (m == 0 ? t.hoursOnly(h) : t.hoursMinutes(h, m));
 }
 
-class _RowCard extends StatelessWidget {
-  const _RowCard(this.rows);
-
-  final List<Widget> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
-      child: Column(children: [
-        for (final (i, row) in rows.indexed) ...[
-          if (i > 0) Divider(height: 1, thickness: 1, indent: 64, endIndent: 16, color: gc.border.withValues(alpha: 0.5)),
-          row,
-        ],
-      ]),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.icon,
-    required this.tone,
-    required this.name,
-    required this.value,
-    required this.unit,
-    required this.under,
-    required this.onTap,
-    this.picture,
-    this.below,
-  });
-
-  final IconData icon;
-  final Color tone;
-  final String name;
-  final String value;
-  final String unit;
-  final Widget? under;
-  final VoidCallback onTap;
-  final Widget? picture;
-  final Widget? below;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    return Pressable(
-      scale: 0.98,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), shape: BoxShape.circle),
-              child: Icon(icon, size: 19, color: tone),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                FitText(name, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
-                if (under != null) ...[const SizedBox(height: 4), under!],
-              ]),
-            ),
-            const SizedBox(width: 12),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 118),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Ltr(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        RollIn(value, style: AppTheme.f(21, weight: FontWeight.w800, color: gc.text, height: 1.1)),
-                        if (unit.isNotEmpty) ...[
-                          const SizedBox(width: 3),
-                          Text(unit, style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary)),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                if (picture != null) ...[
-                  const SizedBox(height: 6),
-                  SizedBox(width: 92, height: 16, child: Center(child: picture)),
-                ],
-              ]),
-            ),
-          ]),
-          if (below != null) ...[const SizedBox(height: 14), below!],
-        ]),
-      ),
-    );
-  }
-}
-
-class _WeekBars extends StatelessWidget {
-  const _WeekBars(this.values, this.color);
-
-  final List<double?> values;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final top = values.fold(0.0, (m, v) => math.max(m, v ?? 0));
-    return ExcludeSemantics(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        for (final (i, v) in values.indexed) ...[
-          if (i > 0) const SizedBox(width: 5),
-          Expanded(
-            child: Container(
-              height: v == null || top <= 0 ? 3 : 3 + 13 * v / top,
-              decoration: BoxDecoration(
-                color: v == null ? gc.mutedFill : color.withValues(alpha: i == values.length - 1 ? 1 : 0.4),
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-          ),
-        ],
-      ]),
-    );
-  }
-}
-
-class HealthRow extends StatelessWidget {
-  const HealthRow(this.metric, {super.key});
-
-  final HealthMetric metric;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final tone = healthTone(gc, metric.group);
-    final latest = fit.vital(metric);
-    final granted = fit.healthAllowed(metric);
-    final night = metric == HealthMetric.sleep && latest != null ? fit.nightOn(latest.at) : null;
-    final first = latest?.values.first;
-    final scale = latest == null ? null : vitalScale(metric, dayOf(latest.at));
-    final value = first == null ? null : zoneValue(metric, first);
-    final when = latest == null
-        ? null
-        : night != null && dayOf(latest.at) == todayDate()
-            ? '${t.clockTime(night.start)} – ${t.clockTime(night.end)}'
-            : scale != null && latest.kind == VitalKind.daily && dayOf(latest.at) == todayDate()
-                ? null
-                : switch (vitalWhen(metric, latest)) { final w when w != t.noteToday => w, _ => null };
-    final zone = value == null ? null : scale?.zoneOf(value);
-    final worded = metric == HealthMetric.stress;
-    return _Row(
-      icon: healthIcon(metric),
-      tone: tone,
-      name: healthName(metric),
-      value: latest == null ? '—' : healthValue(metric, latest.values),
-      unit: latest == null ? '' : healthUnit(metric),
-      under: !granted || latest == null
-          ? Text(granted ? vitalEmpty(metric) : t.healthAllow,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.f(12, weight: FontWeight.w600, color: granted ? gc.textTertiary : tone))
-          : (worded || zone == null) && when == null
-              ? null
-              : ZoneWordLine(zone: worded ? null : zone, note: when),
-      picture: night != null || latest == null
-          ? null
-          : scale != null
-              ? ZoneBar(scale, value!, named: false, height: 6, knob: 13)
-              : _picture(tone, latest),
-      below: night != null && night.staged ? _SleepMini(night) : null,
-      onTap: metric == HealthMetric.bloodPressure
-          ? () => openPressureScreen(context)
-          : (granted ? () => showHealthDetail(context, metric) : () => _allow(metric)),
-    );
-  }
-
-  Widget? _picture(Color tone, Vital latest) {
-    if (metric.summed) {
-      final week = fit.healthSeries(metric, 7);
-      return week.whereType<double>().length < 2 ? null : _WeekBars(week, tone);
-    }
-    final readings = fit.readingsOn(metric, latest.at);
-    final series = readings.length > 1
-        ? [for (final v in thinReadings(readings, 60)) healthShown(metric, v)]
-        : [for (final v in fit.healthSeries(metric, 14)) if (v != null) healthShown(metric, v)];
-    return series.length < 2 ? null : Sparkline(values: series, height: 16, color: tone);
-  }
-}
-
-class _SleepMini extends StatelessWidget {
-  const _SleepMini(this.night);
-
-  final SleepNight night;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SleepStageBar(night: night),
-      const SizedBox(height: 10),
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: AlignmentDirectional.centerStart,
-        child: Row(children: [
-          for (final (i, s) in kSleepOrder.indexed) ...[
-            if (i > 0) const SizedBox(width: 12),
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(color: sleepStageColor(gc, s), shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 5),
-            Text(sleepStageName(s), style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary)),
-            const SizedBox(width: 4),
-            Text(sleepTime(night.minutesOf(s)), style: AppTheme.f(11.5, weight: FontWeight.w800, color: gc.text)),
-          ],
-        ]),
-      ),
-    ]);
-  }
-}
-
-class _StepsRow extends StatelessWidget {
-  const _StepsRow();
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final tone = healthTone(gc, HealthGroup.activity);
-    final today = fit.stepsToday;
-    return _Row(
-      icon: PhosphorIconsRegular.footprints,
-      tone: tone,
-      name: t.homeCardSteps,
-      value: stepCount(today),
-      unit: '',
-      under: ZoneWordLine(note: t.stepsOfGoal(stepCount(fit.stepsGoal))),
-      picture: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: SizedBox(
-          height: 6,
-          width: double.infinity,
-          child: ColoredBox(
-            color: gc.bgRaised2,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FractionallySizedBox(
-                widthFactor: (today / fit.stepsGoal).clamp(0.0, 1.0),
-                heightFactor: 1,
-                child: DecoratedBox(decoration: BoxDecoration(color: tone, borderRadius: BorderRadius.circular(6))),
-              ),
-            ),
-          ),
-        ),
-      ),
-      onTap: () => showStepsSheet(context),
-    );
-  }
-}
-
-Future<void> _allow(HealthMetric m) async {
+Future<void> allowHealth(HealthMetric m) async {
   if (!await fit.setHealthMetric(m, true)) await HealthSteps.openSettings();
 }
 
@@ -509,7 +147,7 @@ void showHealthPicker(BuildContext context) {
             children: [
               const SheetHandle(),
               const SizedBox(height: 20),
-              Text(t.healthPickTitle, textAlign: TextAlign.center, style: AppTheme.f(19, color: gc.text)),
+              SheetTitle(t.healthPickTitle),
               const SizedBox(height: 16),
               if (HealthMetric.offered.any((m) => !fit.healthShown.contains(m)))
                 Center(

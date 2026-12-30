@@ -158,7 +158,7 @@ class _TimeCardState extends State<_TimeCard> {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(32)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _spans(gc),
         const SizedBox(height: 14),
@@ -238,7 +238,7 @@ class _MuscleTimeCardState extends State<_MuscleTimeCard> {
     ];
     final card = Container(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
-      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(32)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Center(
           child: ConstrainedBox(
@@ -481,7 +481,7 @@ class _GridCardState extends State<_GridCard> {
         style: AppTheme.f(14.5, weight: FontWeight.w700, color: day == null ? gc.textSecondary : softInk(gc)));
     final card = Container(
       padding: const EdgeInsets.fromLTRB(18, 17, 18, 6),
-      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(32)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (fit.heatmapYear)
           HeatmapYear(

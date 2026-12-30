@@ -541,7 +541,7 @@ mixin RoutinesState on FitCore, LibraryState {
     final key = _dayKey(day);
     var free = 0;
     for (final s in _sessionsOnDay(key)) {
-      if (isWatchImport(s)) continue;
+      if (isWatchImport(s) || FitCore.isStretching(s)) continue;
       final id = s.routineId;
       if (id == null) {
         free++;
@@ -1170,6 +1170,11 @@ mixin RoutinesState on FitCore, LibraryState {
   void openRoutine(String id) {
     activeRoutineId = id;
     pushRoute('routine-edit');
+  }
+
+  void openMyWorkout(String id) {
+    activeRoutineId = id;
+    pushRoute('my-workout');
   }
 
   void addToRoutineAndEdit(String? routineId, String exId) {

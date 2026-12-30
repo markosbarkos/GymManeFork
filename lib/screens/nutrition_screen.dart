@@ -28,6 +28,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/glass.dart';
 import '../widgets/home_folder.dart';
 import '../widgets/line_tile.dart';
+import '../widgets/look_kit.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/nutrition_art.dart';
 import '../widgets/photo_source_sheet.dart';
@@ -173,24 +174,11 @@ class _NutritionScreenState extends State<NutritionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final gc = context.gc;
     bool on(Tracker x) => fit.trackerOn(x);
     final planned = on(Tracker.plans) ? fit.planOn(fit.nutritionDay) : null;
-    final header = ScreenHeader(
-      title: t.nutrition,
-      subtitle: fit.nutritionOnToday ? null : _dayName(fit.nutritionDay),
-      titleSize: 22,
-      buttonSize: 44,
-      onBack: fit.backFromNutrition,
-      actions: [
-        RoundAction(
-          label: t.moreOptions,
-          size: 44,
-          onTap: () => showNutritionMore(context),
-          child: Icon(PhosphorIconsBold.dotsThree, size: 22, color: gc.text),
-        ),
-      ],
-    );
+    final header = TabHead(t.nutrition, note: fit.nutritionOnToday ? null : _dayName(fit.nutritionDay), keys: [
+      TopKey(PhosphorIconsBold.dotsThree, label: t.moreOptions, onTap: () => showNutritionMore(context)),
+    ]);
     final hero = on(Tracker.calories) || on(Tracker.protein) || on(Tracker.carbs) || on(Tracker.fat);
     final top = <Widget>[
       if (on(Tracker.fasting) && fit.nutritionOnToday) _FastingCard(),
@@ -233,7 +221,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
         child: SingleChildScrollView(
           key: const PageStorageKey('nutrition'),
           clipBehavior: Clip.none,
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 116),
           child: stack([for (final (i, card) in cards.indexed) Rise(index: i, child: card)]),
         ),
       ),

@@ -71,6 +71,7 @@ export '../services/vitamins.dart';
 
 part 'circuit_state.dart';
 part 'coach_state.dart';
+part 'today_state.dart';
 part 'detailed_muscle_state.dart';
 part 'fit_core.dart';
 part 'guide_state.dart';
@@ -97,7 +98,7 @@ part 'workout_state.dart';
 part 'xiaomi_state.dart';
 
 class FitState extends FitCore
-    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, RestState, ReportState, RoutinesState, LevelState, TimeState, WorkoutState, GuideState, CoachState {
+    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, RestState, ReportState, RoutinesState, LevelState, TimeState, WorkoutState, GuideState, CoachState, TodayState {
   FitState() {
     setLoad = loadOf;
   }
@@ -397,13 +398,9 @@ class FitState extends FitCore
     _builtInExercises = null;
     bgDim = (data['bgDim'] as num?)?.toDouble() ?? 0.55;
     showFocus = data['showFocus'] as bool? ?? true;
-    final simpler = ((data['homeV'] as num?)?.toInt() ?? 1) < SettingsState.homeLook;
-    showRecommended = !simpler && (data['showRecs'] as bool? ?? false);
-    showWeekStats = !simpler && (data['showWeek'] as bool? ?? false);
-    showHomeActivity = data['showActivity'] as bool? ?? false;
-    showReady = data['showReady'] as bool? ?? true;
-    showRoutineRow = data['showRoutineRow'] as bool? ?? true;
-    homeOrder = simpler ? [] : [...((data['homeOrder'] as List?) ?? const []).whereType<String>()];
+    List<String> blocks(Object? kept) => [...(kept as List? ?? const []).whereType<String>().where(kHomeBlocks.contains)];
+    homeCards = blocks(data['homeCards']).toSet();
+    homeOrder = blocks(data['homeOrder']);
     customGear = [...((data['customGear'] as List?) ?? const []).whereType<String>()];
     levelHints = data['levelHints'] as bool? ?? true;
     toastSound = data['toastSound'] as bool? ?? true;
@@ -736,12 +733,7 @@ class FitState extends FitCore
         'exPins': exPins,
         'bgDim': bgDim,
         'showFocus': showFocus,
-        'showRecs': showRecommended,
-        'showWeek': showWeekStats,
-        if (showHomeActivity) 'showActivity': true,
-        if (!showReady) 'showReady': false,
-        'homeV': SettingsState.homeLook,
-        'showRoutineRow': showRoutineRow,
+        if (homeCards.isNotEmpty) 'homeCards': [...homeCards],
         if (homeOrder.isNotEmpty) 'homeOrder': homeOrder,
         if (customGear.isNotEmpty) 'customGear': customGear,
         'levelHints': levelHints,
@@ -1028,18 +1020,14 @@ class FitState extends FitCore
     selectedMuscles.clear();
     profile = Profile();
     showFocus = true;
-    showRecommended = false;
-    showHomeActivity = false;
-    showReady = true;
+    homeCards = {};
     textSize = 'normal';
     calmMotion = false;
     fineOn = false;
     fineEffects = false;
     if (!highRefresh) DeviceKind.setHighRefresh(true);
     highRefresh = true;
-    showWeekStats = false;
-    showRoutineRow = true;
-    homeOrder = List.of(kHomeBlocks);
+    homeOrder = [];
     customGear = [];
     levelHints = true;
     toastSound = true;
@@ -1720,8 +1708,6 @@ class FitState extends FitCore
         backFromTimeline();
       case 'compare':
         backFromCompare();
-      case 'nutrition':
-        backFromNutrition();
       case 'train':
         trainStep == 'review' ? trainBack() : closeTrain();
       case 'preferences':
@@ -1743,7 +1729,7 @@ class FitState extends FitCore
   @override
   Object? pageOf(String route) => switch (route) {
         'exercise-detail' => activeExerciseId,
-        'routine-edit' => activeRoutineId,
+        'routine-edit' || 'my-workout' => activeRoutineId,
         'workout' => viewedSession,
         'history' => historyMonth,
         _ => null,
@@ -1755,7 +1741,7 @@ class FitState extends FitCore
       case 'exercise-detail':
         if (of is! String || exerciseById(of) == null) return false;
         activeExerciseId = of;
-      case 'routine-edit':
+      case 'routine-edit' || 'my-workout':
         if (of is! String || _routine(of) == null) return false;
         activeRoutineId = of;
       case 'workout':
@@ -1767,8 +1753,6 @@ class FitState extends FitCore
         return session != null;
       case 'nutrition':
         return nutritionBeta;
-      case 'recovery':
-        return recoveryOn;
     }
     return true;
   }

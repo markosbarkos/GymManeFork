@@ -245,11 +245,11 @@ void main() {
     });
 
     test('#95 los recomendados se pueden quitar y se guarda', () {
-      expect(fit.showRecommended, isFalse);
-      fit.toggleRecommended();
-      expect(fit.toJson()['showRecs'], isTrue);
-      fit.toggleRecommended();
-      expect(fit.toJson()['showRecs'], isFalse);
+      expect(fit.homeCards, isEmpty);
+      fit.toggleHomeCard('recommended');
+      expect(fit.toJson()['homeCards'], ['recommended']);
+      fit.toggleHomeCard('recommended');
+      expect(fit.toJson().containsKey('homeCards'), isFalse);
     });
 
     test('#111 las marcas del vídeo se guardan y se van con el vídeo', () {

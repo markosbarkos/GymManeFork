@@ -97,7 +97,7 @@ class NavTile extends StatelessWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: 68),
           padding: const EdgeInsetsDirectional.fromSTEB(12, 11, 18, 11),
-          decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
+          decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(28)),
           child: Row(children: [
             Container(
               width: 46,

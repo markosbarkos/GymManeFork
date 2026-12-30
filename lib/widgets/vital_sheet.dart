@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -42,17 +40,6 @@ String? vitalRange(HealthMetric m) => switch (m) {
       HealthMetric.hrv => t.vitalRangeHrv,
       _ => null,
     };
-
-List<double> thinReadings(List<VitalReading> all, int most) {
-  if (all.length <= most) return [for (final r in all) r.value];
-  final out = <double>[];
-  for (var i = 0; i < most; i++) {
-    final from = i * all.length ~/ most;
-    final to = math.max(from + 1, (i + 1) * all.length ~/ most);
-    out.add(all.sublist(from, to).fold(0.0, (s, r) => s + r.value) / (to - from));
-  }
-  return out..last = all.last.value;
-}
 
 class BigFigure extends StatelessWidget {
   const BigFigure(this.value, this.unit, {super.key, this.large = false});

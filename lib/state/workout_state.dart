@@ -276,8 +276,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     return s;
   }
 
-  List<SessionSet> _pickSets(String id, {bool live = true}) {
-    final brief = trainKind == 'warmup';
+  List<SessionSet> _pickSets(String id, {bool live = true, bool? short}) {
+    final brief = short ?? trainKind == 'warmup';
     final sets = _openingSets(id, count: brief ? 1 : null, live: live);
     if (brief) {
       for (final st in sets) {
@@ -311,9 +311,13 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
 
   void startRoutine(Routine r, {DateTime? on}) {
     if (_backToParked()) return;
+    final s = routinePlan(r, on: on);
+    if (s.exercises.isNotEmpty) _begin(s);
+  }
+
+  WorkoutSession routinePlan(Routine r, {DateTime? on}) {
     final slots = routineSlots(r);
-    if (slots.isEmpty) return;
-    _beginSession([for (final s in slots) s.ex],
+    return _plan([for (final s in slots) s.ex],
         slots: [for (final s in slots) s.slot],
         plan: {for (final s in slots) s.slot: routineSets(r, s.slot)},
         planned: {for (final s in slots) if (hasPlan(r, s.slot)) s.slot: plannedSets(r, s.slot)},
@@ -342,7 +346,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
 
   void startSession() {
     final exs = [for (final id in sessionPicks) ?exerciseById(id)];
-    if (exs.isNotEmpty) _beginSession(exs, on: logDay, brief: trainKind == 'warmup');
+    if (exs.isNotEmpty) _begin(_plan(exs, on: logDay, brief: trainKind == 'warmup'));
   }
 
   List<SessionSet> _fromPlan(String id, List<PlannedSet> planned, [int nth = 0]) {
@@ -964,7 +968,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     return target.move == NextMove.addSet ? '${target.sets} × $main' : main;
   }
 
-  void _beginSession(List<Exercise> exs,
+  WorkoutSession _plan(List<Exercise> exs,
       {List<String>? slots,
       Map<String, int>? plan,
       Map<String, List<PlannedSet>> planned = const {},
@@ -978,7 +982,6 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       s.loggedAt = DateTime(on.year, on.month, on.day, 12);
       s.manual = true;
     }
-    logDay = null;
     final seen = <String, int>{};
     final sides = routineId == null ? null : routineById(routineId)?.sides;
     s.exercises = [];
@@ -993,7 +996,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
         ex.primary,
         _pickingSided(reps ? (sides?[key] ?? isSidedReps(ex.id)) : null,
             () => brief
-                ? _pickSets(ex.id, live: !s.manual)
+                ? _pickSets(ex.id, live: !s.manual, short: true)
                 : _openingSets(ex.id, count: plan?[key], planned: planned[key], nth: nth, live: !s.manual)),
         linkedNext: chained.contains(key),
         jumpNext: jumped.contains(key),
@@ -1001,6 +1004,11 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       ));
     }
     if (deloadWeek && !s.manual) _lighten(s);
+    return s;
+  }
+
+  void _begin(WorkoutSession s) {
+    logDay = null;
     _restTimer?.cancel();
     _elapsedBefore = 0;
     sessionPaused = false;

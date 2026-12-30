@@ -75,7 +75,7 @@ Future<T?> showAppSheet<T>({
   final desk = DesktopScope.wideFor(MediaQuery.sizeOf(context).width);
   final cap = isScrollControlled ? null : 9 / 16;
   Widget lifted(BuildContext c) =>
-      desk ? builder(c) : _KeyboardLift(capRatio: cap, child: Builder(builder: builder));
+      desk ? builder(c) : _KeyboardLift(capRatio: cap, gap: 8, child: Builder(builder: builder));
   final WidgetBuilder inner = enableDrag && isDismissible ? (c) => _PullToClose(child: lifted(c)) : lifted;
   return nav.push(_GlassSheetRoute<T>(
     builder: desk ? (c) => ClipRRect(borderRadius: BorderRadius.circular(28), child: inner(c)) : inner,
@@ -144,10 +144,11 @@ class _GlassSheetRoute<T> extends ModalBottomSheetRoute<T> with _GlassCount<T> {
 }
 
 class _KeyboardLift extends StatelessWidget {
-  const _KeyboardLift({required this.child, this.capRatio});
+  const _KeyboardLift({required this.child, this.capRatio, this.gap = 0});
 
   final Widget child;
   final double? capRatio;
+  final double gap;
 
   @override
   Widget build(BuildContext context) {
@@ -155,18 +156,21 @@ class _KeyboardLift extends StatelessWidget {
     final ratio = capRatio;
     final view = View.of(context);
     final statusBar = view.padding.top / view.devicePixelRatio;
-    Widget lift(double? maxHeight) => Padding(
-          padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
-          child: MediaQuery(
-            data: media.copyWith(viewInsets: media.viewInsets.copyWith(bottom: 0)),
-            child: maxHeight == null
-                ? child
-                : ConstrainedBox(constraints: BoxConstraints(maxHeight: maxHeight), child: child),
-          ),
-        );
+    final under = media.viewInsets.bottom + gap + (gap > 0 ? media.padding.bottom : 0);
+    final inside = media.copyWith(viewInsets: media.viewInsets.copyWith(bottom: 0));
     return LayoutBuilder(builder: (context, box) {
-      final room = box.maxHeight - media.viewInsets.bottom - statusBar - 8;
-      return lift(math.max(0, ratio == null ? room : math.min(box.maxHeight * ratio, room)));
+      final room = box.maxHeight - under - statusBar - 8;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(gap, 0, gap, under),
+        child: MediaQuery(
+          data: gap > 0 ? inside.removePadding(removeBottom: true) : inside,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+                maxHeight: math.max(0, ratio == null ? room : math.min(box.maxHeight * ratio, room))),
+            child: child,
+          ),
+        ),
+      );
     });
   }
 }

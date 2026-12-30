@@ -13,6 +13,8 @@ mixin CoachState on FitCore, ToolsState, LibraryState, SettingsState, PlacesStat
 
   static const startDays = 2;
 
+  int get trainDays => startDays;
+
   bool _sexPicked = false;
 
   bool get sexKnown => onboarded || _sexPicked;

@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,18 +7,19 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../app/desktop.dart';
 import '../l10n/l10n.dart';
-import '../models/profile.dart';
 import '../services/food_library.dart';
 import '../services/media_store.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../widgets/dialogs.dart';
 import '../widgets/entrance.dart';
 import '../widgets/file_thumb.dart';
-import '../widgets/glass.dart';
+import '../widgets/look_kit.dart';
 import '../widgets/name_ticker.dart';
 import '../widgets/photo_source_sheet.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/profile_facts.dart';
 import '../widgets/ui_kit.dart';
 import 'gym_pass_screen.dart';
 import 'recap_screen.dart';
@@ -53,6 +53,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   bool _armed = false;
   bool _opening = false;
   int _burst = 0;
+  final _face = GlobalKey();
+  Offset? _start;
 
   @override
   void initState() {
@@ -74,7 +76,11 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     if (_opening || !_scroll.hasClients) return;
     final dy = e.delta.dy;
     final atTop = _scroll.position.pixels <= 0.5;
-    if (_pull.value <= 0 && !(atTop && dy > 0)) return;
+    if (_pull.value <= 0) {
+      if (!atTop || dy <= 0) return;
+      final box = _face.currentContext?.findRenderObject();
+      if (box is RenderBox && box.hasSize) _start = box.localToGlobal(box.size.center(Offset.zero));
+    }
     _back.stop();
     final drag = dy < 0 ? 0.8 : 0.66 * (1 - (_pull.value / (_reach * 1.45)).clamp(0.0, 0.88));
     _pull.value = (_pull.value + dy * drag).clamp(0.0, _reach * 1.3);
@@ -102,22 +108,6 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     _from = _pull.value;
     _armed = false;
     _back.forward(from: 0);
-  }
-
-  Future<void> _pickBanner() async {
-    if (_busy) return;
-    final source = await pickPhotoSource(context);
-    if (source == null || !mounted) return;
-    setState(() => _busy = true);
-    try {
-      final shot = await ImagePicker()
-          .pickImage(source: source, maxWidth: 1600, maxHeight: 900, imageQuality: 82);
-      if (shot == null) return;
-      fit.setProfileBanner(await shot.readAsBytes());
-    } catch (_) {
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   Future<void> _snapshot() async {
@@ -148,79 +138,59 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   Widget build(BuildContext context) {
     final gc = context.gc;
     final top = MediaQuery.paddingOf(context).top;
+    final wide = DesktopScope.of(context);
+    final boxes = <Widget>[
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _card(gc),
+        const SizedBox(height: 10),
+        _numbers(gc),
+      ]),
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _heading(gc, t.snapshots,
+            count: fit.momentCount > 0 ? '${fit.momentCount}' : null,
+            onMore: fit.momentCount > 0 ? fit.goMoments : null),
+        const SizedBox(height: 12),
+        _photoCards(context, gc),
+      ]),
+      if (fit.passOn)
+        _box(gc,
+            title: t.gymPass,
+            count: fit.gymPasses.length > 1 ? '${fit.gymPasses.length}' : null,
+            onMore: fit.goGymPasses,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: fit.lastPass == null
+                  ? GymPassEmpty(onTap: () => addGymPass(context))
+                  : GymPassCarousel(key: ValueKey(fit.gymPasses.length)),
+            )),
+      _box(gc,
+          title: t.historyTitle,
+          count: fit.sessions.isEmpty ? null : '${fit.sessions.length}',
+          onMore: fit.sessions.isEmpty ? null : fit.goHistory,
+          child: _year(gc)),
+    ];
     final scroll = RiseScope(
       id: 'profile',
-      child: CustomScrollView(
-      key: const PageStorageKey('settings'),
-      controller: _scroll,
-      physics: const ClampingScrollPhysics(),
-      slivers: [
-        SliverPersistentHeader(
-          pinned: true,
-          delegate: _ProfileHeader(
-            gc: gc,
-            top: top,
-            pull: _pull,
-            reach: _reach,
-            onBanner: _pickBanner,
-            onEdit: () => showProfileSheet(context),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 6),
-              Rise(index: 0, child: _pills(gc)),
-              Padding(
-                padding: DesktopScope.of(context)
-                    ? const EdgeInsets.fromLTRB(32, 26, 32, 48)
-                    : const EdgeInsets.fromLTRB(20, 26, 20, 110),
-                child: _boxes(
-                  context,
-                  children: [
-                    Rise(
-                      index: 1,
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        _heading(gc, t.snapshots,
-                            count: fit.momentCount > 0 ? '${fit.momentCount}' : null,
-                            onMore: fit.momentCount > 0 ? fit.goMoments : null),
-                        const SizedBox(height: 16),
-                        _photoCards(context, gc),
-                      ]),
-                    ),
-                    const SizedBox(height: 30),
-                    if (fit.passOn) ...[
-                      Rise(
-                        index: 2,
-                        child: _box(gc,
-                            title: t.gymPass,
-                            count: fit.gymPasses.length > 1 ? '${fit.gymPasses.length}' : null,
-                            onMore: fit.goGymPasses,
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: fit.lastPass == null
-                                  ? GymPassEmpty(onTap: () => addGymPass(context))
-                                  : GymPassCarousel(key: ValueKey(fit.gymPasses.length)),
-                            )),
-                      ),
-                      const SizedBox(height: 30),
-                    ],
-                    Rise(
-                      index: 3,
-                      child: _box(gc,
-                          title: t.historyTitle,
-                          count: fit.sessions.isEmpty ? null : '${fit.sessions.length}',
-                          onMore: fit.sessions.isEmpty ? null : fit.goHistory,
-                          child: _year(gc)),
-                    ),
-                  ],
-                ),
-              ),
+      child: ListView(
+        key: const PageStorageKey('settings'),
+        controller: _scroll,
+        physics: const ClampingScrollPhysics(),
+        padding: wide ? EdgeInsets.fromLTRB(32, top + 30, 32, 48) : EdgeInsets.fromLTRB(12, top + 8, 12, 40),
+        children: [
+          Row(children: [
+            TopKey(PhosphorIconsRegular.caretLeft, size: 22, label: t.back, onTap: fit.popRoute),
+            Expanded(child: Center(child: _grabber(gc))),
+            TopKey(PhosphorIconsBold.dotsThree, label: t.editProfile, onTap: () => showProfileSheet(context)),
+          ]),
+          const SizedBox(height: 10),
+          if (wide)
+            CardFlow(minColumn: 370, maxColumns: 2, gap: 22, children: riseAll(boxes))
+          else
+            for (final (i, box) in boxes.indexed) ...[
+              if (i > 0) const SizedBox(height: 22),
+              Rise(index: i, child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 620), child: box))),
             ],
-          ),
-        ),
-      ],
+        ],
       ),
     );
     return Listener(
@@ -265,25 +235,154 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     );
   }
 
-  Widget _boxes(BuildContext context, {required List<Widget> children}) {
-    if (!DesktopScope.of(context)) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
-    }
-    return CardFlow(
-      minColumn: 370,
-      maxColumns: 2,
-      gap: 30,
-      children: [for (final c in children) if (c is! SizedBox) c],
+  Widget _grabber(GymColors gc) => IgnorePointer(
+        child: ValueListenableBuilder<double>(
+          valueListenable: _pull,
+          builder: (_, v, _) => CustomPaint(
+            size: const Size(44, 18),
+            painter: _GrabberPainter(Curves.easeOutCubic.transform((v / 64).clamp(0.0, 1.0)), gc.text),
+          ),
+        ),
+      );
+
+  Future<void> _rename() async {
+    final name = await askText(context, title: titleCase(t.nameLabel), initial: fit.displayName);
+    if (name != null) fit.updateProfile(name: name);
+  }
+
+  Widget _card(GymColors gc) {
+    final p = fit.profile, banner = fit.profileBanner;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: Place.train.card, borderRadius: BorderRadius.circular(42)),
+      child: Stack(children: [
+        if (banner != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 150,
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Place.train.card.withValues(alpha: 0.1), Place.train.card],
+                ),
+              ),
+              child: Image.memory(banner, fit: BoxFit.cover, gaplessPlayback: true),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+          child: Column(children: [
+            Semantics(
+              button: true,
+              label: t.yourPicture,
+              child: Pressable(
+                scale: 0.97,
+                onTap: () => showPictureSheet(context),
+                child: Stack(clipBehavior: Clip.none, children: [
+                  ValueListenableBuilder<double>(
+                    valueListenable: _pull,
+                    builder: (_, v, child) => Opacity(opacity: v > 0 ? 0 : 1, child: child),
+                    child: ProfileAvatar(key: _face, size: _faceSize, hat: true),
+                  ),
+                  PositionedDirectional(
+                    end: -2,
+                    bottom: 0,
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: gc.text,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Place.train.card, width: 4),
+                      ),
+                      child: Icon(PhosphorIconsRegular.camera, size: 21, color: gc.bg),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Semantics(
+              button: true,
+              label: '${titleCase(t.nameLabel)}, ${fit.displayName}',
+              excludeSemantics: true,
+              child: Pressable(
+                scale: 0.97,
+                onTap: _rename,
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Flexible(
+                    child: Text(fit.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.f(27, weight: FontWeight.w800, color: gc.text, height: 1.2)),
+                  ),
+                  if (p.badge.isNotEmpty) ...[
+                    const SizedBox(width: 7),
+                    Icon(PhosphorIconsFill.sealCheck,
+                        size: 21, color: badgeColor(p.badge), textDirection: TextDirection.ltr),
+                  ],
+                  const SizedBox(width: 9),
+                  Icon(PhosphorIconsRegular.pencilSimple, size: 20, color: gc.textSecondary),
+                ]),
+              ),
+            ),
+            if (p.handle.isNotEmpty)
+              Text('@${fit.profileHandle}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.f(15, weight: FontWeight.w700, color: gc.textSecondary)),
+            const SizedBox(height: 18),
+            ProfileFacts(),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  static const _faceSize = 132.0;
+
+  Widget _numbers(GymColors gc) {
+    final (hours, hourUnit) = fit.trainedSpan;
+    final (lifted, liftUnit) = fit.liftedSpan;
+    return Semantics(
+      button: true,
+      child: Pressable(
+        scale: 0.98,
+        onTap: fit.goProgress,
+        child: Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 16, 16),
+          decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(32)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Icon(PhosphorIconsRegular.chartLineUp, size: 21, color: gc.text),
+              const SizedBox(width: 10),
+              Expanded(child: Text(t.progressTitle, style: AppTheme.f(17, weight: FontWeight.w800, color: gc.text))),
+              Icon(PhosphorIconsBold.caretRight, size: 14, color: gc.textTertiary),
+            ]),
+            const SizedBox(height: 14),
+            Row(children: [
+              Expanded(child: _yearStat(gc, '${fit.totalSessions}', '', t.statWorkouts)),
+              Expanded(child: _yearStat(gc, hours, hourUnit, t.statTrained)),
+              Expanded(child: _yearStat(gc, lifted, liftUnit, t.statLifted)),
+            ]),
+          ]),
+        ),
+      ),
     );
   }
 
   Widget _traveller(GymColors gc, Size size, double top, double pull, double p) {
-    final big = 86 + (kRecapAvatar - 86) * Curves.easeInOutSine.transform(p);
+    final big = _faceSize + (kRecapAvatar - _faceSize) * Curves.easeInOutSine.transform(p);
     final center = Offset(size.width / 2, recapAvatarY(size));
     final ring = math.min(size.width / 2 - kRecapAvatar / 2 - 14, 120.0);
     const startAngle = math.pi * 0.82;
     final entry = center + Offset(math.cos(startAngle), math.sin(startAngle)) * ring;
-    final start = Offset(20 + 43, top + 104 + 43 + pull * 0.55);
+    final start = (_start ?? Offset(size.width / 2, top + 88 + _faceSize / 2)) + Offset(0, pull * 0.55);
     const split = 0.3;
     final Offset spot;
     if (p < split) {
@@ -537,43 +636,6 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     );
   }
 
-  Widget _pills(GymColors gc) {
-    final cells = [
-      (PhosphorIconsRegular.barbell, '${fit.totalSessions}', t.statWorkouts),
-      (PhosphorIconsRegular.timer, '${fit.trainedSpan.$1} ${fit.trainedSpan.$2}', ''),
-      (PhosphorIconsRegular.trendUp, '${fit.liftedSpan.$1} ${fit.liftedSpan.$2}', ''),
-      if (fit.knownWeightKg case final kg?) (PhosphorIconsRegular.scales, fit.weightLabel(kg), ''),
-    ];
-    return SizedBox(
-      height: 36,
-      child: ListView.separated(
-        key: const PageStorageKey('h-profile_screen-561'),
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: cells.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final (icon, value, label) = cells[i];
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13),
-            decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(18)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, size: 15, color: gc.text),
-              const SizedBox(width: 7),
-              Text(value,
-                  style: AppTheme.f(13.5, weight: FontWeight.w800, color: gc.text)
-                      .copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-              if (label.isNotEmpty) ...[
-                const SizedBox(width: 5),
-                Text(label, style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
-              ],
-            ]),
-          );
-        },
-      ),
-    );
-  }
-
   static const _turns = [-0.06, 0.045, -0.03, 0.055];
 
   Widget _photoCards(BuildContext context, GymColors gc) {
@@ -694,272 +756,4 @@ class _GrabberPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GrabberPainter old) => old.t != t || old.color != color;
-}
-
-class _ProfileHeader extends SliverPersistentHeaderDelegate {
-  _ProfileHeader({
-    required this.gc,
-    required this.top,
-    required this.pull,
-    required this.reach,
-    required this.onBanner,
-    required this.onEdit,
-  });
-
-  final GymColors gc;
-  final double top;
-  final ValueNotifier<double> pull;
-  final double reach;
-  final VoidCallback onBanner;
-  final VoidCallback onEdit;
-
-  static const _bar = 60.0;
-  static const _avatar = 86.0;
-
-  double get _banner => top + 172;
-
-  @override
-  double get maxExtent => _banner + 82;
-
-  @override
-  double get minExtent => top + _bar;
-
-  @override
-  bool shouldRebuild(_ProfileHeader old) => true;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    final range = maxExtent - minExtent;
-    final shrunk = range <= 0 ? 1.0 : (shrinkOffset / range).clamp(0.0, 1.0);
-    final bytes = fit.profileBanner;
-    final p = fit.profile;
-    final bannerBottom = math.max(minExtent, _banner - shrinkOffset);
-    final fade = (1 - shrunk * 2).clamp(0.0, 1.0);
-    final avatarTop = bannerBottom - _avatar + 18;
-    final gone = ((shrunk - 0.35) / 0.45).clamp(0.0, 1.0);
-    final bar = ((shrunk - 0.7) / 0.3).clamp(0.0, 1.0);
-
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          height: bannerBottom,
-          child: ValueListenableBuilder<double>(
-            valueListenable: pull,
-            builder: (_, v, child) {
-              final p = (v / reach).clamp(0.0, 1.0);
-              if (p <= 0) return Opacity(opacity: 1 - gone, child: child);
-              final sigma = 14 * p;
-              final zoomed = Transform.scale(scale: 1 + 0.35 * p, alignment: Alignment.topCenter, child: child);
-              final edge = math.max(0.45 * Curves.easeOutCubic.transform(p), 0.001);
-              return Opacity(
-                opacity: ((1 - gone) * (1 - p)).clamp(0.0, 1.0),
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (rect) => LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: const [Color(0x00000000), Color(0x8C000000), Color(0xFF000000)],
-                    stops: [0, edge * 0.55, edge],
-                  ).createShader(rect),
-                  child: blurEffects
-                      ? ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: zoomed)
-                      : zoomed,
-                ),
-              );
-            },
-            child: GestureDetector(
-              onTap: onBanner,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: gc.bgRaised,
-                      image: DecorationImage(
-                        image: bytes == null ? kDefaultBanner : MemoryImage(bytes),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                  IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.35),
-                            Colors.black.withValues(alpha: 0),
-                            gc.bg.withValues(alpha: 0.35 + 0.65 * shrunk),
-                            gc.bg,
-                          ],
-                          stops: const [0, 0.3, 0.72, 1],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (bar > 0)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            child: IgnorePointer(
-              child: Opacity(opacity: bar, child: EdgeBlur(height: top + 64, sigma: 14)),
-            ),
-          ),
-        Positioned(
-          top: top + 9,
-          right: 16,
-          child: _round(PhosphorIconsRegular.gearSix, fit.goPreferences),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: bannerBottom - 9,
-          child: IgnorePointer(
-            child: Opacity(
-              opacity: fade,
-              child: Center(
-                child: ValueListenableBuilder<double>(
-                  valueListenable: pull,
-                  builder: (_, v, _) => CustomPaint(
-                    size: const Size(44, 18),
-                    painter: _GrabberPainter(Curves.easeOutCubic.transform((v / 64).clamp(0.0, 1.0)), gc.text),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          left: 20,
-          top: avatarTop,
-          child: ValueListenableBuilder<double>(
-            valueListenable: pull,
-            builder: (_, v, child) => Opacity(opacity: v > 0 ? 0 : fade, child: child),
-            child: const ProfileAvatar(size: _avatar, hat: true),
-          ),
-        ),
-        Positioned(
-          right: 20,
-          top: avatarTop + _avatar - 36,
-          child: Opacity(
-            opacity: fade,
-            child: IgnorePointer(ignoring: fade < 0.5, child: _editPill()),
-          ),
-        ),
-        Positioned(
-          left: 20,
-          right: 20,
-          top: avatarTop + _avatar + 14,
-          child: Opacity(opacity: fade, child: _full(p)),
-        ),
-        Positioned(
-          left: 72,
-          right: 72,
-          top: top + 9,
-          height: 38,
-          child: IgnorePointer(
-            child: Opacity(
-              opacity: bar,
-              child: Transform.translate(offset: Offset(0, 8 * (1 - bar)), child: Center(child: _compact(p))),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _round(IconData icon, VoidCallback onTap) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.38), shape: BoxShape.circle),
-        child: Icon(icon, size: 18, color: Colors.white),
-      ),
-    );
-  }
-
-  Widget _editPill() {
-    return Pressable(
-      onTap: onEdit,
-      scale: 0.94,
-      child: Container(
-        height: 26,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: gc.text.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: gc.text.withValues(alpha: 0.12)),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(PhosphorIconsRegular.pencilSimple, size: 11.5, color: gc.textSecondary),
-          const SizedBox(width: 5),
-          Text(t.editProfile, style: AppTheme.f(11.5, weight: FontWeight.w700, color: gc.textSecondary)),
-        ]),
-      ),
-    );
-  }
-
-  Widget _compact(Profile p) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ProfileAvatar(size: 24),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(fit.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.f(15.5, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.2)),
-        ),
-        if (p.badge.isNotEmpty) ...[
-          const SizedBox(width: 5),
-          Icon(PhosphorIconsFill.sealCheck, size: 14, color: badgeColor(p.badge), textDirection: TextDirection.ltr),
-        ],
-      ],
-    );
-  }
-
-  Widget _full(Profile p) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            Flexible(
-              child: Text(p.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.3)),
-            ),
-            if (p.badge.isNotEmpty) ...[
-              const SizedBox(width: 7),
-              Icon(PhosphorIconsFill.sealCheck, size: 19, color: badgeColor(p.badge), textDirection: TextDirection.ltr),
-            ],
-          ],
-        ),
-        const SizedBox(height: 2),
-        Text(
-          '@${fit.profileHandle}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTheme.f(14, weight: FontWeight.w500, color: gc.textSecondary),
-        ),
-      ],
-    );
-  }
 }

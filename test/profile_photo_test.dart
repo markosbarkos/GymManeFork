@@ -28,10 +28,7 @@ final photo = find.byWidgetPredicate(
   description: 'la foto de perfil',
 );
 
-final defaultPhoto = find.byWidgetPredicate(
-  (w) => w is Image && w.image == ProfileAvatar.defaultPhoto,
-  description: 'la foto por defecto',
-);
+final defaultPhoto = find.byType(DrawnFace);
 
 void main() {
 
@@ -67,7 +64,7 @@ void main() {
     expect(identical(fit.profilePhoto, fit.profilePhoto), true);
   });
 
-  testWidgets('avatar falls back to the default photo, not a hole', (tester) async {
+  testWidgets('avatar falls back to a drawing, not a hole', (tester) async {
     fit.clearProfilePhoto();
     fit.persistNow();
     await tester.pumpWidget(_host());

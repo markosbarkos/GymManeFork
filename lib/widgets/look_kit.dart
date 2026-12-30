@@ -9,6 +9,7 @@ import '../l10n/l10n.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'band_sheet.dart' show PulseDot;
 import 'ui_kit.dart';
 
 enum Place {
@@ -217,6 +218,122 @@ class BigTitle extends StatelessWidget {
       );
 }
 
+class ColourLine extends StatelessWidget {
+  const ColourLine(this.color, this.text, {super.key});
+
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 7, 4, 7),
+        child: Row(children: [
+          Container(width: 28, height: 28, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 14),
+          Expanded(child: Text(text, style: AppTheme.f(16.5, weight: FontWeight.w700, color: context.gc.text))),
+        ]),
+      );
+}
+
+class LookSeg<T> extends StatelessWidget {
+  const LookSeg(this.options, {super.key, required this.value, required this.onPick, this.height = 60, this.size = 16.5});
+
+  final List<(T, String)> options;
+  final T value;
+  final ValueChanged<T> onPick;
+  final double height;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final at = math.max(0, options.indexWhere((o) => o.$1 == value)), n = options.length;
+    final edge = height >= 56 ? 5.0 : 4.0;
+    return Container(
+      height: height,
+      padding: EdgeInsets.all(edge),
+      decoration: BoxDecoration(color: softFill(gc), borderRadius: BorderRadius.circular(height / 2)),
+      child: Stack(children: [
+        AnimatedAlign(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          alignment: AlignmentDirectional(n < 2 ? 0 : -1 + 2 * at / (n - 1), 0),
+          child: FractionallySizedBox(
+            widthFactor: 1 / n,
+            heightFactor: 1,
+            child: DecoratedBox(
+                decoration: BoxDecoration(color: gc.ember, borderRadius: BorderRadius.circular(height / 2 - edge))),
+          ),
+        ),
+        Row(children: [
+          for (final (v, label) in options)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: v == value,
+                inMutuallyExclusiveGroup: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    onPick(v);
+                  },
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 200),
+                          style: AppTheme.f(size,
+                              weight: FontWeight.w800, color: v == value ? gc.onEmber : gc.textSecondary),
+                          child: Text(label, maxLines: 1),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ]),
+      ]),
+    );
+  }
+}
+
+class TabHead extends StatelessWidget {
+  const TabHead(this.title, {super.key, this.note, this.busy = false, this.keys = const []});
+
+  final String title;
+  final String? note;
+  final bool busy;
+  final List<Widget> keys;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 46,
+        child: Row(children: [
+          const SizedBox(width: 4),
+          Expanded(
+            child: Row(children: [
+              Flexible(child: BigTitle(title)),
+              if (note != null) ...[
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(note!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.f(15.5, weight: FontWeight.w700, color: context.gc.textSecondary)),
+                ),
+              ],
+              if (busy) ...[const SizedBox(width: 12), PulseDot(context.gc.info, busy: true)],
+            ]),
+          ),
+          ...keys,
+        ]),
+      );
+}
+
 class TopKey extends StatelessWidget {
   const TopKey(this.icon, {super.key, required this.label, required this.onTap, this.size = 24, this.color, this.child});
 
@@ -287,9 +404,18 @@ class DockKey extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: main ? gc.ember : softFill(gc), borderRadius: BorderRadius.circular(28)),
-            child: icon != null
-                ? Icon(icon, size: size, color: ink)
-                : FittedBox(
+            child: icon != null && text != null
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(icon, size: size, color: ink),
+                      const SizedBox(width: 10),
+                      Text(text!, maxLines: 1, style: AppTheme.f(17, weight: FontWeight.w800, color: ink)),
+                    ]),
+                  )
+                : icon != null
+                    ? Icon(icon, size: size, color: ink)
+                    : FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(text ?? label,
                         maxLines: 1,

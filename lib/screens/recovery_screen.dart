@@ -10,18 +10,20 @@ import '../models/recovery.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../widgets/body_map.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/entrance.dart';
 import '../widgets/glass.dart';
 import '../widgets/line_tile.dart';
+import '../widgets/look_kit.dart';
 import '../widgets/muscle_rest_card.dart';
-import '../widgets/ready_card.dart';
 import '../widgets/recovery_art.dart';
 import '../widgets/rolling_text.dart';
 import '../widgets/ruler_picker.dart';
 import '../widgets/tones.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/when_row.dart';
+import 'progress_screen.dart' show showBodyMapHelp, showMuscleTime;
 import 'recovery_player.dart';
 
 export 'recovery_player.dart' show showBreathSheet;
@@ -55,18 +57,23 @@ String recoveryDetail(RecoveryEntry e) {
   return parts.join(' · ');
 }
 
-class RecoveryScreen extends StatelessWidget {
+class RecoveryScreen extends StatefulWidget {
   const RecoveryScreen({super.key});
+
+  @override
+  State<RecoveryScreen> createState() => _RecoveryScreenState();
+}
+
+class _RecoveryScreenState extends State<RecoveryScreen> {
+  bool _trained = false;
+  String? _muscle;
 
   @override
   Widget build(BuildContext context) {
     final wide = DesktopScope.of(context);
-    final today = fit.readyToday;
     final past = fit.recoveryRecent.length;
-    final cards = <Widget>[
-      if (today != null) ReadyCard(today: today, plain: true),
-      MuscleRestCard(),
-      const _KindRow(),
+    final under = <Widget>[
+      if (fit.recoveryOn) const _KindRow(),
       NavTile(
         icon: PhosphorIconsBold.personSimpleTaiChi,
         color: Tone.green.color,
@@ -77,7 +84,7 @@ class RecoveryScreen extends StatelessWidget {
           fit.goExercises();
         },
       ),
-      if (past > 0)
+      if (fit.recoveryOn && past > 0)
         NavTile(
           icon: PhosphorIconsBold.clockCounterClockwise,
           color: Tone.orange.color,
@@ -90,31 +97,140 @@ class RecoveryScreen extends StatelessWidget {
       bottom: false,
       child: RiseScope(
         id: 'recovery',
-        child: SingleChildScrollView(
-          key: const PageStorageKey('recovery'),
-          clipBehavior: Clip.none,
-          padding: wide ? const EdgeInsets.fromLTRB(32, 30, 32, 48) : const EdgeInsets.fromLTRB(20, 12, 20, 40),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ScreenHeader(title: t.recoveryTitle, onBack: fit.popRoute, titleSize: 22, buttonSize: 44),
-                  const SizedBox(height: 16),
-                  for (final (i, card) in cards.indexed) ...[
-                    if (i > 0) const SizedBox(height: 12),
-                    Rise(index: i, child: card),
-                  ],
-                ],
-              ),
-            ),
+        child: LayoutBuilder(
+          builder: (context, room) => ListView(
+            key: const PageStorageKey('recovery'),
+            clipBehavior: Clip.none,
+            padding: wide ? const EdgeInsets.fromLTRB(32, 30, 32, 48) : const EdgeInsets.fromLTRB(12, 8, 12, 40),
+            children: riseAll([
+              _center(Row(children: [
+                TopKey(PhosphorIconsRegular.caretLeft, size: 22, label: t.back, onTap: fit.popRoute),
+                const Spacer(),
+                TopKey(PhosphorIconsRegular.question,
+                    label: t.bodyMapHelp,
+                    onTap: () => _trained ? showBodyMapHelp(context, null) : showRestColours(context)),
+              ])),
+              const SizedBox(height: 8),
+              _center(SizedBox(height: math.max(430, room.maxHeight - 66 - 138), child: _card(context))),
+              for (final card in under) ...[const SizedBox(height: 10), _center(card)],
+            ]),
           ),
         ),
       ),
     );
   }
+
+  Widget _center(Widget child) =>
+      Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: child));
+
+  Widget _card(BuildContext context) {
+    final gc = context.gc;
+    final now = DateTime.now();
+    final rows = fit.restRows(now: now);
+    final resting = rows.fold(0, (n, r) => n + (r.rest == null ? 0 : r.muscles.length));
+    final slots = fit.trainSlots(TrainSpan.week);
+    final times = fit.muscleSecondsFrom(slots.first.from, slots.last.to);
+    final top = times.values.fold(0.0, math.max);
+    return LookCard(
+      child: Column(children: [
+        CardHead(t.muscles,
+            line: _trained ? t.trainedWeek : (resting == 0 ? t.allRestedLine : t.stillRestingLine(resting))),
+        const SizedBox(height: 10),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Center(
+              child: BodyTintMap(
+                tints: _trained
+                    ? {
+                        for (final e in times.entries)
+                          if (e.value > 0) e.key: heatBlend(gc, e.value / top),
+                      }
+                    : restTints(),
+                outline: _muscle,
+                onTap: (id) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _muscle = _muscle == id ? null : id);
+                },
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        _about(context, gc, rows, times, now),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: LookSeg(
+            [(false, t.restingTab), (true, t.trainedTab)],
+            value: _trained,
+            onPick: (v) => setState(() => _trained = v),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _about(BuildContext context, GymColors gc, List<RestRow> rows, Map<String, double> times, DateTime now) {
+    final id = _muscle;
+    final row = id == null ? rows.last : rows.firstWhere((r) => r.muscles.contains(id));
+    final resting = [for (final r in rows) if (r.rest != null) ...r.muscles];
+    final minutes = id == null ? 0 : ((times[id] ?? 0) / 60).round();
+    final (String name, String line, VoidCallback open) = _trained
+        ? id == null
+            ? (
+                t.muscleGoalsAll,
+                times.values.every((v) => v <= 0) ? t.notThisWeek : t.tapMuscle,
+                () => showMuscleTime(context, TrainSpan.week)
+              )
+            : (
+                t.muscle(id),
+                minutes > 0 ? t.minThisWeek(minutes) : t.notThisWeek,
+                () => showMuscleTime(context, TrainSpan.week)
+              )
+        : (
+            id != null ? t.muscle(id) : muscleNames(resting.isEmpty ? row.muscles : resting),
+            row.rest == null ? (id == null ? t.colourRested : t.restedWord) : restWhen(row.rest!.ready, now),
+            () => id == null && rows.length > 2 ? showRestList(context) : showMuscleRest(context, row)
+          );
+    return Semantics(
+      button: true,
+      liveRegion: true,
+      child: Pressable(
+        scale: 0.98,
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                FitText(name, style: AppTheme.f(18.5, weight: FontWeight.w800, color: gc.text, height: 1.25)),
+                Text(line,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.f(15.5, weight: FontWeight.w700, color: gc.textSecondary, height: 1.4)),
+              ]),
+            ),
+            Icon(PhosphorIconsBold.caretRight, size: 15, color: gc.textTertiary),
+          ]),
+        ),
+      ),
+    );
+  }
 }
+
+Future<void> showRestColours(BuildContext context) => showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheet) => AppSheet(children: [
+        SheetTitle(t.bodyMapHelp),
+        const SizedBox(height: 12),
+        ColourLine(readyMuscle, t.colourRested),
+        ColourLine(restColor(0.9), t.colourAlmost),
+        ColourLine(restColor(0.3), t.colourResting),
+      ]),
+    );
 
 class _KindRow extends StatelessWidget {
   const _KindRow();
@@ -124,7 +240,7 @@ class _KindRow extends StatelessWidget {
     final gc = context.gc;
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 14, 8, 10),
-      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(32)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final kind in kRecoveryKinds)
           Expanded(

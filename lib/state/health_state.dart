@@ -6,6 +6,12 @@ typedef Vital = ({DateTime at, List<double> values, VitalKind kind});
 
 enum DayRead { ready, loading, empty, failed }
 
+enum NightPart { total, deep, light, rem, resting, hrv }
+
+typedef Usual = ({double low, double high});
+
+typedef NightLine = ({NightPart part, double now, Usual? usual});
+
 mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState {
   static const healthDays = 30;
   static const healthKept = 365;
@@ -188,6 +194,11 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       });
     }
     return out;
+  }
+
+  void goHealth() {
+    _openTab('health');
+    refreshHealth();
   }
 
   @override
@@ -648,10 +659,31 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     notifyListeners();
   }
 
-  ({double low, double high})? usualRange(HealthMetric m, DateTime day) {
-    final before = [
-      for (var i = 1; i <= healthDays; i++) ?healthOnDay(m, shiftDays(day, -i))?.first,
+  Usual? usualRange(HealthMetric m, DateTime day) => _usual((d) => healthOnDay(m, d)?.first, day);
+
+  List<NightLine> get nightLines {
+    final today = todayDate();
+    double? of(NightPart part, DateTime day) {
+      final night = nightOn(day);
+      double? stage(SleepStage s) => night == null || !night.staged ? null : night.minutesOf(s).toDouble();
+      return switch (part) {
+        NightPart.total => night == null || night.totalMinutes <= 0 ? null : night.totalMinutes.toDouble(),
+        NightPart.deep => stage(SleepStage.deep),
+        NightPart.light => stage(SleepStage.light),
+        NightPart.rem => stage(SleepStage.rem),
+        NightPart.resting => healthOnDay(HealthMetric.restingHr, day)?.first,
+        NightPart.hrv => healthOnDay(HealthMetric.hrv, day)?.first,
+      };
+    }
+
+    return [
+      for (final part in NightPart.values)
+        if (of(part, today) case final now?) (part: part, now: now, usual: _usual((d) => of(part, d), today)),
     ];
+  }
+
+  Usual? _usual(double? Function(DateTime day) of, DateTime day) {
+    final before = [for (var i = 1; i <= healthDays; i++) ?of(shiftDays(day, -i))];
     if (before.length < 7) return null;
     final mean = before.reduce((a, b) => a + b) / before.length;
     final spread = math.sqrt(before.fold(0.0, (s, v) => s + (v - mean) * (v - mean)) / (before.length - 1));
@@ -987,9 +1019,6 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     final now = DateTime.now();
     return [for (var i = n - 1; i >= 0; i--) DateTime(now.year, now.month, now.day - i)];
   }
-
-  List<double?> healthSeries(HealthMetric m, int n) =>
-      [for (final d in healthLastDays(n)) healthOnDay(m, d)?.first];
 
   bool _within(DateTime? at, int minutes) {
     final now = DateTime.now();

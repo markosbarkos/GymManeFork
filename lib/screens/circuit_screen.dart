@@ -31,12 +31,13 @@ class CircuitSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final label = AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
-        padding: const EdgeInsetsDirectional.only(start: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Row(children: [
-          Expanded(child: Text(t.circuits.toUpperCase(), style: label)),
+          Expanded(
+            child: Text(t.circuits, style: AppTheme.f(21, weight: FontWeight.w800, color: gc.text, height: 1.2)),
+          ),
           if (fit.circuits.isNotEmpty)
             RoundAction(
               label: t.newCircuit,
@@ -46,14 +47,14 @@ class CircuitSection extends StatelessWidget {
             ),
         ]),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 10),
       if (fit.circuits.isEmpty)
         Pressable(
           scale: 0.98,
           onTap: () => showCircuitEditor(context),
           child: Container(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(28)),
             child: Row(children: [
               Container(
                 width: 40,

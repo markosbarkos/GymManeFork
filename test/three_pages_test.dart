@@ -128,8 +128,9 @@ void main() {
         [LoggedExercise(bench.id, bench.name, bench.primary, [LoggedSet(10, 60), LoggedSet(10, 60), LoggedSet(10, 60)])],
         level: 2));
     await show(tester, 'recovery', size: const Size(390, 1500));
+    expect(find.text('2 still resting'), findsOneWidget);
+    await press(tester, find.text('Chest, triceps'));
     expect(find.text(t.restReadyNow), findsOneWidget);
-    expect(find.text('Chest'), findsOneWidget);
     await press(tester, find.text('Chest'));
     expect(find.text(t.restBasic), findsOneWidget);
     expect(find.text('48 h'), findsOneWidget);
@@ -142,6 +143,9 @@ void main() {
     expect(find.text('Quads'), findsOneWidget);
     expect(find.text(t.neverTrained), findsWidgets);
     await close(tester);
+    await close(tester);
+    await press(tester, find.text(t.trainedTab));
+    expect(find.text(t.trainedWeek), findsOneWidget);
     expect(find.text(t.recoveryStretches), findsOneWidget);
     expect(find.text(t.recoveryPast), findsNothing);
     await leave(tester);
@@ -149,8 +153,10 @@ void main() {
 
   testWidgets('recovery without a single workout is all ready', (tester) async {
     await show(tester, 'recovery', size: const Size(390, 1500));
-    expect(find.text(t.muscleGoalsAll), findsOneWidget);
-    expect(find.text(t.restReadyNow), findsOneWidget);
+    expect(find.text(t.allRestedLine), findsOneWidget);
+    await press(tester, find.text(t.muscleGoalsAll));
+    expect(find.text(t.neverTrained), findsWidgets);
+    await close(tester);
     await leave(tester);
   });
 

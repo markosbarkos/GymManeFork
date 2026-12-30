@@ -5,6 +5,7 @@ import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/widgets/body_map.dart';
 import 'package:gymmane/widgets/scroll_away.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -63,7 +64,8 @@ void main() {
         await tester.pumpWidget(const GymManeApp());
         await tester.pump();
 
-        await tester.tap(find.text(t.routineDoneToday));
+        expect(find.text(t.doneToday), findsOneWidget);
+        await tester.tap(find.byType(BodyTintMap), warnIfMissed: false);
         await tester.pump(const Duration(milliseconds: 400));
         expect(fit.route, 'workout');
         expect(fit.viewedSession, same(mine), reason: 'la de su rutina, no la última suelta');
@@ -71,8 +73,10 @@ void main() {
         fit.popRoute();
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
-        await tester.tap(find.text(t.trainAgain));
-        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.bySemanticsLabel(t.trainAgain));
+        await tester.pumpAndSettle(const Duration(milliseconds: 100));
+        await tester.tap(find.text('Pecho').last);
+        await tester.pump(const Duration(milliseconds: 600));
         expect(fit.session, isNotNull, reason: 'el botón sigue empezando otra vez');
         expect(fit.route, isNot('workout'));
         fit.saveAndExit();
@@ -94,30 +98,30 @@ void main() {
     });
 
     group('#175 ajustes de inicio', () {
-      test('las dos tarjetas se pueden quitar y se recuerdan', () async {
-        expect(fit.showWeekStats, isFalse);
-        expect(fit.showRoutineRow, isTrue);
-        fit.toggleWeekStats();
-        fit.toggleRoutineRow();
-        fit.toggleHomeActivity();
+      test('every extra card can be put on Home and is remembered', () async {
+        expect(fit.homeCards, isEmpty);
+        fit.toggleHomeCard('week');
+        fit.toggleHomeCard('activity');
+        fit.toggleHomeCard('ready');
+        fit.toggleHomeCard('ready');
         fit.persistNow();
         fit.loadFromStore();
-        expect(fit.showWeekStats, isTrue);
-        expect(fit.showRoutineRow, isFalse);
-        expect(fit.showHomeActivity, isTrue);
+        expect(fit.homeCards, {'week', 'activity'});
       });
 
-      test('a save from before the simpler home opens with the simpler home once', () {
-        fit.showWeekStats = true;
-        fit.showRecommended = true;
-        fit.setHomeOrder(['folders', 'weekdays']);
-        final old = fit.toJson()..remove('homeV');
+      test('a save from before the new Home opens with one card, and keeps no unknown one', () {
+        final old = fit.toJson()
+          ..['homeV'] = 2
+          ..['showWeek'] = true
+          ..['showRecs'] = true
+          ..['homeOrder'] = ['folders', 'activity', 'weekdays'];
         fit.applyBackup(old);
-        expect((fit.showWeekStats, fit.showRecommended), (false, false));
-        expect(fit.homeOrderShown, kHomeBlocks);
-        fit.toggleWeekStats();
+        expect(fit.homeCards, isEmpty);
+        expect(fit.homeOrderShown.toSet(), kHomeBlocks.toSet());
+        expect(fit.homeOrderShown.indexOf('activity') < fit.homeOrderShown.indexOf('weekdays'), isTrue);
+        fit.toggleHomeCard('week');
         fit.applyBackup(fit.toJson());
-        expect(fit.showWeekStats, isTrue);
+        expect(fit.homeCards, {'week'});
       });
 
       test('las series de la tarjeta semanal son las de la semana', () {

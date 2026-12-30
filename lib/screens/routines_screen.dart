@@ -13,8 +13,10 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/entrance.dart';
+import '../widgets/exercise_media.dart';
 import '../widgets/glass.dart';
 import '../widgets/liquid_notch.dart';
+import '../widgets/look_kit.dart';
 import '../widgets/routine_folder.dart';
 import '../widgets/svg_icon.dart';
 import '../widgets/ui_kit.dart';
@@ -28,22 +30,13 @@ class RoutinesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final header = <Widget>[
-      ScreenHeader(
-        title: t.routines,
-        onBack: fit.backFromRoutines,
-        titleSize: 22,
-        actions: [
-          if (fit.activeRoutines.isNotEmpty)
-            Semantics(
-              button: true,
-              label: t.shareWeek,
-              child: RoundAction(
-                onTap: () => _shareMenu(context),
-                child: Icon(PhosphorIconsRegular.shareNetwork, size: 17, color: gc.text),
-              ),
-            ),
-        ],
-      ),
+      Row(children: [
+        TopKey(PhosphorIconsRegular.caretLeft, size: 22, label: t.back, onTap: fit.backFromRoutines),
+        const SizedBox(width: 4),
+        Expanded(child: BigTitle(t.myWorkouts)),
+        if (fit.activeRoutines.isNotEmpty)
+          TopKey(PhosphorIconsRegular.shareNetwork, size: 23, label: t.shareWeek, onTap: () => _shareMenu(context)),
+      ]),
     ];
     final plan = <Widget>[
       Row(children: [
@@ -58,23 +51,21 @@ class RoutinesScreen extends StatelessWidget {
                 Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
             child: Padding(
               key: ValueKey(fit.rotation),
-              padding: const EdgeInsetsDirectional.only(start: 4),
-              child: Text((fit.rotation ? t.rotationTitle : t.weeklyPlan).toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _label(gc)),
+              padding: EdgeInsets.zero,
+              child: _heading(gc, fit.rotation ? titleCase(t.rotationTitle) : t.yourWeek),
             ),
           ),
         ),
         const SizedBox(width: 8),
-        SegToggle(
-          [
-            SegOption(t.planFixedWeek, !fit.rotation, () => fit.setRotation(false)),
-            SegOption(t.planRotation, fit.rotation, () => fit.setRotation(true)),
-          ],
-          hPad: 10,
-          vPad: 5,
-          fontSize: 11,
+        SizedBox(
+          width: 184,
+          child: LookSeg(
+            [(false, t.planFixedWeek), (true, t.planRotation)],
+            value: fit.rotation,
+            onPick: fit.setRotation,
+            height: 40,
+            size: 13.5,
+          ),
         ),
       ]),
       const SizedBox(height: 10),
@@ -106,9 +97,9 @@ class RoutinesScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       SoftCard(
-                        radius: 22,
+                        radius: 32,
                         borderColor: Colors.transparent,
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                         child: Column(children: [for (int i = 0; i < 7; i++) _dayRow(context, gc, i)]),
                       ),
                       if (fit.activeRoutines.isNotEmpty) ...[
@@ -122,25 +113,14 @@ class RoutinesScreen extends StatelessWidget {
       ),
     ];
     final mine = <Widget>[
-      Padding(
-        padding: const EdgeInsetsDirectional.only(start: 4),
-        child: Text(t.yourRoutines.toUpperCase(), style: _label(gc)),
-      ),
-      const SizedBox(height: 12),
-      if (fit.activeRoutines.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 26),
-          child: Text(t.noRoutines,
-              textAlign: TextAlign.center, style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary)),
-        )
-      else ...[
-        for (final group in fit.routineGroups) ...[
-          _groupBlock(context, gc, group),
-          const SizedBox(height: 12),
-        ],
-        if (fit.routineGroups.isNotEmpty && fit.routinesInGroup('').isNotEmpty) const SizedBox(height: 6),
-        _folders(context, fit.routinesInGroup('')),
+      for (final group in fit.routineGroups) ...[
+        _groupBlock(context, gc, group),
+        const SizedBox(height: 10),
       ],
+      _folders(context, fit.routinesInGroup(''), adds: [
+        _add(gc, PhosphorIconsRegular.plus, t.makeOne, () => fit.openRoutine(fit.createRoutine())),
+        if (fit.aiOn) _add(gc, PhosphorIconsRegular.sparkle, t.makeOneAi, fit.goAiPlan),
+      ]),
       if (fit.archivedRoutines.isNotEmpty) ...[
         const SizedBox(height: 6),
         _archivedHeader(gc),
@@ -158,27 +138,38 @@ class RoutinesScreen extends StatelessWidget {
         ),
       ],
     ];
-    final acts = <Widget>[
-      PrimaryButton(
-        label: t.newRoutine,
-        onTap: () => fit.openRoutine(fit.createRoutine()),
-      ),
+    final quick = <Widget>[
+      _heading(gc, t.orPickOne),
       const SizedBox(height: 10),
-      IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: _way(gc, PhosphorIconsRegular.stack, t.templates, () => _openTemplates(context))),
-          const SizedBox(width: 10),
-          Expanded(
-              child: _way(
-                  gc, PhosphorIconsRegular.downloadSimple, t.importRoutines, () => showPlanImportSheet(context))),
-          if (fit.aiOn) ...[
-            const SizedBox(width: 10),
-            Expanded(child: _way(gc, PhosphorIconsRegular.sparkle, t.aiRoutine, fit.goAiPlan)),
-          ],
-        ]),
-      ),
-      const SizedBox(height: 30),
-      const CircuitSection(),
+      Row(children: [
+        for (final (i, (label, id, muscles)) in [
+          (t.familyPush, 'I4hDWkc', ['chest', 'shoulders', 'triceps']),
+          (t.familyPull, 'lBDjFxJ', ['back', 'biceps', 'trapezius']),
+          (t.familyLegs, '6YUfHPL', ['quads', 'hamstrings', 'glutes']),
+          (t.familyCore, 'plank-hold', ['abdomen', 'obliques']),
+        ].indexed) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(child: _kind(gc, label, id, () => fit.startWorkout(muscles))),
+        ],
+      ]),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: _way(gc, PhosphorIconsRegular.listPlus, t.pickExercisesOption, fit.startPicking)),
+        const SizedBox(width: 8),
+        Expanded(child: _way(gc, PhosphorIconsRegular.person, t.pickMuscles, fit.startWorkout)),
+      ]),
+    ];
+    final acts = <Widget>[
+      _heading(gc, t.moreWays),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: _way(gc, PhosphorIconsRegular.stack, t.templates, () => _openTemplates(context))),
+        const SizedBox(width: 8),
+        Expanded(
+            child: _way(gc, PhosphorIconsRegular.downloadSimple, t.importShort, () => showPlanImportSheet(context))),
+      ]),
+      const SizedBox(height: 22),
+      CircuitSection(),
     ];
     if (DesktopScope.of(context)) {
       return RiseScope(
@@ -193,11 +184,11 @@ class RoutinesScreen extends StatelessWidget {
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(
                 width: 400,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: riseAll([...plan, const SizedBox(height: 16), ...acts], from: 1)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: riseAll([...plan, const SizedBox(height: 22), ...acts], from: 1)),
               ),
               const SizedBox(width: 32),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: riseAll(mine, from: 2)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: riseAll([...mine, const SizedBox(height: 22), ...quick], from: 2)),
               ),
             ]),
           ]),
@@ -211,16 +202,18 @@ class RoutinesScreen extends StatelessWidget {
       child: SingleChildScrollView(
         key: const PageStorageKey('routines'),
         clipBehavior: Clip.none,
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 40),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: riseAll([
             ...header,
-            const SizedBox(height: 22),
-            ...plan,
-            const SizedBox(height: 30),
+            const SizedBox(height: 12),
             ...mine,
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
+            ...quick,
+            const SizedBox(height: 24),
+            ...plan,
+            const SizedBox(height: 24),
             ...acts,
           ]),
         ),
@@ -229,8 +222,56 @@ class RoutinesScreen extends StatelessWidget {
     );
   }
 
-  TextStyle _label(GymColors gc) =>
-      AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4);
+  Widget _heading(GymColors gc, String text) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Text(text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.f(21, weight: FontWeight.w800, color: gc.text, height: 1.2)),
+      );
+
+  Widget _add(GymColors gc, IconData icon, String label, VoidCallback onTap) => Semantics(
+        button: true,
+        child: Pressable(
+          scale: 0.975,
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 132),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(32)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, size: 34, color: Place.train.ink),
+              const SizedBox(height: 14),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  style: AppTheme.f(16.5, weight: FontWeight.w800, color: gc.text, height: 1.2)),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _kind(GymColors gc, String label, String id, VoidCallback onTap) => Semantics(
+        button: true,
+        child: Pressable(
+          scale: 0.96,
+          onTap: onTap,
+          child: Container(
+            height: 116,
+            padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+            decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(26)),
+            child: Column(children: [
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (_, box) => ExerciseMedia(
+                      ex: fit.exerciseById(id)!, height: box.maxHeight, radius: 12, bordered: false, plain: true),
+                ),
+              ),
+              const SizedBox(height: 6),
+              FitText(label, style: AppTheme.f(15.5, weight: FontWeight.w800, color: gc.text)),
+            ]),
+          ),
+        ),
+      );
 
   void _shareMenu(BuildContext context) {
     final gc = context.gc;
@@ -1134,23 +1175,25 @@ class RoutinesScreen extends StatelessWidget {
     );
   }
 
-  Widget _folders(BuildContext context, List<Routine> list) {
+  Widget _folders(BuildContext context, List<Routine> list, {List<Widget> adds = const []}) {
+    final tiles = [
+      for (final r in list) WorkoutTile(routine: r, onMenu: () => showRoutineMenu(context, r)),
+      ...adds,
+    ];
     return LayoutBuilder(builder: (context, box) {
       final n = (box.maxWidth / 250).floor().clamp(2, 4);
       return Column(children: [
-        for (var i = 0; i < list.length; i += n)
+        for (var i = 0; i < tiles.length; i += n)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (var k = 0; k < n; k++) ...[
-                if (k > 0) const SizedBox(width: 12),
-                Expanded(
-                  child: i + k < list.length
-                      ? RoutineFolder(routine: list[i + k], onMenu: () => showRoutineMenu(context, list[i + k]))
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ]),
+            padding: const EdgeInsets.only(bottom: 10),
+            child: IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (var k = 0; k < n; k++) ...[
+                  if (k > 0) const SizedBox(width: 10),
+                  Expanded(child: i + k < tiles.length ? tiles[i + k] : const SizedBox.shrink()),
+                ],
+              ]),
+            ),
           ),
       ]);
     });
@@ -1232,19 +1275,25 @@ class RoutinesScreen extends StatelessWidget {
     );
   }
 
-  Widget _way(GymColors gc, IconData icon, String label, VoidCallback onTap) => Pressable(
-        onTap: onTap,
-        scale: 0.96,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
-          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(22)),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 19, color: gc.text),
-            const SizedBox(height: 8),
-            Text(label,
-                textAlign: TextAlign.center,
-                style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.text, height: 1.2)),
-          ]),
+  Widget _way(GymColors gc, IconData icon, String label, VoidCallback onTap) => Semantics(
+        button: true,
+        child: Pressable(
+          onTap: onTap,
+          scale: 0.96,
+          child: Container(
+            height: 60,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(28)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 21, color: gc.text),
+                const SizedBox(width: 9),
+                Text(label, maxLines: 1, style: AppTheme.f(15.5, weight: FontWeight.w700, color: gc.text)),
+              ]),
+            ),
+          ),
         ),
       );
 }
@@ -1310,10 +1359,7 @@ void showMoveDaySheet(BuildContext context, Routine r) {
         children: [
           const SheetHandle(),
           const SizedBox(height: 16),
-          SheetTitle(t.moveToDay, subtitle: fit.routineTitle(r)),
-          const SizedBox(height: 4),
-          Text(t.moveToDayHint,
-              textAlign: TextAlign.center, style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),
+          SheetTitle(t.moveToDay, subtitle: '${fit.routineTitle(r)} · ${t.moveToDayHint}'),
           const SizedBox(height: 14),
           Flexible(
             child: OptionGroup(

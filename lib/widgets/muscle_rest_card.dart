@@ -124,43 +124,35 @@ class _RestRing extends CustomPainter {
       old.done != done || old.color != color || old.track != track || old.stroke != stroke;
 }
 
-class MuscleRestCard extends StatelessWidget {
-  const MuscleRestCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final now = DateTime.now();
-    final rows = fit.restRows(now: now);
-    final tints = <String, Color>{
-      for (final row in rows)
-        for (final id in row.muscles)
-          id: row.rest == null ? readyMuscle : restColor(row.rest!.done(now)),
-    };
-    void open(RestRow row) {
-      HapticFeedback.selectionClick();
-      showMuscleRest(context, row);
-    }
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 18, 14, 8),
-      decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 312),
-            child: BodyTintMap(
-              tints: tints,
-              onTap: (id) => open(rows.firstWhere((r) => r.muscles.contains(id))),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        for (final row in rows) _RestTile(row: row, now: now, onTap: () => open(row)),
-      ]),
-    );
-  }
+Map<String, Color> restTints() {
+  final now = DateTime.now();
+  return {
+    for (final row in fit.restRows(now: now))
+      for (final id in row.muscles) id: row.rest == null ? readyMuscle : restColor(row.rest!.done(now)),
+  };
 }
+
+Future<void> showRestList(BuildContext context) => showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheet) {
+        final now = DateTime.now();
+        return AppSheet(children: [
+          SheetTitle(t.muscles),
+          const SizedBox(height: 10),
+          for (final row in fit.restRows(now: now))
+            _RestTile(
+              row: row,
+              now: now,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                showMuscleRest(sheet, row);
+              },
+            ),
+        ]);
+      },
+    );
 
 class _RestTile extends StatelessWidget {
   const _RestTile({required this.row, required this.now, required this.onTap});

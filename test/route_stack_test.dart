@@ -97,7 +97,7 @@ void main() {
   test('going between two tabs many times is not a long way back', () {
     for (var i = 0; i < 40; i++) {
       fit.goExercises();
-      fit.goProgress();
+      fit.goHealth();
     }
     var steps = 0;
     while (fit.handleBack()) {

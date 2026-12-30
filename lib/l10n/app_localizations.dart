@@ -103,18 +103,6 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
-  /// No description provided for @cancelCaps.
-  ///
-  /// In en, this message translates to:
-  /// **'CANCEL'**
-  String get cancelCaps;
-
-  /// No description provided for @deleteCaps.
-  ///
-  /// In en, this message translates to:
-  /// **'DELETE'**
-  String get deleteCaps;
-
   /// No description provided for @done.
   ///
   /// In en, this message translates to:
@@ -193,16 +181,10 @@ abstract class AppLocalizations {
   /// **'PRs'**
   String get prs;
 
-  /// No description provided for @todaysFocus.
-  ///
-  /// In en, this message translates to:
-  /// **'TODAY\'S FOCUS'**
-  String get todaysFocus;
-
   /// No description provided for @todaysRoutine.
   ///
   /// In en, this message translates to:
-  /// **'TODAY\'S ROUTINE'**
+  /// **'TODAY'S WORKOUT'**
   String get todaysRoutine;
 
   /// No description provided for @startWorkout.
@@ -214,7 +196,7 @@ abstract class AppLocalizations {
   /// No description provided for @routines.
   ///
   /// In en, this message translates to:
-  /// **'ROUTINES'**
+  /// **'MY WORKOUTS'**
   String get routines;
 
   /// No description provided for @tools.
@@ -1066,7 +1048,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeCardFocus.
   ///
   /// In en, this message translates to:
-  /// **'Today'**
+  /// **'Suggest a workout'**
   String get homeCardFocus;
 
   /// No description provided for @homeCardSteps.
@@ -1084,7 +1066,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeCardRoutines.
   ///
   /// In en, this message translates to:
-  /// **'Routines'**
+  /// **'My workouts'**
   String get homeCardRoutines;
 
   /// No description provided for @homeCardRecommended.
@@ -1756,25 +1738,13 @@ abstract class AppLocalizations {
   /// No description provided for @yourRoutines.
   ///
   /// In en, this message translates to:
-  /// **'YOUR ROUTINES'**
+  /// **'YOUR WORKOUTS'**
   String get yourRoutines;
-
-  /// No description provided for @noRoutines.
-  ///
-  /// In en, this message translates to:
-  /// **'No routines yet. Create your first one.'**
-  String get noRoutines;
-
-  /// No description provided for @newRoutine.
-  ///
-  /// In en, this message translates to:
-  /// **'NEW ROUTINE'**
-  String get newRoutine;
 
   /// No description provided for @routineName.
   ///
   /// In en, this message translates to:
-  /// **'Routine name'**
+  /// **'Workout name'**
   String get routineName;
 
   /// No description provided for @schedule.
@@ -1798,7 +1768,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteRoutine.
   ///
   /// In en, this message translates to:
-  /// **'Delete this routine?'**
+  /// **'Delete this workout?'**
   String get deleteRoutine;
 
   /// No description provided for @exercisesWithCount.
@@ -1816,7 +1786,7 @@ abstract class AppLocalizations {
   /// No description provided for @newRoutineName.
   ///
   /// In en, this message translates to:
-  /// **'New routine'**
+  /// **'New workout'**
   String get newRoutineName;
 
   /// No description provided for @reorderHandle.
@@ -1828,7 +1798,7 @@ abstract class AppLocalizations {
   /// No description provided for @removeFromRoutine.
   ///
   /// In en, this message translates to:
-  /// **'Remove from routine'**
+  /// **'Remove from workout'**
   String get removeFromRoutine;
 
   /// No description provided for @dropExercise.
@@ -1864,7 +1834,7 @@ abstract class AppLocalizations {
   /// No description provided for @resetBody.
   ///
   /// In en, this message translates to:
-  /// **'Sessions, records, routines, notes and profile. This cannot be undone: export a backup first if you might want it.'**
+  /// **'Your history, records, workouts, notes and profile. This cannot be undone: export a backup first if you might want it.'**
   String get resetBody;
 
   /// No description provided for @resetConfirm.
@@ -2860,7 +2830,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifTrainBody.
   ///
   /// In en, this message translates to:
-  /// **'Your routine is waiting.'**
+  /// **'Your workout is waiting.'**
   String get notifTrainBody;
 
   /// No description provided for @planIntro.
@@ -2884,7 +2854,7 @@ abstract class AppLocalizations {
   /// No description provided for @planFailed.
   ///
   /// In en, this message translates to:
-  /// **'That file is not a routine we can read'**
+  /// **'That file is not a workout we can read'**
   String get planFailed;
 
   /// No description provided for @routineGroup.
@@ -3016,7 +2986,7 @@ abstract class AppLocalizations {
   /// No description provided for @duplicateRoutine.
   ///
   /// In en, this message translates to:
-  /// **'Duplicate routine'**
+  /// **'Duplicate workout'**
   String get duplicateRoutine;
 
   /// No description provided for @copySuffix.
@@ -3028,13 +2998,13 @@ abstract class AppLocalizations {
   /// No description provided for @saveAsRoutine.
   ///
   /// In en, this message translates to:
-  /// **'SAVE AS A ROUTINE'**
+  /// **'SAVE AS A WORKOUT'**
   String get saveAsRoutine;
 
   /// No description provided for @savedAsRoutine.
   ///
   /// In en, this message translates to:
-  /// **'Saved as a routine'**
+  /// **'Saved in My workouts'**
   String get savedAsRoutine;
 
   /// No description provided for @templates.
@@ -3052,7 +3022,7 @@ abstract class AppLocalizations {
   /// No description provided for @templateAdded.
   ///
   /// In en, this message translates to:
-  /// **'{n, plural, one{{n} routine added} other{{n} routines added}}'**
+  /// **'{n, plural, one{{n} workout added} other{{n} workouts added}}'**
   String templateAdded(int n);
 
   /// No description provided for @tplFullbody.
@@ -3160,7 +3130,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiRoutine.
   ///
   /// In en, this message translates to:
-  /// **'Routine with AI'**
+  /// **'Workout with AI'**
   String get aiRoutine;
 
   /// No description provided for @aiMissing.
@@ -3826,7 +3796,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareRoutine.
   ///
   /// In en, this message translates to:
-  /// **'Share routine'**
+  /// **'Share workout'**
   String get shareRoutine;
 
   /// No description provided for @shareWeek.
@@ -3838,7 +3808,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareWeekHint.
   ///
   /// In en, this message translates to:
-  /// **'All your routines and the day each one is on.'**
+  /// **'All your workouts and the day each one is on.'**
   String get shareWeekHint;
 
   /// No description provided for @shareMessage.
@@ -3850,13 +3820,13 @@ abstract class AppLocalizations {
   /// No description provided for @importRoutines.
   ///
   /// In en, this message translates to:
-  /// **'Import routines'**
+  /// **'Import workouts'**
   String get importRoutines;
 
   /// No description provided for @importPasteHint.
   ///
   /// In en, this message translates to:
-  /// **'Paste a shared routine, an AI answer, JSON or CSV'**
+  /// **'Paste a shared workout, an AI answer, JSON or CSV'**
   String get importPasteHint;
 
   /// No description provided for @pasteAction.
@@ -3868,7 +3838,7 @@ abstract class AppLocalizations {
   /// No description provided for @routineCount.
   ///
   /// In en, this message translates to:
-  /// **'{n, plural, one{1 routine} other{{n} routines}}'**
+  /// **'{n, plural, one{1 workout} other{{n} workouts}}'**
   String routineCount(int n);
 
   /// No description provided for @useTheirSchedule.
@@ -3886,13 +3856,13 @@ abstract class AppLocalizations {
   /// No description provided for @addToMyRoutines.
   ///
   /// In en, this message translates to:
-  /// **'Add to my routines'**
+  /// **'Add to My workouts'**
   String get addToMyRoutines;
 
   /// No description provided for @routinesAdded.
   ///
   /// In en, this message translates to:
-  /// **'{n, plural, one{1 routine added} other{{n} routines added}}'**
+  /// **'{n, plural, one{1 workout added} other{{n} workouts added}}'**
   String routinesAdded(int n);
 
   /// No description provided for @nothingToImport.
@@ -4006,7 +3976,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareIntroTitle.
   ///
   /// In en, this message translates to:
-  /// **'Share this routine'**
+  /// **'Share this workout'**
   String get shareIntroTitle;
 
   /// No description provided for @shareIntroBody.
@@ -4018,7 +3988,7 @@ abstract class AppLocalizations {
   /// No description provided for @removedFromRoutine.
   ///
   /// In en, this message translates to:
-  /// **'Removed from the routine'**
+  /// **'Removed from the workout'**
   String get removedFromRoutine;
 
   /// No description provided for @radarTitle.
@@ -4078,13 +4048,13 @@ abstract class AppLocalizations {
   /// No description provided for @saveToRoutine.
   ///
   /// In en, this message translates to:
-  /// **'SAVE CHANGES TO ROUTINE'**
+  /// **'SAVE CHANGES TO WORKOUT'**
   String get saveToRoutine;
 
   /// No description provided for @routineUpdated.
   ///
   /// In en, this message translates to:
-  /// **'Routine updated'**
+  /// **'Workout updated'**
   String get routineUpdated;
 
   /// No description provided for @saveChangesTitle.
@@ -4096,7 +4066,7 @@ abstract class AppLocalizations {
   /// No description provided for @saveChangesBody.
   ///
   /// In en, this message translates to:
-  /// **'The routine keeps these changes for next time.'**
+  /// **'The workout keeps these changes for next time.'**
   String get saveChangesBody;
 
   /// No description provided for @routineOrderChanged.
@@ -4183,18 +4153,6 @@ abstract class AppLocalizations {
   /// **'Step goal'**
   String get stepsGoal;
 
-  /// No description provided for @stepsNoAccess.
-  ///
-  /// In en, this message translates to:
-  /// **'No access to your steps'**
-  String get stepsNoAccess;
-
-  /// No description provided for @stepsGrant.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to allow it in Health Connect'**
-  String get stepsGrant;
-
   /// No description provided for @stepsManage.
   ///
   /// In en, this message translates to:
@@ -4258,7 +4216,7 @@ abstract class AppLocalizations {
   /// No description provided for @sectionTraining.
   ///
   /// In en, this message translates to:
-  /// **'Training'**
+  /// **'Workouts'**
   String get sectionTraining;
 
   /// No description provided for @sectionAlerts.
@@ -4282,13 +4240,13 @@ abstract class AppLocalizations {
   /// No description provided for @multiPlanSetting.
   ///
   /// In en, this message translates to:
-  /// **'Several routines a day'**
+  /// **'Several workouts a day'**
   String get multiPlanSetting;
 
   /// No description provided for @multiPlanHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap every routine for this day, in order.'**
+  /// **'Tap every workout for this day, in order.'**
   String get multiPlanHint;
 
   /// No description provided for @routineOfDay.
@@ -4354,7 +4312,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteExerciseBody.
   ///
   /// In en, this message translates to:
-  /// **'\"{name}\" will be removed from your library and routines. Your past sets are kept.'**
+  /// **'"{name}" will be removed from your library and workouts. Your past sets are kept.'**
   String deleteExerciseBody(String name);
 
   /// No description provided for @exportForStravaHint.
@@ -4432,13 +4390,13 @@ abstract class AppLocalizations {
   /// No description provided for @groupUngroup.
   ///
   /// In en, this message translates to:
-  /// **'Remove group, keep routines'**
+  /// **'Remove group, keep workouts'**
   String get groupUngroup;
 
   /// No description provided for @groupDeleteAll.
   ///
   /// In en, this message translates to:
-  /// **'Delete group and routines'**
+  /// **'Delete group and workouts'**
   String get groupDeleteAll;
 
   /// No description provided for @groupDeleteTitle.
@@ -4600,19 +4558,19 @@ abstract class AppLocalizations {
   /// No description provided for @addToRoutine.
   ///
   /// In en, this message translates to:
-  /// **'Add to routine'**
+  /// **'Add to a workout'**
   String get addToRoutine;
 
   /// No description provided for @inRoutines.
   ///
   /// In en, this message translates to:
-  /// **'{n, plural, =0{Not in any routine yet} one{In 1 routine} other{In {n} routines}}'**
+  /// **'{n, plural, =0{Not in any workout yet} one{In 1 workout} other{In {n} workouts}}'**
   String inRoutines(int n);
 
   /// No description provided for @restInRoutine.
   ///
   /// In en, this message translates to:
-  /// **'Rest in this routine'**
+  /// **'Rest in this workout'**
   String get restInRoutine;
 
   /// No description provided for @restInRoutineHint.
@@ -4774,7 +4732,7 @@ abstract class AppLocalizations {
   /// No description provided for @nfcPoint1Body.
   ///
   /// In en, this message translates to:
-  /// **'Tap your phone on it and today's routine opens.'**
+  /// **'Tap your phone on it and today's workout opens.'**
   String get nfcPoint1Body;
 
   /// No description provided for @nfcPoint2.
@@ -5046,12 +5004,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nutrition'**
   String get nutrition;
-
-  /// No description provided for @nutritionHomeEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Water, protein and calories'**
-  String get nutritionHomeEmpty;
 
   /// No description provided for @nutritionHomeDetail.
   ///
@@ -6496,7 +6448,7 @@ abstract class AppLocalizations {
   /// No description provided for @rotationEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Add your routines in the order you’ll do them: A, B, C…'**
+  /// **'Add your workouts in the order you’ll do them: A, B, C…'**
   String get rotationEmpty;
 
   /// No description provided for @rotationProgress.
@@ -6514,7 +6466,7 @@ abstract class AppLocalizations {
   /// No description provided for @rotationAdd.
   ///
   /// In en, this message translates to:
-  /// **'Add routines'**
+  /// **'Add workouts'**
   String get rotationAdd;
 
   /// No description provided for @rotationPickHint.
@@ -6658,7 +6610,7 @@ abstract class AppLocalizations {
   /// No description provided for @pdfPlanHint.
   ///
   /// In en, this message translates to:
-  /// **'Your week and routines, ready to print'**
+  /// **'Your week and workouts, ready to print'**
   String get pdfPlanHint;
 
   /// No description provided for @pdfExport.
@@ -7132,7 +7084,7 @@ abstract class AppLocalizations {
   /// No description provided for @importAlreadyHave.
   ///
   /// In en, this message translates to:
-  /// **'You already have these routines. You can add them again as a copy.'**
+  /// **'You already have these workouts. You can add them again as a copy.'**
   String get importAlreadyHave;
 
   /// No description provided for @importAsCopy.
@@ -7144,19 +7096,19 @@ abstract class AppLocalizations {
   /// No description provided for @routineExerciseNote.
   ///
   /// In en, this message translates to:
-  /// **'Routine note'**
+  /// **'Note for this workout'**
   String get routineExerciseNote;
 
   /// No description provided for @importRoutineNotes.
   ///
   /// In en, this message translates to:
-  /// **'Add missing routine notes'**
+  /// **'Add missing workout notes'**
   String get importRoutineNotes;
 
   /// No description provided for @routineNotesAdded.
   ///
   /// In en, this message translates to:
-  /// **'Routine notes added'**
+  /// **'Workout notes added'**
   String get routineNotesAdded;
 
   /// No description provided for @importOwned.
@@ -7192,13 +7144,13 @@ abstract class AppLocalizations {
   /// No description provided for @archiveRoutine.
   ///
   /// In en, this message translates to:
-  /// **'Archive routine'**
+  /// **'Archive workout'**
   String get archiveRoutine;
 
   /// No description provided for @routineArchived.
   ///
   /// In en, this message translates to:
-  /// **'Routine archived'**
+  /// **'Workout archived'**
   String get routineArchived;
 
   /// No description provided for @archivedRoutines.
@@ -7516,7 +7468,7 @@ abstract class AppLocalizations {
   /// No description provided for @ladderBuiltIn.
   ///
   /// In en, this message translates to:
-  /// **'Change it and it becomes this routine's own.'**
+  /// **'Change it and it becomes this workout's own.'**
   String get ladderBuiltIn;
 
   /// No description provided for @ladderNone.
@@ -7540,7 +7492,7 @@ abstract class AppLocalizations {
   /// No description provided for @ladderInRoutine.
   ///
   /// In en, this message translates to:
-  /// **'In the routine'**
+  /// **'In the workout'**
   String get ladderInRoutine;
 
   /// No description provided for @ladderClear.
@@ -7732,7 +7684,7 @@ abstract class AppLocalizations {
   /// No description provided for @miniBodySetting.
   ///
   /// In en, this message translates to:
-  /// **'Small body map on routines'**
+  /// **'Small body map on workouts'**
   String get miniBodySetting;
 
   /// No description provided for @balanceBehind.
@@ -8350,7 +8302,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearWorkouts.
   ///
   /// In en, this message translates to:
-  /// **'Delete workouts only'**
+  /// **'Delete history only'**
   String get clearWorkouts;
 
   /// No description provided for @clearWorkoutsNone.
@@ -8368,7 +8320,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearWorkoutsBody.
   ///
   /// In en, this message translates to:
-  /// **'Your history and records go. Routines, exercises, photos, nutrition and settings stay. Export a backup first if you might want them back.'**
+  /// **'Your history and records go. My workouts, exercises, photos, nutrition and settings stay. Export a backup first if you might want them back.'**
   String get clearWorkoutsBody;
 
   /// No description provided for @clearWorkoutsConfirm.
@@ -8992,7 +8944,7 @@ abstract class AppLocalizations {
   /// No description provided for @tuneSettingHint.
   ///
   /// In en, this message translates to:
-  /// **'Rate each muscle after a routine'**
+  /// **'Rate each muscle after a workout'**
   String get tuneSettingHint;
 
   /// No description provided for @insightLoad.
@@ -10402,7 +10354,7 @@ abstract class AppLocalizations {
   /// No description provided for @routinesOrder.
   ///
   /// In en, this message translates to:
-  /// **'Reorder routines'**
+  /// **'Reorder workouts'**
   String get routinesOrder;
 
   /// No description provided for @routinesOrderHint.
@@ -10666,7 +10618,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpSupersetA.
   ///
   /// In en, this message translates to:
-  /// **'In the routine editor, tap the link between two exercises to chain them. Tap it again to turn the pair into a jump set, which rests between the two.'**
+  /// **'While you change a workout, tap the link between two exercises to chain them. Tap it again to turn the pair into a jump set, which rests between the two.'**
   String get helpSupersetA;
 
   /// No description provided for @helpRangeQ.
@@ -10678,7 +10630,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpRangeA.
   ///
   /// In en, this message translates to:
-  /// **'In the routine editor, long press the reps.'**
+  /// **'While you change a workout, long press the reps.'**
   String get helpRangeA;
 
   /// No description provided for @helpRestQ.
@@ -10924,7 +10876,7 @@ abstract class AppLocalizations {
   /// No description provided for @watchSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Your routines on your wrist, your workouts back on your phone'**
+  /// **'Your workouts on your wrist, and back on your phone'**
   String get watchSubtitle;
 
   /// No description provided for @watchPoint1.
@@ -11818,7 +11770,7 @@ abstract class AppLocalizations {
   /// No description provided for @routineGroupHint.
   ///
   /// In en, this message translates to:
-  /// **'A folder for your routines'**
+  /// **'A folder for your workouts'**
   String get routineGroupHint;
 
   /// No description provided for @trendFullView.
@@ -12100,7 +12052,7 @@ abstract class AppLocalizations {
   /// No description provided for @importPasteHintNoAi.
   ///
   /// In en, this message translates to:
-  /// **'Paste a shared routine, JSON or CSV'**
+  /// **'Paste a shared workout, JSON or CSV'**
   String get importPasteHintNoAi;
 
   /// No description provided for @momentAddNote.
@@ -12214,7 +12166,7 @@ abstract class AppLocalizations {
   /// No description provided for @inYourRoutines.
   ///
   /// In en, this message translates to:
-  /// **'In your routines'**
+  /// **'In My workouts'**
   String get inYourRoutines;
 
   /// No description provided for @progEffortCap.
@@ -12262,7 +12214,7 @@ abstract class AppLocalizations {
   /// No description provided for @arrangeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Arrange this routine'**
+  /// **'Arrange this workout'**
   String get arrangeTitle;
 
   /// No description provided for @arrangeSpread.
@@ -12292,7 +12244,7 @@ abstract class AppLocalizations {
   /// No description provided for @arrangeSpreadDone.
   ///
   /// In en, this message translates to:
-  /// **'Routine reordered'**
+  /// **'Workout reordered'**
   String get arrangeSpreadDone;
 
   /// No description provided for @arrangePairDone.
@@ -12382,7 +12334,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyAsRoutine.
   ///
   /// In en, this message translates to:
-  /// **'Save as a routine'**
+  /// **'Save as a workout'**
   String get historyAsRoutine;
 
   /// No description provided for @historyAllWarmup.
@@ -13759,12 +13711,6 @@ abstract class AppLocalizations {
   /// **'Asleep'**
   String get sleepStageAsleep;
 
-  /// No description provided for @homeShortcuts.
-  ///
-  /// In en, this message translates to:
-  /// **'Shortcuts'**
-  String get homeShortcuts;
-
   /// No description provided for @homeGlance.
   ///
   /// In en, this message translates to:
@@ -13896,18 +13842,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} min ago'**
   String bandMinutesAgo(int n);
-
-  /// No description provided for @healthHomeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Sleep, heart and steps'**
-  String get healthHomeHint;
-
-  /// No description provided for @healthHomeSleep.
-  ///
-  /// In en, this message translates to:
-  /// **'{time} h asleep'**
-  String healthHomeSleep(String time);
 
   /// No description provided for @healthHeartRate.
   ///
@@ -15343,18 +15277,6 @@ abstract class AppLocalizations {
   /// **'{n} of {total} met'**
   String muscleGoalsOf(int n, int total);
 
-  /// No description provided for @recoveryAllReady.
-  ///
-  /// In en, this message translates to:
-  /// **'All muscles ready'**
-  String get recoveryAllReady;
-
-  /// No description provided for @recoveryResting.
-  ///
-  /// In en, this message translates to:
-  /// **'{n, plural, one{1 muscle resting} other{{n} muscles resting}}'**
-  String recoveryResting(int n);
-
   /// No description provided for @muscleCount.
   ///
   /// In en, this message translates to:
@@ -15480,12 +15402,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Breathe for a minute'**
   String get breatheMinute;
-
-  /// No description provided for @homeStress.
-  ///
-  /// In en, this message translates to:
-  /// **'{word} stress'**
-  String homeStress(String word);
 
   /// No description provided for @trendUp.
   ///
@@ -15838,7 +15754,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutMinutes.
   ///
   /// In en, this message translates to:
-  /// **'about {minutes} min'**
+  /// **'about {minutes} min'**
   String aboutMinutes(int minutes);
 
   /// No description provided for @itemMat.
@@ -16446,6 +16362,438 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Let’s go'**
   String get letsGo;
+
+  /// No description provided for @stoppedHalfway.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped halfway'**
+  String get stoppedHalfway;
+
+  /// No description provided for @doneToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Done for today'**
+  String get doneToday;
+
+  /// No description provided for @niceWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Nice work'**
+  String get niceWork;
+
+  /// No description provided for @foodTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get foodTab;
+
+  /// No description provided for @whatsInIt.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s in it'**
+  String get whatsInIt;
+
+  /// No description provided for @todayYouDo.
+  ///
+  /// In en, this message translates to:
+  /// **'Today you’ll do'**
+  String get todayYouDo;
+
+  /// No description provided for @carryOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Carry on'**
+  String get carryOn;
+
+  /// No description provided for @notToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Not today'**
+  String get notToday;
+
+  /// No description provided for @easyStretch.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy stretch'**
+  String get easyStretch;
+
+  /// No description provided for @leftWord.
+  ///
+  /// In en, this message translates to:
+  /// **'left'**
+  String get leftWord;
+
+  /// No description provided for @minLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'min left'**
+  String get minLeft;
+
+  /// No description provided for @yourCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'Your course'**
+  String get yourCourse;
+
+  /// No description provided for @myWorkouts.
+  ///
+  /// In en, this message translates to:
+  /// **'My workouts'**
+  String get myWorkouts;
+
+  /// No description provided for @hoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{h} h {m} min'**
+  String hoursMinutes(int h, int m);
+
+  /// No description provided for @hoursOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{h} h'**
+  String hoursOnly(int h);
+
+  /// No description provided for @muscles.
+  ///
+  /// In en, this message translates to:
+  /// **'Muscles'**
+  String get muscles;
+
+  /// No description provided for @nightTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total sleep'**
+  String get nightTotal;
+
+  /// No description provided for @nightDeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep sleep'**
+  String get nightDeep;
+
+  /// No description provided for @nightLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light sleep'**
+  String get nightLight;
+
+  /// No description provided for @nightRem.
+  ///
+  /// In en, this message translates to:
+  /// **'REM sleep'**
+  String get nightRem;
+
+  /// No description provided for @inUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'In your usual range'**
+  String get inUsual;
+
+  /// No description provided for @moreThanUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} more than usual'**
+  String moreThanUsual(String amount);
+
+  /// No description provided for @lessThanUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} less than usual'**
+  String lessThanUsual(String amount);
+
+  /// No description provided for @sleptFor.
+  ///
+  /// In en, this message translates to:
+  /// **'You slept {time}'**
+  String sleptFor(String time);
+
+  /// No description provided for @sleptLonger.
+  ///
+  /// In en, this message translates to:
+  /// **'You slept {time} longer than usual'**
+  String sleptLonger(String time);
+
+  /// No description provided for @sleptLess.
+  ///
+  /// In en, this message translates to:
+  /// **'You slept {time} less than usual'**
+  String sleptLess(String time);
+
+  /// No description provided for @sleptUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'You slept about as long as usual'**
+  String get sleptUsual;
+
+  /// No description provided for @withMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, with more {stages} sleep'**
+  String withMore(String first, String stages);
+
+  /// No description provided for @withLess.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, with less {stages} sleep'**
+  String withLess(String first, String stages);
+
+  /// No description provided for @stageDeep.
+  ///
+  /// In en, this message translates to:
+  /// **'deep'**
+  String get stageDeep;
+
+  /// No description provided for @andWord.
+  ///
+  /// In en, this message translates to:
+  /// **'and'**
+  String get andWord;
+
+  /// No description provided for @hrvLowLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your HRV is lower than usual, so your body needs more rest.'**
+  String get hrvLowLine;
+
+  /// No description provided for @restingUpLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your resting heart rate is higher than usual, so your body needs more rest.'**
+  String get restingUpLine;
+
+  /// No description provided for @allRested.
+  ///
+  /// In en, this message translates to:
+  /// **'Your muscles are rested.'**
+  String get allRested;
+
+  /// No description provided for @comparedUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with your usual'**
+  String get comparedUsual;
+
+  /// No description provided for @usualKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The dot is last night. The colour is your usual range.'**
+  String get usualKey;
+
+  /// No description provided for @stillResting.
+  ///
+  /// In en, this message translates to:
+  /// **'Still resting: {names}.'**
+  String stillResting(String names);
+
+  /// No description provided for @restingTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Resting'**
+  String get restingTab;
+
+  /// No description provided for @trainedTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Trained'**
+  String get trainedTab;
+
+  /// No description provided for @stillRestingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 still resting} other{{n} still resting}}'**
+  String stillRestingLine(int n);
+
+  /// No description provided for @allRestedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'All rested'**
+  String get allRestedLine;
+
+  /// No description provided for @trainedWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Trained this week'**
+  String get trainedWeek;
+
+  /// No description provided for @tapMuscle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a muscle'**
+  String get tapMuscle;
+
+  /// No description provided for @colourRested.
+  ///
+  /// In en, this message translates to:
+  /// **'Rested, good to train'**
+  String get colourRested;
+
+  /// No description provided for @colourAlmost.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost rested'**
+  String get colourAlmost;
+
+  /// No description provided for @colourResting.
+  ///
+  /// In en, this message translates to:
+  /// **'Still resting from a workout'**
+  String get colourResting;
+
+  /// No description provided for @notThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet this week'**
+  String get notThisWeek;
+
+  /// No description provided for @minThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min this week'**
+  String minThisWeek(int minutes);
+
+  /// No description provided for @restedWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Rested'**
+  String get restedWord;
+
+  /// No description provided for @ofNights.
+  ///
+  /// In en, this message translates to:
+  /// **'of {n} nights'**
+  String ofNights(int n);
+
+  /// No description provided for @yearsOld.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} years old'**
+  String yearsOld(int n);
+
+  /// No description provided for @yourPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Your picture'**
+  String get yourPicture;
+
+  /// No description provided for @choosePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo'**
+  String get choosePhoto;
+
+  /// No description provided for @yourTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Your training'**
+  String get yourTraining;
+
+  /// No description provided for @bandConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get bandConnected;
+
+  /// No description provided for @lookSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get lookSetting;
+
+  /// No description provided for @allSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'All settings'**
+  String get allSettings;
+
+  /// No description provided for @freeTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Free times'**
+  String get freeTimes;
+
+  /// No description provided for @whereShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get whereShort;
+
+  /// No description provided for @itemsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get itemsShort;
+
+  /// No description provided for @itemsPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 picked} other{{n} picked}}'**
+  String itemsPicked(int n);
+
+  /// No description provided for @howHard.
+  ///
+  /// In en, this message translates to:
+  /// **'How hard'**
+  String get howHard;
+
+  /// No description provided for @notSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set yet'**
+  String get notSet;
+
+  /// No description provided for @closeSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get closeSearch;
+
+  /// No description provided for @makeOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Make one'**
+  String get makeOne;
+
+  /// No description provided for @makeOneAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Make one with AI'**
+  String get makeOneAi;
+
+  /// No description provided for @orPickOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Or just pick one'**
+  String get orPickOne;
+
+  /// No description provided for @pickMuscles.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick muscles'**
+  String get pickMuscles;
+
+  /// No description provided for @moreWays.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreWays;
+
+  /// No description provided for @importShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importShort;
+
+  /// No description provided for @yourWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Your week'**
+  String get yourWeek;
+
+  /// No description provided for @nothingPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned'**
+  String get nothingPlanned;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

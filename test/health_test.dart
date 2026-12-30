@@ -95,7 +95,7 @@ void main() {
       expect(fit.healthMetrics, [HealthMetric.restingHr, HealthMetric.sleep]);
       expect(fit.healthOnDay(HealthMetric.restingHr, DateTime.now()), [58]);
       expect(fit.healthLatest(HealthMetric.restingHr)!.values, [58]);
-      final week = fit.healthSeries(HealthMetric.restingHr, 7);
+      final week = [for (final d in fit.healthLastDays(7)) fit.healthOnDay(HealthMetric.restingHr, d)?.first];
       expect(week.length, 7);
       expect(week.last, 58);
       expect(week[4], 61);
@@ -424,15 +424,6 @@ void main() {
       fit.addBurned = true;
       expect(fit.burnedShown(today).exact, isFalse);
       fit.addBurned = false;
-    });
-
-    test('muchas lecturas se resumen y acaban en la última de verdad', () {
-      final all = [for (var i = 0; i < 100; i++) r(0, 0, i.toDouble())];
-      final thin = thinReadings(all, 10);
-      expect(thin.length, 10);
-      expect(thin.first, 4.5);
-      expect(thin.last, 99);
-      expect(thinReadings(all.take(3).toList(), 10), [0, 1, 2]);
     });
   });
 

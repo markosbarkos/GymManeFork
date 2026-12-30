@@ -4,6 +4,7 @@ import 'package:gymmane/widgets/glass.dart';
 
 const _screen = 800.0;
 const _keyboard = 300.0;
+const _gap = 8.0;
 const _body = Key('body');
 
 Future<BuildContext> _host(WidgetTester tester) async {
@@ -65,11 +66,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(_bottom(tester), _screen);
+    expect(_bottom(tester), _screen - _gap);
     await _openKeyboard(tester);
-    expect(_bottom(tester), _screen - _keyboard);
+    expect(_bottom(tester), _screen - _keyboard - _gap);
     await _closeKeyboard(tester);
-    expect(_bottom(tester), _screen);
+    expect(_bottom(tester), _screen - _gap);
   });
 
   testWidgets('a sheet that pads itself in its own widget sits right above the keyboard', (tester) async {
@@ -86,7 +87,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _openKeyboard(tester);
-    expect(_bottom(tester), _screen - _keyboard);
+    expect(_bottom(tester), _screen - _keyboard - _gap);
   });
 
   testWidgets('a sheet without its own padding is lifted above the keyboard', (tester) async {
@@ -97,7 +98,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _openKeyboard(tester);
-    expect(_bottom(tester), _screen - _keyboard);
+    expect(_bottom(tester), _screen - _keyboard - _gap);
   });
 
   testWidgets('a sheet that is not scroll-controlled keeps its height when the keyboard opens', (tester) async {
@@ -114,7 +115,7 @@ void main() {
     expect(height, _screen * 9 / 16);
     await _openKeyboard(tester);
     expect(tester.getSize(find.byKey(_body)).height, height);
-    expect(_bottom(tester), _screen - _keyboard);
+    expect(_bottom(tester), _screen - _keyboard - _gap);
   });
 
   testWidgets('a tall sheet never climbs under the status bar, with or without keyboard', (tester) async {
@@ -131,7 +132,7 @@ void main() {
       expect(tester.getTopLeft(scrollable).dy, greaterThanOrEqualTo(48));
       await _openKeyboard(tester);
       expect(tester.getTopLeft(scrollable).dy, greaterThanOrEqualTo(48));
-      expect(tester.getBottomLeft(scrollable).dy, _screen - _keyboard);
+      expect(tester.getBottomLeft(scrollable).dy, _screen - _keyboard - _gap);
       await _closeKeyboard(tester);
       Navigator.of(ctx).pop();
       await tester.pumpAndSettle();

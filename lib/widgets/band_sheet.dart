@@ -128,6 +128,13 @@ String? valueSourceName(HealthMetric m) {
   return fit.bandSources[m.name]?.at == null ? null : health(t.hcSection);
 }
 
+bool get bandCalls =>
+    xiaomiWanted ||
+    fit.xiaomiStep != XiaomiStep.idle ||
+    fit.xiaomiProblem != null ||
+    fit.bandLastAt == null ||
+    fit.bandQuiet;
+
 bool get bandBusy => fit.xiaomiStep != XiaomiStep.idle || fit.healthBusy && !fit.xiaomiAgain;
 
 (String, Color) bandStatus(GymColors gc) {
@@ -211,8 +218,8 @@ class BandCard extends StatelessWidget {
       scale: 0.98,
       onTap: () => showBandSheet(context),
       child: Container(
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
-        decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 14, 18, 14),
+        decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(32)),
         child: Row(children: [
           Image.asset('assets/img/health-band.webp', height: 52, cacheHeight: 156),
           const SizedBox(width: 16),

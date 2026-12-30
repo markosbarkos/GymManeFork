@@ -55,6 +55,8 @@ void main() {
 
   testWidgets('searching for a hidden row opens it', (tester) async {
     await open(tester, 'preferences');
+    await tester.tap(find.bySemanticsLabel(t.settingsSearch));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), t.dayStartSetting);
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byType(Pressable), matching: find.text(t.dayStartSetting)).first);

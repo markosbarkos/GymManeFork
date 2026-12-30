@@ -34,7 +34,7 @@ void showVoiceSheet(BuildContext context) {
         children: [
           const SheetHandle(),
           const SizedBox(height: 20),
-          Text(t.voiceSheetTitle, textAlign: TextAlign.center, style: AppTheme.f(19, color: gc.text)),
+          SheetTitle(t.voiceSheetTitle),
           const SizedBox(height: 22),
           for (final (icon, text) in points)
             Padding(

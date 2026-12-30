@@ -11,17 +11,12 @@ import '../theme/app_theme.dart';
 import 'rolling_text.dart';
 import 'svg_icon.dart';
 
-const kSheetRadius = 28.0;
+const kSheetRadius = 38.0;
 
 BoxDecoration sheetDecoration(GymColors gc) => BoxDecoration(
       color: gc.bgRaised,
       border: Border.all(color: gc.border.withValues(alpha: 0.6)),
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(kSheetRadius)),
-    );
-
-ShapeBorder sheetShape(GymColors gc) => RoundedRectangleBorder(
-      side: BorderSide(color: gc.border.withValues(alpha: 0.6)),
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(kSheetRadius)),
+      borderRadius: BorderRadius.circular(kSheetRadius),
     );
 
 class AppSheet extends StatelessWidget {
@@ -46,7 +41,7 @@ class AppSheet extends StatelessWidget {
     final column = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [const SheetHandle(), const SizedBox(height: 16), ...children],
+      children: [const SheetHandle(), const SizedBox(height: 18), ...children],
     );
     return Padding(
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
@@ -582,12 +577,10 @@ class SheetTitle extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(text, textAlign: TextAlign.center, style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text, height: 1.2)),
+        Text(text, style: AppTheme.f(22, weight: FontWeight.w800, color: gc.text, height: 1.2)),
         if (subtitle != null) ...[
-          const SizedBox(height: 5),
-          Text(subtitle!,
-              textAlign: TextAlign.center,
-              style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary, height: 1.35)),
+          const SizedBox(height: 4),
+          Text(subtitle!, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.textSecondary, height: 1.35)),
         ],
       ],
     );

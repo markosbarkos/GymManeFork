@@ -13,6 +13,7 @@ import 'package:gymmane/services/vital_scale.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/day_graph.dart';
+import 'package:gymmane/screens/health_screen.dart';
 import 'package:gymmane/widgets/health_cards.dart';
 import 'package:gymmane/widgets/sleep_graph.dart';
 import 'package:gymmane/widgets/sleep_sheet.dart';
@@ -865,7 +866,9 @@ void main() {
         }), size: size, text: text);
         await tester.pump(const Duration(seconds: 1));
         expect(tester.takeException(), isNull);
-        expect(find.byType(HealthRow), findsNWidgets(HealthMetric.listed.length));
+        for (final m in HealthMetric.listed) {
+          expect(find.text(vitalName(m)), findsOneWidget);
+        }
         for (final open in [
           () => showSleepSheet(ctx),
           () => openNight(ctx, todayDate()),

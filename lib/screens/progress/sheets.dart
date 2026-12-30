@@ -64,20 +64,12 @@ Future<void> showBody(BuildContext context) => _open(context, (sheet) {
 
 Future<void> showBodyMapHelp(BuildContext context, (String, double)? top) => _open(context, (sheet) {
       final gc = sheet.gc;
-      Widget row(Color color, String text) => Padding(
-            padding: const EdgeInsets.fromLTRB(4, 7, 4, 7),
-            child: Row(children: [
-              Container(width: 26, height: 26, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-              const SizedBox(width: 14),
-              Expanded(child: Text(text, style: AppTheme.f(15.5, weight: FontWeight.w700, color: gc.text))),
-            ]),
-          );
       return AppSheet(children: [
         SheetTitle(t.bodyMapHelp),
         const SizedBox(height: 12),
-        row(heatBlend(gc, 1), t.bodyMapMost),
-        row(heatBlend(gc, 0.3), t.bodyMapLess),
-        row(idleMuscle(gc), t.bodyMapNone),
+        ColourLine(heatBlend(gc, 1), t.bodyMapMost),
+        ColourLine(heatBlend(gc, 0.3), t.bodyMapLess),
+        ColourLine(idleMuscle(gc), t.bodyMapNone),
         if (top case (final id, final seconds)) ...[
           const SizedBox(height: 10),
           Padding(

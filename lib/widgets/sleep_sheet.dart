@@ -23,37 +23,6 @@ export 'sleep_graph.dart' show kSleepOrder, sleepStageColor, sleepStageName, sle
 String _length(int minutes) =>
     minutes < 60 ? t.recipeMinutes(minutes) : '${sleepTime(minutes)} ${t.unitHours}';
 
-class SleepStageBar extends StatelessWidget {
-  const SleepStageBar({super.key, required this.night, this.height = 8});
-
-  final SleepNight night;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final parts = [
-      for (final s in [...kSleepOrder, SleepStage.asleep])
-        if (night.minutesOf(s) case final m when m > 0) (s, m),
-    ];
-    if (parts.isEmpty) return SizedBox(height: height);
-    return ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(height),
-        child: SizedBox(
-          height: height,
-          child: Row(children: [
-            for (final (i, (s, m)) in parts.indexed) ...[
-              if (i > 0) const SizedBox(width: 2),
-              Expanded(flex: m, child: ColoredBox(color: sleepStageColor(gc, s), child: const SizedBox.expand())),
-            ],
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
 void showSleepSheet(BuildContext context) => showAppSheet<void>(
       context: context,
       isScrollControlled: true,

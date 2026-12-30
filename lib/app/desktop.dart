@@ -26,21 +26,6 @@ class DesktopScope extends InheritedWidget {
   bool updateShouldNotify(DesktopScope oldWidget) => oldWidget.wide != wide;
 }
 
-class FlowWide extends ParentDataWidget<CardFlowData> {
-  const FlowWide({super.key, required super.child});
-
-  @override
-  void applyParentData(RenderObject renderObject) {
-    final data = renderObject.parentData as CardFlowData;
-    if (data.wide) return;
-    data.wide = true;
-    renderObject.parent?.markNeedsLayout();
-  }
-
-  @override
-  Type get debugTypicalAncestorWidgetClass => CardFlow;
-}
-
 class FlowSlot extends ParentDataWidget<CardFlowData> {
   const FlowSlot({super.key, this.column, this.lift = 0, this.span = 1, this.stretch = false, required super.child});
 
@@ -89,7 +74,6 @@ class CardFlow extends MultiChildRenderObjectWidget {
 }
 
 class CardFlowData extends ContainerBoxParentData<RenderBox> {
-  bool wide = false;
   double lift = 0;
   int? column;
   int span = 1;
@@ -155,7 +139,7 @@ class RenderCardFlow extends RenderBox
       final d = c.parentData as CardFlowData;
       if (n == 1) {
         order.add(c);
-      } else if (d.wide || d.span >= n) {
+      } else if (d.span >= n) {
         wides.add(c);
       } else if (d.span > 1) {
         spans.add(c);
@@ -184,8 +168,8 @@ class RenderCardFlow extends RenderBox
     }
     for (final child in order) {
       final data = child.parentData as CardFlowData;
-      if (data.wide || data.span > 1) even();
-      if (n > 1 && data.span > 1 && data.span < n && !data.wide) {
+      if (data.span > 1) even();
+      if (n > 1 && data.span > 1 && data.span < n) {
         final k = data.span;
         final top = heights.sublist(0, k).reduce(math.max);
         final w = colW * k + _gap * (k - 1);
@@ -194,7 +178,7 @@ class RenderCardFlow extends RenderBox
         for (var i = 0; i < k; i++) {
           heights[i] = top + child.size.height + (child.size.height > 0 ? _gap : 0);
         }
-      } else if (data.wide || data.span >= n || n == 1) {
+      } else if (data.span >= n || n == 1) {
         final top = heights.reduce(math.max);
         child.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
         data.offset = Offset(0, top);

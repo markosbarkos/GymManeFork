@@ -2,30 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../app/desktop.dart';
 import '../l10n/l10n.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'glass.dart';
+import 'look_kit.dart';
 import 'ui_kit.dart';
 
 class HomeCardsPanel extends StatelessWidget {
-  const HomeCardsPanel({super.key, required this.onSteps});
-
-  final VoidCallback onSteps;
+  const HomeCardsPanel({super.key});
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
     final rows = <(String, bool, VoidCallback)>[
       (t.homeCardFocus, fit.showFocus, fit.toggleFocusCard),
-      if (fit.readyToday != null) (t.readyTitle, fit.showReady, fit.toggleReady),
-      if (fit.stepsAvailable) (t.homeCardSteps, fit.stepsOn, onSteps),
-      (t.homeCardWeek, fit.showWeekStats, fit.toggleWeekStats),
-      (t.homeCardRoutines, fit.showRoutineRow, fit.toggleRoutineRow),
-      (titleCase(t.activityLabel), fit.showHomeActivity, fit.toggleHomeActivity),
-      (t.homeCardRecommended, fit.showRecommended, fit.toggleRecommended),
+      for (final id in kHomeBlocks)
+        if (id != 'ready' || fit.readyToday != null)
+          (_blockLabel(id), fit.homeCards.contains(id), () => fit.toggleHomeCard(id)),
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 14, 14),
@@ -71,6 +66,7 @@ class HomeCardsPanel extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(flex: 8, child: SizedBox(height: rows.length * 54.0 - 8, child: _HomeSketch(gc: gc))),
           ]),
+        if (fit.homeCards.length > 1) ...[
         const SizedBox(height: 8),
         Pressable(
           scale: 0.97,
@@ -94,6 +90,7 @@ class HomeCardsPanel extends StatelessWidget {
             ]),
           ),
         ),
+        ],
       ]),
     );
   }
@@ -106,20 +103,14 @@ String _blockLabel(String id) => switch (id) {
       'week' => t.homeCardWeek,
       'routines' => t.homeCardRoutines,
       'activity' => titleCase(t.activityLabel),
-      'recommended' => t.homeCardRecommended,
-      'folders' => t.homeShortcuts,
-      'recovery' => titleCase(t.recoveryTitle),
-      _ => titleCase(t.nutrition),
+      _ => t.homeCardRecommended,
     };
 
 void _showOrderSheet(BuildContext context) {
   final gc = context.gc;
-  final wide = DesktopScope.of(context);
-  const inShortcuts = {'nutrition', 'recovery'};
   var order = [
     for (final id in fit.homeOrderShown)
-      if (wide || !inShortcuts.contains(id))
-        if (wide ? ((id != 'nutrition' || fit.nutritionBeta) && (id != 'recovery' || fit.recoveryOn) && (id != 'steps' || (fit.stepsOn && fit.stepsAvailable))) : true) id,
+      if (fit.homeCards.contains(id)) id,
   ];
   showAppSheet<void>(
     context: context,
@@ -191,95 +182,62 @@ class _HomeSketch extends StatelessWidget {
         child: child,
       );
 
-  @override
-  Widget build(BuildContext context) {
-    final wide = DesktopScope.of(context);
-    final soft = gc.text.withValues(alpha: 0.22);
-    final blocks = <(bool, Widget)>[
-      (
-        fit.showFocus,
-        _box(58,
-            color: gc.bgRaised2.withValues(alpha: 1),
-            pad: const EdgeInsets.fromLTRB(9, 10, 9, 9),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _bar(46, 6, gc.text.withValues(alpha: 0.7)),
-              const SizedBox(height: 5),
-              _bar(30, 4, soft),
-              const Spacer(),
-              _bar(double.infinity, 11, gc.text),
-            ])),
-      ),
-      (
-        true,
-        _box(26,
+  Widget _dot(double size, Color color) =>
+      Container(width: size, height: size, decoration: BoxDecoration(shape: BoxShape.circle, color: color));
+
+  Widget _hoop(double size, Color color) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: color, width: 2)),
+      );
+
+  Widget _pair(double h, Widget child) => Row(children: [
+        Expanded(child: _box(h, child: child)),
+        const SizedBox(width: 6),
+        Expanded(child: _box(h, child: child)),
+      ]);
+
+  Widget _block(String id) {
+    final strong = gc.text.withValues(alpha: 0.7), soft = gc.text.withValues(alpha: 0.22);
+    switch (id) {
+      case 'weekdays':
+        return _box(26,
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              for (var i = 0; i < 7; i++)
-                Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: i > 2 && i < 6 ? gc.text : gc.bgRaised2),
-                ),
-            ])),
-      ),
-      (
-        true,
-        _box(32,
-            pad: const EdgeInsets.fromLTRB(9, 7, 9, 7),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  _bar(24, 6, gc.text.withValues(alpha: 0.75)),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: SizedBox(
-                      height: 4,
-                      child: Row(children: [
-                        Expanded(flex: 6, child: ColoredBox(color: gc.text.withValues(alpha: 0.8))),
-                        Expanded(flex: 4, child: ColoredBox(color: gc.bgRaised2)),
-                      ]),
-                    ),
-                  ),
-                ]),
-              ),
-              const SizedBox(width: 10),
-              for (final h in const [8.0, 12.0, 10.0, 16.0, 6.0]) ...[
-                _bar(3, h, gc.text.withValues(alpha: 0.7)),
-                const SizedBox(width: 3),
-              ],
-            ])),
-      ),
-      (
-        fit.showWeekStats,
-        _box(28,
+              for (var i = 0; i < 7; i++) _dot(9, i > 2 && i < 6 ? gc.text : gc.bgRaised2),
+            ]));
+      case 'ready':
+        return _box(30,
             child: Row(children: [
-              for (final w in [18.0, 12.0, 10.0]) ...[_bar(w, 6, gc.text.withValues(alpha: 0.6)), const SizedBox(width: 7)],
+              _hoop(16, gc.sage),
+              const SizedBox(width: 8),
+              Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _bar(34, 6, strong),
+                const SizedBox(height: 4),
+                _bar(22, 4, soft),
+              ]),
+            ]));
+      case 'steps':
+        return _pair(
+            30,
+            Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _bar(20, 6, strong),
+              const SizedBox(height: 5),
+              _bar(double.infinity, 3, soft),
+            ]));
+      case 'week':
+        return _box(28,
+            child: Row(children: [
+              for (final w in [18.0, 12.0, 10.0]) ...[_bar(w, 6, strong), const SizedBox(width: 7)],
               const Spacer(),
-              Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: gc.accent, width: 2)),
-              ),
-            ])),
-      ),
-      (
-        fit.showRoutineRow,
-        Row(children: [
-          for (final c in const [Color(0xFF8FB4DE), Color(0xFFDE9FB4)]) ...[
-            if (c == const Color(0xFFDE9FB4)) const SizedBox(width: 6),
-            Expanded(
-              child: _box(34,
-                  pad: const EdgeInsets.fromLTRB(5, 5, 5, 0),
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: _bar(double.infinity, 7, c.withValues(alpha: 0.75)),
-                  )),
-            ),
-          ],
-        ]),
-      ),
-      (
-        fit.showHomeActivity,
-        _box(40,
+              _hoop(12, gc.accent),
+            ]));
+      case 'routines':
+        return _box(38,
+            child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              for (final w in [34.0, 26.0]) Row(children: [_bar(w, 5, strong), const Spacer(), _dot(9, soft)]),
+            ]));
+      case 'activity':
+        return _box(40,
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               for (var r = 0; r < 3; r++)
                 Padding(
@@ -296,99 +254,20 @@ class _HomeSketch extends StatelessWidget {
                       ),
                   ]),
                 ),
-            ])),
-      ),
-      (
-        fit.showRecommended,
-        Row(children: [
+            ]));
+      default:
+        return Row(children: [
           for (var i = 0; i < 3; i++) ...[
             if (i > 0) const SizedBox(width: 5),
             Expanded(child: _box(30)),
           ],
-        ]),
-      ),
-    ];
-    final extra = <String, (bool, Widget)>{
-      'folders': (
-        true,
-        Row(children: [
-          for (var i = 0; i < 3; i++) ...[
-            if (i > 0) const SizedBox(width: 5),
-            Expanded(child: _box(26, pad: const EdgeInsets.fromLTRB(5, 6, 5, 0), child: Align(
-              alignment: Alignment.topCenter,
-              child: _bar(double.infinity, 5, soft),
-            ))),
-          ],
-        ]),
-      ),
-      'nutrition': (
-        wide && fit.nutritionBeta,
-        _box(32,
-            pad: const EdgeInsets.fromLTRB(9, 7, 9, 7),
-            child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _bar(30, 6, gc.text.withValues(alpha: 0.6)),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: SizedBox(
-                  height: 4,
-                  child: Row(children: [
-                    Expanded(flex: 5, child: ColoredBox(color: gc.sage)),
-                    const SizedBox(width: 2),
-                    Expanded(flex: 3, child: ColoredBox(color: gc.accent)),
-                    const SizedBox(width: 2),
-                    Expanded(flex: 2, child: ColoredBox(color: gc.text.withValues(alpha: 0.35))),
-                  ]),
-                ),
-              ),
-            ])),
-      ),
-    };
-    extra['ready'] = (
-      fit.showReady && fit.readyToday != null,
-      _box(30,
-          pad: const EdgeInsets.fromLTRB(9, 6, 9, 6),
-          child: Row(children: [
-            Container(
-              width: 16,
-              height: 16,
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: gc.sage, width: 2.5)),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [_bar(34, 6, gc.text.withValues(alpha: 0.75)), const SizedBox(height: 4), _bar(22, 4, soft)],
-              ),
-            ),
-          ])),
-    );
-    extra['recovery'] = (
-      wide && fit.recoveryOn,
-      _box(30,
-          pad: const EdgeInsets.fromLTRB(9, 7, 9, 7),
-          child: Row(children: [
-            _bar(26, 6, gc.text.withValues(alpha: 0.6)),
-            const Spacer(),
-            for (final c in [gc.accent, gc.info, gc.text.withValues(alpha: 0.35)]) ...[
-              const SizedBox(width: 3),
-              Container(width: 7, height: 7, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
-            ],
-          ])),
-    );
-    final byId = <String, (bool, Widget)>{
-      'weekdays': blocks[1],
-      'steps': blocks[2],
-      'week': blocks[3],
-      'routines': blocks[4],
-      'activity': blocks[5],
-      'recommended': blocks[6],
-      ...extra,
-    };
-    final shown = [
-      blocks[0],
-      for (final id in fit.homeOrderShown) ?byId[id],
-    ];
+        ]);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strong = gc.text.withValues(alpha: 0.7), soft = gc.text.withValues(alpha: 0.22);
     return ExcludeSemantics(
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
@@ -400,15 +279,38 @@ class _HomeSketch extends StatelessWidget {
               alignment: Alignment.topCenter,
               maxHeight: double.infinity,
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Align(alignment: Alignment.centerLeft, child: _bar(40, 5, soft)),
+                Align(alignment: Alignment.centerLeft, child: _bar(30, 7, strong)),
                 const SizedBox(height: 9),
-                for (final (on, child) in shown)
+                Container(
+                  height: 104,
+                  padding: const EdgeInsets.fromLTRB(9, 10, 9, 8),
+                  decoration: BoxDecoration(color: Place.train.card, borderRadius: BorderRadius.circular(14)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    _bar(44, 6, strong),
+                    const SizedBox(height: 4),
+                    _bar(26, 4, Place.train.ink),
+                    Expanded(
+                      child: Center(child: Icon(PhosphorIconsRegular.personSimpleRun, size: 32, color: strong)),
+                    ),
+                    Row(children: [
+                      _bar(17, 15, softFill(gc)),
+                      const SizedBox(width: 4),
+                      Expanded(child: _bar(double.infinity, 15, gc.text)),
+                      const SizedBox(width: 4),
+                      _bar(17, 15, softFill(gc)),
+                    ]),
+                  ]),
+                ),
+                const SizedBox(height: 6),
+                _pair(20, Center(child: _bar(22, 4, soft))),
+                const SizedBox(height: 6),
+                for (final id in fit.homeOrderShown)
                   AnimatedSize(
                     duration: const Duration(milliseconds: 320),
                     curve: Curves.easeOutCubic,
                     alignment: Alignment.topCenter,
-                    child: on
-                        ? Padding(padding: const EdgeInsets.only(bottom: 6), child: child)
+                    child: fit.homeCards.contains(id)
+                        ? Padding(padding: const EdgeInsets.only(bottom: 6), child: _block(id))
                         : const SizedBox(width: double.infinity),
                   ),
               ]),
@@ -434,4 +336,3 @@ class _HomeSketch extends StatelessWidget {
     );
   }
 }
-

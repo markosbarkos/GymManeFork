@@ -54,7 +54,7 @@ abstract class FitCore extends ChangeNotifier {
 
   int? sleptOn(DateTime day) => null;
 
-  static const tabs = ['home', 'progress', 'exercises', 'settings'];
+  static const tabs = ['home', 'exercises', 'health', 'nutrition'];
   static const _stackMost = 24;
 
   String route = 'home';
@@ -227,7 +227,10 @@ abstract class FitCore extends ChangeNotifier {
 
   bool isWatchImport(LoggedSession s) => false;
 
-  bool _trainedOn(DateTime day) => _sessionsOnDay(day).any((s) => !isWatchImport(s));
+  static bool isStretching(LoggedSession s) =>
+      s.exercises.isNotEmpty && s.exercises.every((e) => kStretchIds.contains(e.id));
+
+  bool _trainedOn(DateTime day) => _sessionsOnDay(day).any((s) => !isWatchImport(s) && !isStretching(s));
 
   void bandAfterWorkout(LoggedSession s) {}
 
@@ -342,15 +345,15 @@ abstract class FitCore extends ChangeNotifier {
 
   void goHome() => _openTab('home');
 
-  void goProgress() => _openTab('progress');
-
   void goExercises() => _openTab('exercises');
 
-  void goSettings() => _openTab('settings');
+  void goProgress() => pushRoute('progress');
+
+  void goSettings() => pushRoute('settings');
 
   void goPreferences() => pushRoute('preferences');
 
-  void backFromPreferences() => popRoute(fallback: 'settings');
+  void backFromPreferences() => popRoute();
 
   Object? pageOf(String route) => null;
 

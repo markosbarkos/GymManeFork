@@ -8,6 +8,7 @@ import 'package:gymmane/screens/home_screen.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/widgets/ui_kit.dart' show titleCase;
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -55,7 +56,7 @@ void main() {
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(seconds: 1));
     }
-    await tester.tap(find.bySemanticsLabel(t.exercises).last);
+    await tester.tap(find.bySemanticsLabel(titleCase(t.exercises)).last);
     await tester.pump(const Duration(milliseconds: 600));
     expect(fit.route, 'exercises');
     fit.persistNow();
@@ -65,18 +66,18 @@ void main() {
     await tester.pumpWidget(const GymManeApp());
     await tester.pump();
 
-    final home = tester.getCenter(find.bySemanticsLabel(t.home));
-    final profile = tester.getCenter(find.bySemanticsLabel(t.profile.toUpperCase()));
+    final home = tester.getCenter(find.bySemanticsLabel(titleCase(t.home)));
+    final food = tester.getCenter(find.bySemanticsLabel(t.foodTab));
     final gesture = await tester.startGesture(home);
     await tester.pump(const Duration(milliseconds: 700));
     for (var i = 1; i <= 10; i++) {
-      await gesture.moveTo(Offset.lerp(home, profile, i / 10)!);
+      await gesture.moveTo(Offset.lerp(home, food, i / 10)!);
       await tester.pump(const Duration(milliseconds: 16));
     }
     expect(fit.route, 'home');
     await gesture.up();
     await tester.pump();
-    expect(fit.route, 'settings');
+    expect(fit.route, 'nutrition');
     await tester.pump(const Duration(seconds: 1));
   });
 }

@@ -1563,46 +1563,29 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
     if (name != null && name.trim().isNotEmpty) fit.setRoutineGroup(_id, name);
   }
 
-  void _confirmDelete() {
-    final gc = context.gc;
-    showAppSheet<void>(
-      context: context,
-      backgroundColor: gc.bgRaised,
-      shape: sheetShape(gc),
-      builder: (_) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(t.deleteRoutine, style: AppTheme.f(15, weight: FontWeight.w600, color: gc.text)),
-              const SizedBox(height: 18),
-              PrimaryButton(
-                label: t.deleteCaps,
-                bg: gc.accent,
-                onTap: () {
-                  Navigator.pop(context);
-                  fit.deleteRoutine(_id);
-                  fit.closeRoutineEdit();
-                },
-              ),
-              const SizedBox(height: 10),
-              GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  height: 48,
-                  alignment: Alignment.center,
-                  child: Text(t.cancelCaps,
-                      style: AppTheme.f(14, weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 1)),
-                ),
-              ),
-            ],
-          ),
+  void _confirmDelete() => showAppSheet<void>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        isScrollControlled: true,
+        builder: (sheet) => AppSheet(
+          bottom: 20,
+          children: [
+            SheetTitle(t.deleteRoutine),
+            const SizedBox(height: 18),
+            PrimaryButton(
+              label: t.delete,
+              bg: context.gc.accent,
+              onTap: () {
+                Navigator.pop(sheet);
+                fit.deleteRoutine(_id);
+                fit.closeRoutineEdit();
+              },
+            ),
+            const SizedBox(height: 4),
+            LinkButton(t.cancel, color: context.gc.textSecondary, onTap: () => Navigator.pop(sheet)),
+          ],
         ),
-      ),
-    );
-  }
+      );
 }
 
 class _BodyMap extends StatefulWidget {

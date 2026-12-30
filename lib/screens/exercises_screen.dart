@@ -477,8 +477,7 @@ void showCreateExerciseSheet(BuildContext context,
   showAppSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: gc.bgRaised,
-    shape: sheetShape(gc),
+    backgroundColor: Colors.transparent,
     builder: (sheetCtx) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(sheetCtx).viewInsets.bottom),
       child: StatefulBuilder(
@@ -519,16 +518,19 @@ void showCreateExerciseSheet(BuildContext context,
 
           final nameLine = BorderSide(color: nameMissing ? gc.danger : gc.border, width: nameMissing ? 1.5 : 1);
           final nameFocusLine = BorderSide(color: nameMissing ? gc.danger : gc.accent, width: nameMissing ? 1.5 : 1);
-          return ConstrainedBox(
+          return Container(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.88),
-            child: SafeArea(
+            decoration: sheetDecoration(gc),
+            padding: sheetPad(sheetCtx, bottom: 0, side: 0),
             child: SheetScroll(
               controller: scroll,
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const SheetHandle(),
+                  const SizedBox(height: 16),
                   SheetTitle(titleCase(editing == null ? t.newExercise : t.editExercise),
                       subtitle: editing == null ? t.newExerciseHint : null),
                   const SizedBox(height: 18),
@@ -1002,7 +1004,7 @@ void showCreateExerciseSheet(BuildContext context,
                 ],
               ),
             ),
-          ));
+          );
         },
       ),
     ),

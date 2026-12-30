@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/models/live_session.dart';
+import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/figure_view.dart';
 import 'package:gymmane/widgets/guide_art.dart';
@@ -221,6 +222,9 @@ void main() {
     final left = fit.guide!.left;
     await wait(tester, 20);
     expect(fit.guide!.left, left);
+    expect(find.text(t.stoppedHalfway), findsOneWidget);
+    fit.goExercises();
+    await wait(tester, 1);
     expect(find.textContaining('min left'), findsOneWidget);
     await tap(tester, find.textContaining('min left'), 1.5);
     expect((fit.route, fit.sessionPaused), ('session', false));
@@ -233,12 +237,14 @@ void main() {
     run([push, fly]);
     await show(tester);
     await tap(tester, find.byIcon(PhosphorIconsRegular.caretDown), 1.5);
-    expect(find.text('Exercise 1 of 2'), findsOneWidget);
+    fit.goExercises();
+    await wait(tester, 1);
     await tap(tester, find.text('Exercise 1 of 2'), 1.5);
     expect((fit.route, fit.sessionPaused), ('session', false));
     run([push]);
     await wait(tester, 1);
     await tap(tester, find.byIcon(PhosphorIconsRegular.caretDown), 1.5);
+    expect(fit.route, 'exercises');
     expect(find.text('Set 1 of 3'), findsOneWidget);
     await close(tester);
   });
@@ -261,7 +267,7 @@ void main() {
     await ask();
     await tap(tester, find.text('No time'), 1.5);
     expect((fit.route, fit.sessionPaused, fit.sessionParked), ('home', true, true), reason: 'it waits for later today');
-    await tap(tester, find.textContaining('min left'), 1.5);
+    await tap(tester, find.text(t.carryOn), 1.5);
     expect(fit.route, 'session');
 
     await ask();

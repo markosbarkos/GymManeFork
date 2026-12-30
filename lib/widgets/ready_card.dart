@@ -8,7 +8,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'entrance.dart';
 import 'health_cards.dart';
-import 'line_tile.dart' show softInk;
 import 'nutrition_art.dart' show CalorieRing;
 import 'tones.dart';
 import 'ui_kit.dart';
@@ -83,16 +82,15 @@ String readyWhy(ReadyScore r, int age) {
 }
 
 class ReadyCard extends StatelessWidget {
-  const ReadyCard({super.key, required this.today, this.plain = false});
+  const ReadyCard({super.key, required this.today});
 
   final ReadyToday today;
-  final bool plain;
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
     final r = today.score;
-    final color = plain ? readyTone(gc, r?.call) : readyColor(gc, r?.call);
+    final color = readyColor(gc, r?.call);
     final learning = r == null && today.sleep != null;
     final need = today.base < ReadyRange.minBase;
     final (have, of) = need ? (today.base, ReadyRange.minBase) : (today.week, ReadyRange.minWeek);
@@ -112,10 +110,9 @@ class ReadyCard extends StatelessWidget {
             ? Text('$have', style: AppTheme.f(26, weight: FontWeight.w800, color: gc.text, height: 1))
             : Icon(healthIcon(HealthMetric.sleep), size: 26, color: gc.textTertiary);
     return Container(
-      padding: EdgeInsets.fromLTRB(18, plain ? 18 : 16, 18, 18),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (!plain) ...[
         Row(children: [
           Icon(PhosphorIconsFill.lightning, size: 15, color: gc.sage),
           const SizedBox(width: 8),
@@ -129,9 +126,8 @@ class ReadyCard extends StatelessWidget {
           Text(t.noteToday, style: AppTheme.f(13, weight: FontWeight.w800, color: gc.text)),
         ]),
         const SizedBox(height: 16),
-        ],
         LayoutBuilder(builder: (context, box) {
-          final ring = plain ? 88.0 : (box.maxWidth * 0.34).clamp(84.0, 104.0);
+          final ring = (box.maxWidth * 0.34).clamp(84.0, 104.0);
           final gap = ring < 100 ? 14.0 : 18.0;
           final size = _titleSize(context, title, box.maxWidth - ring - gap);
           return Row(children: [
@@ -142,7 +138,6 @@ class ReadyCard extends StatelessWidget {
                 size: ring,
                 stroke: ring / 10.4,
                 color: color,
-                solid: plain,
                 child: ExcludeSemantics(child: center),
               ),
             ),
@@ -158,8 +153,7 @@ class ReadyCard extends StatelessWidget {
                   Text(line,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTheme.f(plain ? 14.5 : 13.5,
-                          weight: plain ? FontWeight.w700 : FontWeight.w500, color: gc.textSecondary, height: 1.3)),
+                      style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),
                 ],
               ]),
             ),
@@ -169,13 +163,13 @@ class ReadyCard extends StatelessWidget {
         IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
-              child: _ReadyTile(metric: HealthMetric.sleep, label: t.healthSleep, value: today.sleep?.toDouble(), plain: plain),
+              child: _ReadyTile(metric: HealthMetric.sleep, label: t.healthSleep, value: today.sleep?.toDouble()),
             ),
-            SizedBox(width: plain ? 8 : 10),
-            Expanded(child: _ReadyTile(metric: HealthMetric.hrv, label: t.readyHrv, value: today.hrv, plain: plain)),
-            SizedBox(width: plain ? 8 : 10),
+            const SizedBox(width: 10),
+            Expanded(child: _ReadyTile(metric: HealthMetric.hrv, label: t.readyHrv, value: today.hrv)),
+            const SizedBox(width: 10),
             Expanded(
-                child: _ReadyTile(metric: HealthMetric.restingHr, label: t.readyResting, value: today.resting, plain: plain)),
+                child: _ReadyTile(metric: HealthMetric.restingHr, label: t.readyResting, value: today.resting)),
           ]),
         ),
       ]),
@@ -184,12 +178,11 @@ class ReadyCard extends StatelessWidget {
 }
 
 class _ReadyTile extends StatelessWidget {
-  const _ReadyTile({required this.metric, required this.label, required this.value, this.plain = false});
+  const _ReadyTile({required this.metric, required this.label, required this.value});
 
   final HealthMetric metric;
   final String label;
   final double? value;
-  final bool plain;
 
   @override
   Widget build(BuildContext context) {
@@ -202,27 +195,8 @@ class _ReadyTile extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
         decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (plain)
-            Row(children: [
-              Icon(
-                switch (metric) {
-                  HealthMetric.sleep => PhosphorIconsFill.moon,
-                  HealthMetric.hrv => PhosphorIconsBold.waveform,
-                  _ => PhosphorIconsFill.heart,
-                },
-                size: 17,
-                color: switch (metric) {
-                  HealthMetric.sleep => Tone.yellow.color,
-                  HealthMetric.hrv => Tone.blue.color,
-                  _ => Tone.pink.color,
-                },
-              ),
-              const SizedBox(width: 6),
-              Expanded(child: FitText(label, style: AppTheme.f(13, weight: FontWeight.w700, color: softInk(gc)))),
-            ])
-          else
-            Icon(healthIcon(metric), size: 16, color: healthTone(gc, metric.group)),
-          SizedBox(height: plain ? 5 : 8),
+          Icon(healthIcon(metric), size: 16, color: healthTone(gc, metric.group)),
+          const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerStart,
@@ -241,10 +215,8 @@ class _ReadyTile extends StatelessWidget {
               ),
             ),
           ),
-          if (!plain) ...[
-            const SizedBox(height: 2),
-            FitText(label, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
-          ],
+          const SizedBox(height: 2),
+          FitText(label, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
         ]),
       ),
     );

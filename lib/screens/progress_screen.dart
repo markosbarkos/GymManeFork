@@ -27,6 +27,7 @@ import '../widgets/exercise_media.dart';
 import '../widgets/glass.dart';
 import '../widgets/line_tile.dart';
 import '../widgets/liquid_notch.dart';
+import '../widgets/look_kit.dart';
 import '../widgets/report_sheet.dart';
 import '../widgets/nutrition_art.dart' show ValueLineChart;
 import '../widgets/rolling_text.dart';
@@ -64,21 +65,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final gc = context.gc;
     final records = fit.personalRecords.length;
     final weight = fit.latestBodyweight;
     final header = Row(children: [
-      Expanded(
-        child: FitText(t.progressTitle,
-            style: AppTheme.f(28, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.5, height: 1.2)),
-      ),
-      const SizedBox(width: 12),
-      RoundAction(
-        size: 44,
-        label: t.moreOptions,
-        onTap: () => showProgressMore(context),
-        child: Icon(PhosphorIconsBold.dotsThree, size: 22, color: gc.text),
-      ),
+      TopKey(PhosphorIconsRegular.caretLeft, size: 22, label: t.back, onTap: fit.popRoute),
+      const SizedBox(width: 4),
+      Expanded(child: BigTitle(t.progressTitle)),
+      TopKey(PhosphorIconsBold.dotsThree, label: t.moreOptions, onTap: () => showProgressMore(context)),
     ]);
     final cards = <Widget>[
       if (fit.sessions.isEmpty) _SetupCard(),
@@ -123,10 +116,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
         child: ListView(
           key: const PageStorageKey('progress'),
           clipBehavior: Clip.none,
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 40),
           children: riseAll([
             header,
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             for (final (i, card) in cards.indexed) ...[
               if (i > 0) const SizedBox(height: 12),
               card,
@@ -1583,7 +1576,7 @@ class _HeatToneSheetState extends State<_HeatToneSheet> {
         children: [
           const SheetHandle(),
           const SizedBox(height: 16),
-          Text(t.heatToneTitle, style: AppTheme.f(19, color: gc.text)),
+          SheetTitle(t.heatToneTitle),
           const SizedBox(height: 20),
           for (final tone in kHeatTones)
             GestureDetector(
