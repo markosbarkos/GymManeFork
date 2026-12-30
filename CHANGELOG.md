@@ -1,0 +1,88 @@
+# Changelog
+
+Changes of this fork, newest first. The original project's own changes up to 2.9.0 are in [its releases](https://github.com/InlitX/GymMane/releases).
+
+Keep it going: add a line under **Unreleased** with every change a person can notice, and move the lines under a version when one is built. Commit ids are on branch `next-update`.
+
+## Unreleased
+
+- Documentation for the next developer: `AGENTS.md`, `docs/`, this file. No change in the app.
+
+## 1.1.0 (build 28), 2026-12-30
+
+The big update. `92ce2f8` to `45a7356`.
+
+### New
+- **Your course:** a training plan made right after the introduction, without an end. It starts with the easiest moves, changes in small steps, learns from every workout, leaves tired muscles out and fits your free times. (`c4e5db6`)
+- **Introduction in 7 steps:** you, free times (with Ask AI), places, items, level, sets or time, band. (`06b7ab3`)
+- **The new look:** Home with one card for today, bottom bar with Home, Exercises, Health and Food, one colour for each place, your profile, a one-page Settings with everything else under All settings. (`06be423`)
+- **Workouts by sets** as the default, by time as an option. New exercise page with a play button, a muscle map and three short steps for all 606 exercises. (`e7dd0ce`)
+- **Food:** new look, a photo of a meal to numbers through any AI, 10 more shake recipes, one or two sentences on why a food is good for you. (`d0ff3b5`)
+- **Recovery** counts sleep, blood oxygen, stress, food, age and BMI. Band numbers for each workout and exercise. Stress in Ready to train. What lowers your stress. (`5017adc`)
+- **"A little"** on the muscle map for 165 exercises, only where a muscle study measured it. Helper muscles added to 11 exercises. (`20a7b18`)
+- **Achievements,** quiet: first times, lifting your own weight, and long lines for workouts, weeks, sleep, steps and protein. (`016775d`)
+
+### Changed
+- Back opens the page before, right where you left it. (`dafd82f`)
+- Fasting: pick the hours. Exact grams for dry foods. Stress in words. Small question marks that explain the body map. (`9327b5c`, `8e3bf46`, `d0587d1`)
+- Sleep graph colours fade only between two stages that touch. (`92ce2f8`)
+
+### Removed
+- Tape measurements (saved ones stay in the data), medals and levels with their pop-ups, Ramadan mode and fasting plans, upload, photo, Copy and Archive buttons on the exercise and workout pages. (`163c634`, `6d5e963`, `3d0df6a`)
+
+### Fixed
+- Split words, spills and cut titles on small phones with large text. (`b15bf9a`)
+- Texts such as "1 days", two kinds of apostrophes, a bench dip counted as a first dip. (`45a7356`)
+
+## 1.0.7 (build 27), 2026-12-29
+
+- Every exercise drawing gone over again: corrected poses and pace, fingers that open before they land and react to the load, clean gaps, clearer views. (`376883c`)
+- Share cards count the same days as the picture next to them. Today's unfinished numbers stay out of averages. (`9cef1b8`)
+
+## 1.0.6 (build 26), 2026-12-25
+
+- Drawings: better hands and body, own grip and stance per exercise, joints within human limits, contacts that touch, 80 seen from a better side. (`fe25fab`, `b5e5088`, `b104f40`)
+
+## 1.0.5 (build 25), 2026-12-23
+
+- Every exercise drawn anew as a smooth moving figure. 91 more exercises without equipment, 606 in total. (`5ba4505`, `6d35cfe`)
+- Workouts at home only pick what you can do there.
+
+## 1.0.4 (build 24), 2026-12-23
+
+- New Recovery, Nutrition and Progress pages, with the new recovery rule. (`4ec1410`, `f51f65a`)
+
+## 1.0.3 (build 23), 2026-12-23
+
+- Workouts run by themselves: Easy, Medium or Hard, one page with a ring, a large drawing and three buttons, also with the screen off. (`57f641a`)
+- New Sleep page. (`1bfb007`)
+- README that matches the app. (`efc7960`)
+
+## 1.0.2 (build 23), 2026-12-22
+
+- **Fixed:** the app closed after the Xiaomi sign-in and on every start after that. (`00b2c4c`)
+- Every build could now be opened on real Android systems. (`70a3b80` to `7781a5d`)
+
+## 1.0.1 (build 22), 2026-12-22
+
+- Heart rate and calories from the band with every workout, workouts recorded on the band in the history, three months of daily numbers. (`6b8f532`)
+- Tap any health graph for the time. Lines and picks on the sleep graph. (`bd19003`, `025657c`, `f6cddce`)
+- Review of the app: many wrong numbers fixed, far fewer words, Settings with six pages. (`6a41576`)
+- Xiaomi sign-in inside the app that closes itself, sync every hour in the background. (`a0608c6`)
+- Xiaomi sync fixed: sealed like Mi Fitness, region found, each step visible. (`930ceb3`, `bed653b`, `3e072b7`)
+- Ready to train score. (`61bd235`)
+- Vitamins and minerals for every food, needs from Health Canada. (`c5c5537`)
+- Foods by count and spoons, rewritten meal steps, corrected food values. (`17cea02`, `6f10c62`)
+- **Removed:** every home screen widget. (`c4147e8`)
+
+## 1.0.0 (build 21), 2026-12-21
+
+- Sign in with Xiaomi for stress, HRV, breathing rate and resting heart rate. Nothing is typed in by hand any more. (`69b006d`, `6d79dc9`, `f8d0ead`)
+- Meals that fit, Shake builder, What can I make?
+
+## Before 1.0.0, 2026-12-16
+
+- Fixes in the original app: lost ratings and routes, reopened workouts, superset rest, units per exercise. (`aa78af7`)
+- Recipes with steps, sleep stages, simpler Home, steps and health from the band, preset meals, sleep goal, better food search. (`51a8df0`, `cc36424`, `0682a4f`)
+- Stress on Xiaomi's scale, a year of health history, charts for steps, times in the phone's format. (`9e4e57e`, `2f2fbd8`, `8ccca6c`)
+- **Removed:** all languages except English, Tools, Journal, Routes, protein powders and supplements. (`cc36424`, `8c48f85`, `97e6ab8`)

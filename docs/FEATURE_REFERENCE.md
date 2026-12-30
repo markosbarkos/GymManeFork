@@ -1,0 +1,251 @@
+# Feature reference
+
+> Documented on 2026-12-30 from branch `next-update`, commit `45a7356` (version 1.1.0+28).
+
+What the app does today, how each part should behave, where it lives and what else to check when you change it. Labels in quotes are the words on the screen. File names without a folder are in `lib/screens/`.
+
+**Status words used here**
+
+| Word | Meaning |
+|---|---|
+| Works | in the app, covered by tests, used |
+| Original | came with the original project, still in the app, not developed further here |
+| Limited | works, with a known gap (see [KNOWN_ISSUES.md](KNOWN_ISSUES.md)) |
+| Planned | does **not** exist. Only listed in section 19 |
+
+No version has been tested by the developer on the owner's own phone. "Works" means tests, a build and, up to 1.0.7, checks on real Android systems.
+
+## 1. The map of the app
+
+```mermaid
+flowchart TD
+  INTRO[Introduction, 7 steps] --> HOME
+  HOME[Home: today] --> COURSE[Your course]
+  HOME --> ROUT[My workouts]
+  HOME --> PROG[Progress]
+  HOME --> SET[Settings]
+  HOME -->|Start| WORK[Workout]
+  EX[Exercises] --> ONE[One exercise] --> WORK
+  HEALTH[Health] --> SLEEP[Sleep and other values]
+  HEALTH --> READY[Ready to train]
+  HEALTH --> MUS[Muscles and recovery]
+  HEALTH --> BAND[Mi Band: sign in and status]
+  FOOD[Food] --> ADD[Add food, dishes, shakes]
+  WORK --> DONE[Workout logged] --> HOME
+  SET --> PROF[Profile]
+```
+
+The bar at the bottom holds Home, Exercises, Health and Food. Swiping on the bar changes the tab. It hides on every other page. Food can be switched off in Settings, then the bar has three tabs.
+
+## 2. Introduction (Works)
+
+- **What:** shown until `fit.onboarded` is true. An opening page, then 7 steps: "About you" (date of birth, height, weight, sex), "When are you free?", "Where do you want to exercise?", "What can you use?", "How hard should it be?", "By sets or by time?", "Your band". Then "Your course is ready".
+- **Behaviour:** every step is one page with a counter ("1 of 7") and one main button. Free times can be typed per day, copied from another day, or filled in with "Ask AI": the app writes a text, any AI answers, the answer is pasted back. Nothing here asks for a goal, a focus or health problems. That was decided on purpose.
+- **Inside:** `onboarding_screen.dart` is the frame, `setup_panes.dart` holds one pane per step (`Setup` enum). Answers go to `CoachState` (free times, places, items), the level and sets or time to `LevelState`, body data to the profile. At the end `CourseState` makes the course.
+- **Used again:** the same panes open from Settings › "Your training" (route `setup/<step>`) and from `make-course` for people who had the app before the course existed.
+- **Check when changing:** `free_week.dart` (reads the AI answer), `items.dart`, `course_state.dart`. Tests: `onboarding`, `free_week`, `course_screen`, `test/on_android/coach_check.sh`.
+
+## 3. Home (Works)
+
+- **What:** one big card for today, two doors under it ("Your course", "My workouts"), and in the top row Progress (with the streak) and Settings.
+- **The card** has one of ten states (`TodayKind` in `lib/state/today_state.dart`):
+
+| State | Shown when | Buttons |
+|---|---|---|
+| `parked` | a workout was paused and left | "Carry on" |
+| `course` | today's course workout is ready | "What's in it", **"Start workout"**, "Not today" |
+| `ask` | the rest is over: "Ready to train again?" | "Not yet", **"Yes"** |
+| `wait` | the person chose "A few more hours" | "I'm ready now" |
+| `sick` | the course is paused because of sickness | **"I'm better"** |
+| `plan` | the person's own routine is planned today | like `course` |
+| `rest`, `easy` | rest day | "Easy stretch, 3 min", "Train anyway" |
+| `done` | trained today | "Easy stretch, 3 min", "Train again" |
+| `free` | nothing planned and no course | **"Start workout"** |
+
+- "Yes" asks how hard: "Go easy", "Go normal", "A little harder". "Not yet" offers more hours, a rest day, another day, or "I'm sick, pause my course".
+- The card's middle is the moving drawing of the first exercise, or the body map with resting muscles. The small body map lights what the workout trains. A tap opens the list.
+- **More blocks** (week with day marks, Ready to train, today at a glance, this week, my workouts, activity, suggested exercises) exist and are **off by default**. They are turned on and sorted in Settings › Home › "Home cards". Keep them: the owner wants options kept.
+- **Inside:** `home_screen.dart`, `today_card.dart`, `today_state.dart`, `course_sheets.dart`. The order of priority is: parked, course, rest day, own plan, done, free.
+- **Tests:** `home`, `new_look`, `course`, `rotation`, `weekly_plan`.
+
+## 4. Your course (Works)
+
+- **What:** a timeline of small steps without an end. Part names are Start, Base, Build, Grow, Advanced, Advanced 2 and so on. A tap on a step shows its muscles, moves, sets and break. The three dots hold "Your training", "Pause the course" and "Start over".
+- **Behaviour:** the course changes by itself after every workout and never says so. The rules with all numbers are in [ARCHITECTURE.md](ARCHITECTURE.md), section 7.
+- **Today's list:** each move can be swapped for another one that trains the same muscles ("Same muscles, so your course stays on track").
+- **Own workouts count too:** if someone trained by themselves and did at least 60% of today's moves, the summary offers "Count for your course".
+- **Inside:** `course.dart` (pure rules), `course_state.dart`, `course_moves.dart`, `hardness.dart`, `course_screen.dart`, `course_sheets.dart`.
+- **Check when changing:** `muscle_rest.dart` (tired muscles), `guide_state.dart` (what counts as done), `today_state.dart`, reminders. Tests: `course`, `course_screen`, `muscle_rest`, `test/on_android/coach_check.sh`.
+
+## 5. Exercises (Works)
+
+- **The list:** 606 built-in exercises plus own ones. Search understands other names, typos and equipment. Filters: area (Push, Pull, Legs, Core), muscle, equipment, level, type, place, favourites, own, in My workouts, archived. Hold a filter to pin it to the bar.
+- **One exercise:** a page with the moving drawing, its muscle map and three buttons: "?" (three short steps, "More about it" for the full text), **play** (starts this exercise alone, or adds it to an open workout), and "+" (adds it to one of your workouts). The three dots hold sets or time, number of sets, reps or seconds, weight, rest, progress, notes, similar exercises, stopwatch and all settings of the exercise.
+- **The muscle map** has Most, Some and "A little". "A little" only appears where a study measured it (165 exercises). Tap a muscle to read its name and share.
+- **Own exercises:** name is enough. Muscle, equipment, level, how it is logged, steps, other names and an own picture, GIF or video are optional. Two exercises can be merged, one can be archived.
+- **Settings of one exercise:** each side, body weight counted, assisted machine, pair of dumbbells, warm-up sets, unit kg or lb, weight stack, slow reps, time or distance, progression, goal, own rest, own bar weight.
+- **Inside:** `exercises_screen.dart`, `exercise_detail_screen.dart` with `exercise_card.dart`, `library_state.dart`, the catalogue files, `exercise_match.dart`. `littleWork(ex)` gives the "A little" muscles.
+- **Check when changing:** section 14 of [CODEBASE_MAP.md](CODEBASE_MAP.md). Tests: `exercise_library`, `catalog`, `exercise_alias`, `muscle_studies`, `figure`, `exercise_art`, `custom_exercises`.
+
+## 6. The workout (Works)
+
+- **What:** one page that leads through everything: get ready, set, rest, other side, next exercise, finish. It is the reference for the look of the app.
+- **By sets (default):** the ring shows the reps. The person does them and taps **Continue**. Breaks run on a timer.
+- **By time:** the ring counts down and everything moves on by itself, also with the screen off. "I did fewer" is offered only for moves with weight; a tap on the ring works for all.
+- **What the app decides:** holds, cardio and moves that can't be counted go by time; heavy barbell and weighted moves go by sets.
+- **The three buttons** stay in the same places: back one set, the main one, and pause or skip. In the course a new move first shows its three steps for 20 seconds, and before each new exercise the page asks "Ready?" with "Not yet" and "Yes" (it goes on by itself after 10 seconds). "Not yet" offers 30 seconds, 1 minute, make it easier, stop for today.
+- **Weight and time** can be changed with plus and minus on the page. The next set starts with the last weight.
+- **Three dots:** the list of exercises (tap one to jump there), swap, skip this set, end workout. Ending early asks why: "It's too hard", "No time", "I'm sick", "Just stopping".
+- **Leaving** pauses it. A small bar over the bottom bar and the card on Home bring it back, also after Android closed the app.
+- **Outside the app:** a notification with the exercise, the clock, Pause and Continue.
+- **Afterwards:** a check mark, sets, minutes and moves, at most three small chips (new achievement, next workout, count for the course, records, a harder version), and "Done". After a course workout "How was it?" with "Too easy", "Just right", "Too hard". Details, name, share, save as my workout and keep training are behind the three dots. Heart rate and calories arrive from the band by themselves.
+- **Inside:** `session_screen.dart` picks the page, `guide_screen.dart`, `guide_kit.dart`, `guide_sheets.dart`, `guide_state.dart`, `lib/models/guide.dart`, `workout_state.dart`, `live_workout.dart`, `LiveNotifier.kt`, `LiveService.kt`.
+- **Amounts by level** (Easy, Medium, Hard):
+
+| Kind | Beginner | Intermediate | Advanced |
+|---|---|---|---|
+| Reps, seconds per set | 30, 40, 50 | 25, 35, 45 | 15, 20, 30 |
+| Hold | 20, 30, 45 | 15, 20, 30 | 5, 10, 15 |
+| Moves without a count | 30, 40, 60 for all | | |
+| Cardio, minutes | 10, 20, 30 for all | | |
+
+  Sets are 2, 3 and 4. Rest is 60 seconds after weights and cardio, 45 after other reps, 30 after holds, 10 between stretches, unless the person set their own.
+- **Check when changing:** nearly everything reads the result. See section 14 of the code map. Tests: `guide`, `by_sets`, `guide_screen`, `workout_flow`, `continue_session`, `live_update`, `live_session`, `test/on_android/workout_check.sh`.
+
+## 7. Entering a workout by hand (Works)
+
+- **What:** for a workout that was not done with the app. Progress › "Log a workout", or a day in the history. A page with sets, reps, weights, time, distance, kinds of sets (warm-up, drop, failure, rest-pause, cluster), effort and notes.
+- **Inside:** `log_screen.dart`, `session.manual`. Logged workouts can be edited, continued or deleted from their page (`workout_view_screen.dart`, the day sheet in `progress_screen.dart`).
+- The watch still uses this older way of logging set by set.
+- **Tests:** `logged_edit`, `set_kinds`, `rpe`, `sided_volume`, `reps_only`.
+
+## 8. My workouts (Original, new look on the first page)
+
+- **What:** own routines, a week with a day for each, or a rotation (A, B, C). Groups, archive, supersets, rep ranges, rest per exercise, steps up to harder versions, backups for a busy machine.
+- **Ways to get one:** make it, "Make one with AI" (copy a text, paste the answer), 13 ready-made plans (`program_templates.dart`), import from another person's file, or a quick workout from Push, Pull, Legs, Core, picked muscles or picked exercises.
+- **Timed circuits** are a section at the bottom of the page (`CircuitSection` in `circuit_screen.dart`).
+- **Inside:** `routines_screen.dart`, `routine_edit_screen.dart`, `ladder_sheet.dart`, `plan_import_sheet.dart`, `ai_plan_screen.dart`, `routines_state.dart`, `circuit_state.dart`, `plan_share.dart`, `plan_pdf.dart`.
+- With a course running, the course owns Home. An own routine planned for a course rest day still shows up.
+- **Tests:** `routines`, `rotation`, `weekly_plan`, `routine_groups`, `supersets`, `level_up`, `plan_share`, `plan_import_export`, `circuit`, `program_templates`.
+
+## 9. Health (Works)
+
+- **What:** Ready to train at the top, two tiles for Sleep and Muscles, then one row per value: heart rate, resting heart rate, stress, blood oxygen, HRV, breathing rate, steps, distance, active calories. Only values that exist or were turned on are shown. The page for blood pressure is still in the code (`pressure_screen.dart`), but no button leads to it any more, see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+- **One value:** a tap opens a sheet with a graph of the day (tap or slide for the time), the last 7 days, lowest, average, highest, "What's normal" behind a question mark, and where the value came from. Stress also offers "Breathe for a minute" while it is high, and "What lowers your stress" once enough days are known.
+- **Sleep:** total time, stages edge to edge, one line at a time under it (heart rate, oxygen or stress), naps, the week, a sleep goal, and "Full view" for the night on its side.
+- **Rules:** a value that is missing is missing. Nothing is estimated, and nothing on this page can be typed in. The line "Your band is not a medical device." stays.
+- **Inside:** `health_screen.dart`, `health_cards.dart`, `vital_sheet.dart`, `day_graph.dart`, `sleep_sheet.dart`, `sleep_graph.dart`, `night_screen.dart`, `pressure_screen.dart`, `trend_screen.dart`, `health_state.dart`, `health_metrics.dart`, `vital_scale.dart` (healthy ranges with sources).
+- **Tests:** `health`, `health_graph`, `sleep`, `sleep_graph`, `band_source`, `band_lines`, `band_pages`, `health_steps`.
+
+## 10. Mi Band and Xiaomi (Works, not official)
+
+- **What:** "Sign in with Xiaomi" opens Xiaomi's own page inside the app and closes itself when it is done. After that everything arrives by itself: sleep with stages, resting heart rate, stress, heart rate, HRV, breathing rate, oxygen, steps, calories, workouts recorded on the band.
+- **The band sheet** shows when data last came, live heart rate, what is missing and where to turn it on (on the band or in Mi Fitness), "Let Mi Fitness sync by itself", and "Sign out".
+- **Behaviour:** new data about every 2 minutes while the app is open, every hour in the background, and when the page is pulled down. If Xiaomi wants a new sign-in, the app says so once and keeps showing what it has.
+- **Without an account** Health Connect works alone, but Mi Fitness does not share stress, HRV, breathing or resting heart rate there.
+- **Inside:** [ARCHITECTURE.md](ARCHITECTURE.md), section 8. Files: `band_sheet.dart`, `xiaomi_state.dart`, `xiaomi_entry.dart`, `xiaomi_cloud.dart`, `xiaomi_health.dart`, `XiaomiSignInActivity.kt`, `XiaomiBridge.kt`, `BandSync.kt`.
+- **Tests:** `xiaomi` (with fixed examples of sealed requests), `band_job`, `band_workouts`. `test/on_android/open_check.dart` has a fake Xiaomi server.
+
+## 11. Muscles, recovery and Ready to train (Works)
+
+- **Muscles:** a body map. "Resting" shows red to yellow while a muscle rests and green when it is ready; "Trained" shows the week. A tap on a muscle tells when it is ready and lists every reason with its hours ("Basic rest 48 h, Hard workout +24 h"), and which data was missing.
+- **Tools on the same page:** sauna, cold, contrast, breathing (box, relax, even, guided breaths) and stretches, each with a timer, a goal per week for heat and cold, and past sessions.
+- **Ready to train:** a number from 0 to 100 with "Train hard", "Go easy" or "Rest today", one or two sentences why, and where today sits in the person's usual range for sleep, resting heart rate, HRV and stress. It needs about 14 nights first and says how many it has.
+- **The rules** with all numbers are in [ARCHITECTURE.md](ARCHITECTURE.md), section 9. The sources are in `CREDITS.md`.
+- **Inside:** `recovery_screen.dart`, `recovery_player.dart`, `muscle_rest_card.dart`, `ready_screen.dart`, `ready_card.dart`, `muscle_rest.dart`, `rest_state.dart`, `ready_score.dart`, `stress_help.dart`.
+- **Tests:** `muscle_rest`, `muscles`, `readiness`, `ready_score`, `recovery`, `live_recovery`, `stress_help`.
+
+## 12. Food (Works)
+
+- **The page:** the week on top, calories left, carbs, protein and fat, the meals of the day on plates, water with a moving bottle, shake, meal ideas, vitamins, "This week", daily goals. The three dots hold the page settings and the rest.
+- **Adding:** pick a meal, then tap foods. One tap adds one, a badge counts and takes one back. Holding a food opens it. Search covers foods and dishes. "Quick add" takes just numbers.
+- **Amounts:** things that can be counted are counted (eggs, fruit, slices), oils go by spoons. "Exact grams" switches one food to grams and is remembered. A dish has servings.
+- **One food:** values, where the calories come from, vitamins, raw or cooked weight, "Is it good for you?" with one or two sentences.
+- **Goals:** worked out from weight, height, age, sex, activity and goal weight, or set by hand. 500 kcal less for losing, 300 more for gaining, never under 1,200 (female) or 1,500 (male). Protein 1.8 g per kg, 2.0 when losing. Different goals for rest days and adding burned calories are options.
+- **Dishes:** 59 ready meals and shakes with steps and minutes, and own ones. **Meals that fit** shows what fits the calories and protein that are left. **What can I make?** starts from the food at home. **Shake builder** mixes a shake and shows its values.
+- **AI:** "Photo with AI", "Meals with AI", "Ask AI with my foods", "Fill in the food". The app only writes a text and reads the answer. Values from a guess show a `≈`. Settings › General › "Features with AI" turns all of it off.
+- **Vitamins and minerals:** 18, with the need for the person's age and sex, what is low and which food of the day helped. A plus means that some foods have no value.
+- **Fasting:** pick the hours, start, see the time left. Past fasts can be added and changed.
+- **Meal plans and meal prep** (Original): plans per weekday, and batches that are eaten portion by portion.
+- **Barcode:** the app does not look up barcodes itself, because it stays offline. It can open the separate community app GymMane Scanner (`community_apps.dart`).
+- **Inside:** `nutrition_screen.dart` and `lib/screens/nutrition/*`, `nutrition_state.dart`, `lib/models/nutrition.dart`, `food_library.dart`, `food_measure.dart`, `food_good.dart`, `vitamins.dart`, `kitchen.dart`, `shake_mix.dart`, `meal_ai.dart`, `nutrition_art.dart`.
+- **Tests:** `nutrition`, `nutrition_log`, `food_measure`, `food_good`, `food_look`, `kitchen`, `vitamins`, `meal_ai`, `recipe_steps`, `batch_portions`, `usual_foods`.
+
+## 13. Progress, history and achievements (Works)
+
+- **Progress:** "Week", "Month", "Year" with time and workouts, the body map with minutes per muscle, "Not yet: …", bars you can tap, the lifts with their change, achievements and body.
+- **Behind the three dots:** past workouts, report, share, colour of the body map.
+- **History:** a calendar per month and a card per workout. One workout shows its sets, muscles, heart rate, calories and notes.
+- **Achievements:** a quiet list. 14 first times (first workout, push-up, dip, pull-up, pistol squat, L-sit, handstand, muscle-up, front lever, human flag, planche, and squat, bench and deadlift with your own weight) and 7 lines that go on (workouts, hours, weeks in a row, course parts, nights of 7 hours, days of 8,000 steps, days with enough protein). A tap opens the exercise. Nothing pops up; after a workout a new one is one small chip.
+- **Body:** weight with a trend, goal and rate, and photos.
+- **Report:** summary, training, nutrition or everything over chosen dates, as PDF or CSV.
+- **Recap:** the month or the year as pages to swipe and a card to share. It opens by pulling down on the profile page, and in the Christmas season (December to 6 January) from a button on Home. It is part of the original app. The "weekly recap" on the owner's list is something else and does not exist yet.
+- **Inside:** `progress_screen.dart` with `progress/`, `feats.dart`, `feats_state.dart`, `feats_sheet.dart`, `stats_state.dart`, `time_state.dart`, `report_state.dart`, `report_content.dart`, `history_screen.dart`, `recap_screen.dart`.
+- **Tests:** `feats`, `stats_totals`, `stats_realdata`, `train_time`, `records`, `history`, `three_pages`, `report`, `report_csv`, `report_kinds`.
+
+## 14. Profile, photos and gym pass (Original, tidied)
+
+- **Profile** (route `settings`): picture, name, months, own photos, history, gym pass. Facts such as weight and height open their own small sheet.
+- **Photos:** progress photos with the same pose over time and a comparison (`timeline_screen.dart`, `compare_screen.dart`), and photos of a workout (`moments_screen.dart`).
+- **Gym pass:** barcodes and QR codes, read from the camera or a picture, or typed (`gym_pass_screen.dart`, `pass_scan.dart`).
+- **Tests:** `profile`, `profile_photo`, `timeline`, `timeline_body`, `moments`, `gym_pass`.
+
+## 15. Settings (Works)
+
+First page: profile, "Your training" (course, free times, where, items, how hard), "Your band", sets or time, workout voice, kg or lb, dark or light, "Data & backup", "About GymMane". Under "All settings" there are four more pages. The search also answers common questions (`help_topics.dart`).
+
+| Page | Holds |
+|---|---|
+| General | theme (auto, dark, AMOLED black, light), background, app icon, text size, units, height units, start of the week, start of the day, streak by weekly goal, activity calendar, performance, features with AI |
+| Workouts | rest timer and its variants, sets or time, weight step, auto progression, deload week, heart rate monitor, AirPods heart rate, voice, keep the screen on, sets per muscle, effort, NFC sticker, Quick Settings tiles, my places, several workouts a day, suggest harder versions |
+| Reminders & alarm | training reminder (smart, exact, fixed), notification sounds, rest alarm sound and style, screen glow, message sound |
+| Home | today's focus, home cards and their order, steps, health data, nutrition, recovery, gym pass on or off |
+| Data & backup | CSV, report, backup ZIP, import backup, auto backup, watch, import from another app, Strava file, delete history, delete everything |
+
+- Rarely used rows are behind "More options" on each page. Do not add rows to the first page.
+- **Inside:** `settings_screen.dart` (`_sectionBody` builds a page, `_categories` feeds the search: a new row must be in both), `settings_state.dart`, one sheet file per bigger setting.
+- **Tests:** `settings`, `less_clutter`, `theme`, `units`, `weights`, `places`, `alarm_sound`.
+
+## 16. Reminders and what works outside the app
+
+| What | Behaviour | Where |
+|---|---|---|
+| Training reminder | on planned days or free times, at the usual time, once more if wanted, never on a day off or when already trained | `train_reminder.dart` |
+| Rest alarm | at the end of a break, also with the screen locked | `rest_alarm.dart`, `beeper.dart` |
+| Fasting | when the goal is reached | `progress_reminder.dart` |
+| Photo reminder | every chosen number of days | `progress_reminder.dart` |
+| Notification of a running workout | exercise, clock, Pause and Continue | `live_workout.dart`, `LiveNotifier.kt` |
+| Quick Settings tiles | today's workout, gym pass | `quick_tiles.dart`, `QuickTiles.kt` |
+| NFC sticker | opens today's workout | `nfc_tags.dart`, `NfcBridge.kt` |
+| App shortcut | start today's workout | `android/app/src/main/res/xml/shortcuts.xml` |
+| Voice | says the next set | `voice_coach.dart`, `VoiceBridge.kt` |
+
+There are no home screen widgets, on purpose.
+
+## 17. Data in and out (Original, extended)
+
+- **Backup ZIP** with everything, **auto backup** to a folder after a workout, daily, weekly, on leaving, or kept in sync between devices.
+- **Import** from Hevy, Strong, Lyfta, Fitbod, Liftosaur, StrongLifts, JEFIT, FitNotes, Flex, GymKeeper, openGym, Garmin, GPX and any CSV with date, exercise, reps and weight.
+- **Health Connect:** workouts and meals can be written to it, each with its own switch. Weigh-ins from other apps and workouts from the band can be read from it.
+- **Tests:** `backup_complete`, `backup_roundtrip`, `backup_zip`, `import`, `garmin_import`, `fitnotes_backup`, `gymkeeper_import`, `liftosaur_import`, `lyfta_import`, `fit_export`, `export`, `persistence`.
+
+## 18. From the original project, not developed here
+
+These build and their tests run, but this fork neither tests nor improves them: Wear OS app (`lib/wear/`, `WEAR.md`), web version and own server (`web/`, `server/`, `SELFHOST.md`), AI access to a backup (`mcp/`, `MCP.md`), iPhone (`ios/`). Their documents describe the original project. The iPhone version has no Xiaomi sign-in and no background sync.
+
+## 19. Planned, not in the app
+
+Nothing here exists in the code. Do not document it as a feature and do not start it without the owner's word.
+
+| Idea | State |
+|---|---|
+| Weekly recap, a month next to a month, and an automatic journal | The owner liked the first design, but wants to think it through together first. On hold |
+| Vitamin pills next to the vitamins from food | On hold |
+| More exercises without equipment | Later. The owner said it is enough for now |
+| "A little" on the muscle map for the other 441 exercises | Only if studies turn up |
+| Pairing with the band directly, without Mi Fitness | An idea only. Research said not now |
+| Guided cooking | A maybe. Must not be designed, planned or built |
+
+## 20. Removed, must not come back
+
+Home screen widgets, tools and calculators, journal, routes, tape measurements, medals and levels with pop-ups, stickers and video sharing, supplement tracker with powders and creatine, grocery list, Ramadan mode and named fasting plans, estimates of the resting heart rate, typing in vitals, all languages except English, the buttons upload, photo, copy and archive on the exercise and workout pages. The reasons are in [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md).

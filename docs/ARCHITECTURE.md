@@ -1,0 +1,326 @@
+# Architecture
+
+> Documented on 2026-12-30 from branch `next-update`, commit `45a7356` (version 1.1.0+28).
+
+How GymMane works inside. For "which file holds X" use [CODEBASE_MAP.md](CODEBASE_MAP.md), for what each screen does use [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md).
+
+## 1. The short version
+
+- One **Flutter** app (Flutter 3.41.9, Dart 3.11) in `lib/`, with native **Kotlin** bridges in `android/`. Android is the product. iOS, web, Wear OS and a small server come from the original project and still sit in the repository.
+- **Everything works offline.** The app has no account and no server of its own. The only thing it ever calls on the internet is Xiaomi, and only after the person signs in with Xiaomi.
+- One global object, `fit` (`FitState`), holds all state. Screens listen to it and call its methods.
+- All data is one JSON text in `SharedPreferences`, plus media files in the app's folder.
+- Navigation is a string (`fit.route`) with a small stack. There is no `Navigator` for pages, only for sheets and dialogs.
+
+```mermaid
+flowchart LR
+  subgraph Phone
+    UI[screens and widgets] -->|calls| FIT[fit: FitState and its mixins]
+    FIT -->|notifyListeners| UI
+    FIT --> STORE[(SharedPreferences: gymmane_v1)]
+    FIT --> MEDIA[(media files)]
+    FIT --> SERV[services: plain Dart logic]
+    FIT <-->|MethodChannel| KOT[Kotlin bridges]
+    KOT <--> HC[Health Connect]
+    KOT <--> NOTIF[Notification and foreground service]
+    KOT <--> BLE[Bluetooth heart rate]
+    KOT <--> KEYS[Android Keystore]
+  end
+  BAND[Mi Band] --> MIF[Mi Fitness app]
+  MIF --> HC
+  MIF --> XIA[Xiaomi servers]
+  XIA -->|after the Xiaomi sign-in| SERV
+```
+
+## 2. Start
+
+`lib/main.dart`:
+
+1. Edge to edge, transparent system bars.
+2. In parallel: `Store.instance.init()`, `MediaStore.init()`, `AlarmStore.init()`, `RestAlarm.instance.init()`.
+3. `GraphicsMode.load()` and `AppIcon.load()`, and `DeviceKind.isWatch()`.
+4. `fit.openStore()` reads the saved data. `fit.guided` is false on a watch (the watch keeps the older manual workout page).
+5. `fit.addListener(_sessionSideEffects)`: on every change the live notification, the recovery notification, the screen-on flag and the heart rate sensors are brought in line with the state.
+6. On a watch: `WearApp`. On a phone: `BandJob.listen()`, `AutoBackup`, `WatchPhone`, `QuickTiles`, `HeartStrap`, `LibrePodsHrm`, then `GymManeApp`.
+7. `GraphicsMode.watchFirstFrame()` tells the native side that a frame was drawn (section 13).
+
+`bandSync()` in the same file is a second entry point (`@pragma('vm:entry-point')`). Android starts it without any screen for the hourly sync (section 8.4).
+
+`lib/app/gymmane_app.dart` builds the `MaterialApp` (themes, text size, calm motion, keyboard guard). `lib/app/app_shell.dart` is the frame around all pages: it shows `OnboardingScreen` until `fit.onboarded`, otherwise background, page, bars, the small bar of a paused workout, and handles back, incoming files, opened links and the regular checks for band data.
+
+## 3. State
+
+### 3.1 One object, many mixins
+
+`lib/state/fit_state.dart` defines
+
+```dart
+class FitState extends FitCore
+    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState,
+         MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState,
+         CircuitState, NutritionState, RestState, ReportState, RoutinesState, LevelState, TimeState,
+         WorkoutState, GuideState, CoachState, CourseState, FeatsState, TodayState { … }
+
+final fit = FitState();
+```
+
+Every mixin is a `part of 'fit_state.dart'` in `lib/state/`. **The order matters:** a later mixin can use and override earlier ones (each file names what it needs in its `on` clause). `FitCore` (`fit_core.dart`) is the base: `ChangeNotifier`, routes, saving, units, memoised results, and empty hooks (`healthSave`, `courseTidy`, `afterSave`, …) that later mixins override.
+
+Why one object: it came with the original app and it keeps everything consistent (a finished workout changes recovery, the course, the reminder and the health export in one step). Keep it that way. Do not add Provider, Riverpod, Bloc or a second store.
+
+### 3.2 Rules inside the state
+
+- Change fields, then `_persist()`, then `notifyListeners()`.
+- `_persist()` waits 400 ms and saves once. `persistNow()` saves at once (used when the app goes to the background and after important steps). Both raise `_dataRev`.
+- Costly results use `_remember(key, build, extra)`: cached until the data, the number of sessions or `extra` changes. Pass every other input in `extra`, or the result can be stale.
+- Weights are stored in **kg**, distances in **km**, heights in **cm**, times in **seconds**. Units are only for showing: `weightLabel`, `distanceLabel`, `heightLabel` and the `…For(id)` variants for exercises with their own unit.
+- Days: use `todayDate()`, `dayOf()`, `shiftDays()`, `daysBetween()`. They respect the person's own start of the day (`dayCutoffHour`, 0 to 6) and clock changes. Never subtract `DateTime`s and divide by 24 hours.
+- The workout clock is `fit.clock` (a `ValueNotifier`), so that a running second does not rebuild the whole app.
+
+### 3.3 Logic without the app
+
+Rules that can be tested alone live in `lib/services/` and `lib/models/` as plain Dart, and the mixins only feed them: `course.dart`, `muscle_rest.dart`, `ready_score.dart`, `feats.dart`, `stress_help.dart`, `kitchen.dart`, `shake_mix.dart`, `vitamins.dart`, `trend_math.dart`, `exercise_match.dart`. Put new rules there too.
+
+## 4. Navigation
+
+- `fit.route` names the page, `AppShell._screen()` maps it to a widget. Tabs: `home`, `exercises`, `health`, `nutrition` (`FitCore.tabs`).
+- Other routes: `progress`, `train`, `session`, `exercise-detail`, `settings` (this is the **profile** page), `preferences` (this is **Settings**), `preferences/<general|training|alerts|home|data>`, `about`, `moments`, `passes`, `routines`, `ai-plan`, `routine-edit`, `my-workout`, `places`, `timeline`, `compare`, `history`, `workout`, `recovery`, `ready`, `course`, `make-course`, `setup/<step>`.
+- `pushRoute(r)` opens a page and remembers the last one with its `PageStorageBucket`, so back returns to the same page **at the same scroll position**. `popRoute()` goes back. `_openTab` switches tabs without piling up duplicates. At most 24 entries are kept.
+- A page that shows an object (an exercise, a routine, a logged workout, a month) also stores that object: `pageOf(route)` and `pageBack(route, of)` in `fit_state.dart`. If the object is gone, that entry is skipped.
+- Android back: `PopScope` in `app_shell.dart`. A running workout is paused and parked. A finished one is saved. Then the setup page's own back, then `fit.handleBack()`. On Home with an empty stack the app closes.
+- Sheets and dialogs are real routes on the root `Navigator` (`showAppSheet`, `showAppDialog` in `lib/widgets/glass.dart`).
+
+**To add a page:** add the route in `_screen()`, a `go…()` in the right mixin that calls `pushRoute`, a title in `_compactTitle()` if the page scrolls, and `pageOf`/`pageBack` if it depends on an object.
+
+## 5. Saved data
+
+### 5.1 Where
+
+| What | Where |
+|---|---|
+| Everything the app knows | `SharedPreferences`, key `gymmane_v1` (one JSON object) |
+| Copy of data that could not be read | key `gymmane_v1_aside` |
+| Small notes that are not user data (entrance played today, …) | keys `gm_<name>` |
+| Photos, videos, GIFs | `<app documents>/exercise_media/` (`MediaStore`) |
+| Own alarm sounds | `AlarmStore` |
+| Auto backup settings and sync ledger | keys `autoBackup`, `syncLedger` |
+| Xiaomi keys | encrypted by a key in the Android Keystore (`XiaomiBridge.kt`), never in the JSON, never in a backup |
+| Result of a background sync | `<app support>/xiaomi_inbox.json` |
+| Graphics fallback | native preferences `gymmane_graphics` |
+
+`FitState.toJson()` is the full list of saved keys. The most important ones: `profile`, `sessions` (logged workouts), `routines`, `weeklyPlan`, `custom` (own exercises), `bodyweight`, `measures` (blood pressure, body fat), `nutrition`, `steps`, `health` (with the Xiaomi data inside), `recovery`, `coach` (places, items, free times), `course`, `feats`, `level`, `bySets`, `live*` (a workout in progress).
+
+### 5.2 Adding a saved field
+
+1. The field in the right mixin, with a default that means "not set".
+2. Read it in `loadFromStore` or `_loadToggles`. Accept missing and wrong values, never throw.
+3. Write it in `toJson`, only when it is not the default.
+4. Read it in `applyBackup` too, unless `_loadToggles` already does.
+5. Clear it in `resetAllData`.
+6. If two devices can change it, check that `packages/sync/lib/sync.dart` merges it well, or list it in `_localOnly` if it belongs to one device.
+7. A new field of `LoggedSession` or of a logged exercise must also go into `_sessionParts`, because each workout's JSON text is cached and only rebuilt when these parts change.
+8. Add it to a round-trip test (`test/persistence_test.dart`, `test/backup_complete_test.dart`).
+
+### 5.3 Never lose data
+
+- `openStore()` loads the whole text. If a part throws, it loads key by key, keeps what works, sets the original text aside and shows "Some data couldn't be opened. A copy is kept."
+- Restoring a backup goes through `tryApplyBackup`: if anything fails, the state before is put back.
+- Removed features leave their old data alone. Tape measurements are gone from the app, but `_tapeOnce` still carries saved ones through every save and backup.
+- Exercises that were merged keep working through `packages/sync/lib/merged_exercises.dart` and `withMergedExercises`.
+
+## 6. Workouts
+
+```mermaid
+flowchart LR
+  PICK[course, routine, muscles or one exercise] --> S[WorkoutSession: exercises and sets]
+  S --> G[GuideState runs GuideClock]
+  G -->|work, rest, turn, learn, again| G
+  G --> F[finishSession: LoggedSession]
+  F --> R[recovery, course, achievements, records, Health Connect]
+```
+
+- **Live workout:** `WorkoutSession` with `SessionExercise` and `SessionSet` (`lib/models/live_session.dart`), kept by `WorkoutState`. It is saved all the time under `live*`, so it survives the app being closed.
+- **The guide** (`lib/state/guide_state.dart`, clock in `lib/models/guide.dart`) runs it. Phases: `ready` 5 s, `work`, `rest`, `turn` (other side), `learn` 20 s (three short steps before a new move, only in the course), `again` 10 s ("Ready?" before the next exercise, only in the course).
+- **By sets or by time:** `goesBySets(id)` in `lib/state/level_state.dart`. By sets is the default: the person sees the reps and presses Continue, nothing counts down. By time the set runs on a timer and everything moves on by itself. Exceptions that the app decides: holds, cardio and moves that can't be counted always go by time; heavy barbell and weighted moves always go by sets.
+- **Amounts:** Easy, Medium and Hard set 2, 3 and 4 sets and the seconds in `levelSeconds`. Seconds and reps are turned into each other with `paceOf(id)` (3 s per rep, 4 s with weight, own values in `kRepPace`), the same tempo the drawing uses.
+- **When the phone slept:** the clock compares real times, not ticks. If a timed set ended more than 10 seconds ago (10 minutes for sets), the workout pauses instead of racing ahead.
+- **Outside the app:** `LiveWorkout.sync()` sends the state to `LiveNotifier.kt` and `LiveService.kt` (a foreground service), which show the notification with Pause and Continue. Taps that arrive while Flutter is not running are kept and replayed.
+- **Finished:** `finishSession()` builds a `LoggedSession`, `saveAndExit()` stores it and opens Home. A course workout first shows "How was it?".
+- **The older set-by-set page** still exists for workouts that are entered by hand and on the watch (`fit.guided == false` or `session.manual`): `lib/screens/log_screen.dart`, `lib/wear/`.
+
+## 7. The course (the coach)
+
+A training plan that is made after the introduction, never ends and changes itself quietly. It works offline with plain rules, so every change can be explained and tested. There is no machine learning model in it.
+
+| File | Holds |
+|---|---|
+| `lib/services/course.dart` | the pure logic: steps, answers, pauses, JSON |
+| `lib/catalog/course_moves.dart` | the ladder of moves for push, pull, legs, hips and core, spare moves, small extras |
+| `lib/catalog/hardness.dart` | how hard each exercise is, and how much each muscle works (Most 1.0, Some 0.5, A little 0.2) |
+| `lib/state/course_state.dart` | picks today's moves, knows the days, listens to the workout |
+| `lib/screens/course_screen.dart`, `lib/widgets/course_sheets.dart` | the timeline and its sheets |
+
+- **Steps.** A part has 20 steps (`kPartSteps`): Start, Base, Build, Grow, Advanced, Advanced 2 and so on without an end. Every step is one small change: longer sets, shorter breaks, one more set, or one new move (every fourth step). Everyone starts at step 1 with the easiest moves.
+- **Moving on.** A step needs 6 good workouts on Easy, 4 on Medium, 3 on Hard. Good means: at least 80% of the sets, not ended early, not answered "Too hard".
+- **The answer** ("Too easy", "Just right", "Too hard") shifts seconds and rest by a small factor (`kEaseStep` 1.046). One answer reaches 4 steps, the same answer twice stays for the whole course, the opposite answer only changes the next workout by half, the same answer three times takes one step out or puts one in. After a short night "Too hard" counts half.
+- **Results win over words.** Each exercise has a hidden skill factor (0.7 to 1.4, 9 decimals) that follows what was really done.
+- **Today's list** (`courseMoves`): the main moves of the step, a second move for muscles that had less work, small extras, core last. A move whose muscles are still tired is replaced (`_fresh`, limit 1.04), first by another move for the same muscle, else by one for the freshest muscles, never above the level, and only with the items the person has. The list is shortened to fit the free time of that day.
+- **Days.** `courseDay` is one of ask, ready, later, tired, moved, sick, rest, done, easy. Workouts are placed in the free times of the week, 2 to 5 days depending on the part, age and BMI.
+- **Missed time.** Up to 7 days: nothing. 8 to 28: one set less for a week. 29 to 90: 20 steps back, then faster forward. More: from the start, faster forward. After being sick: half, building up over 4 workouts.
+- **Quiet.** The app never announces a change. `course.log` keeps the last 400 changes for finding faults.
+- The numbers marked as guesses in the plan (`hardness.dart` except the push-ups) are the app's own order of difficulty. They are never shown as health values.
+
+## 8. Health data from the band
+
+Two roads lead into the app, and they are joined in `HealthState`:
+
+### 8.1 Health Connect
+
+`HealthBridge.kt` reads what other apps (Mi Fitness, Gadgetbridge and others) share: steps, heart rate, sleep, blood oxygen, distance, calories, weight, workouts. It can also write workouts and food. Dart side: `lib/services/health_steps.dart`, `lib/services/health_metrics.dart`.
+
+Mi Fitness does **not** share stress, HRV, breathing rate or resting heart rate there. That is why the second road exists.
+
+### 8.2 Xiaomi
+
+1. `XiaomiSignInActivity.kt` opens Xiaomi's own sign-in page inside the app (only `https` pages of Xiaomi). The password never reaches GymMane's code, and cookies are wiped before and after.
+2. `XiaomiEntry` (`xiaomi_entry.dart`) starts waiting for Xiaomi's answer **before** the page opens (otherwise Xiaomi refuses with error 70036) and reports each step to the screen.
+3. `XiaomiCloud` (`xiaomi_cloud.dart`) turns the answer into keys, signs and seals every request (one RC4 stream, SHA-1 signature, the same as Mi Fitness), renews the session once a day and finds the region of the account (`cn`, `sg`, `us`, `de`, `ru`, `i2`).
+4. The keys are sealed with a key from the Android Keystore (`XiaomiBridge.kt`).
+5. `XiaomiSync.pull` (`xiaomi_health.dart`) fetches eight groups: sleep, resting heart rate, stress, steps, heart rate, blood oxygen, calories, workouts. Daily totals go back 14 days, detailed readings 7 days for the heavy ones, 90 days are kept. A group is asked again after 10 minutes.
+
+This way is not official. If Xiaomi changes something, the app must say so and keep working with Health Connect.
+
+### 8.3 Joining both
+
+- A value from the band wins over one from the phone. `BandSource` remembers which app a value came from and when, and the screens show it.
+- Data of one Xiaomi account never mixes with another (`XiaomiCloud.ownerOf`).
+- Missing stays missing. Nothing is estimated and nothing can be typed in.
+
+### 8.4 When it refreshes
+
+- On opening the app and on returning to it (`freshen`), then a check every 10 seconds while it is open (`_watchBand` in `app_shell.dart`): changes in Health Connect are read at once, Xiaomi every 2 minutes or when new data is likely.
+- `BandApp.wake` nudges Mi Fitness in the background so that it uploads, without opening it.
+- **Hourly in the background:** `BandSync.kt` (WorkManager, unique work `gymmane.band_sync`, only while signed in). If the app is running, it is asked to refresh. If not, a Flutter engine without a screen runs `bandSync()` with `fit.readOnly = true`. It never writes the app's data. The result goes to an inbox file that the app reads the next time it opens. This is on purpose: two writers would overwrite each other.
+- After a workout the app fetches the heart rate and calories of that time and files them with the workout (`fileBand…` in `health_state.dart`).
+
+### 8.5 Heart rate during a workout
+
+`HeartRate` and `HeartStrap` (`lib/services/heart_rate.dart`, `StrapBridge.kt`) read any Bluetooth heart rate sensor, also a Mi Band that shares its heart rate. AirPods work through the LibrePods app (`librepods_hrm.dart`).
+
+## 9. Recovery, readiness and stress
+
+**When a muscle is ready** (`lib/services/muscle_rest.dart`, fed by `lib/state/rest_state.dart`). Every logged workout gives each muscle a rest time in hours:
+
+| Reason | Hours |
+|---|---|
+| Basic rest after strength work | 48 |
+| Basic rest after cardio (from 10 minutes at 64% of 220 minus age, or any non-walking cardio without heart data) | 24 |
+| Medium or hard workout | +12 or +24 |
+| 8 sets or more for that muscle, or 60 minutes of cardio | +12 |
+| Leg muscles | +12 |
+| Average heart rate at 77% or more of 220 minus age | +12, cardio +24 |
+| Age 40 to 64, 65 and over | +12, +24 |
+| BMI 25 or more | +12 |
+| Each night that was too short or broken | +12 |
+| Each night with blood oxygen under 95% | +12 |
+| Each day with less than 1.2 g protein per kg | +12 |
+| Each day with stress over 50 | +12 |
+| Most it can be | 96 |
+
+Helper muscles only get the basic rest. Data that is missing adds nothing, and the sheet names what is missing.
+
+**Ready to train** (`lib/services/ready_score.dart`): five parts from 0 to 100 (last night's sleep, HRV, resting heart rate, stress, rested muscles). The lowest one is the score. 67 and up: Train hard. 34 to 66: Go easy. Below: Rest today. HRV and resting heart rate are compared with the person's own last 60 days (at least 14 values), plus or minus half a standard deviation. Without last night, or without HRV and resting heart rate, there is no score, and the card says how many nights are missing.
+
+**What lowers your stress** (`lib/services/stress_help.dart`) compares the stress of days with and without a workout, enough sleep, breathing, sauna or cold over 90 days, and only speaks when at least 5 days are on each side and the difference is clear.
+
+Sources are in `CREDITS.md`.
+
+## 10. Food
+
+- **The food list** is `assets/data/foods.tsv` (561 foods with calories, macros, 18 vitamins and minerals, amino acids, amounts and one or two sentences on why they are good) and `assets/data/dishes.tsv` (59 ready meals and shakes with ingredients, steps and minutes), read by `lib/services/food_library.dart`. Search folds accents, understands plurals and small typos.
+- **State:** `lib/state/nutrition_state.dart` (goals, log, water, own foods, recipes, plans, meal prep, fasting). Models in `lib/models/nutrition.dart`. A `FoodEntry` keeps a copy of the values at the time it was logged.
+- **Amounts:** `lib/services/food_measure.dart` shows countable foods as pieces or slices, oils as spoons, and switches to exact grams per food if the person wants that.
+- **Vitamins:** needs from Health Canada by age and sex, values from the Canadian Nutrient File with USDA filling gaps (`lib/services/vitamins.dart`). Unknown values stay unknown and the sum shows a plus.
+- **AI without a connection:** the app writes a text, the person pastes it into any AI and pastes the answer back. `lib/services/meal_ai.dart` reads JSON tagged `gymmane-meal`, `gymmane-meal-plans` and others very tolerantly and explains what is wrong. The same idea fills routines (`plan_share.dart`) and free times (`free_week.dart`).
+- **What can I make?** (`kitchen.dart`), **Shake builder** (`shake_mix.dart`), **Meals that fit** (`mealsThatFit`) are pure functions over the list.
+
+## 11. Exercises and drawings
+
+- `lib/catalog/exercise_catalog.dart` holds the 606 built-in exercises (`kExercises`). Each names its drawing in `art:`; several can share one. Own exercises are `Exercise` objects in `customExercises`.
+- Around it: aliases for search and imports, items needed (`items.dart`), short steps (`short_steps.dart`), tempo and special kinds (`guide_moves.dart`), hardness, muscle studies, detailed muscles, ids of other apps.
+- **Drawings:** `Figures.load()` reads `assets/figure/body.bin` (one body with skeleton and muscle lines), `gear.bin` (equipment) and `moves.bin` (587 movements as key poses). `FigureEngine` poses the body, hides what lies behind something else with a small depth picture, and returns thin triangles for the lines. `FigureView` paints them with `drawVertices`. It keeps 48 decoded movements and skips frames only when a phone is too slow.
+- The bin files are **built**, not written by hand. See section "Drawings" in [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md).
+
+## 12. Native Android
+
+`MainActivity.kt` attaches the bridges. Channel names start with `gymmane/`.
+
+| Kotlin file | Channel | Job |
+|---|---|---|
+| `HealthBridge` | `health` | Health Connect: permissions, reading, writing, changes, opening Mi Fitness |
+| `XiaomiBridge`, `XiaomiSignInActivity` | `xiaomi` | sign-in page and sealed keys; in the background only `load` and `save` are allowed |
+| `BandSync` | `band_job` | hourly job |
+| `BandApp` | (used by others) | finds and wakes Mi Fitness |
+| `LiveNotifier`, `LiveService`, `LiveActionReceiver` | `live`, `live_recovery` | notification of a workout or recovery session, with a foreground service |
+| `StrapBridge` | `strap` | Bluetooth heart rate |
+| `HeartBridge` | `heart` | heart sensor of a watch |
+| `LibrePodsBridge` | `librepods` | heart rate of AirPods |
+| `BackupBridge` | `backup` | writing backups to a chosen folder |
+| `SoundBridge` | `sounds` | phone sounds for notifications |
+| `VoiceBridge` | `voice` | speaking during a workout |
+| `NfcBridge` | `nfc` | sticker that opens today's workout |
+| `QuickTiles` | `qs` | tiles in the quick settings |
+| `ShakeBridge` | `shake` | motion for the water and shaker pictures |
+| `GraphicsMode` | `graphics` | safe graphics after a failed start |
+| `AppIconBridge` | `app_icon` | choice of app icons (activity aliases) |
+| `WatchLinkBridge`, `WearSurfaces`, `GymTileService`, `GymComplicationService`, `WearOngoing` | `watchlink`, `wear` | watch app |
+| `MainActivity` | `device`, `haptics`, `incoming`, `open`, `screen`, `rotary` | device facts, shared files, links, screen on |
+
+- `minSdk` 24, `targetSdk` 36. WorkManager is started by `GymManeApplication`, its automatic start is removed in the manifest.
+- There are **no home screen widgets**. `GymManeApplication.dropOldFiles` clears what older versions left behind.
+- Permissions are in `AndroidManifest.xml`. `INTERNET` is only for Xiaomi.
+
+**Notifications** (`flutter_local_notifications` for scheduled ones, own service for live ones): rest alarm id 1001, photo reminder 1002, fasting 1004 and 1005, training reminder from 1010 and 1100, recovery from 1200.
+
+## 13. Starting safely
+
+`GraphicsMode.kt` (from the original project, extended here) notes every start and whether a first frame followed. Two early deaths in a row that are not a normal crash switch the app to simpler graphics (Impeller off). A few weak graphics chips get that from the start.
+
+**The crash of version 1.0.1.** The hourly check asked Android to run "only with internet". That needs the permission `ACCESS_NETWORK_STATE`, which the manifest had removed. Android closed the app from a background thread, right after the Xiaomi sign-in and again on every start. Fixed in 1.0.2: the permission is back, the job no longer asks for a network, and `GymManeApplication` gives WorkManager its own threads and handlers, so a problem in background work is logged and can no longer close the app. Lessons that still count:
+
+- Do not remove a permission that a library needs, and do not add constraints to the hourly job without testing it on a real Android system.
+- Nothing slow or risky runs before the first frame. Heavy work after a sync is split up.
+- A crash fix is proven on a real Android system, not only in tests.
+
+## 14. Backup, import and other devices
+
+- **Backup ZIP** (`lib/services/backup_zip.dart`): the JSON plus all media. **Auto backup** writes it to a folder and can keep several devices in sync through a synced folder; `packages/sync` merges two states record by record with a ledger of changes and deletions.
+- **Import** (`workout_import.dart` and friends): Hevy, Strong, Lyfta, Liftosaur, JEFIT, StrongLifts, FitNotes, openGym, Flex, GymKeeper, Garmin and FIT/GPX files.
+- **Export:** CSV, PDF reports and plans, a `.fit` file for Strava, share cards.
+- **Web, server, watch, MCP** (`web/`, `server/`, `selfhost/`, `mcp/`, `lib/wear/`, `wear/`) come from the original project. They compile against the same `lib/`. This fork does not develop them, but changes must not break them: the web build has no `dart:io` features (guards: `kIsWeb`, `onAndroid`, `onMobile`), and the watch uses `fit` too.
+
+## 15. Main dependencies
+
+| Package | For |
+|---|---|
+| `shared_preferences`, `path_provider` | saved data and files |
+| `flutter_local_notifications`, `timezone` | scheduled notifications |
+| `phosphoricons_flutter` | icons |
+| `path_drawing` | body map paths |
+| `audioplayers`, `video_player` | sounds, own videos |
+| `image_picker`, `file_picker`, `share_plus`, `url_launcher`, `app_settings` | phone functions |
+| `archive`, `crypto` | ZIP, signing |
+| `barcode`, `zxing2` | gym passes |
+| `intl`, `flutter_localizations` | texts |
+| `sync` (in `packages/`) | merging two states |
+| AndroidX Work, Wear, Tiles, desugaring | native side |
+
+Avoid new packages. The app is offline and small on purpose. A new one needs a clear reason, an open licence that fits GPL-3.0, and no network use.
+
+## 16. Privacy and security
+
+- No analytics, no ads, no account of its own. The app may only contact Xiaomi, and only after the sign-in.
+- Xiaomi keys: only in the Keystore-sealed store. Never print, log, export or commit them. The background channel can load and save them, never delete them.
+- Never commit signing keys. The signing key of the builds is the repository secret `APK_KEY`.
+- Files from outside (backups, imports, pasted AI answers) are untrusted: parse with limits, never throw into the UI, never overwrite good data.
+- `allowBackup` is false, so Android does not copy the data to a cloud.
