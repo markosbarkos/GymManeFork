@@ -207,7 +207,7 @@ gh run watch <run id>
 
 ## 10. Git
 
-- Work on `next-update`. `main` still holds version 1.0.0 of 21 December 2026 (`6bc555f`) and has not been moved since. Do not merge, rename or force-push branches without being asked.
+- Work on `next-update`. `main` is what people and new agents see first on GitHub. It was moved up to `next-update` on 2026-12-30. When a version is finished, offer to move it up again (`git push origin next-update:main`, it only ever goes forward). Do not merge, rename or force-push branches without being asked.
 - One topic per commit. First line: what the person notices, in plain words. Body: the reason and anything odd. That is where the "why" of this project lives.
 - Never commit keys, tokens, backups, personal data or real health data. The repository is public.
 - Push after every finished step, so that nothing exists only in a sandbox.

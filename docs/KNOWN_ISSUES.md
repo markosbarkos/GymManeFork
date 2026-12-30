@@ -50,7 +50,6 @@ What is broken, unproven, unfinished or outdated, and what to do about it. Remov
 |---|---|---|
 | README text and pictures show the app before 1.1.0 (the pictures are from 1.0.5) | `README.md`, `docs/screenshots/` | New pictures of 1.1.0 and a new description when the owner wants it |
 | Contribution guide of the original project | `CONTRIBUTING.md` (old folder list, rules for claiming issues) | Follow `AGENTS.md` and `docs/DEVELOPMENT_GUIDE.md`. Rewrite it if the fork ever takes contributions |
-| `main` still holds 1.0.0 | GitHub | Move it only if the owner asks. The page of the repository therefore shows the old README |
 | No releases | GitHub | APKs are only build artifacts and disappear after 90 days |
 | Guides for the watch, server and AI access describe the original | `WEAR.md`, `SELFHOST.md`, `MCP.md` | Leave them |
 | Unused code | `lib/widgets/tool_art.dart`; `kHeatKinds` and `kColdKinds` in `lib/models/recovery.dart`; `reportHasNutrition` in `lib/services/report_content.dart`; `askLink` and `openNoteLink` in `lib/widgets/dialogs.dart` | Delete with the next change in that area |

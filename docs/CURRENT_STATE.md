@@ -38,8 +38,8 @@ No other work was started and left unfinished. Everything that exists is pushed.
 
 | Branch | Holds |
 |---|---|
-| `next-update` | the current work, 81 commits ahead of `main` before the documentation |
-| `main` | version 1.0.0 of 21 December 2026 (`6bc555f`). It is GitHub's default branch, so the repository page shows it |
+| `next-update` | the current work |
+| `main` | GitHub's default branch, what people see on the repository page. Moved up to the same commit as `next-update` on 2026-12-30, because the owner wanted the plain link to show everything. Before that it held version 1.0.0 (`6bc555f`) |
 | `next-pictures` | an old branch from 16 December (`2a01eea`), already contained in later work. Not needed |
 
 ## 5. The numbers
