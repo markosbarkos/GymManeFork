@@ -37,7 +37,9 @@ void main() {
     fit.healthShown.addAll([HealthMetric.heartRate, HealthMetric.spo2, HealthMetric.stress]);
   });
 
-  LoggedSession lift(Duration ago, {int? level}) => LoggedSession(DateTime.now().subtract(ago), 1800, [
+  LoggedSession lift(Duration ago, {int? level}) => LoggedSession(
+          ago.inDays > 0 ? shiftDays(todayDate(), -ago.inDays).add(const Duration(hours: 12)) : DateTime.now().subtract(ago),
+          1800, [
         LoggedExercise(bench.id, bench.name, bench.primary, [LoggedSet(10, 40), LoggedSet(8, 40)]),
       ], level: level);
 

@@ -242,10 +242,7 @@ class _ReadySheet extends StatelessWidget {
                   _RestFigure(muscles: [id], done: 1, color: Tone.green.color, size: 48),
                   const SizedBox(width: 13),
                   Expanded(
-                    child: Text(t.muscle(id),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.f(15.5, weight: FontWeight.w700, color: gc.text)),
+                    child: FitText(t.muscle(id), style: AppTheme.f(15.5, weight: FontWeight.w700, color: gc.text)),
                   ),
                   const SizedBox(width: 10),
                   Text(days[id] == null ? t.neverTrained : t.trainedAgo(days[id]!),

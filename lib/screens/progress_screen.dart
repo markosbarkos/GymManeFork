@@ -1454,15 +1454,18 @@ Widget _editSetRow(GymColors gc, LoggedSession s, LoggedExercise e, int i, bool 
             ),
             const SizedBox(height: 2),
             Builder(
-              builder: (ctx) => StepperControl(
-                value: value,
-                onDec: onDec,
-                onInc: onInc,
-                onEdit: edit == null ? null : () => edit(ctx),
-                minWidth: minWidth,
-                btnSize: 26,
-                gap: 8,
-                fontSize: 14,
+              builder: (ctx) => FittedBox(
+                fit: BoxFit.scaleDown,
+                child: StepperControl(
+                  value: value,
+                  onDec: onDec,
+                  onInc: onInc,
+                  onEdit: edit == null ? null : () => edit(ctx),
+                  minWidth: minWidth,
+                  btnSize: 26,
+                  gap: 8,
+                  fontSize: 14,
+                ),
               ),
             ),
           ],
@@ -1558,6 +1561,7 @@ Widget _editSetRow(GymColors gc, LoggedSession s, LoggedExercise e, int i, bool 
 void showHeatToneSheet(BuildContext context) {
   showAppSheet<void>(
     context: context,
+    isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (_) => const _HeatToneSheet(),
   );
@@ -1574,49 +1578,39 @@ class _HeatToneSheetState extends State<_HeatToneSheet> {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    return Container(
-      padding: sheetPad(context),
-      decoration: sheetDecoration(gc),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SheetHandle(),
-          const SizedBox(height: 16),
-          SheetTitle(t.heatToneTitle),
-          const SizedBox(height: 20),
-          for (final tone in kHeatTones)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => fit.setHeatTone(tone)),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: BoxDecoration(
-                  color: gc.bgRaised2,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                      color: fit.heatTone == tone ? gc.text : Colors.transparent, width: 1.4),
-                ),
-                child: Row(children: [
-                  for (final c in heatRamp(gc, tone))
-                    Container(
-                      width: 20,
-                      height: 20,
-                      margin: const EdgeInsetsDirectional.only(end: 6),
-                      decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(6)),
-                    ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(t.heatToneName(tone),
-                        style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
-                  ),
-                  if (fit.heatTone == tone) Icon(PhosphorIconsBold.check, size: 16, color: gc.text),
-                ]),
-              ),
+    return AppSheet(children: [
+      SheetTitle(t.heatToneTitle),
+      const SizedBox(height: 20),
+      for (final (i, tone) in kHeatTones.indexed) ...[
+        if (i > 0) const SizedBox(height: 10),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => fit.setHeatTone(tone)),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: gc.bgRaised2,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: fit.heatTone == tone ? gc.text : Colors.transparent, width: 1.4),
             ),
-        ],
-      ),
-    );
+            child: Row(children: [
+              for (final c in heatRamp(gc, tone))
+                Container(
+                  width: 20,
+                  height: 20,
+                  margin: const EdgeInsetsDirectional.only(end: 6),
+                  decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(6)),
+                ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(t.heatToneName(tone), style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
+              ),
+              if (fit.heatTone == tone) Icon(PhosphorIconsBold.check, size: 16, color: gc.text),
+            ]),
+          ),
+        ),
+      ],
+    ]);
   }
 }
 

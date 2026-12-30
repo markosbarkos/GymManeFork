@@ -295,9 +295,8 @@ class _QualityCard extends StatelessWidget {
         Text(t.proteinQuality, style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text)),
         const SizedBox(height: 10),
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          SizedBox(
-            width: 168,
-            height: 168,
+          SizedBox.square(
+            dimension: math.min(168, (MediaQuery.sizeOf(context).width - 72) * 0.55),
             child: scores.isEmpty
                 ? Center(child: Icon(PhosphorIconsRegular.dna, size: 48, color: gc.textTertiary.withValues(alpha: 0.4)))
                 : RepaintBoundary(

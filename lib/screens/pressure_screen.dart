@@ -805,9 +805,7 @@ class _PressureSheetState extends State<_PressureSheet> {
             border: Border.all(color: on ? Place.heart.ink.withValues(alpha: 0.5) : gc.border.withValues(alpha: 0.6)),
           ),
           child: Column(children: [
-            Text(f.label.toUpperCase(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            FitText(f.label.toUpperCase(),
                 style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.2)),
             const SizedBox(height: 4),
             SizedBox(

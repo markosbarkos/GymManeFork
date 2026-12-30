@@ -201,8 +201,8 @@ class _VitalSheetState extends State<_VitalSheet> {
     final kept = weekly.whereType<double>();
     return AppSheet(children: [
       Stack(children: [
-        SizedBox(
-          width: double.infinity,
+        Padding(
+          padding: EdgeInsetsDirectional.only(end: range == null ? 0 : 28),
           child: SheetTitle(healthName(metric),
               subtitle: past
                   ? [if (averagedByDay(metric)) t.vitalAverage, healthWhen(day)].join(' · ')

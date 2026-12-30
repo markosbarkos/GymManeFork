@@ -679,7 +679,9 @@ class LookRow extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: AppTheme.f(17, weight: FontWeight.w700, color: gc.text)),
+            label.contains(' ')
+                ? Text(label, style: AppTheme.f(17, weight: FontWeight.w700, color: gc.text))
+                : FitText(label, style: AppTheme.f(17, weight: FontWeight.w700, color: gc.text)),
             if (note != null) ...[
               const SizedBox(height: 2),
               GestureDetector(behavior: HitTestBehavior.opaque, onTap: onHint, child: note),

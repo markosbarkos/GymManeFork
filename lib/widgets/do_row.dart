@@ -29,7 +29,8 @@ class DoRow extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(exerciseName(ex), style: AppTheme.f(17, weight: FontWeight.w700, color: gc.text, height: 1.25)),
+                WholeWords(exerciseName(ex),
+                    style: AppTheme.f(17, weight: FontWeight.w700, color: gc.text, height: 1.25)),
                 const SizedBox(height: 1),
                 Text(line, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.textSecondary, height: 1.35)),
               ]),

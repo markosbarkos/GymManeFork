@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -487,7 +488,15 @@ class SettingsScreen extends StatelessWidget {
         Row(mainAxisSize: MainAxisSize.min, children: [
           ?lead,
           if (text != null)
-            if (wide) Flexible(child: text) else ConstrainedBox(constraints: const BoxConstraints(maxWidth: 128), child: text),
+            if (wide)
+              Flexible(child: text)
+            else
+              Builder(
+                builder: (context) => ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: math.min(128, MediaQuery.sizeOf(context).width * 0.32)),
+                  child: text,
+                ),
+              ),
           const SizedBox(width: 6),
           Icon(PhosphorIconsRegular.caretRight, size: 15, color: gc.textTertiary),
         ]),
@@ -640,7 +649,7 @@ class SettingsScreen extends StatelessWidget {
           child: Row(
             children: [
               _rowIcon(gc, icon),
-              Expanded(child: Text(label, style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text))),
+              Expanded(child: WholeWords(label, style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text))),
               const SizedBox(width: 12),
               control,
             ],
@@ -659,7 +668,7 @@ class SettingsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
+                  WholeWords(label, style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
                   const SizedBox(height: 3),
                   Text(hint,
                       style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.3)),

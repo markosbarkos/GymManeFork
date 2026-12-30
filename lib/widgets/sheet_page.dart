@@ -52,18 +52,23 @@ class _SheetPageState extends State<SheetPage> {
   TextStyle _titleStyle(GymColors gc, double size) =>
       AppTheme.f(size, weight: FontWeight.w800, color: gc.text, letterSpacing: -size * 0.03, height: 1.0);
 
-  (double, double) _fitTitle(GymColors gc, double maxWidth) {
+  (double, double) _fitTitle(GymColors gc, double maxWidth, TextScaler scaler) {
     final words = widget.title.split(' ');
     TextPainter lay(double size) => TextPainter(
           text: TextSpan(text: widget.title, style: _titleStyle(gc, size)),
           textDirection: TextDirection.ltr,
+          textScaler: scaler,
           maxLines: 2,
         )..layout(maxWidth: maxWidth);
     var size = 42.0;
     while (size > 28) {
       final style = _titleStyle(gc, size);
       final widest = words
-          .map((w) => (TextPainter(text: TextSpan(text: w, style: style), textDirection: TextDirection.ltr)..layout())
+          .map((w) => (TextPainter(
+                text: TextSpan(text: w, style: style),
+                textDirection: TextDirection.ltr,
+                textScaler: scaler,
+              )..layout())
               .width)
           .fold(0.0, math.max);
       final all = lay(size);
@@ -81,7 +86,7 @@ class _SheetPageState extends State<SheetPage> {
     final eyebrow = widget.eyebrow;
 
     return LayoutBuilder(builder: (context, box) {
-      final (size, titleH) = _fitTitle(gc, box.maxWidth - _side * 2);
+      final (size, titleH) = _fitTitle(gc, box.maxWidth - _side * 2, MediaQuery.textScalerOf(context));
       final bar = pad.top + _backTop + _backSize + 12;
       final titleTop = pad.top + _backTop + _backSize + (eyebrow == null ? 24 : 20);
       final header = titleTop + (eyebrow == null ? 0 : 24) + titleH + 34;

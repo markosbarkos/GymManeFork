@@ -69,7 +69,7 @@ class _SleepSheetState extends State<_SleepSheet> {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(children: [
-          const SizedBox(width: 44),
+          const SizedBox(width: 8),
           Expanded(child: SheetTitle(t.healthSleep, subtitle: healthWhen(_day))),
           SizedBox(width: 44, height: 44, child: night != null && night.staged ? _fullButton(gc) : null),
         ]),

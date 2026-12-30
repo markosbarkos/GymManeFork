@@ -45,7 +45,7 @@ void main() {
     return fit.routineById(id)!;
   }
 
-  void log(String? routineId, String id) => fit.sessions.add(LoggedSession(DateTime.now(), 900,
+  void log(String? routineId, String id) => fit.sessions.add(LoggedSession(DateTime.now(), 60,
       [LoggedExercise(id, id, fit.exerciseById(id)!.primary, [LoggedSet(8, 20)])],
       routineId: routineId));
 

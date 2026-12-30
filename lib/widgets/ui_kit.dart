@@ -938,6 +938,34 @@ class FitText extends StatelessWidget {
       );
 }
 
+class WholeWords extends StatelessWidget {
+  const WholeWords(this.text, {super.key, required this.style, this.maxLines = 3});
+
+  final String text;
+  final TextStyle style;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final full = DefaultTextStyle.of(context).style.merge(style);
+        var widest = 0.0;
+        for (final word in text.split(' ')) {
+          final painter = TextPainter(
+            text: TextSpan(text: word, style: full),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          widest = math.max(widest, painter.width);
+          painter.dispose();
+        }
+        final fits = widest <= box.maxWidth;
+        return Text(text,
+            maxLines: maxLines,
+            overflow: TextOverflow.ellipsis,
+            style: fits ? style : style.copyWith(fontSize: style.fontSize! * box.maxWidth / widest * 0.98));
+      });
+}
+
 String titleCase(String s) {
   if (s.isEmpty || s != s.toUpperCase()) return s;
   if (s.length <= 3 && !s.contains(' ')) return s;
