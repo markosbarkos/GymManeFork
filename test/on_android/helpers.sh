@@ -1,6 +1,7 @@
 right() { echo "OK     $1"; }
 wrong() {
   echo "WRONG  $1${2:+: $2}"
+  picture "wrong $1"
   failed=1
 }
 
@@ -224,6 +225,7 @@ reach() {
 says() {
   local now word name=$1
   now=$(ask words)
+  picture "$name"
   shift
   for word in "$@"; do
     case "$now" in
@@ -244,7 +246,7 @@ until_says() {
     now=$(ask words)
     all=yes
     for word in "$@"; do case "$now" in *"$word"*) ;; *) all=no ;; esac; done
-    [ "$all" = yes ] && { right "$name"; return 0; }
+    [ "$all" = yes ] && { picture "$name"; right "$name"; return 0; }
     sleep 1
   done
   wrong "$name" "$now"

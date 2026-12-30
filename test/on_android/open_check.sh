@@ -9,7 +9,10 @@ kind=${KIND:-update}
 data=/data/data/$app
 graphics=$data/shared_prefs/gymmane_graphics.xml
 work=$(mktemp -d)
+pictures=${PICTURES:-$work/pictures}
+taken=0
 failed=0
+mkdir -p "$pictures"
 
 say() { printf '\n=== %s  [%s]\n' "$*" "$(date -u +%H:%M:%S)"; }
 a() { timeout "${patience:-60}" adb "$@"; }
@@ -17,6 +20,11 @@ shell() { a shell "$@" 2>&1 | tr -d '\r'; }
 crashes() { a logcat -b crash -d -v brief 2> /dev/null | grep -cE "Process: $app[, ]|>>> $app"; }
 pid() { shell pidof "$app" | grep -oE '^[0-9]+' | head -1; }
 must() { "$@" || failed=1; }
+
+picture() {
+  taken=$((taken + 1))
+  a exec-out screencap -p > "$pictures/$(printf '%03d' "$taken")-$(tr -cs 'A-Za-z0-9' '-' <<< "$1" | cut -c1-60).png" 2> /dev/null
+}
 
 here() {
   [ "$(timeout 15 adb get-state 2> /dev/null)" = device ] && return 0
@@ -37,6 +45,7 @@ still_open() {
   ended=$(crashes)
   here
   if [ -n "$seen" ] && [ "$ended" = 0 ]; then
+    picture "$1"
     echo "OK     $1"
     return 0
   fi

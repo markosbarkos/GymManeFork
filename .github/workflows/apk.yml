@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       phones:
-        description: Also open the app on test phones, only to look for a fault
+        description: Also open the app on a test phone with Android 16, only to look for a fault
         type: boolean
         default: false
       before:
@@ -16,7 +16,7 @@ on:
         required: false
         default: ''
       only:
-        description: Which check to run on the phones
+        description: Which check to run on the phone
         type: choice
         default: everything
         options: [everything, workout, pages, coach, drawings]
@@ -150,7 +150,7 @@ jobs:
           key: android-check-${{ github.run_id }}
 
   open:
-    name: Open it on Android
+    name: Open it on Android 16
     needs: check
     if: ${{ !cancelled() && inputs.phones && (needs.check.result == 'success' || inputs.built != '') }}
     runs-on: ubuntu-latest
@@ -158,23 +158,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.only == 'workout'
-          && '[{"android":36,"kind":"workout"},{"android":35,"kind":"workout"},{"android":34,"kind":"workout"}]'
-          || inputs.only == 'pages'
-          && '[{"android":36,"kind":"pages"},{"android":35,"kind":"pages"},{"android":34,"kind":"pages"}]'
-          || inputs.only == 'coach'
-          && '[{"android":36,"kind":"coach"},{"android":35,"kind":"coach"},{"android":34,"kind":"coach"}]'
-          || inputs.only == 'drawings'
-          && '[{"android":36,"kind":"drawings"},{"android":35,"kind":"drawings"},{"android":34,"kind":"drawings"}]'
-          || '[{"android":36,"kind":"workout"},{"android":35,"kind":"workout"},{"android":34,"kind":"workout"},
-          {"android":36,"kind":"pages"},{"android":35,"kind":"pages"},{"android":34,"kind":"pages"},
-          {"android":36,"kind":"coach"},{"android":35,"kind":"coach"},{"android":34,"kind":"coach"},
-          {"android":36,"kind":"drawings"},{"android":35,"kind":"drawings"},{"android":34,"kind":"drawings"},
-          {"android":36,"kind":"update"},{"android":35,"kind":"update"},{"android":34,"kind":"update"},
-          {"android":36,"kind":"slow"}]') }}
+        kind: ${{ fromJSON(inputs.only == 'everything'
+          && '["workout","pages","coach","drawings","update","slow"]'
+          || format('["{0}"]', inputs.only)) }}
     env:
       KIND: ${{ matrix.kind }}
-      IMAGE: system-images;android-${{ matrix.android }};google_apis;x86_64
+      IMAGE: system-images;android-36;google_apis;x86_64
+      PICTURES: ${{ github.workspace }}/pictures
 
     steps:
       - name: Checkout
@@ -215,3 +205,11 @@ jobs:
         run: |
           cd android-check
           bash "$GITHUB_WORKSPACE/test/on_android/open_check.sh" now.apk $(ls before.apk 2> /dev/null)
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures-${{ matrix.kind }}
+          path: pictures
+          if-no-files-found: ignore
