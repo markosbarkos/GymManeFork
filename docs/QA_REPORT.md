@@ -31,7 +31,7 @@ Checks on phones use Android 16 only. The owner decided that on 2026-12-30.
 | `4236c0f` | QA-033 |
 | `be5a145` | QA-025 to QA-032, QA-034 to QA-037, first part of QA-038 |
 | `d9ff9ae` | second part of QA-038, QA-039 to QA-048 |
-| the one of version 1.1.1 | QA-049 |
+| `9213809` | QA-049 |
 
 ### QA-001 · Critical · Importing a wrong file erased everything · fixed, tested
 - **To see it in 1.1.0:** Settings › Data & backup › Import backup, pick any `.json` or `.zip` that is no backup, for example a shared plan. Everything is gone and the app says that it worked.
@@ -261,7 +261,7 @@ Checks on phones use Android 16 only. The owner decided that on 2026-12-30.
 | T-16 | Random actions on the app's memory, saved and opened again in between (`tool/robot/memory_test.dart`) | sandbox | more than 170,000 actions of 135 kinds, nothing lost, nothing disappeared without a deletion |
 | T-17 | Debug build and Android Lint | [run 52744288156](https://github.com/markosbarkos/GymManeFork/actions/runs/52744288156) | the build works. Lint: 16 errors, 163 warnings. All 16 looked at, none is real: 14 are calls for newer Androids that the code only makes there, 2 belong to the watch |
 | T-18 | Commit `d9ff9ae` on Android 16, all six walks, over 1.1.0 | same run | **232 steps right, 0 wrong, no crash.** Version 1.1.1 differs from it by the number and QA-049 |
-| T-19 | Final check of 1.1.1 | sandbox and GitHub | analyzer 0 errors, 0 warnings, 8 hints; 2,102 tests passed, 0 failed, 6 skipped; `packages/sync` 19, `server` 23, `mcp` 6 passed |
+| T-19 | Final check of 1.1.1 (`9213809`), release build | sandbox and [run 52750966002](https://github.com/markosbarkos/GymManeFork/actions/runs/52750966002) | analyzer 0 errors, 0 warnings, 8 hints; 2,102 tests passed, 0 failed, 6 skipped; `packages/sync` 19, `server` 23, `mcp` 6 passed |
 
 ## 4. What the Android 16 phone said
 

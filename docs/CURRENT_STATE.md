@@ -6,9 +6,9 @@
 |---|---|
 | **Date** | 2026-12-30 |
 | **Branch** | `next-update` |
-| **Commit** | the newest one on `next-update` is the app of version 1.1.1 |
+| **Commit** | `9213809` is the app of version 1.1.1 |
 | **Version** | 1.1.1, build number 29 (`1.1.1+29`) |
-| **Last APK** | see the newest green run of [Build my APK](https://github.com/markosbarkos/GymManeFork/actions/workflows/apk.yml), artifact `GymMane-apk`, kept for 90 days |
+| **Last APK** | [run 52750966002](https://github.com/markosbarkos/GymManeFork/actions/runs/52750966002), artifact `GymMane-apk`, signed with the usual key, kept until the end of March 2027 |
 | **Checks** | analyzer without errors or warnings, 2,102 tests passed, 6 skipped |
 | **Seen on a real Android system** | yes, Android 16 test phone, as a new install and as an update over 1.1.0: [QA_REPORT.md](QA_REPORT.md), section 4. Only Android 16 is checked |
 

@@ -10,7 +10,7 @@ Nothing yet.
 
 ## 1.1.1 (build 29), 2026-12-30
 
-The whole app was checked. 49 faults fixed. `dcbed24` to the commit that carries this version.
+The whole app was checked. 49 faults fixed. `dcbed24` to `9213809`. [APK](https://github.com/markosbarkos/GymManeFork/actions/runs/52750966002).
 
 By **Claude (QA audit)**. Each number leads to [docs/QA_REPORT.md](docs/QA_REPORT.md), with the places in the code and the tests.
 
