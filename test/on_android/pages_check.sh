@@ -25,18 +25,30 @@ keyboard() {
   [ "$shown" = "$2" ] && right "$1" || wrong "$1" "shown: ${shown:-unknown}"
 }
 
+go_home() {
+  for _ in 1 2 3 4 5; do
+    [ "$(value .route)" = home ] && return 0
+    back 1.5
+  done
+  wrong "back leads home" "$(ask words)"
+}
+
 say "This version"
 shell settings put system screen_off_timeout 1800000
 put "$now"
 open_app "first start" 50 || exit 1
 ask words
+says "Home shows today" Today "Your course" "My workouts" Home Exercises Health Food
 
-say "Recovery"
-reach Recovery 3
-is "Recovery opens from Home" '.route == "recovery"'
+say "Muscles"
+press Health 3
+is "the Health page opens" '.route == "health"'
+ask words
+reach Muscles 3
+is "Muscles opens from Health" '.route == "recovery"'
 until_is "yesterday's hard chest and legs still rest" \
-  '(.rests.chest | test("^84 h: base 48, work 24, sleep 12$")) and (.rests.quads | test("^96 h: base 48, work 24, legs 12, sleep 12$"))' 40
-is "muscles that only helped rest less" '.rests.triceps | test("^60 h: base 48, sleep 12$")'
+  '(.rests.chest | test("base 48, work 24")) and (.rests.quads | test("base 48, work 24, legs 12"))' 40
+is "muscles that only helped rest less" '.rests.triceps | test("base 48") and (test("work") | not)'
 is "the rest is ready" '(.rests | has("abdomen") or has("biceps")) | not'
 value .rests
 ask words
@@ -44,22 +56,25 @@ tint "the chest is orange" "$chest" orange
 tint "the thighs are orange" "$thigh" orange
 tint "the belly is green" "$belly" green
 press "BodyTintMap@$chest" 2
-says "a tap on the chest tells why" "Basic rest" "48 h" "Hard workout" "+24 h" "Slept" "+12 h"
+says "a tap on the chest names it" Chest
+press Chest 2
+says "and tells why" "Basic rest" "48 h" "Hard workout" "+24 h"
 ask words
 back
 is "back closes only that" '.route == "recovery"'
-press "Ready now" 2
-says "the list of ready muscles" "Abdomen" "Not trained yet"
-back
+press Trained 2
+ask words
+tint "what was trained lights up" "$chest" orange
+tint "what was not stays grey" "$belly" grey
+press Resting 1.5
 swipe 760 300
 ask words
-fine "Recovery"
-no_errors "Recovery"
+fine "Muscles"
+no_errors "Muscles"
 
 say "Progress"
-back 2
-is "back goes home" '.route == "home"'
-press PROGRESS 2.5
+go_home
+press Progress 2.5
 is "Progress opens" '.route == "progress"'
 says "the three buttons" Week Month Year
 ask words
@@ -76,6 +91,14 @@ says "the lifts" "Barbell Bench Press" "Barbell Full Squat" "All records"
 press "Barbell Full Squat" 1.5
 ask words
 back
+reach Achievements 2.5
+says "the achievements" "First workout" Workouts "Weeks in a row"
+ask words
+press "First workout" 2.5
+is "a drawing opens its exercise" '.sheets >= 2'
+back
+back
+is "back closes both" '.route == "progress" and .sheets == 0'
 reach Body 2
 says "the body page" Weight Photos
 back
@@ -89,11 +112,30 @@ is "and back again" '.route == "progress"'
 fine "Progress"
 no_errors "Progress"
 
+say "One exercise"
+go_home
+press Exercises 3
+press "Search exercises" 2.5
+shell input text commando > /dev/null
+sleep 2.5
+press "Commando Pull-up" 3
+says "the page of a pull-up" "Commando Pull-up" "Mainly back"
+press Muscles 2.5
+says "its muscles" Most Some "A little" Back Biceps Chest
+press Obliques 1.5
+says "a tap says how much" "A little of the work"
+back
+press "How to" 2
+ask words
+back
+is "back closes only that" '.sheets == 0'
+fine "an exercise page"
+no_errors "an exercise page"
+
 say "Nutrition"
-press HOME 2.5
-to_top
-reach Nutrition 4
-is "Nutrition opens from Home" '.route == "nutrition"'
+go_home
+press Food 3
+is "Nutrition opens from the bar" '.route == "nutrition"'
 ask words
 press Lunch 2.5
 says "the picker" Egg Banana Favourites Done
@@ -104,8 +146,8 @@ press "One less" 1
 is "the badge takes one back" '.eaten == ["lunch Egg 50 g"]'
 press Done 1
 sleep 6
-is "nothing covers the page after a first meal" '.route == "nutrition"'
-says "the meal shows it" Egg kcal
+is "nothing covers the page after a first meal" '.route == "nutrition" and .sheets == 0'
+says "the meal shows it" Egg
 shell settings put secure show_ime_with_hard_keyboard 1
 press "What did you eat?" 3
 hold Egg 2.5
@@ -139,6 +181,20 @@ back
 fine "Nutrition"
 no_errors "Nutrition"
 
+say "Settings"
+go_home
+press Settings 3
+is "Settings opens from the gear" '.route == "preferences"'
+says "sets or time" Sets Time
+ask words
+press Time 1
+is "one tap changes it" '.by == "time"'
+press Sets 1
+is "and back" '.by == "sets"'
+back 2
+is "back goes home" '.route == "home"'
+no_errors "Settings"
+
 say "Closed by Android"
 was=$(value '.eaten|tojson')
 home
@@ -147,32 +203,30 @@ shell kill -9 "$(pid)"
 sleep 3
 back_in 14
 is "the food is still there" "(.eaten|tojson) == $(jq -n --arg w "$was" '$w')"
-is "the rest is still counted" '.rests.chest | test("^84 h")'
+is "the rest is still counted" '.rests.chest | test("base 48, work 24")'
 
 say "Sideways and with large letters"
-for tab in PROGRESS HOME; do
-  press "$tab" 2
+go_home
+for tab in Exercises Health Food Home; do
+  press "$tab" 2.5
   shell settings put system accelerometer_rotation 0
   shell settings put system user_rotation 1
   sleep 4
   shell settings put system user_rotation 0
   sleep 3
 done
-to_top
-reach Nutrition 3
-for turn in 1 0; do shell settings put system user_rotation "$turn"; sleep 4; done
 shell settings put system font_scale 1.3
 sleep 4
-is "Nutrition with large letters" '.route == "nutrition"'
-ask words
-back 2
-reach Recovery 3
-is "Recovery with large letters" '.route == "recovery"'
-ask words
-back 2
-press PROGRESS 2
+for tab in Exercises Health Food Home; do
+  press "$tab" 2.5
+  ask words
+done
+press Progress 2.5
 is "Progress with large letters" '.route == "progress"'
+reach Achievements 2.5
 ask words
+back
+back 2
 shell settings put system font_scale 1.0
 sleep 3
 fine "turning the phone and large letters"

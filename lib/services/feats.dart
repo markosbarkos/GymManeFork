@@ -32,7 +32,7 @@ const Map<Feat, List<String>> kFeatMoves = {
     'typewriter-push-up', 'hindu-push-up', 'pseudo-planche-push-up', 'one-arm-push-up', 'spiderman-push-up',
     't-push-up', 'staggered-push-up', 'single-leg-push-up',
   ],
-  Feat.dip: ['9WTm7dq', 'X6C6i5Y', 'bZq4bwK', 'rNG1dip'],
+  Feat.dip: ['9WTm7dq', 'bZq4bwK', 'rNG1dip'],
   Feat.pullUp: [
     'lBDjFxJ', 'T2mxWqc', 'Gk1r408', 'HMzLjXx', '72BC5Za', 'rNG5pul', 'rNG6chi', 'neutral-grip-pull-up',
     'commando-pull-up', 'l-sit-pull-up', 'towel-pull-up', 'high-pull-up',

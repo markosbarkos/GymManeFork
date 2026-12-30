@@ -271,7 +271,7 @@ void main() {
     expect(fit.route, 'session');
 
     await ask();
-    await tap(tester, find.text("I'm sick"), 1);
+    await tap(tester, find.text('I’m sick'), 1);
     expect(find.text('Get well first'), findsOneWidget);
     await tap(tester, find.text('Done'), 2);
     expect(fit.session, isNull);

@@ -23,7 +23,7 @@ screen_speed() {
 }
 
 find_exercise() {
-  press SearchField 2.5
+  press "Search exercises" 2.5
   shell input text "$1" > /dev/null
   sleep 2.5
   shell input keyevent BACK > /dev/null
@@ -54,7 +54,7 @@ put "$now"
 open_app "first start" 50 || exit 1
 
 say "The new exercises"
-press EXERCISES 3
+press Exercises 3
 is "the exercises open" '.route == "exercises"'
 ask words
 screen_speed "the list leaves the screen speed alone" plain

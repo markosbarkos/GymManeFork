@@ -4,9 +4,25 @@ put "$now"
 open_app "first start" 50 || exit 1
 saved=$(value .saved)
 
+by_time() {
+  press Settings 2.5
+  press Time 1
+  is "workouts go by time now" '.by == "time"'
+  back 2
+}
+
+onward() {
+  if [ "$(ask Continue)" != none ]; then press Continue "${1:-1}"; else press "Skip ahead" "${1:-1}"; fi
+}
+
+to_muscles() {
+  press "My workouts" 2.5
+  reach "Pick muscles" 2
+}
+
 say "Picking"
-press "Start workout" 2
-press "Choose a focus" 2
+by_time
+to_muscles
 is "the body map opens" '.route == "train" and .step == "select"'
 press "BodyMap@0.252,0.225" 1
 is "a tap on the chest picks the chest" '.muscles == "chest"'
@@ -20,12 +36,37 @@ is "Easy" '.level == 0'
 ask words
 press Start 1
 
-say "The running page"
-is "it starts by itself with a countdown" '.live and .route == "session" and .phase == "ready" and .runs and .left <= 5'
+say "A heavy barbell goes by sets"
+is "it starts by itself, with the reps to do" '.live and .route == "session" and .phase == "work" and .set == 0 and .reps > 0'
 [ "$(value .live)" = true ] || exit 1
-ring
 ask words
-until_is "the first set starts by itself" '.phase == "work" and .set == 0' 14
+drawing "the drawing moves" 1.7 moves
+kg=$(value .kg)
+press "Change the weight"
+press Increase
+is "the weight goes up" ".kg > $kg"
+press "Change the weight"
+sleep 6
+is "it waits until you are done" '.phase == "work" and .set == 0 and .done == 0'
+press Continue 1.5
+is "Continue counts the set" '.phase == "rest" and .done == 1'
+ring
+press "Back one set" 1.5
+is "Back does the set again" '.phase == "work" and .set == 0 and .done == 0'
+press Continue 1.5
+press Continue 1.5
+is "Continue ends the rest" '.phase == "work" and .set == 1'
+reps=$(value .reps)
+press "I did fewer" 2
+press Decrease
+press Save 1.5
+is "I did fewer keeps the real number" ".done == 2 and .phase == \"rest\""
+ask words
+fine "a barbell by sets"
+
+say "The next one goes by time"
+onward
+until_is "the next exercise starts by itself" '.at == 1 and .phase == "work" and .set == 0 and .reps == null' 14
 ask words
 ring
 on_time "the timer keeps the right time" 6
@@ -38,19 +79,14 @@ is "and it stays stopped" ".left == $left"
 drawing "the drawing stops too" 1.7 still
 press Resume
 is "Resume goes on" '(.paused | not) and .runs'
-kg=$(value .kg)
-press "Change the weight"
-press Increase
-is "the weight goes up" ".kg > $kg"
-press "Change the weight"
-press "Skip ahead"
-is "Skip ends the set and counts it" '.phase == "rest" and .done == 1'
+onward
+is "Continue ends the set and counts it" '.phase == "rest" and .done == 3'
 ask words
 ring
 press "Back one set" 1.5
-is "Back does the set again" '.phase == "work" and .set == 0 and .done == 0'
+is "Back does the set again" '.phase == "work" and .set == 0 and .done == 2'
 sleep 5
-press "Skip ahead"
+onward
 fine "the running page"
 
 say "The list"
@@ -58,10 +94,10 @@ press "More options" 1.5
 is "the list waits" .paused
 ask words
 at=$(value .at)
-second=$(ask words | tr '|' '\n' | sed 's/^ *//; s/ *$//' | grep -vE '^[0-9]|^Done$|^Swap$|^End|^Set |^Next|^Rest$|kg$|left$|^$' | tail -1)
+second=$(ask words | tr '|' '\n' | sed 's/^ *//; s/ *$//' | grep -vE '^[0-9]|^Done$|^Swap$|^Skip|^End|^Set |^Next|^Rest$|kg$|left$|^$' | tail -1)
 press "$second" 1.5
 is "a tap on another exercise goes there" "(.paused | not) and .at != $at and .phase == \"ready\""
-press "Skip ahead" 4
+onward 4
 is "it starts" '.phase == "work"'
 
 say "With the phone in the pocket"
@@ -87,8 +123,8 @@ shell input keyevent WAKEUP > /dev/null
 shell wm dismiss-keyguard > /dev/null
 sleep 2
 case "$(noted | paste -sd' ')" in
-  *Pause*Skip*) right "the notification has Pause and Skip" ;;
-  *) wrong "the notification has Pause and Skip" "$(noted)" ;;
+  *Pause*Continue*) right "the notification has Pause and Continue" ;;
+  *) wrong "the notification has Pause and Continue" "$(noted)" ;;
 esac
 button pause
 is "Pause in the notification" .paused
@@ -98,7 +134,7 @@ is "Resume, tapped in the notification" '.paused | not'
 until_is "a rest or a set with time left" '.runs and .left > 6' 30
 was=$(value '[.at,.set,.phase]|tojson')
 button skip
-is "Skip in the notification" "([.at,.set,.phase]|tojson) != $(jq -n --arg w "$was" '$w') or .left <= 3"
+is "Continue in the notification" "([.at,.set,.phase]|tojson) != $(jq -n --arg w "$was" '$w') or .left <= 3"
 back_in
 is "opening the app shows the same workout" '.route == "session" and .live and .runs'
 ask words
@@ -108,10 +144,16 @@ fine "in the background"
 say "Leaving and coming back"
 shell input keyevent BACK > /dev/null
 sleep 2
-is "Back pauses and goes home" '.route == "home" and .paused and .live'
+is "Back pauses and leaves the page" '.route != "session" and .paused and .live'
 ask words
 press "Resume workout" 2
 is "the small bar brings it back" '.route == "session" and (.paused | not)'
+back 2
+while [ "$(value .route)" != home ]; do back 2; done
+is "Home says that it stopped halfway" '.today == "parked" and .paused and .live'
+ask words
+press "Carry on" 2
+is "Carry on brings it back" '.route == "session" and (.paused | not)'
 shell settings put system accelerometer_rotation 0
 shell settings put system user_rotation 1
 sleep 4
@@ -166,24 +208,33 @@ a uninstall "$app" > /dev/null
 put "$now"
 open_app "a new install" 40 || exit 1
 saved=$(value .saved)
-press "Start workout" 2
-press "Choose a focus" 2
-press Cardio 2
+by_time
+to_muscles
+reach Cardio 2
 is "cardio is ready" '.step == "review" and .picks == 1'
 ask words
-press Start 12
-is "cardio runs in minutes" '.phase == "work" and .whole >= 300'
+press Start 1
+is "it starts by itself with a countdown" '.live and .phase == "ready" and .runs and .left <= 5'
+ring
+until_is "cardio runs in minutes" '.phase == "work" and .whole >= 300' 14
+ring
+says "a workout by time has Pause and Skip" min
+press Pause 1
+is "Pause stops it" .paused
+press Resume 1
 press "More options" 1.5
 press "End workout" 2
+says "it asks why" "too hard" "No time" "sick" "Just stopping"
+press "Just stopping" 2
 is "ending saves what was done" ".over and .saved == $((saved + 1))"
 ask words
 reach Done 2
 saved=$(value .saved)
+while [ "$(value .route)" != home ]; do back 2; done
 
 say "A whole workout by itself"
-press "Start workout" 2
-press "Choose a focus" 2
-press Warm-up 2
+to_muscles
+reach Warm-up 2
 ask words
 minutes=$(ask words | grep -oE '[0-9]+ min' | head -1 | grep -oE '[0-9]+')
 press Easy
@@ -206,7 +257,7 @@ is "it ended by itself with every set done" ".over and .done == $many and .saved
 ask state | jq -c .last
 ask words
 reach Done 2
-is "and it is in the history" ".saved == $((saved + 1)) and .route == \"home\""
+is "and it is in the history" ".saved == $((saved + 1)) and (.live | not) and .route != \"session\""
 if [ "$(shell dumpsys notification | grep -cE "NotificationRecord.*pkg=$app .*id=1003")" = 0 ]; then
   right "the notification is gone"
 else

@@ -15,14 +15,16 @@ import 'package:gymmane/services/xiaomi_cloud.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/exercise_art.dart';
 import 'package:gymmane/widgets/figure_view.dart';
+import 'package:gymmane/widgets/ui_kit.dart' show SheetHandle;
 
 const _secret = 'MTIzNDU2Nzg5MDEyMzQ1Ng==';
+const _cache = '/data/data/com.gymmane.app/cache';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await _MadeUpXiaomi.open();
   await Store.instance.init();
-  if (Store.instance.load().isEmpty) {
+  if (Store.instance.load().isEmpty && !File('$_cache/fresh').existsSync()) {
     await Store.instance.save(_sample());
     await Future<void>.delayed(const Duration(seconds: 2));
   }
@@ -45,7 +47,7 @@ Future<void> main() async {
 }
 
 void _answer() {
-  final file = File('/data/data/com.gymmane.app/cache/ask');
+  final file = File('$_cache/ask');
   var last = '';
   Timer.periodic(const Duration(milliseconds: 100), (_) {
     String ask;
@@ -94,6 +96,26 @@ Map<String, Object?> _state() {
     'sets': sets.length,
     'elapsed': s == null ? null : fit.sessionElapsed,
     'clock': DateTime.now().millisecondsSinceEpoch,
+    'sheets': _sheets,
+    'by': fit.bySets ? 'sets' : 'time',
+    'reps': g?.reps,
+    'started': fit.onboarded,
+    'today': fit.today.kind.name,
+    'course': switch (fit.course) {
+      null => null,
+      final c => {
+          'step': c.step,
+          'good': c.good,
+          'count': c.count,
+          'off': c.off,
+          'sick': c.sick != null,
+          'day': fit.courseDay.name,
+          'spot': fit.courseSpot,
+          'due': c.due?.difference(todayDate()).inDays,
+          'moves': [for (final m in fit.courseToday()) m.ex.name],
+          'sets': [for (final m in fit.courseToday()) m.sets],
+        },
+    },
     'saved': fit.sessions.length,
     'year': fit.sessionsFrom(DateTime(DateTime.now().year), DateTime.now()).length,
     'rests': {
@@ -108,6 +130,8 @@ Map<String, Object?> _state() {
         ? null
         : {
             'seconds': last.durationSec,
+            'course': last.course,
+            'felt': last.felt,
             'ex': [
               for (final e in last.exercises)
                 {
@@ -117,6 +141,14 @@ Map<String, Object?> _state() {
             ],
           },
   };
+}
+
+int get _sheets {
+  var n = 0;
+  _each((e) {
+    if (e.widget is SheetHandle || e.widget is Dialog || e.widget is AlertDialog) n++;
+  });
+  return n;
 }
 
 void _each(void Function(Element e) see) {
