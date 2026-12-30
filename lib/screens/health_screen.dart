@@ -52,7 +52,10 @@ class HealthScreen extends StatelessWidget {
     final banded = onAndroid || fit.bandSources.isNotEmpty;
     final calls = banded && bandCalls;
     final ready = fit.readyToday;
-    final body = [for (final m in _body) if (shown.contains(m)) m];
+    final body = [
+      for (final m in _body)
+        if (shown.contains(m) || m == HealthMetric.bloodPressure && fit.healthLatest(m) != null) m,
+    ];
     final moves = [for (final m in _moves) if (shown.contains(m)) m];
     final cards = <Widget>[
       if (calls) const BandCard(),
@@ -344,7 +347,9 @@ class _Vitals extends StatelessWidget {
 
   _Reading _read(GymColors gc, HealthMetric m) {
     final latest = fit.vital(m);
-    if (!fit.healthAllowed(m)) return (value: '—', unit: '', note: t.healthAllow, tone: placeOf(m).ink);
+    if (latest == null && !fit.healthAllowed(m)) {
+      return (value: '—', unit: '', note: t.healthAllow, tone: placeOf(m).ink);
+    }
     if (latest == null) return (value: '—', unit: '', note: null, tone: null);
     final zone = m == HealthMetric.stress
         ? null

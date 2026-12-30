@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -1233,5 +1234,76 @@ void main() {
       expect(fit.vitalGoal(Nutrient.b6), 1.7);
       expect(fit.vitalGoal(Nutrient.calcium), 1200);
     });
+  });
+
+  group('QA-018 small faults around food', () {
+    setUp(() => fit.resetAllData());
+    tearDown(() => dayCutoffHour = 0);
+
+    test('a planned training day ahead has the goals of a training day', () {
+      final r = fit.createRoutine('A');
+      fit.toggleRoutineExercise(r, fit.matchExerciseByName('Barbell Bench Press')!.id);
+      final ahead = shiftDays(todayDate(), 2);
+      fit.togglePlanDay(ahead.weekday, r);
+      fit.setRestGoals(fit.activeGoals.copyWith(kcal: 1600));
+      expect(fit.goalsFor(ahead).kcal, fit.activeGoals.kcal);
+      expect(fit.goalsFor(shiftDays(todayDate(), 3)).kcal, 1600);
+    });
+
+    test('a meal prep cannot be edited down to nothing', () {
+      final now = DateTime.now();
+      FoodEntry rice(double g) =>
+          FoodEntry(id: 'e$g', at: now, meal: Meal.lunch, name: 'Rice', grams: g, per: const Macros(kcal: 100));
+      final b = fit.saveBatch(name: 'B', items: [rice(100)])!;
+      expect(fit.saveBatch(id: b.id, name: 'B', items: [rice(0)]), isNull);
+      expect(fit.batches.single.totalGrams, 100);
+    });
+
+    test('moving a plan jumps over the archived ones', () {
+      final a = fit.createMealPlan(name: 'A'), b = fit.createMealPlan(name: 'B');
+      fit.createMealPlan(name: 'C');
+      fit.setPlanArchived(b.id, true);
+      fit.moveMealPlan(a.id, 1);
+      expect([for (final p in fit.activeMealPlans) p.name], ['C', 'A']);
+      fit.moveMealPlan(a.id, 1);
+      expect([for (final p in fit.activeMealPlans) p.name], ['C', 'A']);
+    });
+
+    test('a shared meal plan with wrong parts takes what is good and never throws', () {
+      for (final (text, plans) in [
+        ('{"kind":"gymmane-meal-plans","plans":[{"n":5}]}', 1),
+        ('{"kind":"gymmane-meal-plans","plans":[{"n":"A","days":["1",2,9]}]}', 1),
+        ('{"kind":"gymmane-meal-plans","meals":[],"plans":[{"n":"A","i":[3,{"n":7},{"n":"Rice"}]}]}', 1),
+        ('{"kind":"gymmane-meal-plans","plans":{"n":"A"}}', 0),
+      ]) {
+        fit.resetAllData();
+        expect(fit.importMealPlans(text), plans, reason: text);
+      }
+    });
+
+    test('without a snack meal its foods land in a meal that is shown', () {
+      fit.removeMealSlot(Meal.snacks);
+      fit.importMealPlans('{"kind":"gymmane-meal-plans","plans":[{"n":"A","i":[{"n":"Rice","ml":"snacks"}]}]}');
+      expect(fit.mealSlots.map((s) => s.meal), contains(fit.mealPlans.single.items.single.meal));
+    });
+
+    test('QA-019 food logged for tomorrow is sent to Health Connect when its time comes, also after a restart', () {
+      fit.hcFood = true;
+      fit.setNutritionDay(shiftDays(todayDate(), 1));
+      fit.logQuick('X', const Macros(kcal: 100));
+      expect(fit.hcFoodChanges(DateTime.now()).put, isEmpty);
+      fit.loadFromStore(jsonDecode(jsonEncode(Store.finite(fit.toJson()))) as Map<String, dynamic>);
+      expect(fit.hcFoodChanges(DateTime.now()).put, isEmpty);
+      expect(fit.hcFoodChanges(DateTime.now().add(const Duration(days: 2))).put, hasLength(1));
+      fit.hcFood = false;
+    });
+  });
+
+  test('QA-018 a snack after midnight is no breakfast while the own day still goes on', () {
+    final hour = DateTime.now().hour;
+    dayCutoffHour = hour < 12 ? hour + 1 : 0;
+    addTearDown(() => dayCutoffHour = 0);
+    fit.setNutritionDay(todayDate());
+    expect(fit.defaultMeal, mealForHour(hour < 12 ? hour + 24 : hour, fit.mealSlots));
   });
 }

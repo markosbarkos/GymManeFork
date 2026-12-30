@@ -7,6 +7,7 @@ import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/rest_alarm.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -211,5 +212,28 @@ void main() {
       expect(find('dumbbells'), contains('pair'));
       expect(find('x'), isEmpty);
     });
+  });
+
+  test('QA-011 delete everything leaves nothing behind but the looks of the app', () {
+    String text(FitState s) => jsonEncode(Store.finite(s.toJson()));
+    final fresh = jsonDecode(text(FitState())) as Map<String, dynamic>;
+    fit
+      ..resetAllData()
+      ..setPhotoInterval(7)
+      ..setBodyTimeline(true)
+      ..setDeloadEvery(4)
+      ..exPins = ['x']
+      ..toggleVoiceCoach()
+      ..toggleAi()
+      ..toggleMuscleTune()
+      ..toggleMiniBody()
+      ..setTypeNumbers(true)
+      ..setNfcTag(true)
+      ..resetAllData();
+    final now = jsonDecode(text(fit)) as Map<String, dynamic>;
+    const looks = {'dark', 'theme', 'bg', 'bgDim', 'heatTone', 'units', 'lengthUnits', 'blur', 'hz', 'keepAwake', 'alarmStyle'};
+    for (final k in {...fresh.keys, ...now.keys}.difference(looks)) {
+      expect(jsonEncode(now[k]), jsonEncode(fresh[k]), reason: k);
+    }
   });
 }

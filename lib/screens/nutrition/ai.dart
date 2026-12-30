@@ -137,7 +137,7 @@ class _MealAiSheetState extends State<_MealAiSheet> with PasteBack {
     final today = fit.entriesOn(fit.nutritionDay);
     final eaten = <String>[];
     for (final e in today) {
-      if (!eaten.contains(e.name)) eaten.add(e.name);
+      if (e.name.isNotEmpty && !eaten.contains(e.name)) eaten.add(e.name);
     }
     return buildMealAiPrompt(MealAiBrief(
       day: _day,

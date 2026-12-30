@@ -805,7 +805,7 @@ class _ExtrasCardState extends State<_ExtrasCard> {
   String _summary(SessionExercise e) {
     final working = e.sets.where((st) => st.done && st.counts).toList();
     final done = working.isEmpty ? e.sets.where((st) => st.done).toList() : working;
-    return fit.setsSummary([for (final st in done) st.logged]);
+    return fit.setsSummary([for (final st in done) st.logged], id: e.id);
   }
 
   String _name(SessionExercise e) {

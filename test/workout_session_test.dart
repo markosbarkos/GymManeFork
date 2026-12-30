@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/exercise.dart';
 import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/note.dart';
 import 'package:gymmane/models/workout.dart';
@@ -517,6 +518,80 @@ void main() {
       fit.startWithExercise(fit.allExercises.firstWhere((e) => e.primary == 'chest').id);
       expect(fit.sessionSuggestions().first.id, back.id);
       fit.discardSession();
+    });
+  });
+
+  group('QA fixes around a workout', () {
+    late Exercise bench;
+
+    setUp(() {
+      fit.resetAllData();
+      fit.guided = true;
+      bench = fit.matchExerciseByName('Barbell Bench Press')!;
+    });
+
+    tearDown(() {
+      dayCutoffHour = 0;
+      fit.guided = true;
+      if (fit.session != null) fit.saveAndExit();
+    });
+
+    test('QA-013 a deload week makes an assisted machine easier, and respects its weights', () {
+      fit.setDeloadEvery(4);
+      fit.deloadFrom = shiftDays(todayDate(), -21);
+      expect(fit.deloadWeek, isTrue);
+      double first() {
+        fit.startWithExercise(bench.id);
+        final kg = fit.session!.exercises.single.sets.first.weight;
+        fit.saveAndExit();
+        return kg;
+      }
+
+      fit.sessions.add(LoggedSession(DateTime.now().subtract(const Duration(days: 2)), 600, [
+        LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 40), LoggedSet(8, 40)]),
+      ]));
+      expect(first(), 35);
+      fit.assistedOn.add(bench.id);
+      expect(first(), greaterThan(40));
+      fit.weightStacks[bench.id] = [30, 38, 40, 47];
+      expect(first(), 47);
+      fit.assistedOn.clear();
+      expect(first(), 30);
+    });
+
+    test('QA-015 a workout of an old day that starts at 1 AM stays on that day', () {
+      dayCutoffHour = 4;
+      final day = shiftDays(todayDate(), -3);
+      fit.session = WorkoutSession()
+        ..manual = true
+        ..exercises = [SessionExercise(bench.id, bench.name, 'chest', [SessionSet(8, 80, true)])]
+        ..loggedAt = DateTime(day.year, day.month, day.day, 18);
+      fit.setManualStart(60);
+      expect(dayOf(fit.manualStart!), day);
+      expect(fit.manualStart!.hour, 1);
+    });
+
+    test('QA-016 taking an exercise out keeps the one you are at', () {
+      fit.guided = false;
+      final all = fit.allExercises.where((e) => e.primary == 'chest').take(4).toList();
+      fit.session = WorkoutSession()
+        ..exercises = [
+          for (final (i, e) in all.indexed)
+            SessionExercise(e.id, e.name, e.primary, [SessionSet(8, 80, false)], linkedNext: i == 0 || i == 2),
+        ]
+        ..currentIndex = 2;
+      final here = fit.currentExercise!.id;
+      fit.removeSessionExercise(1);
+      expect(fit.currentExercise!.id, here);
+      expect(fit.session!.exercises.first.linkedNext, isFalse, reason: 'its partner is gone');
+      expect(fit.session!.exercises[1].linkedNext, isTrue);
+    });
+
+    test('QA-017 a workout over an hour shows its hours', () {
+      fit.session = WorkoutSession()..summaryDuration = 75 * 60 + 5;
+      expect(fit.summaryDurationLabel, '1:15:05');
+      fit.session!.summaryDuration = 59 * 60;
+      expect(fit.summaryDurationLabel, '59:00');
     });
   });
 }

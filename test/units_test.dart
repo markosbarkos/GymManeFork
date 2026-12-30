@@ -181,4 +181,31 @@ void main() {
     expect(fit.exerciseDistance.containsKey(id), isFalse, reason: 'igual que la app no se guarda');
     fit.setUnits('kg');
   });
+
+  test('QA-010 an exercise with its own unit is shown and edited in it everywhere', () {
+    fit.setUnits('kg');
+    final bench = fit.matchExerciseByName('Barbell Bench Press')!;
+    fit.setExerciseUnits(bench.id, 'lb');
+    addTearDown(() {
+      fit.setExerciseUnits(bench.id, 'kg');
+      fit.sessions.clear();
+    });
+    final s = LoggedSession(DateTime.now(), 1800, [LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(5, 100)])]);
+    fit.sessions
+      ..clear()
+      ..add(s);
+    fit.persistNow();
+    final e = s.exercises.single;
+    final record = fit.personalRecords.single;
+    expect(fit.recordLabel(record), '220.5 lb');
+    expect(fit.recordDetail(record), contains(' lb'));
+    expect(fit.setsSummary(e.sets, id: e.id), '220.5×5');
+    expect(fit.setText(e.id, e.sets.single), '220.5 lb × 5');
+    expect(fit.goalLabel(bench.id, 100), '220.5 lb');
+    expect(fit.bestWorkoutLabel(bench.id, 500, PrKind.weight), endsWith(' lb'));
+    fit.setLoggedWeightShown(e, 0, 225);
+    expect(e.sets.single.weight, closeTo(102.06, 0.01));
+    fit.bumpLoggedWeight(e, 0, 1);
+    expect(fit.weightValueFor(bench.id, e.sets.single.weight), '230');
+  });
 }

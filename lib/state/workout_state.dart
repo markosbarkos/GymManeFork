@@ -1045,7 +1045,12 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       if (modeOf(e.id).isNotEmpty || isRepsOnly(e.id)) continue;
       for (final st in e.sets) {
         if (st.kind == SetKind.warmup || st.weight <= 0) continue;
-        st.weight = fromShownFor(e.id, _roundTo(toShownFor(e.id, st.weight * 0.9), plateStepFor(e.id)));
+        final helped = isAssisted(e.id), light = st.weight * (helped ? 1.1 : 0.9);
+        st.weight = stackFor(e.id) == null
+            ? fromShownFor(e.id, _roundTo(toShownFor(e.id, light), plateStepFor(e.id)))
+            : helped
+                ? snapToStack(e.id, st.weight, dir: 1)
+                : floorToStack(e.id, light);
       }
     }
   }
@@ -1182,7 +1187,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   void setManualStart(int minuteOfDay) {
     final start = manualStart;
     if (start == null) return;
-    final next = DateTime(start.year, start.month, start.day, minuteOfDay ~/ 60, minuteOfDay % 60);
+    final next = atClock(dayOf(start), minuteOfDay ~/ 60, minuteOfDay % 60);
     session!.loggedAt = next.add(Duration(seconds: _elapsedBefore));
     persistNow();
     notifyListeners();
@@ -2064,7 +2069,11 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   void removeSessionExercise(int exIdx) {
     final s = session!;
     if (exIdx < 0 || exIdx >= s.exercises.length) return;
-    s.exercises.removeAt(exIdx);
+    if (holdEx == exIdx) _clearHold();
+    if (holdEx > exIdx) holdEx--;
+    final gone = s.exercises.removeAt(exIdx);
+    if (exIdx > 0 && !gone.linkedNext) _unchain(s.exercises[exIdx - 1]);
+    if (exIdx < s.currentIndex) s.currentIndex--;
     if (s.exercises.isEmpty) {
       discardSession();
       return;
@@ -2254,34 +2263,27 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
           deload: s.deload,
           level: s.level ?? (guided && !s.manual && s.course == null ? level : null),
           course: s.course?.step);
-      final rated = _checkInBefore;
-      if (rated != null) {
-        entry.sleep = rated.sleep;
-        entry.energy = rated.energy;
-        entry.stars = rated.stars;
-        entry.strain = rated.strain;
-      }
-      _checkInBefore = null;
       if (s.manual) entry.band = BandHeart.none;
-      _keepExtras(entry, whole: s.manual);
-      sessions.add(entry);
-      sessions.sort((a, b) => a.date.compareTo(b.date));
+      _keepExtras(entry, s.reopened, whole: s.manual);
+      _file(entry);
       for (final e in logged) {
         _settleWave(e.id);
         nextKg.remove(e.id);
       }
       _rotationBefore = (rotationNextId, rotationRestDay);
-      _advanceRotation(entry.routineId, entry.date);
+      if (!s.fromHistory) _advanceRotation(entry.routineId, entry.date);
       _filed = entry;
-      final photos = _photosFrom;
-      if (photos != null) _moveMoments(photos, entry.date);
-      _photosFrom = null;
+      if (s.reopened case final was?) _moveMoments(was.date, entry.date);
+      s
+        ..reopened = null
+        ..fromHistory = false;
       _computeSummaryHighlights(entry);
       _offerLevelUp(entry);
       healthSave(entry);
       if (!s.manual) bandAfterWorkout(entry);
     } else {
-      _filed = null;
+      _filed = s.fromHistory ? s.reopened : null;
+      if (_filed case final was?) _file(was);
       summaryPrs = 0;
       summaryRecords = const [];
       summaryVsLast = null;
@@ -2834,23 +2836,24 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   }
 
   LoggedSession? _filed;
-  DateTime? _photosFrom;
   (String, DateTime?)? _rotationBefore;
-  ({int? sleep, int? energy, double? stars, int? strain})? _checkInBefore;
-
-  LoggedSession? _reopened;
-  LoggedSession? _takenFromHistory;
   bool _heartCarried = false;
 
   LoggedSession? get filedSession => _filed;
 
-  void _keepExtras(LoggedSession entry, {required bool whole}) {
-    final was = _reopened;
-    _reopened = null;
-    _takenFromHistory = null;
+  void _file(LoggedSession entry) => sessions
+    ..add(entry)
+    ..sort((a, b) => a.date.compareTo(b.date));
+
+  void _keepExtras(LoggedSession entry, LoggedSession? was, {required bool whole}) {
     _heartCarried = was?.liveHeart ?? false;
     if (was == null) return;
-    entry.route = was.route;
+    entry
+      ..route = was.route
+      ..sleep = was.sleep
+      ..energy = was.energy
+      ..stars = was.stars
+      ..strain = was.strain;
     if (whole || was.liveHeart) {
       entry
         ..hrAvg = was.hrAvg
@@ -2965,10 +2968,9 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     }
     final filed = _filed;
     if (filed != null) {
-      _checkInBefore = _feltOf(filed);
-      _reopened = filed;
+      s.reopened = filed;
       sessions.remove(filed);
-      _photosFrom = filed.date;
+      if (!s.fromHistory) healthForget(filed);
       final back = _rotationBefore;
       if (back != null) {
         rotationNextId = back.$1;
@@ -2990,18 +2992,12 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     notifyListeners();
   }
 
-  ({int? sleep, int? energy, double? stars, int? strain})? _feltOf(LoggedSession s) =>
-      s.sleep == null && s.energy == null && s.stars == null && s.strain == null
-          ? null
-          : (sleep: s.sleep, energy: s.energy, stars: s.stars, strain: s.strain);
-
   void resumeLoggedSession(LoggedSession ls) {
     if (session != null && !session!.complete) return;
     sessions.remove(ls);
-    _checkInBefore = _feltOf(ls);
-    _reopened = ls;
-    _takenFromHistory = ls;
     final s = WorkoutSession()
+      ..reopened = ls
+      ..fromHistory = true
       ..loggedAt = ls.date
       ..manual = _dayKey(ls.date) != todayDate()
       ..routineId = ls.routineId
@@ -3051,10 +3047,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     _moveEnd(filed, mark + 60, at.add(const Duration(minutes: 1)));
   }
 
-  String get summaryDurationLabel {
-    final d = session?.summaryDuration ?? 0;
-    return '${d ~/ 60}:${(d % 60).toString().padLeft(2, '0')}';
-  }
+  String get summaryDurationLabel => durationLabel(session?.summaryDuration ?? 0);
 
   void saveAndExit() {
     _holdTimer?.cancel();
@@ -3072,9 +3065,6 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     sessionPaused = false;
     session = null;
     _filed = null;
-    _checkInBefore = null;
-    _reopened = null;
-    _takenFromHistory = null;
     _votes.clear();
     selectedMuscles.clear();
     _setPicks(const []);
@@ -3086,10 +3076,9 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   }
 
   void discardSession() {
-    final original = _takenFromHistory;
-    if (original != null) {
-      sessions.add(original);
-      sessions.sort((a, b) => a.date.compareTo(b.date));
+    final s = session;
+    if (s != null && !s.complete && s.fromHistory) {
+      if (s.reopened case final was?) _file(was);
     }
     saveAndExit();
   }

@@ -178,7 +178,7 @@ void main() {
 
   test('old backups with the previous notes format still load', () {
 
-    const old = '{"notes":{"abc":"vieja nota"},"profile":{"name":"Legacy"}}';
+    const old = '{"notes":{"abc":"vieja nota"},"profile":{"name":"Legacy"},"sessions":[]}';
     expect(fit.importJson(old), true);
     expect(fit.profile.name, 'Legacy');
     expect(fit.notesFor('abc').single.text, 'vieja nota');
@@ -287,6 +287,48 @@ void main() {
       final back = Store.instance.load();
       expect(((back['sessions'] as List).single as Map)['ex'], isNotEmpty);
     });
+  });
+
+  test('QA-004 every later change of a saved workout is saved, not only the first version', () async {
+    LoggedSession fresh() => LoggedSession(DateTime(2026, 6, 1, 10), 1800, [
+          LoggedExercise(kFirstId, 'x', 'chest', [LoggedSet(5, 50)]),
+        ]);
+    final changes = <String, void Function(LoggedSession)>{
+      'date': (s) => s.date = DateTime(2026, 6, 2, 10),
+      'length': (s) => s.durationSec = 60,
+      'name': (s) => s.name = 'N',
+      'heart': (s) => s.hrAvg = 120,
+      'peak': (s) => s.hrMax = 150,
+      'calories': (s) => s.kcal = 200,
+      'oxygen': (s) => s.oxygen = 97,
+      'split': (s) => s.split = true,
+      'course': (s) => s.course = 3,
+      'felt': (s) => s.felt = 1,
+      'band': (s) => s.band = BandHeart.all,
+      'sleep': (s) => s.sleep = 3,
+      'energy': (s) => s.energy = 4,
+      'stars': (s) => s.stars = 4.5,
+      'strain': (s) => s.strain = 2,
+      'incline': (s) => s.exercises.single.incline = 3,
+      'calories of an exercise': (s) => s.exercises.single.kcal = 80,
+      'heart of an exercise': (s) => s.exercises.single.heart = 130,
+      'peak of an exercise': (s) => s.exercises.single.peak = 160,
+      'oxygen of an exercise': (s) => s.exercises.single.oxygen = 96,
+      'a set': (s) => s.exercises.single.sets.add(LoggedSet(6, 50)),
+    };
+    for (final MapEntry(key: what, value: change) in changes.entries) {
+      final s = fresh();
+      fit.sessions
+        ..clear()
+        ..add(s);
+      await fit.persistNow();
+      final before = jsonEncode(s.toJson());
+      change(s);
+      expect(jsonEncode(s.toJson()), isNot(before), reason: what);
+      await fit.persistNow();
+      final saved = (Store.instance.load()['sessions'] as List).single;
+      expect(jsonEncode(saved), jsonEncode(s.toJson()), reason: what);
+    }
   });
 }
 

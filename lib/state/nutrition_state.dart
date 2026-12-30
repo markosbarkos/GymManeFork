@@ -118,7 +118,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   bool isTrainingDay(DateTime day) {
     final key = _dayKey(day);
     if (_sessionsOnDay(key).isNotEmpty || _sessionsOnDay(shiftDays(key, -1)).any((s) => _dayKey(s.date) == key)) return true;
-    if (key != todayDate()) return false;
+    if (key.isBefore(todayDate())) return false;
     return hasPlanOn(key);
   }
 
@@ -409,11 +409,13 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   DateTime _stampFor(DateTime day) {
     final now = DateTime.now();
     final key = _dayKey(day);
-    return key == _dayKey(now) ? now : key.add(const Duration(hours: 12));
+    return key == _dayKey(now) ? now : DateTime(key.year, key.month, key.day, 12);
   }
 
+  Meal _mealAt(DateTime at) => mealForHour(at.hour < dayCutoffHour ? at.hour + 24 : at.hour, mealSlots);
+
   Meal get defaultMeal {
-    if (nutritionOnToday) return mealForHour(DateTime.now().hour, mealSlots);
+    if (nutritionOnToday) return _mealAt(DateTime.now());
     return mealSlots.any((s) => s.meal == Meal.lunch) ? Meal.lunch : mealSlots.first.meal;
   }
 
@@ -735,6 +737,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       final old = batches[i];
       final eaten = old.totalGrams - old.leftGrams;
       final next = old.copyWith(name: clean, items: items, cookedGrams: cookedGrams);
+      if (next.totalGrams <= 0) return null;
       batches[i] = next.copyWith(leftGrams: (next.totalGrams - eaten).clamp(0, next.totalGrams).toDouble());
       _persist();
       notifyListeners();
@@ -1412,8 +1415,13 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   void moveMealPlan(String id, int dir) {
     final i = mealPlans.indexWhere((p) => p.id == id);
-    final j = i + dir;
-    if (i < 0 || j < 0 || j >= mealPlans.length) return;
+    if (i < 0) return;
+    final off = archivedPlans.contains(id);
+    var j = i + dir;
+    while (j >= 0 && j < mealPlans.length && archivedPlans.contains(mealPlans[j].id) != off) {
+      j += dir;
+    }
+    if (j < 0 || j >= mealPlans.length) return;
     final p = mealPlans.removeAt(i);
     mealPlans.insert(j, p);
     _persist();
@@ -1454,23 +1462,28 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     if (data['kind'] != mealPlanTag) return 0;
     final slotIds = {for (final s in mealSlots) s.meal.id};
     final mapped = <String, Meal>{};
-    final names = (data['meals'] as Map?)?.cast<String, dynamic>() ?? const {};
-    names.forEach((id, name) {
-      if (slotIds.contains(id) || name is! String || name.trim().isEmpty) return;
+    final names = data['meals'];
+    (names is Map ? names : const {}).forEach((id, name) {
+      if (id is! String || slotIds.contains(id) || name is! String || name.trim().isEmpty) return;
       final slot = mealSlots.where((s) => s.name.trim().toLowerCase() == name.trim().toLowerCase()).firstOrNull ??
           addMealSlot(name);
       if (slot != null) mapped[id] = slot.meal;
     });
+    final spare = slotIds.contains(Meal.snacks.id) ? Meal.snacks : mealSlots.last.meal;
+    List<Object?> list(Object? v) => v is List ? v : const [];
     var count = 0;
     final at = DateTime.now();
-    for (final raw in (data['plans'] as List?) ?? const []) {
-      if (raw is! Map) continue;
-      final p = raw.cast<String, dynamic>();
+    for (final p in list(data['plans'])) {
+      if (p is! Map) continue;
       final items = <FoodEntry>[];
-      for (final r in (p['i'] as List?) ?? const []) {
-        if (r is! Map) continue;
-        final e = FoodEntry.fromJson({...r.cast<String, dynamic>(), 'id': _newId('pe'), 'at': at.toIso8601String()});
-        final meal = mapped[e.meal.id] ?? (slotIds.contains(e.meal.id) ? e.meal : Meal.snacks);
+      for (final r in list(p['i'])) {
+        final FoodEntry e;
+        try {
+          e = FoodEntry.fromJson({...(r as Map).cast<String, dynamic>(), 'id': _newId('pe'), 'at': at.toIso8601String()});
+        } catch (_) {
+          continue;
+        }
+        final meal = mapped[e.meal.id] ?? (slotIds.contains(e.meal.id) ? e.meal : spare);
         final local = e.foodId.isEmpty || foodById(e.foodId) != null || e.foodId.startsWith('a:');
         items.add(FoodEntry(
           id: e.id,
@@ -1486,7 +1499,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
           water: e.water,
         ));
       }
-      final name = (p['n'] as String? ?? '').trim();
+      final label = p['n'], name = label is String ? label.trim() : '';
       final plan = MealPlan(
         id: _newId('mp'),
         name: name.isEmpty ? t.mealPlanDefault(mealPlans.length + 1) : name,
@@ -1494,9 +1507,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
         items: items,
       );
       mealPlans.add(plan);
-      for (final d in (p['days'] as List?) ?? const []) {
-        final day = (d as num?)?.toInt();
-        if (day != null && day >= 1 && day <= 7 && !mealWeek.containsKey(day)) mealWeek[day] = plan.id;
+      for (final d in list(p['days'])) {
+        if (d is num && d >= 1 && d <= 7) mealWeek.putIfAbsent(d.toInt(), () => plan.id);
       }
       count++;
     }
@@ -1907,7 +1919,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     final kept = <String>{};
     final put = <FoodEntry>[];
     for (final e in foodLog) {
-      if (!_hcFoodCounts(e)) continue;
+      if (!_hcFoodCounts(e) || e.at.isAfter(soon) && sent[e.id] != _hcFoodSig(e)) continue;
       kept.add(e.id);
       if (e.at.isBefore(since) || e.at.isAfter(soon) || sent[e.id] == _hcFoodSig(e)) continue;
       put.add(e);
@@ -2196,7 +2208,10 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     useKj = j?['kj'] as bool? ?? false;
     vesselMotion = !(j?['still'] as bool? ?? false);
     hcFood = j?['hcFood'] == true;
-    _hcFoodSent = hcFood ? _hcFoodSent ?? {for (final e in foodLog) if (_hcFoodCounts(e)) e.id: _hcFoodSig(e)} : null;
+    final now = DateTime.now();
+    _hcFoodSent = hcFood
+        ? _hcFoodSent ?? {for (final e in foodLog) if (_hcFoodCounts(e) && !e.at.isAfter(now)) e.id: _hcFoodSig(e)}
+        : null;
     final wGoal = (j?['wGoal'] as num?)?.toDouble() ?? 0;
     weightGoalKg = wGoal.isFinite && wGoal > 0 && wGoal < 500 ? wGoal : 0;
     final aim = j?['wAim'];

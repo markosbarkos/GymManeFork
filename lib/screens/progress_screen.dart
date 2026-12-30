@@ -20,6 +20,7 @@ import '../widgets/snow.dart';
 import '../widgets/body_map.dart';
 import '../widgets/check_in.dart';
 import '../widgets/charts.dart';
+import '../widgets/day_off_sheet.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/entrance.dart';
 import '../widgets/exercise_history_sheet.dart';
@@ -790,7 +791,7 @@ class _DaySheet extends StatelessWidget {
                 style: AppTheme.d(20, weight: FontWeight.w700, color: gc.text)),
             const SizedBox(height: 14),
             if (s == null)
-              Text(t.restDay, style: AppTheme.s(14, color: gc.textSecondary))
+              _quietDay(gc)
             else ...[
               Row(children: [
                 Expanded(child: _stat(gc, t.exercisesCaps, '${s.exercises}')),
@@ -831,10 +832,30 @@ class _DaySheet extends StatelessWidget {
                 },
               ),
             ],
+            if (s == null) ...[
+              const SizedBox(height: 10),
+              GhostButton(
+                label: t.dayOffMark,
+                icon: PhosphorIconsRegular.bed,
+                onTap: () => showDayOffSheet(context, date),
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  Widget _quietDay(GymColors gc) {
+    final off = fit.dayOffOn(date);
+    final text = off != null ? dayOffLabel(off) : (fit.isCheckedIn(date) ? t.dayOffTrained : t.restDay);
+    return Row(children: [
+      if (off != null) ...[
+        Icon(dayOffIcon(off), size: 17, color: gc.textSecondary),
+        const SizedBox(width: 8),
+      ],
+      Expanded(child: Text(text, style: AppTheme.s(14, color: gc.textSecondary))),
+    ]);
   }
 
   bool get _isFuture {
@@ -1072,7 +1093,7 @@ class _DaySheet extends StatelessWidget {
   }
 
   Widget _loggedRow(BuildContext context, GymColors gc, LoggedSession s, LoggedExercise e) {
-    final detail = fit.setsSummary(e.sets);
+    final detail = fit.setsSummary(e.sets, id: e.id);
     final kcal = fit.cardioKcal(s, e);
     final records = fit.recordSets;
     final broke = [for (final st in e.workingSets) if (records.contains(st)) st];
@@ -1544,13 +1565,13 @@ Widget _editSetRow(GymColors gc, LoggedSession s, LoggedExercise e, int i, bool 
               if (v != null) fit.setLoggedReps(e, i, v.round());
             }),
           if (!repsOnly && (!timed || set.weight > 0))
-            cell(t.weightCol(fit.units.toUpperCase()), fmt((fit.toDisplayWeight(set.weight) * 100).round() / 100),
+            cell(t.weightCol(fit.unitsFor(e.id).toUpperCase()), fmt((fit.toShownFor(e.id, set.weight) * 100).round() / 100),
                 () => fit.bumpLoggedWeight(e, i, -1),
                 () => fit.bumpLoggedWeight(e, i, 1),
                 minWidth: 34, edit: (ctx) async {
-              final shown = (fit.toDisplayWeight(set.weight) * 100).round() / 100;
+              final shown = (fit.toShownFor(e.id, set.weight) * 100).round() / 100;
               final v = await askNumber(ctx,
-                  title: t.weightCol(fit.units.toUpperCase()), initial: fmt(shown), decimal: true);
+                  title: t.weightCol(fit.unitsFor(e.id).toUpperCase()), initial: fmt(shown), decimal: true);
               if (v != null) fit.setLoggedWeightShown(e, i, v);
             }),
         ],

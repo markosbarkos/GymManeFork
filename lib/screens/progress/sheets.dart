@@ -378,7 +378,7 @@ List<_Note> _strengthNotes() {
 String _behindText(String id) {
   final l = fit.structuralBalance!.lifts.firstWhere((l) => l.id == id);
   final ex = fit.exerciseById(id);
-  return t.balanceBehind(ex == null ? id : exerciseName(ex), fit.weightLabel(l.target - l.kg));
+  return t.balanceBehind(ex == null ? id : exerciseName(ex), fit.weightLabelFor(id, l.target - l.kg));
 }
 
 Future<void> showStrengthNotes(BuildContext context) => _open(context, (sheet) {

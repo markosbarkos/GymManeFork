@@ -192,4 +192,16 @@ void main() {
     expect(text.contains('Barbell Bench Press'), isTrue);
     expect(text.split('\n').length, greaterThan(50));
   });
+
+  test('QA-009 numbers without an end never throw, and a CSV keeps the rep range', () {
+    for (final n in ['1e999', '"99999999999999999999999"', '"8-99999999999999999999999"', '"99999999999999999999:30"', '-5', 'null', '[]']) {
+      expect(
+          () => parsePlan(
+              '{"routines":[{"name":"A","exercises":[{"name":"Barbell Bench Press","sets":$n,"reps":$n,"time":$n,"rest":$n,"weight":$n}]}]}'),
+          returnsNormally,
+          reason: n);
+    }
+    final item = parsePlan('routine,exercise,sets,reps\nA,Barbell Bench Press,3,8-12\n').single.items.single;
+    expect((item.sets, item.reps, item.repsMax), (3, 8, 12));
+  });
 }

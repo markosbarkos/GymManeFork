@@ -461,15 +461,15 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
         ),
       );
 
-  String _planLine(List<PlannedSet> plan) {
+  String _planLine(String exId, List<PlannedSet> plan) {
     final warm = plan.where((p) => p.kind == SetKind.warmup).length;
     final work = plan.where((p) => p.kind != SetKind.warmup).toList();
     String one(PlannedSet p) {
       final load = [
-        if (p.km != null) fit.distanceValue(p.km!),
+        if (p.km != null) fit.distanceLabelFor(exId, p.km!),
         if (p.sec != null) durationLabel(p.sec!),
         if (p.reps != null) p.repsLabel!,
-        if (p.weightKg != null) fit.weightValue(p.weightKg!),
+        if (p.weightKg != null) fit.weightValueFor(exId, p.weightKg!),
       ].join(' × ');
       final tag = setKindTag(p.kind);
       return [if (tag.isNotEmpty) tag, if (load.isNotEmpty) load].join(' ');
@@ -480,12 +480,8 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
       for (final p in work.take(4)) one(p),
       if (work.length > 4) '…',
     ].where((s) => s.trim().isNotEmpty).toList();
-    final unit = plan.any((p) => p.weightKg != null)
-        ? fit.units
-        : plan.any((p) => p.km != null)
-            ? fit.distanceUnit
-            : '';
-    return unit.isEmpty ? parts.join(' · ') : '${parts.join(' · ')} $unit';
+    final line = parts.join(' · ');
+    return plan.any((p) => p.weightKg != null) ? '$line ${fit.unitsFor(exId)}' : line;
   }
 
   void _arrange(Routine routine) {
@@ -732,7 +728,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
               ),
               if (plan.isNotEmpty) ...[
                 const SizedBox(height: 3),
-                Text(_planLine(plan),
+                Text(_planLine(ex.id, plan),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.f(11, weight: FontWeight.w500, color: gc.textSecondary)),
@@ -958,10 +954,10 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  _planHeader(gc, mode, repsOnly),
+                  _planHeader(gc, ex.id, mode, repsOnly),
                   const SizedBox(height: 8),
                   for (var i = 0; i < plan.length; i++)
-                    _planRow(sheet, gc, plan, i, plan[i].kind == SetKind.warmup ? 0 : ++working, mode,
+                    _planRow(sheet, gc, plan, i, plan[i].kind == SetKind.warmup ? 0 : ++working, ex.id, mode,
                         repsOnly, edit, save),
                   const SizedBox(height: 8),
                   Row(children: [
@@ -1281,11 +1277,11 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
     );
   }
 
-  Widget _planHeader(GymColors gc, String mode, bool repsOnly) {
+  Widget _planHeader(GymColors gc, String exId, String mode, bool repsOnly) {
     final labels = switch (mode) {
-      'cardio' => [t.distanceCol(fit.distanceUnit.toUpperCase()), t.timeCol],
-      'time' => [t.timeCol, if (!repsOnly) t.weightCol(fit.units.toUpperCase())],
-      _ => [t.repsCol, if (!repsOnly) t.weightCol(fit.units.toUpperCase())],
+      'cardio' => [t.distanceCol(fit.distanceUnitFor(exId).toUpperCase()), t.timeCol],
+      'time' => [t.timeCol, if (!repsOnly) t.weightCol(fit.unitsFor(exId).toUpperCase())],
+      _ => [t.repsCol, if (!repsOnly) t.weightCol(fit.unitsFor(exId).toUpperCase())],
     };
     final style = AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4);
     return Row(children: [
@@ -1309,6 +1305,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
     List<PlannedSet> plan,
     int i,
     int number,
+    String exId,
     String mode,
     bool repsOnly,
     void Function(int, PlannedSet) edit,
@@ -1352,23 +1349,24 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
     }
 
     final weight = cell(
-      p.weightKg == null ? auto : fit.weightValue(p.weightKg!),
+      p.weightKg == null ? auto : fit.weightValueFor(exId, p.weightKg!),
       () {
-        final shown = p.weightKg == null ? 0.0 : fit.toDisplayWeight(p.weightKg!) - fit.weightStep;
-        edit(i, shown <= 0 ? p.copyWith(autoWeight: true) : p.copyWith(weightKg: fit.fromDisplayWeight(shown)));
+        final shown = p.weightKg == null ? 0.0 : fit.toShownFor(exId, p.weightKg!) - fit.weightStepFor(exId);
+        edit(i, shown <= 0 ? p.copyWith(autoWeight: true) : p.copyWith(weightKg: fit.fromShownFor(exId, shown)));
       },
       () {
-        final shown = p.weightKg == null ? fit.weightStep * 8 : fit.toDisplayWeight(p.weightKg!) + fit.weightStep;
-        edit(i, p.copyWith(weightKg: fit.fromDisplayWeight(shown)));
+        final shown =
+            p.weightKg == null ? fit.weightStepFor(exId) * 8 : fit.toShownFor(exId, p.weightKg!) + fit.weightStepFor(exId);
+        edit(i, p.copyWith(weightKg: fit.fromShownFor(exId, shown)));
       },
       () => ask(
-          t.weightTitle(fit.units.toUpperCase()),
-          p.weightKg == null ? (fit.isLb ? 45 : 20) : fit.toDisplayWeight(p.weightKg!),
-          fit.isLb ? 1540 : 700,
-          fit.rulerStep,
+          t.weightTitle(fit.unitsFor(exId).toUpperCase()),
+          p.weightKg == null ? (fit.isLbFor(exId) ? 45 : 20) : fit.toShownFor(exId, p.weightKg!),
+          fit.isLbFor(exId) ? 1540 : 700,
+          fit.rulerStepFor(exId),
           10,
-          fit.units,
-          (v) => edit(i, v <= 0 ? p.copyWith(autoWeight: true) : p.copyWith(weightKg: fit.fromDisplayWeight(v))),
+          fit.unitsFor(exId),
+          (v) => edit(i, v <= 0 ? p.copyWith(autoWeight: true) : p.copyWith(weightKg: fit.fromShownFor(exId, v))),
           typedDecimals: true),
     );
     void shiftReps(int by) {
@@ -1431,11 +1429,11 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
               format: (v) => clockLabel(v.round())),
     );
     final distance = cell(
-      p.km == null ? auto : fit.distanceValue(p.km!),
-      () => edit(i, p.copyWith(km: fit.fromDisplayKm((fit.toDisplayKm(p.km ?? 0) - 0.5).clamp(0, 1000)))),
-      () => edit(i, p.copyWith(km: fit.fromDisplayKm(fit.toDisplayKm(p.km ?? 0) + 0.5))),
-      () => ask(t.distanceTitle(fit.distanceUnit), fit.toDisplayKm(p.km ?? 5), 100, 0.1, 10, fit.distanceUnit,
-          (v) => edit(i, p.copyWith(km: fit.fromDisplayKm(v)))),
+      p.km == null ? auto : fit.distanceValueFor(exId, p.km!),
+      () => edit(i, p.copyWith(km: fit.fromDisplayKmFor(exId, (fit.toDisplayKmFor(exId, p.km ?? 0) - 0.5).clamp(0, 1000)))),
+      () => edit(i, p.copyWith(km: fit.fromDisplayKmFor(exId, fit.toDisplayKmFor(exId, p.km ?? 0) + 0.5))),
+      () => ask(t.distanceTitle(fit.distanceUnitFor(exId)), fit.toDisplayKmFor(exId, p.km ?? 5), 100, 0.1, 10,
+          fit.distanceUnitFor(exId), (v) => edit(i, p.copyWith(km: fit.fromDisplayKmFor(exId, v)))),
     );
     final cells = switch (mode) {
       'cardio' => [distance, time],

@@ -795,8 +795,8 @@ class _RecapScreenState extends State<RecapScreen> {
         if (l.bestKg > 0)
           chip(
               _Count(l.bestKg,
-                  style: _num(34, gc.text), delay: 450, format: (v) => fit.weightLabel(v).split(' ').first),
-              '${t.recapBest} · ${fit.units}',
+                  style: _num(34, gc.text), delay: 450, format: (v) => fit.weightValueFor(l.id, v)),
+              '${t.recapBest} · ${fit.unitsFor(l.id)}',
               450),
         chip(_Count(l.times.toDouble(), style: _num(34, gc.text), delay: 600), t.recapTimes, 600),
       ]),
@@ -2183,8 +2183,8 @@ class RecapCard extends StatelessWidget {
       const SizedBox(height: 18),
       _stat(
         gc,
-        heavy ? fit.weightLabel(l.bestKg).split(' ').first : '${l.sets}',
-        heavy ? fit.units : '',
+        heavy ? fit.weightValueFor(l.id, l.bestKg) : '${l.sets}',
+        heavy ? fit.unitsFor(l.id) : '',
         heavy ? t.recapBest : t.setsCaps,
         size: 72,
       ),

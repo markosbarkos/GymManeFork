@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -28,8 +29,11 @@ class MediaStore {
   @visibleForTesting
   static set directory(String? path) => _dir = path;
 
+  static bool _inside(String basename) =>
+      basename.isNotEmpty && basename != '.' && basename != '..' && !basename.contains(RegExp(r'[/\\]'));
+
   static String? pathFor(String basename) {
-    if (basename.isEmpty) return null;
+    if (!_inside(basename)) return null;
     if (remote) return ServerLink.instance.mediaUrl(basename);
     return _dir == null ? null : '$_dir/$basename';
   }
@@ -94,7 +98,7 @@ class MediaStore {
 
   static Future<void> delete(String basename) async {
     if (remote && basename.isNotEmpty) return ServerLink.instance.deleteMedia(basename);
-    if (_dir == null || basename.isEmpty) return;
+    if (_dir == null || !_inside(basename)) return;
     try {
       final f = File('$_dir/$basename');
       if (await f.exists()) await f.delete();
@@ -124,8 +128,12 @@ class MediaStore {
 
   static int _seq = 0;
 
-  static String _newName(String exerciseId, String ext) =>
-      '$exerciseId-${DateTime.now().microsecondsSinceEpoch}-${_seq++}.$ext';
+  static String _newName(String exerciseId, String ext) {
+    final stem = exerciseId.replaceAll(RegExp('[^A-Za-z0-9_-]+'), '-').replaceFirst(RegExp('^[-_]+'), '');
+    final kind = ext.replaceAll(RegExp('[^a-z0-9]+'), '');
+    final short = stem.isEmpty ? 'file' : stem.substring(0, math.min(stem.length, 80));
+    return '$short-${DateTime.now().microsecondsSinceEpoch}-${_seq++}.${kind.isEmpty ? 'dat' : kind}';
+  }
 
   static String extOf(String path) {
     final dot = path.lastIndexOf('.');

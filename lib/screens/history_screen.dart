@@ -8,6 +8,7 @@ import '../models/workout.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../widgets/day_off_sheet.dart';
 import '../widgets/entrance.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/sheet_page.dart';
@@ -214,12 +215,13 @@ class _MonthCard extends StatelessWidget {
               final on = trained.contains(n);
               final isToday = DateUtils.isSameDay(day, today);
               final future = day.isAfter(today);
+              final off = on ? null : fit.dayOffOn(day);
               return Semantics(
-                button: on,
-                label: t.fullDate(day),
+                button: true,
+                label: [t.fullDate(day), if (off != null) dayOffLabel(off)].join(', '),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: future ? null : () => showDaySheet(context, day),
+                  onTap: () => future ? showDayOffSheet(context, day) : showDaySheet(context, day),
                   child: SizedBox(
                     height: 40,
                     child: Center(
@@ -228,7 +230,7 @@ class _MonthCard extends StatelessWidget {
                         height: 32,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: on ? gc.accent : Colors.transparent,
+                          color: on ? gc.accent : (off == null ? Colors.transparent : gc.bgRaised2),
                           shape: BoxShape.circle,
                           border: isToday && !on ? Border.all(color: gc.ember, width: 1.4) : null,
                         ),
@@ -367,7 +369,7 @@ class WorkoutHistoryCard extends StatelessWidget {
         ],
         if (top != null) ...[
           const SizedBox(width: 8),
-          Text(fit.loggedSetLabel(top), style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.textSecondary)),
+          Text(fit.loggedSetLabel(top, id: e.id), style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.textSecondary)),
         ],
       ]),
     );

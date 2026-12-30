@@ -5,6 +5,17 @@ import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+
+class _Heard extends FitState {
+  final sent = <LoggedSession>[], gone = <LoggedSession>[];
+
+  @override
+  void healthSave(LoggedSession s) => sent.add(s);
+
+  @override
+  void healthForget(LoggedSession s) => gone.add(s);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -203,5 +214,78 @@ void main() {
     expect((again.hrAvg, again.hrMax), (140, 170));
     fit.fileHeart((avg: 90, max: 100));
     expect((again.hrAvg, again.hrMax), (140, 170));
+  });
+
+  void restart() {
+    final data = jsonDecode(jsonEncode(Store.finite(fit.toJson()))) as Map<String, dynamic>;
+    fit.saveAndExit();
+    fit.sessions.clear();
+    fit.loadFromStore(data);
+  }
+
+  test('QA-002 a reopened workout survives Android closing the app', () {
+    final old = logged();
+    fit.sessions.add(old);
+    fit.resumeLoggedSession(old);
+    restart();
+    expect(fit.session, isNotNull);
+    expect(fit.sessions, isEmpty);
+    fit.discardSession();
+    expect(jsonEncode(fit.sessions.single.toJson()), jsonEncode(old.toJson()));
+
+    fit.resumeLoggedSession(fit.sessions.single);
+    restart();
+    fit.finishSession();
+    final again = fit.sessions.single;
+    expect((again.hrAvg, again.hrMax), (130, 160));
+    expect(again.route?.points, hasLength(2));
+    expect(again.exercises.single.kcal, 120);
+  });
+
+  test('QA-003 finishing a reopened workout without a single set leaves it as it was', () {
+    final old = logged();
+    fit.sessions.add(old);
+    fit.resumeLoggedSession(old);
+    for (final st in fit.session!.exercises.single.sets) {
+      st.done = false;
+    }
+    fit.finishSession();
+    expect(fit.sessions, [old]);
+    fit.continueSession();
+    expect(fit.sessions, isEmpty);
+    fit.discardSession();
+    expect(fit.sessions, [old]);
+  });
+
+  test('QA-014 a reopened workout does not move the rotation again', () {
+    final ids = [for (final n in ['A', 'B', 'C']) fit.createRoutine(n)];
+    final bench = fit.matchExerciseByName('Barbell Bench Press')!;
+    for (final id in ids) {
+      fit.toggleRoutineExercise(id, bench.id);
+    }
+    fit.rotation = true;
+    fit.rotationIds.addAll([ids[0], ids[1], ids[0], ids[2]]);
+    fit.rotationNextId = ids[2];
+    final s = LoggedSession(DateTime.now(), 600, [LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 40)])],
+        routineId: ids[0]);
+    fit.sessions.add(s);
+    fit.resumeLoggedSession(s);
+    fit.finishSession();
+    expect(fit.rotationNextId, ids[2]);
+  });
+
+  test('QA-019 keep training takes the first part out of Health Connect again', () {
+    final app = _Heard();
+    app.startWithExercise(app.matchExerciseByName('Barbell Bench Press')!.id);
+    app.session!.exercises.single.sets.first.done = true;
+    app.finishSession();
+    final first = app.sessions.single;
+    expect(app.sent, [first]);
+    expect(app.gone, isEmpty);
+    app.continueSession();
+    expect(app.gone, [first]);
+    app.finishSession();
+    expect(app.sent, hasLength(2));
+    app.saveAndExit();
   });
 }

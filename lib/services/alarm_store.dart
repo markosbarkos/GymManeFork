@@ -28,7 +28,7 @@ class AlarmStore {
   static bool get ready => _dir != null;
 
   static String? pathFor(String? basename) {
-    if (_dir == null || basename == null || basename.isEmpty) return null;
+    if (_dir == null || basename == null || basename.isEmpty || basename.contains(RegExp(r'[/\\]'))) return null;
     final p = '$_dir/$basename';
     return File(p).existsSync() ? p : null;
   }
@@ -74,7 +74,7 @@ class AlarmStore {
 
   static String _ext(String path) {
     final dot = path.lastIndexOf('.');
-    if (dot < 0 || dot == path.length - 1) return 'mp3';
-    return path.substring(dot + 1).toLowerCase();
+    final ext = dot < 0 ? '' : path.substring(dot + 1).toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '');
+    return ext.isEmpty ? 'mp3' : ext;
   }
 }

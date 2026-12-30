@@ -301,19 +301,21 @@ abstract class FitCore extends ChangeNotifier {
     _saveDebounce = Timer(const Duration(milliseconds: 400), persistNow);
   }
 
-  void persistNow() {
+  Future<void> persistNow() {
     _dataRev++;
     _saveDebounce?.cancel();
     _saveDebounce = null;
-    if (_loading || readOnly) return;
+    if (_loading || readOnly) return Future<void>.value();
     _storing = {};
+    final Future<void> saving;
     try {
       final data = toJson();
-      Store.instance.save(data, raw: _storing!);
+      saving = Store.instance.save(data, raw: _storing!);
     } finally {
       _storing = null;
     }
     afterSave();
+    return saving;
   }
 
   Map<String, String>? _storing;

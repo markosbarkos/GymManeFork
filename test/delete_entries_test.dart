@@ -116,7 +116,7 @@ void main() {
 
   test('a backup without the flag does not silently re-ask', () {
 
-    expect(fit.importJson('{"profile":{"name":"Legacy"}}'), true);
+    expect(fit.importJson('{"profile":{"name":"Legacy"},"sessions":[]}'), true);
     expect(fit.onboarded, true);
   });
 

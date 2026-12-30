@@ -353,4 +353,18 @@ void main() {
       expect(fit.liveSetIsRecord(0, 1), isFalse, reason: 'igualar la serie anterior no es récord');
     });
   });
+
+  test('QA-012 the list and the page of a workout count the same records', () {
+    fit.resetAllData();
+    final bench = fit.matchExerciseByName('Barbell Bench Press')!;
+    LoggedSession at(int day, List<double> kg) => LoggedSession(DateTime(2026, 1, day, 10), 600,
+        [LoggedExercise(bench.id, bench.name, 'chest', [for (final x in kg) LoggedSet(5, x)])]);
+    fit.sessions.addAll([at(1, [100]), at(3, [105, 110]), at(5, [90])]);
+    fit.persistNow();
+    final listed = fit.recordsBySession();
+    for (final s in fit.sessions) {
+      expect(listed[s] ?? 0, fit.recordsIn(s));
+    }
+    expect(listed[fit.sessions[1]], 2);
+  });
 }

@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart';
 import 'package:sync/detailed_muscles.dart';
 import 'package:sync/sync.dart';
 
@@ -161,77 +161,46 @@ Future<bool> restoreBackupZip(Uint8List zipBytes) async {
     return false;
   }
 
+  if (!FitState.looksLikeBackup(data)) return false;
+
   final previous = MediaStore.names();
-  final wanted = <String, String>{};
-  ((data['media'] as Map?) ?? {}).forEach((k, v) {
-    if (k is String && v is String && v.isNotEmpty) wanted[k] = v;
-  });
-  final restored = <String, String>{};
-  for (final e in wanted.entries) {
-    final bytes = archive.findFile(e.value)?.readBytes();
-    if (bytes == null) continue;
-    final base = await MediaStore.saveBytes(e.key, MediaStore.extOf(e.value), bytes);
-    if (base != null) restored[e.key] = base;
+  final added = <String>{};
+  Future<Map<String, String>> unpack(String group, [String? stem]) async {
+    final out = <String, String>{};
+    final wanted = data[group];
+    if (wanted is! Map) return out;
+    for (final e in wanted.entries) {
+      final key = e.key, path = e.value;
+      if (key is! String || path is! String || path.isEmpty) continue;
+      final bytes = archive.findFile(path)?.readBytes();
+      if (bytes == null) continue;
+      final base = await MediaStore.saveBytes(stem ?? key, MediaStore.extOf(path), bytes);
+      if (base == null && MediaStore.ready) throw FileSystemException('Could not keep a file of the backup', path);
+      if (base == null) continue;
+      added.add(base);
+      out[key] = base;
+    }
+    return out;
   }
 
-  final wantedNotes = <String, String>{};
-  ((data['noteMedia'] as Map?) ?? {}).forEach((k, v) {
-    if (k is String && v is String && v.isNotEmpty) wantedNotes[k] = v;
-  });
-  final restoredNotes = <String, String>{};
-  for (final e in wantedNotes.entries) {
-    final bytes = archive.findFile(e.value)?.readBytes();
-    if (bytes == null) continue;
-    final base = await MediaStore.saveBytes('note', MediaStore.extOf(e.value), bytes);
-    if (base != null) restoredNotes[e.key] = base;
+  Future<bool> undo() async {
+    for (final name in added) {
+      await MediaStore.delete(name);
+    }
+    return false;
   }
 
-  final wantedShots = <String, String>{};
-  ((data['shotMedia'] as Map?) ?? {}).forEach((k, v) {
-    if (k is String && v is String && v.isNotEmpty) wantedShots[k] = v;
-  });
-  final restoredShots = <String, String>{};
-  for (final e in wantedShots.entries) {
-    final bytes = archive.findFile(e.value)?.readBytes();
-    if (bytes == null) continue;
-    final base = await MediaStore.saveBytes('shot', MediaStore.extOf(e.value), bytes);
-    if (base != null) restoredShots[e.key] = base;
-  }
-
-  final wantedMoments = <String, String>{};
-  ((data['momentMedia'] as Map?) ?? {}).forEach((k, v) {
-    if (k is String && v is String && v.isNotEmpty) wantedMoments[k] = v;
-  });
-  final restoredMoments = <String, String>{};
-  for (final e in wantedMoments.entries) {
-    final bytes = archive.findFile(e.value)?.readBytes();
-    if (bytes == null) continue;
-    final base = await MediaStore.saveBytes('moment', MediaStore.extOf(e.value), bytes);
-    if (base != null) restoredMoments[e.key] = base;
-  }
-
-  final wantedFoods = <String, String>{};
-  ((data['foodMedia'] as Map?) ?? {}).forEach((k, v) {
-    if (k is String && v is String && v.isNotEmpty) wantedFoods[k] = v;
-  });
-  final restoredFoods = <String, String>{};
-  for (final e in wantedFoods.entries) {
-    final bytes = archive.findFile(e.value)?.readBytes();
-    if (bytes == null) continue;
-    final base = await MediaStore.saveBytes('food', MediaStore.extOf(e.value), bytes);
-    if (base != null) restoredFoods[e.key] = base;
-  }
-
-  final wantedPasses = <String, String>{};
-  ((data['passMedia'] as Map?) ?? {}).forEach((k, v) {
-    if (k is String && v is String && v.isNotEmpty) wantedPasses[k] = v;
-  });
-  final restoredPasses = <String, String>{};
-  for (final e in wantedPasses.entries) {
-    final bytes = archive.findFile(e.value)?.readBytes();
-    if (bytes == null) continue;
-    final base = await MediaStore.saveBytes('pass', MediaStore.extOf(e.value), bytes);
-    if (base != null) restoredPasses[e.key] = base;
+  final Map<String, String> restored, restoredNotes, restoredShots, restoredMoments, restoredFoods, restoredPasses;
+  try {
+    restored = await unpack('media');
+    restoredNotes = await unpack('noteMedia', 'note');
+    restoredShots = await unpack('shotMedia', 'shot');
+    restoredMoments = await unpack('momentMedia', 'moment');
+    restoredFoods = await unpack('foodMedia', 'food');
+    restoredPasses = await unpack('passMedia', 'pass');
+  } catch (e) {
+    debugPrint('restoreBackupZip failed: $e');
+    return undo();
   }
 
   final ok = fit.tryApplyBackup(data,
@@ -241,32 +210,20 @@ Future<bool> restoreBackupZip(Uint8List zipBytes) async {
       restoredMoments: restoredMoments,
       restoredFoods: restoredFoods,
       restoredPasses: restoredPasses);
-  final added = {
-    ...restored.values,
-    ...restoredNotes.values,
-    ...restoredShots.values,
-    ...restoredMoments.values,
-    ...restoredFoods.values,
-    ...restoredPasses.values,
-  };
-  if (!ok) {
-    for (final name in added) {
-      await MediaStore.delete(name);
-    }
-    return false;
-  }
+  if (!ok) return undo();
+  await fit.persistNow();
   for (final name in previous) {
     if (!added.contains(name)) await MediaStore.delete(name);
   }
 
-  final alarmName = data['alarmSound'] as String?;
+  final alarmName = data['alarmSound'], alarmLabel = data['alarmSoundName'];
   String? alarmBase;
-  if (alarmName != null && alarmName.isNotEmpty) {
+  if (alarmName is String && alarmName.isNotEmpty) {
     final bytes = archive.findFile('$_alarmDir/$alarmName')?.readBytes();
     if (bytes != null) alarmBase = await AlarmStore.saveBytes(alarmName, bytes);
   }
   if (alarmBase != null) {
-    fit.setAlarmSound(alarmBase, (data['alarmSoundName'] as String?) ?? alarmBase);
+    fit.setAlarmSound(alarmBase, alarmLabel is String ? alarmLabel : alarmBase);
   } else {
     await fit.clearAlarmSound();
   }
@@ -284,7 +241,7 @@ Future<bool?> mergeBackupZip(Uint8List zipBytes, {required bool incomingNewer, S
     final jsonFile = _findJson(archive);
     if (jsonFile == null) return null;
     final decoded = jsonDecode(utf8.decode(jsonFile.readBytes() ?? const []));
-    if (decoded is! Map<String, dynamic>) return null;
+    if (decoded is! Map<String, dynamic> || !FitState.looksLikeBackup(decoded)) return null;
     incoming = decoded;
     final stamps = archive.findFile(syncLedgerEntry)?.readBytes();
     if (ledger != null && stamps != null) theirs = SyncLedger.fromJson(jsonDecode(utf8.decode(stamps)));

@@ -1,12 +1,15 @@
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/progress_shot.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/media_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -144,5 +147,44 @@ void main() {
 
     fit.resetAllData();
     expect(fit.shots, isEmpty);
+  });
+
+  test('QA-023 the photo reminder goes with the last photo', () async {
+    const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <String>[];
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    tzdata.initializeTimeZones();
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(channel, null);
+      ProgressReminder.instance.enabled = false;
+    });
+    fit.setPhotoInterval(30);
+    fit.shots.add(ProgressEntry(id: 'a', date: todayDate(), shots: const {'front': 'a.jpg', 'back': 'b.jpg'}));
+    ProgressReminder.instance.enabled = true;
+
+    fit.removeShot('a', 'back');
+    await pumpEventQueue();
+    expect(calls, contains('zonedSchedule'), reason: 'one photo is left, so the next one is still due');
+
+    calls.clear();
+    fit.removeShot('a', 'front');
+    await pumpEventQueue();
+    expect(fit.nextPhotoDue, isNull);
+    expect(calls, contains('cancel'));
+    expect(calls, isNot(contains('zonedSchedule')));
+  });
+
+  test('QA-023 the days until the next photo follow the own start of the day', () {
+    final now = DateTime.now();
+    dayCutoffHour = now.hour + 1 > 12 ? 0 : now.hour + 1;
+    addTearDown(() => dayCutoffHour = 0);
+    fit.setPhotoInterval(1);
+    fit.shots.add(ProgressEntry(id: 'a', date: todayDate(), shots: const {'front': 'x.jpg'}));
+    expect(fit.daysUntilPhoto, 1);
   });
 }

@@ -336,24 +336,10 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   Map<LoggedSession, int> recordsBySession() => Map.of(_remember('recordsBySession', _recordsBySession));
 
-  Map<LoggedSession, int> _recordsBySession() {
-    final ordered = [...sessions]..sort((a, b) => a.date.compareTo(b.date));
-    final best = <String, double>{};
-    final out = <LoggedSession, int>{};
-    for (final s in ordered) {
-      var n = 0;
-      for (final e in s.exercises) {
-        final top = topSetOf(e);
-        if (top == null) continue;
-        final score = _setScore(e.id, top);
-        final before = best[e.id];
-        if (before != null && score > before + 1e-9) n++;
-        if (before == null || score > before) best[e.id] = score;
-      }
-      if (n > 0) out[s] = n;
-    }
-    return out;
-  }
+  Map<LoggedSession, int> _recordsBySession() => {
+        for (final s in sessions)
+          if (recordsIn(s) case final n when n > 0) s: n,
+      };
 
   String sessionHeading(LoggedSession s) {
     final named = sessionTitle(s);
@@ -378,15 +364,15 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     return r.name.isEmpty ? t.newRoutineName : r.name;
   }
 
-  String setText(LoggedSet x) {
+  String setText(String id, LoggedSet x) {
     String line() {
-      if (x.km != null) return '${distanceLabel(x.km!)} · ${durationLabel(x.sec ?? 0)}';
+      if (x.km != null) return '${distanceLabelFor(id, x.km!)} · ${durationLabel(x.sec ?? 0)}';
       if (x.sec != null && x.reps == 0) return durationLabel(x.sec!);
       if (x.sided) {
         final both = t.sidesReps(x.left!, x.right!);
-        return x.weight > 0 ? '${weightLabel(x.weight)} × $both' : both;
+        return x.weight > 0 ? '${weightLabelFor(id, x.weight)} × $both' : both;
       }
-      return x.weight > 0 ? '${weightLabel(x.weight)} × ${x.reps}' : t.repCount(x.reps);
+      return x.weight > 0 ? '${weightLabelFor(id, x.weight)} × ${x.reps}' : t.repCount(x.reps);
     }
 
     final kind = switch (x.kind) {
@@ -624,7 +610,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   }
 
   void setLoggedWeightShown(LoggedExercise e, int i, double shown) =>
-      setLoggedWeight(e, i, fromDisplayWeight(shown));
+      setLoggedWeight(e, i, fromShownFor(e.id, shown));
 
   void bumpLoggedReps(LoggedExercise e, int i, int d) =>
       setLoggedReps(e, i, e.sets[i].reps + d);
@@ -637,8 +623,9 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   }
 
   void bumpLoggedWeight(LoggedExercise e, int i, int dir) {
-    final next = _roundTo(toDisplayWeight(e.sets[i].weight), weightStep) + dir * weightStep;
-    setLoggedWeight(e, i, fromDisplayWeight(math.max(0, next)));
+    final step = weightStepFor(e.id);
+    final next = _roundTo(toShownFor(e.id, e.sets[i].weight), step) + dir * step;
+    setLoggedWeight(e, i, fromShownFor(e.id, math.max(0, next)));
   }
 
   void addLoggedSet(LoggedExercise e) {
@@ -710,14 +697,17 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   static const looseRestDays = 2;
 
+  bool excusedOn(DateTime day) => daysOff.containsKey(_dayId(day));
+
+  int restRoom(DateTime day) => rotating ? looseRestDays : 0;
+
   int _streak() {
     final days = {..._byDay.keys, ..._checkinDays};
     if (days.isEmpty) return 0;
     final first = days.reduce((a, b) => a.isBefore(b) ? a : b);
     if (streakByGoal) return _goalStreak(days, first);
-    final loose = rotating;
     bool rest(DateTime d) =>
-        daysOff.containsKey(_dayId(d)) || (!loose && weeklyPlan.isNotEmpty && !weeklyPlan.containsKey(d.weekday));
+        excusedOn(d) || (!rotating && weeklyPlan.isNotEmpty && !weeklyPlan.containsKey(d.weekday));
     var cursor = todayDate();
     if (!days.contains(cursor)) cursor = shiftDays(cursor, -1);
     var n = 0, gap = 0;
@@ -725,7 +715,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       if (days.contains(cursor)) {
         n++;
         gap = 0;
-      } else if (!rest(cursor) && ++gap > (loose ? looseRestDays : 0)) {
+      } else if (!rest(cursor) && ++gap > restRoom(cursor)) {
         break;
       }
       cursor = shiftDays(cursor, -1);
@@ -737,7 +727,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     Iterable<DateTime> week(DateTime start) => [for (var i = 0; i < 7; i++) shiftDays(start, i)];
     int done(DateTime start) => week(start).where(days.contains).length;
     int off(DateTime start) =>
-        week(start).where((d) => !days.contains(d) && daysOff.containsKey(_dayId(d))).length;
+        week(start).where((d) => !days.contains(d) && excusedOn(d)).length;
     final firstWeek = weekStartOf(first);
     var n = done(_weekStart);
     for (var w = shiftDays(_weekStart, -7); !w.isBefore(firstWeek); w = shiftDays(w, -7)) {
@@ -957,19 +947,19 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     return [for (var i = 0; i < 5; i++) ladder[(i * (ladder.length - 1) / 4).round()]];
   }
 
-  String bestWorkoutLabel(double score, PrKind kind) => kind == PrKind.weight
-      ? '${fmt(toDisplayWeight(score).roundToDouble())} $units'
+  String bestWorkoutLabel(String id, double score, PrKind kind) => kind == PrKind.weight
+      ? '${fmt(toShownFor(id, score).roundToDouble())} ${unitsFor(id)}'
       : t.repCount(score.round());
 
   String recordLabel(PersonalRecord r) => switch (r.kind) {
-        PrKind.weight => weightLabel(r.best),
-        PrKind.distance => distanceLabel(r.best),
+        PrKind.weight => weightLabelFor(r.id, r.best),
+        PrKind.distance => distanceLabelFor(r.id, r.best),
         PrKind.time => durationLabel(r.best.round()),
         PrKind.reps => t.repCount(r.best.round()),
       };
 
   String recordDetail(PersonalRecord r) => r.kind == PrKind.weight
-      ? (isAssisted(r.id) ? t.assistedRecordHint : t.oneRmEst(weightLabel(r.oneRm)))
+      ? (isAssisted(r.id) ? t.assistedRecordHint : t.oneRmEst(weightLabelFor(r.id, r.oneRm)))
       : t.prBestSet;
 
   ({int workouts, double kg, int hours, int records, int bestMonth, int bestCount}) yearRecap(int year) =>
@@ -1293,11 +1283,12 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     final sets = lastSetsFor(id, nth);
     if (sets.isEmpty) return null;
     final work = sets.where((s) => s.kind != SetKind.warmup).toList();
-    return setsSummary(work.isEmpty ? sets : work);
+    return setsSummary(work.isEmpty ? sets : work, id: id);
   }
 
-  String setsSummary(List<LoggedSet> sets) =>
-      sets.map((s) => s.rpe == null ? loggedSetLabel(s) : '${loggedSetLabel(s)} ${effortTag(s.rpe!)}').join(' · ');
+  String setsSummary(List<LoggedSet> sets, {String? id}) => sets
+      .map((s) => s.rpe == null ? loggedSetLabel(s, id: id) : '${loggedSetLabel(s, id: id)} ${effortTag(s.rpe!)}')
+      .join(' · ');
 
   String loggedSetLabel(LoggedSet s, {String? id}) {
     final km = s.km ?? 0;
@@ -1814,7 +1805,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   }
 
   String goalLabel(String id, double value) =>
-      goalKind(id) == PrKind.reps ? t.repCount(value.round()) : weightLabel(value);
+      goalKind(id) == PrKind.reps ? t.repCount(value.round()) : weightLabelFor(id, value);
 
   void setExerciseGoal(String id, double target, DateTime? due) {
     exerciseGoals[id] = (target: target, due: due == null ? null : _dayKey(due));

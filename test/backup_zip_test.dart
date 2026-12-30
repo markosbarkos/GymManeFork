@@ -16,6 +16,7 @@ import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sync/sync.dart';
+import 'package:gymmane/models/workout.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -141,6 +142,7 @@ void main() {
     expect(
         fit.importJson(jsonEncode({
           'profile': {'name': 'Alex'},
+          'sessions': [],
           'exNotes': {
             pushUp.id: [
               {'d': '2026-07-16T17:12:08.558090', 't': 'Subir a 82.5 la próxima.'},
@@ -312,5 +314,107 @@ void main() {
     AutoBackup.instance.init();
     expect(AutoBackup.instance.device, matches(RegExp(r'^[a-z]{6}$')));
     expect(SyncFile.parse(syncName(AutoBackup.instance.device, DateTime.utc(2026, 12, 13))), isNotNull);
+  });
+
+  group('QA-001 a file that is no backup is refused, and nothing is lost', () {
+    LoggedSession done() => LoggedSession(DateTime.now(), 600, [
+          LoggedExercise(bench.id, bench.name, bench.primary, [LoggedSet(5, 100)]),
+        ]);
+
+    test('any other json, a shared plan, or a list of workouts without a profile', () {
+      fit.sessions.add(done());
+      fit.updateProfile(name: 'Kept');
+      final r = fit.createRoutine('A');
+      fit.toggleRoutineExercise(r, bench.id);
+      for (final other in [
+        '{"hello": 1}',
+        fit.exportPlanJson(fit.routines),
+        '{"sessions": []}',
+        '{"profile": {"name": "Other app"}, "workouts": []}',
+        '{"profile": "x", "sessions": "y"}',
+      ]) {
+        expect(fit.importJson(other), isFalse, reason: other);
+        expect(fit.sessions, hasLength(1), reason: other);
+        expect(fit.profile.name, 'Kept');
+        expect(fit.routines, hasLength(1));
+      }
+    });
+
+    test('a zip of something else', () async {
+      fit.sessions.add(done());
+      final zip = ZipEncoder().encodeBytes(Archive()..addFile(ArchiveFile.string('package.json', '{"name":"x"}')));
+      expect(await restoreBackupZip(Uint8List.fromList(zip)), isFalse);
+      expect(await mergeBackupZip(Uint8List.fromList(zip), incomingNewer: true), isNull);
+      expect(fit.sessions, hasLength(1));
+    });
+
+    test('a backup with a broken workout inside puts everything back', () async {
+      fit.sessions.add(done());
+      final zip = ZipEncoder().encodeBytes(Archive()
+        ..addFile(ArchiveFile.string(kBackupJsonEntry, '{"profile":{},"sessions":[{"d":"never"}]}')));
+      expect(await restoreBackupZip(Uint8List.fromList(zip)), isFalse);
+      expect(fit.sessions, hasLength(1));
+      fit.updateProfile(name: 'Later');
+      await fit.persistNow();
+      expect(jsonEncode(Store.instance.load()), contains('Later'), reason: 'saving goes on after a refused backup');
+    });
+  });
+
+  group('QA-005 restoring is all or nothing', () {
+    Uint8List zipOf(Map<String, Object?> data, [Map<String, List<int>> files = const {}]) {
+      final a = Archive()..addFile(ArchiveFile.string(kBackupJsonEntry, jsonEncode(data)));
+      files.forEach((name, bytes) => a.addFile(ArchiveFile.bytes(name, Uint8List.fromList(bytes))));
+      return Uint8List.fromList(ZipEncoder().encodeBytes(a));
+    }
+
+    test('the restored data is saved before the old pictures go', () async {
+      final photo = await source('a.png', png);
+      await fit.attachExerciseMedia(bench.id, photo);
+      fit.updateProfile(name: 'Restored');
+      final zip = await buildBackupZip();
+      fit.resetAllData();
+      await Future<void>.delayed(Duration.zero);
+      expect(await restoreBackupZip(zip), isTrue);
+      expect(jsonEncode(Store.instance.load()), contains('Restored'));
+    });
+
+    test('a picture that cannot be written stops it, with everything as before', () async {
+      fit.updateProfile(name: 'Before');
+      final old = await MediaStore.saveBytes('old', 'png', png);
+      final locked = Directory('${tmp.path}/locked')..createSync();
+      final zip = zipOf({
+        'profile': {'name': 'New'}, 'sessions': [],
+        'media': {bench.id: 'media/images/a.png'},
+      }, {'media/images/a.png': png});
+      MediaStore.directory = '${locked.path}/not/there';
+      expect(await restoreBackupZip(zip), isFalse);
+      MediaStore.directory = tmp.path;
+      expect(fit.profile.name, 'Before');
+      expect(MediaStore.names(), contains(old));
+    });
+
+    test('fields of the wrong kind never throw', () async {
+      for (final data in <Map<String, Object?>>[
+        {'alarmSound': 5, 'alarmSoundName': []},
+        {'media': [], 'noteMedia': 3, 'shotMedia': 'x', 'momentMedia': {'a': 1}, 'foodMedia': null, 'passMedia': {'b': ''}},
+      ]) {
+        await expectLater(restoreBackupZip(zipOf({'profile': {}, 'sessions': [], ...data})), completion(isTrue));
+      }
+    });
+  });
+
+  test('QA-006 names inside a backup cannot leave the media folder', () async {
+    final base = await MediaStore.saveBytes('../../evil', '../png', png);
+    expect(base, isNotNull);
+    expect(base, isNot(contains('/')));
+    expect(File('${tmp.path}/$base').existsSync(), isTrue);
+    final outside = File('${tmp.parent.path}/gymmane-outside.txt')..writeAsStringSync('mine');
+    addTearDown(() {
+      if (outside.existsSync()) outside.deleteSync();
+    });
+    await MediaStore.delete('../gymmane-outside.txt');
+    expect(outside.existsSync(), isTrue);
+    expect(await MediaStore.readBytes('../gymmane-outside.txt'), isNull);
+    expect(MediaStore.pathFor('..'), isNull);
   });
 }

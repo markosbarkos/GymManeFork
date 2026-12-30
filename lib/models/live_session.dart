@@ -194,6 +194,8 @@ class WorkoutSession {
   List<SetSpot> trail = [];
   EndWhy? ended;
   CourseRun? course;
+  LoggedSession? reopened;
+  bool fromHistory = false;
 
   bool get lone => exercises.length == 1 && routineId == null && !manual && course == null;
 
@@ -235,6 +237,8 @@ class WorkoutSession {
         if (trail.isNotEmpty) 'tr': [for (final t in trail) [t.ex, t.set]],
         if (ended case final why?) 'why': why.index,
         if (course case final run?) 'cr': run.toJson(),
+        if (reopened case final was?) 'ro': was.toJson(),
+        if (fromHistory) 'fh': true,
       };
 
   factory WorkoutSession.fromJson(Map<String, dynamic> j) => WorkoutSession()
@@ -260,6 +264,8 @@ class WorkoutSession {
     ..guide = GuideClock.fromJson(j['gd'])
     ..ended = j['why'] is num ? EndWhy.values.elementAtOrNull((j['why'] as num).toInt()) : null
     ..course = CourseRun.fromJson(j['cr'])
+    ..reopened = j['ro'] is Map ? LoggedSession.fromJson((j['ro'] as Map).cast<String, dynamic>()) : null
+    ..fromHistory = j['fh'] == true
     ..trail = [
       for (final t in j['tr'] is List ? j['tr'] as List : const [])
         if (t is List && t.length == 2 && t[0] is num && t[1] is num) (ex: (t[0] as num).toInt(), set: (t[1] as num).toInt()),

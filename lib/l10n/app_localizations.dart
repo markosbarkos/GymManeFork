@@ -4300,7 +4300,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteExerciseBody.
   ///
   /// In en, this message translates to:
-  /// **'"{name}" will be removed from your library and workouts. Your past sets are kept.'**
+  /// **'\"{name}\" will be removed from your library and workouts. Your past sets are kept.'**
   String deleteExerciseBody(String name);
 
   /// No description provided for @exportForStravaHint.
@@ -8779,6 +8779,12 @@ abstract class AppLocalizations {
   /// **'Keeps your streak, no reminder'**
   String get dayOffHint;
 
+  /// No description provided for @dayOffMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as day off'**
+  String get dayOffMark;
+
   /// No description provided for @dayOffTrained.
   ///
   /// In en, this message translates to:
@@ -10642,7 +10648,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpDayOffA.
   ///
   /// In en, this message translates to:
-  /// **'On Home, long press the day in your week. Your streak and the reminder leave it alone.'**
+  /// **'In Progress, tap the three dots, Past workouts, then the day. Your streak and the reminder leave it alone.'**
   String get helpDayOffA;
 
   /// No description provided for @helpImportQ.
@@ -10690,7 +10696,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpStreakA.
   ///
   /// In en, this message translates to:
-  /// **'With a weekly plan, a planned day without a workout breaks it. Mark the day off with a long press on Home, or turn on Settings › {section} › {row} so only your weekly goal counts.'**
+  /// **'A planned day without a workout breaks it, a rest day of your course doesn’t. Mark a day off under Past workouts, or turn on Settings › {section} › {row} so only your weekly goal counts.'**
   String helpStreakA(String section, String row);
 
   /// No description provided for @helpPlatesQ.
@@ -17747,8 +17753,7 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

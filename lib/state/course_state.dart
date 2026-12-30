@@ -584,8 +584,11 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   void courseBetter() {
-    final c = course;
-    if (c == null || c.sick == null) return;
+    final c = course, since = c?.sick;
+    if (c == null || since == null) return;
+    for (var d = dayOf(since); d.isBefore(todayDate()); d = shiftDays(d, 1)) {
+      if (!_trainedOn(d)) daysOff.putIfAbsent(dayIdOf(d), () => 'sick');
+    }
     c
       ..sick = null
       ..back = kBackWorkouts
@@ -818,6 +821,28 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   bool isCourseDay(DateTime day) => _courseDates.contains(dayOf(day));
+
+  @override
+  bool excusedOn(DateTime day) {
+    final sick = course?.sick;
+    return super.excusedOn(day) || sick != null && !dayOf(day).isBefore(dayOf(sick));
+  }
+
+  @override
+  int restRoom(DateTime day) {
+    final c = course;
+    if (rotating || c == null || c.off || dayOf(day).isBefore(dayOf(c.made))) return super.restRoom(day);
+    final step = sessions.reversed.where((s) => s.course != null && !s.dayKey.isAfter(day)).firstOrNull?.course ?? 1;
+    return _longestBreak(courseDaysIn(c.stepAt(step)));
+  }
+
+  int _longestBreak(int workouts) {
+    final days = [for (final x in trainTimes(workouts)) x.day]..sort();
+    if (days.isEmpty) return (7 / workouts).ceil();
+    return [
+      for (final (i, d) in days.indexed) i + 1 < days.length ? days[i + 1] - d : days.first + 7 - d,
+    ].reduce(math.max);
+  }
 
   @override
   bool hasPlanOn(DateTime day) => super.hasPlanOn(day) || isCourseDay(day);

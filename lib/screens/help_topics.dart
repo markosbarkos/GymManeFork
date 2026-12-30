@@ -47,7 +47,7 @@ List<HelpTopic> helpTopics() {
     HelpTopic('reps', t.helpRepsQ, t.helpRepsA, section: 'training', row: t.workoutsGoBy),
     HelpTopic('superset', t.helpSupersetQ, t.helpSupersetA, go: fit.goRoutines),
     HelpTopic('range', t.helpRangeQ, t.helpRangeA, go: fit.goRoutines),
-    HelpTopic('dayOff', t.helpDayOffQ, t.helpDayOffA, go: fit.goHome),
+    HelpTopic('dayOff', t.helpDayOffQ, t.helpDayOffA, go: fit.goHistory),
     HelpTopic('lb', t.helpLbQ, t.helpLbA(own, t.exerciseUnitSwitch('lb')), go: fit.goExercises),
     HelpTopic('import', t.helpImportQ, t.helpImportA(s('data'), t.importFromApp), section: 'data', row: t.importFromApp),
     HelpTopic('phone', t.helpPhoneQ, t.helpPhoneA(s('data'), t.importBackup), section: 'data', row: t.exportBackup),

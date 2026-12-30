@@ -540,4 +540,41 @@ void main() {
     expect(pick.food.kcal, 63);
     expect(pick.serving, '1 pot');
   });
+
+  test('decimales con coma sin comillas, menos de uno y energía en kJ', () {
+    final a = parseMealAi('{"items":[{"food":"Pan","grams":50,"kcal":130,"protein":4,5,"carbs":25,"fat":1,5}]}');
+    final pan = a.options.single.items.single;
+    expect((pan.protein, pan.carbs, pan.fat), (4.5, 25, 1.5));
+    final b = parseFoodAi('{"name":"Leche","grams":"1,000 ml","per100":{"energy":"197 kJ / 47 kcal","protein":"0,125 g","carbs":5,"fat":2}}')!;
+    expect((b.food.kcal, b.food.protein, b.food.grams), (47, 0.125, 1000));
+    final c = parseFoodAi('{"name":"Leche","grams":100,"per100":{"energy":"418.4 kJ","sodium":"0.4 g","protein":3}}')!;
+    expect(c.food.kcal, closeTo(100, 0.01));
+    expect(c.food.sodium, closeTo(400, 0.01));
+  });
+
+  group('QA-008 numbers of an answer are read as they are meant', () {
+    AiFood one(String fields) =>
+        parseMealAi('{"options":[{"name":"X","items":[{"name":"Rice",$fields}]}]}').options.single.items.single;
+
+    test('a small decimal is not a thousand times more', () {
+      expect(one('"grams":100,"kcal":100,"fat":"0.125"').fat, 0.125);
+      expect(one('"grams":100,"kcal":100,"fat":"0,125"').fat, 0.125);
+      expect(one('"grams":100,"kcal":"1,200"').kcal, 1200);
+    });
+
+    test('a decimal comma without quotes does not lose the food', () {
+      expect(one('"grams":100,"kcal":100,"fat":12,5').fat, 12.5);
+    });
+
+    test('kJ, and both units together', () {
+      expect(one('"grams":100,"kcal":"418.4 kJ","fat":1').kcal, closeTo(100, 0.1));
+      expect(one('"grams":100,"kcal":"1046 kJ (250 kcal)","fat":1').kcal, 250);
+    });
+
+    test('grams where milligrams are asked, and a thousands comma in an amount', () {
+      expect(one('"grams":100,"kcal":100,"sodium":"1.2 g"').sodium, 1200);
+      expect(one('"grams":100,"kcal":100,"sodium":"120 mg"').sodium, 120);
+      expect(one('"amount":"1,200 g","kcal":100').grams, 1200);
+    });
+  });
 }

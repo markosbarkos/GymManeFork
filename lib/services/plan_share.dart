@@ -190,7 +190,7 @@ int? _repsMax(Map<Object?, Object?> map, int? low) {
   final explicit = _int(_value(map, _repMaxKeys));
   final raw = _value(map, _repKeys);
   final fromText = raw is String ? RegExp(r'(\d+)\s*(?:-|–|—|to|a)\s*(\d+)').firstMatch(raw)?.group(2) : null;
-  final max = explicit ?? (fromText == null ? null : int.parse(fromText));
+  final max = explicit ?? (fromText == null ? null : int.tryParse(fromText));
   return max != null && low != null && max > low ? max : null;
 }
 
@@ -209,20 +209,23 @@ String _string(Object? v) => v is String ? v.trim() : (v is num ? '$v' : '');
 
 bool _isLb(Object? v) => v is String && RegExp(r'^\s*(lb|lbs|pounds?)\s*$', caseSensitive: false).hasMatch(v);
 
+int? _round(num v) => v.isFinite ? v.round() : null;
+
 int? _int(Object? v) {
-  if (v is num) return v.round();
+  if (v is num) return _round(v);
   if (v is String) {
     final m = RegExp(r'\d+').firstMatch(v);
-    return m == null ? null : int.parse(m.group(0)!);
+    return m == null ? null : int.tryParse(m.group(0)!);
   }
   return null;
 }
 
 double? _double(Object? v) {
-  if (v is num) return v.toDouble();
+  if (v is num) return v.isFinite ? v.toDouble() : null;
   if (v is String) {
     final m = RegExp(r'\d+(?:[.,]\d+)?').firstMatch(v);
-    return m == null ? null : double.tryParse(m.group(0)!.replaceAll(',', '.'));
+    final n = m == null ? null : double.tryParse(m.group(0)!.replaceAll(',', '.'));
+    return n != null && n.isFinite ? n : null;
   }
   return null;
 }
@@ -235,10 +238,10 @@ double? _weight(Object? v, bool lb) {
 }
 
 int? _seconds(Object? v) {
-  if (v is num) return v.round();
+  if (v is num) return _round(v);
   if (v is! String) return null;
   final s = v.trim().toLowerCase();
-  final clock = RegExp(r'^(\d+):(\d{1,2})(?::(\d{1,2}))?$').firstMatch(s);
+  final clock = RegExp(r'^(\d{1,4}):(\d{1,2})(?::(\d{1,2}))?$').firstMatch(s);
   if (clock != null) {
     final a = int.parse(clock.group(1)!), b = int.parse(clock.group(2)!);
     final c = clock.group(3);
@@ -510,6 +513,7 @@ List<PlanRoutine> _parseCsv(String raw) {
       name,
       _int(cell(r, sets)),
       reps: _int(cell(r, reps)),
+      repsMax: _repsMax({'reps': cell(r, reps)}, _int(cell(r, reps))),
       weightKg: _weight(cell(r, weight), lb),
       restSec: _seconds(cell(r, rest)),
       sec: _seconds(cell(r, time)),

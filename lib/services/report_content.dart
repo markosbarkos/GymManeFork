@@ -155,7 +155,7 @@ List<ReportBlock> _trainingSummary(RangeReport r) {
               l.name,
               '${l.sessions}',
               '${l.sets}',
-              l.best > 0 ? fit.weightLabel(l.best) : '–',
+              l.best > 0 ? fit.weightLabelFor(l.id, l.best) : '–',
               l.change == null ? '–' : '${l.change! >= 0 ? '+' : ''}${l.change!.round()} %',
             ],
         ],
@@ -336,7 +336,7 @@ List<ReportBlock> _sessionGroups(LoggedSession s) => [
             trailing: t.setCount(e.workingSets.length),
             lines: [
               for (final (i, x) in e.sets.indexed)
-                '${i + 1}. ${fit.setText(x)}${x.note.isEmpty ? '' : ' — ${x.note.replaceAll('\n', ' ')}'}',
+                '${i + 1}. ${fit.setText(e.id, x)}${x.note.isEmpty ? '' : ' — ${x.note.replaceAll('\n', ' ')}'}',
             ],
           ),
     ];
