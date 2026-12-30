@@ -122,7 +122,8 @@ void main() {
       fit.resetAllData();
     });
 
-    bool can(String id, [String? at]) => fit.canDo(fit.exerciseById(id)!, at: at);
+    bool can(String id, [String? at]) => (at == null ? fit.spots : [at])
+        .any((spot) => canDoWith(fit.exerciseById(id)!, fit.gear[spot] ?? const {}, spot));
 
     test('every item has a name and every exercise asks only for things the app knows', () {
       expect({for (final i in kItems) t.itemName(i)}, hasLength(kItems.length));

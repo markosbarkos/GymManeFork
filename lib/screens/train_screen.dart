@@ -14,6 +14,7 @@ import '../widgets/body_map.dart';
 import '../widgets/exercise_media.dart';
 import '../widgets/exercise_preview.dart';
 import '../widgets/guide_kit.dart';
+import '../widgets/look_kit.dart';
 import '../widgets/svg_icon.dart';
 import '../widgets/ui_kit.dart';
 import 'exercise_picker.dart';
@@ -54,10 +55,6 @@ class _TrainScreenState extends State<TrainScreen> {
                   RoundBtn(icon: Ic.chevronLeft, onTap: fit.trainBack)
                 else
                   RoundBtn(icon: Ic.closeThin, onTap: fit.closeTrain),
-                if (!review) ...[
-                  Text(titleCase(t.train), style: AppTheme.f(18, weight: FontWeight.w800, color: gc.text)),
-                  const SizedBox(width: 36),
-                ],
               ],
             ),
           ),
@@ -81,26 +78,19 @@ class _TrainScreenState extends State<TrainScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(t.step1.toUpperCase(),
-            style: AppTheme.f(10.5,
-                weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.5)),
-        const SizedBox(height: 4),
-        Text(t.chooseFocus, style: AppTheme.f(28, weight: FontWeight.w800, color: gc.text)),
+        Semantics(
+          header: true,
+          child: Text(t.tapMuscles, style: AppTheme.f(30, weight: FontWeight.w800, color: gc.text, height: 38 / 30)),
+        ),
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: gc.bgRaised,
-            borderRadius: BorderRadius.circular(24),
-          ),
+          decoration: BoxDecoration(color: Place.train.card, borderRadius: BorderRadius.circular(36)),
           child: BodyMap(
             selected: fit.selectedMuscles.toSet(),
             onToggle: fit.toggleMuscle,
           ),
         ),
-        const SizedBox(height: 6),
-        Text(t.tapMuscles,
-            textAlign: TextAlign.center, style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary)),
         const SizedBox(height: 14),
         Container(
           constraints: const BoxConstraints(minHeight: 38),
@@ -116,14 +106,14 @@ class _TrainScreenState extends State<TrainScreen> {
         const SizedBox(height: 18),
         PrimaryButton(
           label: t.continueBtn,
+          height: 58,
           bg: hasSel ? gc.ember : gc.bgRaised2,
           fg: hasSel ? gc.onEmber : gc.textTertiary,
           onTap: fit.trainContinue,
         ),
         const SizedBox(height: 26),
-        Text(t.orStartWith.toUpperCase(),
-            style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
-        const SizedBox(height: 10),
+        Text(t.orStartWith, style: AppTheme.f(20, weight: FontWeight.w800, color: gc.text)),
+        const SizedBox(height: 12),
         IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
@@ -143,13 +133,13 @@ class _TrainScreenState extends State<TrainScreen> {
         onTap: () => fit.startKindWorkout(kind),
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(28)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(color: gc.accentSoft, borderRadius: BorderRadius.circular(12)),
-              child: Icon(icon, size: 19, color: gc.accent),
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: gc.accentSoft, borderRadius: BorderRadius.circular(16)),
+              child: Icon(icon, size: 21, color: gc.accent),
             ),
             const SizedBox(height: 14),
             Text(title, style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text)),

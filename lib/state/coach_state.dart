@@ -92,9 +92,6 @@ mixin CoachState on FitCore, ToolsState, LibraryState, SettingsState, PlacesStat
     ];
   }
 
-  bool canDo(Exercise e, {String? at}) =>
-      (at == null ? spots : [at]).any((s) => canDoWith(e, gear[s] ?? const {}, s));
-
   List<({int day, FreeTime time})> trainTimes(int days) => [
         for (final d in freeWeek.spread(days)) (day: d, time: freeWeek.best(d)!),
       ];

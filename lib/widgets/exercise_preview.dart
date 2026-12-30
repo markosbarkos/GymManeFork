@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,8 +24,10 @@ Future<void> showExercisePreview(BuildContext context, Exercise ex,
     {bool suggestions = false, bool details = false, ValueGetter<bool>? added, VoidCallback? onAdd}) {
   HapticFeedback.selectionClick();
   FocusManager.instance.primaryFocus?.unfocus();
-  return showAppDialog<void>(
+  return showAppSheet<void>(
     context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
     builder: (_) => _ExercisePreview(ex: ex, suggestions: suggestions, details: details, added: added, onAdd: onAdd),
   );
 }
@@ -87,98 +91,65 @@ class _ExercisePreviewState extends State<_ExercisePreview> {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final pad = MediaQuery.viewPaddingOf(context);
     final video = _video;
     final short = video == null ? shortSteps(ex) : const <String>[];
     final steps = short.isEmpty ? fit.activeExerciseSteps(ex) : short;
-    return Center(
-      child: Padding(
-      padding: EdgeInsets.fromLTRB(16, pad.top + 24, 16, pad.bottom + 24),
-      child: Material(
-        color: gc.bgRaised,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
-          side: BorderSide(color: gc.border),
-        ),
-        child: AnimatedBuilder(
-          animation: fit,
-          builder: (context, _) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Flexible(
-                child: SheetScroll(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Stack(children: [
-                        video == null
-                            ? ExerciseMedia(ex: ex, height: 250, radius: 20, live: true, bordered: false)
-                            : _VideoStage(controller: video),
-                        Positioned(
-                          top: 14,
-                          left: widget.onAdd == null ? null : 14,
-                          right: widget.onAdd == null ? 14 : null,
-                          child: Semantics(
-                            button: true,
-                            label: MaterialLocalizations.of(context).closeButtonLabel,
-                            child: Pressable(
-                              onTap: () => Navigator.of(context).pop(),
-                              scale: 0.9,
-                              child: Container(
-                                width: 34,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.45),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(PhosphorIconsBold.x, size: 14, color: Colors.white),
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (widget.onAdd != null) Positioned(top: 14, right: 14, child: _addButton(gc)),
-                      ]),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 20, 8, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(exerciseName(ex),
-                                style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, height: 1.1)),
-                            const SizedBox(height: 16),
-                            _facts(gc),
-                            if (steps.isNotEmpty) ...[
-                              const SizedBox(height: 24),
-                              Text(titleCase(t.howTo),
-                                  style: AppTheme.f(17, weight: FontWeight.w700, color: gc.text)),
-                              if (video != null) ...[
-                                const SizedBox(height: 4),
-                                Text(t.videoMarksHint,
-                                    style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
-                              ],
-                              const SizedBox(height: 14),
-                              for (var i = 0; i < steps.length; i++) ...[
-                                _step(gc, i, steps[i], video),
-                                if (i < steps.length - 1) const SizedBox(height: 12),
-                              ],
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (widget.suggestions) _suggestRow(gc),
-              if (widget.details) _detailsRow(gc),
-            ],
+    return AnimatedBuilder(
+      animation: fit,
+      builder: (context, _) => AppSheet(scroll: false, children: [
+        Flexible(
+          child: SheetScroll(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Stack(children: [
+                video == null
+                    ? ExerciseMedia(
+                        ex: ex,
+                        height: math.min(250, MediaQuery.sizeOf(context).height * 0.36),
+                        radius: 26,
+                        live: true,
+                        bordered: false)
+                    : _VideoStage(controller: video),
+                if (widget.onAdd != null) Positioned(top: 14, right: 14, child: _addButton(gc)),
+              ]),
+              const SizedBox(height: 20),
+              Text(exerciseName(ex), style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, height: 1.1)),
+              const SizedBox(height: 16),
+              _facts(gc),
+              if (steps.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Text(titleCase(t.howTo), style: AppTheme.f(17, weight: FontWeight.w700, color: gc.text)),
+                if (video != null) ...[
+                  const SizedBox(height: 4),
+                  Text(t.videoMarksHint,
+                      style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
+                ],
+                const SizedBox(height: 14),
+                for (var i = 0; i < steps.length; i++) ...[
+                  _step(gc, i, steps[i], video),
+                  if (i < steps.length - 1) const SizedBox(height: 12),
+                ],
+              ],
+            ]),
           ),
         ),
-      ),
-      ),
+        if (widget.suggestions || widget.details) ...[
+          const SizedBox(height: 16),
+          OptionGroup([
+            if (widget.suggestions)
+              OptionItem(t.suggestInWorkouts,
+                  icon: PhosphorIconsRegular.sparkle,
+                  trailing: TinySwitch(on: fit.suggests(ex.id)),
+                  onTap: () => fit.toggleSuggest(ex.id)),
+            if (widget.details)
+              OptionItem(t.openExerciseSettings,
+                  icon: PhosphorIconsRegular.slidersHorizontal,
+                  trailing: Icon(PhosphorIconsBold.caretRight, size: 13, color: gc.textTertiary), onTap: () {
+                Navigator.of(context).pop();
+                fit.openExercise(ex.id);
+              }),
+          ]),
+        ],
+      ]),
     );
   }
 
@@ -197,50 +168,13 @@ class _ExercisePreviewState extends State<_ExercisePreview> {
     );
   }
 
-  Widget _suggestRow(GymColors gc) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => fit.toggleSuggest(ex.id),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-          decoration: BoxDecoration(border: Border(top: BorderSide(color: gc.border))),
-          child: Row(children: [
-            Icon(PhosphorIconsRegular.sparkle, size: 18, color: gc.textSecondary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(t.suggestInWorkouts, style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
-            ),
-            TinySwitch(on: fit.suggests(ex.id)),
-          ]),
-        ),
-      );
-
-  Widget _detailsRow(GymColors gc) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          Navigator.of(context).pop();
-          fit.openExercise(ex.id);
-        },
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-          decoration: BoxDecoration(border: Border(top: BorderSide(color: gc.border))),
-          child: Row(children: [
-            Icon(PhosphorIconsRegular.slidersHorizontal, size: 18, color: gc.textSecondary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(t.openExerciseSettings, style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
-            ),
-            Icon(PhosphorIconsBold.caretRight, size: 13, color: gc.textTertiary),
-          ]),
-        ),
-      );
-
   Widget _facts(GymColors gc) {
     final facts = [
       _meta(gc, t.primaryLabel, muscleLabel(ex.primary)),
       _meta(gc, t.secondaryLabel, ex.secondary.isEmpty ? t.none : ex.secondary.map(muscleLabel).join(', ')),
       _meta(gc, t.equipmentLabel, t.equipment(ex.equipment)),
     ];
-    final tight = MediaQuery.textScalerOf(context).scale(1) * 240 > MediaQuery.sizeOf(context).width - 108;
+    final tight = MediaQuery.textScalerOf(context).scale(1) * 240 > MediaQuery.sizeOf(context).width - 76;
     if (tight) return Wrap(spacing: 22, runSpacing: 12, children: facts);
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       for (final (i, fact) in facts.indexed) ...[

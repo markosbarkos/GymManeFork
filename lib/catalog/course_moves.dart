@@ -90,6 +90,8 @@ const Map<CourseSlot, List<String>> kCourseSeconds = {
     'single-leg-glute-bridge',
     'glute-bridge-march',
     'glute-bridge',
+    'bodyweight-romanian-deadlift',
+    'bodyweight-good-morning',
   ],
 };
 
@@ -157,6 +159,7 @@ const Map<CourseExtra, List<String>> kCourseExtras = {
     'prone-y-raise',
     'reverse-snow-angel',
     'prone-t-raise',
+    'shoulder-blade-squeeze',
   ],
   CourseExtra.sides: [
     'MvQPqVW',
@@ -166,5 +169,7 @@ const Map<CourseExtra, List<String>> kCourseExtras = {
     'cross-body-crunch',
     'knee-side-plank',
     'qaZVsGk',
+    'standing-knee-to-elbow',
+    'cross-body-mountain-climber',
   ],
 };

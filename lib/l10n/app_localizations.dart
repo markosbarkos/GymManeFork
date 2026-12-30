@@ -259,18 +259,6 @@ abstract class AppLocalizations {
   /// **'TRAIN'**
   String get train;
 
-  /// No description provided for @step1.
-  ///
-  /// In en, this message translates to:
-  /// **'STEP 1 OF 2'**
-  String get step1;
-
-  /// No description provided for @chooseFocus.
-  ///
-  /// In en, this message translates to:
-  /// **'CHOOSE YOUR FOCUS'**
-  String get chooseFocus;
-
   /// No description provided for @tapMuscles.
   ///
   /// In en, this message translates to:

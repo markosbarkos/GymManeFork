@@ -793,6 +793,33 @@ void main() {
       expect(again(), contains(loved));
     });
 
+    test('outdoors without a mat it stays off the ground where it can', () {
+      fit
+        ..toggleSpot('outdoors')
+        ..toggleSpot('home')
+        ..finishSetup();
+      expect(fit.courseSpot, 'outdoors');
+      expect(fit.gear['outdoors'], isEmpty);
+      fit.course!
+        ..step = 62
+        ..best = 62;
+      Set<String> all() => {
+            for (var n = 0; n < 24; n++)
+              for (final m in (fit.course!..count = n, fit.courseMoves(tired: const {})).$2)
+                if (!kCourseLadder.values.any((rungs) => rungs.any((ids) => ids.contains(m.base)))) m.ex.id,
+          };
+      final bare = all().where(isOnFloor);
+      fit.toggleItem('outdoors', 'mat');
+      final soft = all().where(isOnFloor);
+      expect(soft.length, greaterThan(bare.length));
+      for (final id in bare) {
+        final list = [...kCourseSeconds.values, ...kCourseExtras.values].firstWhere((ids) => ids.contains(id));
+        final standing = [for (final x in list) if (!isOnFloor(x)) fit.exerciseById(x)!];
+        expect(standing.where((e) => canDoWith(e, const {}, 'outdoors') && (fit.hardnessOf(e) ?? 0) < 4), isEmpty,
+            reason: id);
+      }
+    });
+
     test('time off is noticed once', () {
       fit.finishSetup();
       play(answer: 0);

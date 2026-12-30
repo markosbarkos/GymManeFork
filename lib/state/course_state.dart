@@ -147,6 +147,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return !isArchived(e.id) && canDoWith(e, gear[spot] ?? const {}, spot.isEmpty ? kSpots.first : spot);
   }
 
+  bool _onBareGround(Exercise e) =>
+      courseSpot == 'outdoors' && !gear['outdoors']!.contains('mat') && isOnFloor(e.id);
+
   Exercise? _firstHere(Iterable<String> ids) {
     for (final id in ids) {
       if (exerciseById(id) case final e? when _canHere(e)) return e;
@@ -229,7 +232,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
           : muscleShares(e)
               .entries
               .fold(0.0, (n, m) => n + ((tired[m.key] ?? 0) + (planned[m.key] ?? 0)) * m.value);
-      final score = load * 10 + (top - own).abs() - (favorites[id] == true ? 1 : 0);
+      final score = load * 10 + (top - own).abs() - (favorites[id] == true ? 1 : 0) + (_onBareGround(e) ? 3 : 0);
       if (score < least) {
         least = score;
         best = e;
@@ -342,7 +345,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
             if ((hardnessOf(e) ?? 0) <= _mainOwn(s, courseSlotOf(e)) * 1.1) e,
     ];
     final loved = [for (final e in all) if (favorites[e.id] == true) e];
-    final fits = loved.isEmpty ? all : loved;
+    final standing = [for (final e in all) if (!_onBareGround(e)) e];
+    final fits = loved.isNotEmpty ? loved : (standing.isEmpty ? all : standing);
     return fits.isEmpty ? null : fits[turn % math.min(3, fits.length)];
   }
 

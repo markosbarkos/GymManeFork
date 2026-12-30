@@ -97,12 +97,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get train => 'TRAIN';
 
   @override
-  String get step1 => 'STEP 1 OF 2';
-
-  @override
-  String get chooseFocus => 'CHOOSE YOUR FOCUS';
-
-  @override
   String get tapMuscles => 'Tap what you want to train';
 
   @override
