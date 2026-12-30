@@ -52,6 +52,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
   List<Exercise> get _filtered => fit.exercisesMatching(_q);
 
   void _clearSearch() {
+    if (!mounted) return;
     _search.clear();
     setState(() => _q = '');
   }
@@ -180,6 +181,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
           Semantics(
             button: true,
             selected: kFolderHues[i] == current,
+            label: '${t.gymPassColor} ${i + 1}',
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => fit.setRoutineColor(_id, i),
@@ -239,7 +241,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
                 scale: 0.85,
                 onTap: () => _shareIntro(routine),
                 child: Padding(
-                  padding: const EdgeInsets.all(6),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
                   child: Icon(PhosphorIconsRegular.shareNetwork, size: 19, color: gc.textTertiary),
                 ),
               ),
@@ -252,18 +254,22 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
               scale: 0.85,
               onTap: () => fit.openRoutine(fit.duplicateRoutine(_id)),
               child: Padding(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
                 child: Icon(PhosphorIconsRegular.copySimple, size: 19, color: gc.textTertiary),
               ),
             ),
           ),
           const SizedBox(width: 4),
-          Pressable(
-            scale: 0.85,
-            onTap: _confirmDelete,
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Icon(PhosphorIconsRegular.trash, size: 20, color: gc.textTertiary),
+          Semantics(
+            button: true,
+            label: t.deleteRoutine,
+            child: Pressable(
+              scale: 0.85,
+              onTap: _confirmDelete,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+                child: Icon(PhosphorIconsRegular.trash, size: 20, color: gc.textTertiary),
+              ),
             ),
           ),
         ]),
@@ -546,9 +552,9 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
       builder: (sheet) {
         final gc = sheet.gc;
         return Container(
-          padding: sheetPad(sheet),
           decoration: sheetDecoration(gc),
-          child: Column(
+          clipBehavior: Clip.antiAlias,
+          child: SheetScroll(padding: sheetPad(sheet), child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -589,7 +595,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
                 },
               ),
             ],
-          ),
+          )),
         );
       },
     );
@@ -665,11 +671,15 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
             ),
           ),
         ),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _openPlan(slot, ex),
-          onLongPress: () => showExercisePreview(context, ex),
-          child: SizedBox(width: 44, child: ExerciseMedia(ex: ex, height: 44, radius: 10)),
+        Semantics(
+          button: true,
+          label: exerciseName(ex),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _openPlan(slot, ex),
+            onLongPress: () => showExercisePreview(context, ex),
+            child: SizedBox(width: 44, child: ExerciseMedia(ex: ex, height: 44, radius: 10)),
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -824,9 +834,13 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
           borderRadius: BorderRadius.circular(18),
         ),
         child: Row(children: [
-          GestureDetector(
-            onTap: () => _preview(ex),
-            child: SizedBox(width: 44, child: ExerciseMedia(ex: ex, height: 44, radius: 10)),
+          Semantics(
+            button: true,
+            label: exerciseName(ex),
+            child: GestureDetector(
+              onTap: () => _preview(ex),
+              child: SizedBox(width: 44, child: ExerciseMedia(ex: ex, height: 44, radius: 10)),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1239,13 +1253,15 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(titleCase(t.restInRoutine), style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
-              const SizedBox(height: 3),
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: own != null ? () => fit.setRoutineRest(routine.id, slot, null) : null,
-                child: Text(own != null ? t.restInRoutineReset : t.restInRoutineHint,
-                    style: AppTheme.f(11.5,
-                        weight: FontWeight.w500, color: own != null ? gc.accent : gc.textSecondary, height: 1.3)),
+                child: Padding(
+                  padding: EdgeInsets.only(top: 3, bottom: own != null ? 8 : 0),
+                  child: Text(own != null ? t.restInRoutineReset : t.restInRoutineHint,
+                      style: AppTheme.f(11.5,
+                          weight: FontWeight.w500, color: own != null ? gc.accent : gc.textSecondary, height: 1.3)),
+                ),
               ),
             ],
           ),
@@ -1470,14 +1486,18 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
         ),
         const SizedBox(width: 8),
         for (final c in cells) ...[c, const SizedBox(width: 6)],
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: plan.length > 1 ? () => save([...plan]..removeAt(i)) : null,
-          child: SizedBox(
-            width: 30,
-            height: 34,
-            child: Icon(PhosphorIconsRegular.x,
-                size: 14, color: plan.length > 1 ? gc.textTertiary : Colors.transparent),
+        Semantics(
+          button: plan.length > 1,
+          label: plan.length > 1 ? t.removeSet : null,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: plan.length > 1 ? () => save([...plan]..removeAt(i)) : null,
+            child: SizedBox(
+              width: 30,
+              height: 34,
+              child: Icon(PhosphorIconsRegular.x,
+                  size: 14, color: plan.length > 1 ? gc.textTertiary : Colors.transparent),
+            ),
           ),
         ),
       ]),

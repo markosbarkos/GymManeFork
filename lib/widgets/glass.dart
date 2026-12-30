@@ -236,10 +236,14 @@ class _PullToCloseState extends State<_PullToClose> {
               left: 0,
               right: 0,
               child: Center(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _close,
-                  child: const SizedBox(width: 120, height: 28),
+                child: Semantics(
+                  button: true,
+                  label: MaterialLocalizations.of(context).closeButtonLabel,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _close,
+                    child: const SizedBox(width: 120, height: 28),
+                  ),
                 ),
               ),
             ),

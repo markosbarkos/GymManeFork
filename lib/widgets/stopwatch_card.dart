@@ -80,14 +80,18 @@ class _StopwatchCardState extends State<StopwatchCard> {
                     style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary)),
               ),
             ),
-          GestureDetector(
-            onTap: _toggle,
-            child: Container(
-              width: compact ? 38 : 44,
-              height: compact ? 38 : 44,
-              decoration: BoxDecoration(color: running ? gc.bgRaised2 : gc.ember, shape: BoxShape.circle),
-              child: Icon(running ? PhosphorIconsFill.pause : PhosphorIconsFill.play,
-                  size: 20, color: running ? gc.text : gc.onEmber),
+          Semantics(
+            button: true,
+            label: '${t.stopwatch}, ${running ? t.livePause : t.liveResume}',
+            child: GestureDetector(
+              onTap: _toggle,
+              child: Container(
+                width: compact ? 38 : 44,
+                height: compact ? 38 : 44,
+                decoration: BoxDecoration(color: running ? gc.bgRaised2 : gc.ember, shape: BoxShape.circle),
+                child: Icon(running ? PhosphorIconsFill.pause : PhosphorIconsFill.play,
+                    size: 20, color: running ? gc.text : gc.onEmber),
+              ),
             ),
           ),
         ],

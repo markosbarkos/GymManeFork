@@ -34,13 +34,14 @@ class GuideScreen extends StatefulWidget {
 }
 
 class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStateMixin {
-  late final Ticker _ticker = createTicker((_) => _beat.value++);
+  late final Ticker _ticker;
   final _beat = ValueNotifier(0);
   GuideClock? _weighing;
 
   @override
   void initState() {
     super.initState();
+    _ticker = createTicker((_) => _beat.value++);
     fit.addListener(_follow);
     if (fit.guide?.running ?? false) _ticker.start();
   }

@@ -2275,12 +2275,13 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       trackers.addAll(Tracker.values.where((t) => !kTrackersOffByDefault.contains(t)));
     }
     final shake = j?['shake'] as String? ?? '';
-    shakeFoodId = foods.any((f) => f.id == shake) ? shake : '';
+    bool known(String id) => id.startsWith(kLibraryPrefix) || foods.any((f) => f.id == id);
+    shakeFoodId = known(shake) ? shake : '';
     final tagged = j?['shakes'];
     shakeFoods
       ..clear()
       ..addAll(tagged is List
-          ? {...tagged.whereType<String>().where((id) => foods.any((f) => f.id == id))}
+          ? {...tagged.whereType<String>().where(known)}
           : [if (shakeFoodId.isNotEmpty) shakeFoodId]);
     if (!shakeFoods.contains(shakeFoodId)) shakeFoodId = shakeFoods.isEmpty ? '' : shakeFoods.first;
     shakeMix

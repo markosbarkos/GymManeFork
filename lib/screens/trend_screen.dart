@@ -639,6 +639,7 @@ class _BigTrend extends StatelessWidget {
 
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
         onTapUp: (d) {
           final i = nearest(d.localPosition.dx);
           onTouch(i == touch ? null : i);

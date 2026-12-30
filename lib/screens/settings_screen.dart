@@ -1154,6 +1154,14 @@ class SettingsScreen extends StatelessWidget {
       bytes = null;
     }
     if (!context.mounted) return;
+    try {
+      await _readImport(context, bytes, fits, gpxs);
+    } catch (_) {
+      if (context.mounted) _snack(context, t.importReadFailed);
+    }
+  }
+
+  Future<void> _readImport(BuildContext context, Uint8List? bytes, List<Uint8List> fits, List<String> gpxs) async {
     if (bytes != null && fits.isEmpty && gpxs.isEmpty && bytes.length > 2 && bytes[0] == 0x50 && bytes[1] == 0x4B) {
       fits.addAll(fitFilesFromZip(bytes));
       gpxs.addAll(gpxFilesFromZip(bytes));
@@ -1205,7 +1213,7 @@ class SettingsScreen extends StatelessWidget {
           return;
         }
       } else {
-        raw = utf8.decode(bytes, allowMalformed: true);
+        raw = decodeImportText(bytes);
       }
     } catch (_) {
       raw = null;
@@ -1289,9 +1297,9 @@ class SettingsScreen extends StatelessWidget {
         final gc = sheet.gc;
         return StatefulBuilder(
           builder: (sheet, setSheet) => Container(
-            padding: sheetPad(sheet),
             decoration: sheetDecoration(gc),
-            child: Column(
+            clipBehavior: Clip.antiAlias,
+            child: SheetScroll(padding: sheetPad(sheet), child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1423,7 +1431,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
+            )),
           ),
         );
       },
@@ -1801,9 +1809,9 @@ class _AlarmSoundSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = fit.alarmSoundName ?? t.alarmDefaultName;
     return Container(
-      padding: sheetPad(context),
       decoration: sheetDecoration(context.gc),
-      child: Column(
+      clipBehavior: Clip.antiAlias,
+      child: SheetScroll(padding: sheetPad(context), child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1818,7 +1826,7 @@ class _AlarmSoundSheet extends StatelessWidget {
               OptionItem(t.alarmReset, icon: PhosphorIconsRegular.arrowCounterClockwise, onTap: onReset!),
           ]),
         ],
-      ),
+      )),
     );
   }
 }
@@ -1976,40 +1984,48 @@ class _ProfileSheetState extends State<_ProfileSheet> {
             right: 0,
             top: 0,
             height: 120,
-            child: GestureDetector(
-              onTap: _pickBanner,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: gc.bgRaised2,
-                  borderRadius: BorderRadius.circular(24),
-                  image: DecorationImage(
-                    image: banner == null ? kDefaultBanner : MemoryImage(banner),
-                    fit: BoxFit.cover,
+            child: Semantics(
+                     button: true,
+                     label: t.changeCover,
+                     child: GestureDetector(
+                onTap: _pickBanner,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: gc.bgRaised2,
+                    borderRadius: BorderRadius.circular(24),
+                    image: DecorationImage(
+                      image: banner == null ? kDefaultBanner : MemoryImage(banner),
+                      fit: BoxFit.cover,
+                    ),
                   ),
+                  alignment: Alignment.topRight,
+                  padding: const EdgeInsets.all(10),
+                  child: chip(PhosphorIconsRegular.image),
                 ),
-                alignment: Alignment.topRight,
-                padding: const EdgeInsets.all(10),
-                child: chip(PhosphorIconsRegular.image),
               ),
-            ),
+                   ),
           ),
           Positioned(
             left: 14,
             top: 74,
-            child: GestureDetector(
-              onTap: _pickPhoto,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(color: sheet, shape: BoxShape.circle),
-                    child: ProfileAvatar(size: 82),
-                  ),
-                  Positioned(right: 0, bottom: 2, child: chip(PhosphorIconsRegular.camera)),
-                ],
+            child: Semantics(
+                     button: true,
+                     label: t.yourPicture,
+                     child: GestureDetector(
+                onTap: _pickPhoto,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(color: sheet, shape: BoxShape.circle),
+                      child: ProfileAvatar(size: 82),
+                    ),
+                    Positioned(right: 0, bottom: 2, child: chip(PhosphorIconsRegular.camera)),
+                  ],
+                ),
               ),
-            ),
+                   ),
           ),
           Positioned(
             left: 118,
@@ -2360,6 +2376,7 @@ class _SettingsHomeState extends State<_SettingsHome> {
         bottom: false,
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
+          excludeFromSemantics: true,
           onTap: _focus.unfocus,
           child: Column(children: [
             Padding(

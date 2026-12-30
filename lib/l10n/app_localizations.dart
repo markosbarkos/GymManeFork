@@ -3403,6 +3403,24 @@ abstract class AppLocalizations {
   /// **'Remove cover'**
   String get removeCover;
 
+  /// No description provided for @changeCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Change cover'**
+  String get changeCover;
+
+  /// No description provided for @stepLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get stepLess;
+
+  /// No description provided for @stepMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get stepMore;
+
   /// No description provided for @startTitle.
   ///
   /// In en, this message translates to:
@@ -11298,6 +11316,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rest'**
   String get recoveryRest;
+
+  /// No description provided for @recoveryTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 10 seconds, so it wasn’t saved'**
+  String get recoveryTooShort;
 
   /// No description provided for @recoveryStart.
   ///

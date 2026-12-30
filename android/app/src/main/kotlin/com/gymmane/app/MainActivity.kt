@@ -1,5 +1,6 @@
 package com.gymmane.app
 
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -20,6 +21,8 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterShellArgs
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
+import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity() {
     private var pendingSound: MethodChannel.Result? = null
@@ -105,7 +108,7 @@ class MainActivity : FlutterActivity() {
                 result.notImplemented()
                 return@setMethodCallHandler
             }
-            result.success(takeIncoming(intent))
+            takeIncoming(intent) { result.success(it) }
         }
         incomingChannel = incoming
 
@@ -397,8 +400,7 @@ class MainActivity : FlutterActivity() {
             HealthBridge.channel?.invokeMethod("usage", null)
             return
         }
-        val text = takeIncoming(intent) ?: return
-        incomingChannel?.invokeMethod("incoming", text)
+        takeIncoming(intent) { text -> if (text != null) incomingChannel?.invokeMethod("incoming", text) }
     }
 
     override fun onResume() {
@@ -419,18 +421,20 @@ class MainActivity : FlutterActivity() {
         return route
     }
 
-    private fun takeIncoming(intent: Intent?): String? {
-        if (intent == null || intent.action == Intent.ACTION_VIEW_PERMISSION_USAGE) return null
-        if (intent.action == android.nfc.NfcAdapter.ACTION_NDEF_DISCOVERED) return null
-        val text = when (intent.action) {
-            Intent.ACTION_VIEW -> intent.data?.let { readText(it) }
-            Intent.ACTION_SEND -> streamOf(intent)?.let { readText(it) }
-                ?: intent.getStringExtra(Intent.EXTRA_TEXT)
-            else -> null
-        }
+    private fun takeIncoming(intent: Intent?, done: (String?) -> Unit) {
+        if (intent == null || intent.action == Intent.ACTION_VIEW_PERMISSION_USAGE) return done(null)
+        if (intent.action == android.nfc.NfcAdapter.ACTION_NDEF_DISCOVERED) return done(null)
+        val sent = intent.action == Intent.ACTION_SEND
+        val file = if (sent) streamOf(intent) else intent.data.takeIf { intent.action == Intent.ACTION_VIEW }
+        val words = if (sent) intent.getStringExtra(Intent.EXTRA_TEXT) else null
         intent.action = Intent.ACTION_MAIN
         intent.data = null
-        return text
+        if (file == null) return done(words)
+        val resolver = applicationContext.contentResolver
+        thread {
+            val text = readText(resolver, file) ?: words
+            Handler(Looper.getMainLooper()).post { done(text) }
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -441,10 +445,16 @@ class MainActivity : FlutterActivity() {
             intent.getParcelableExtra(Intent.EXTRA_STREAM)
         }
 
-    private fun readText(uri: Uri): String? = try {
-        contentResolver.openInputStream(uri)?.use { stream ->
-            val bytes = stream.readBytes()
-            if (bytes.size > 2_000_000) null else String(bytes, Charsets.UTF_8)
+    private fun readText(resolver: ContentResolver, uri: Uri): String? = try {
+        resolver.openInputStream(uri)?.use { stream ->
+            val all = ByteArrayOutputStream()
+            val part = ByteArray(16_384)
+            var n = stream.read(part)
+            while (n >= 0 && all.size() <= INCOMING_MOST) {
+                all.write(part, 0, n)
+                n = stream.read(part)
+            }
+            if (all.size() > INCOMING_MOST) null else String(all.toByteArray(), Charsets.UTF_8)
         }
     } catch (e: Exception) {
         null
@@ -468,6 +478,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val SOUND_REQUEST = 7311
         private const val RELEASE_GRACE_MS = 3000L
+        private const val INCOMING_MOST = 2_000_000
 
         private var kept: FlutterEngine? = null
         private var keepScreenOn = false

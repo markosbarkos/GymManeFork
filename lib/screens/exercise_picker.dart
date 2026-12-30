@@ -225,9 +225,13 @@ class PickRow extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
             decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
             child: Row(children: [
-              GestureDetector(
-                onTap: () => showExercisePreview(context, ex),
-                child: SizedBox(width: 52, child: ExerciseMedia(ex: ex, height: 52, radius: 13, bordered: false)),
+              Semantics(
+                button: true,
+                label: exerciseName(ex),
+                child: GestureDetector(
+                  onTap: () => showExercisePreview(context, ex),
+                  child: SizedBox(width: 52, child: ExerciseMedia(ex: ex, height: 52, radius: 13, bordered: false)),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(

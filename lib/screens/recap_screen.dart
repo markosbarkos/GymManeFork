@@ -340,6 +340,7 @@ class _RecapScreenState extends State<RecapScreen> {
             onNotification: _scrolled,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
               onTapUp: (d) => _tap(d, size.width),
               child: PageView.builder(
                 controller: _pager,
@@ -409,7 +410,7 @@ class _RecapScreenState extends State<RecapScreen> {
     final side = page == _Page.share ? 0.0 : 24.0;
     return Padding(
       padding: EdgeInsets.fromLTRB(side, pad.top + 60, page == _Page.share ? 0 : 34, pad.bottom + 24),
-      child: _page(gc, page, gc.accent),
+      child: ShrinkToFit(height: 440, child: _page(gc, page, gc.accent)),
     );
   }
 
@@ -448,11 +449,7 @@ class _RecapScreenState extends State<RecapScreen> {
         child: Text(text, style: AppTheme.f(size * 0.3, weight: FontWeight.w800, color: tone)),
       );
 
-  Widget _bottom(List<Widget> children) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: children,
-      );
+  Widget _bottom(List<Widget> children) => BottomColumn(children);
 
   Widget _versus(GymColors gc, Color tone, double now, double before, String Function(double) say) {
     if (_prev.empty) return const SizedBox.shrink();
@@ -766,15 +763,19 @@ class _RecapScreenState extends State<RecapScreen> {
       const SizedBox(height: 12),
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         _Pop(
-          child: Pressable(
-            onTap: () => _openExercise(ex),
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(29),
-                border: Border.all(color: gc.border, width: 1.5),
+          child: Semantics(
+            button: true,
+            label: exerciseName(ex),
+            child: Pressable(
+              onTap: () => _openExercise(ex),
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(29),
+                  border: Border.all(color: gc.border, width: 1.5),
+                ),
+                child: SizedBox(width: 170, child: ExerciseMedia(ex: ex, height: 170, radius: 26, live: true)),
               ),
-              child: SizedBox(width: 170, child: ExerciseMedia(ex: ex, height: 170, radius: 26, live: true)),
             ),
           ),
         ),
@@ -839,8 +840,7 @@ class _RecapScreenState extends State<RecapScreen> {
   }
 
   Widget _muscle(GymColors gc, Color tone) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Spacer(),
+    return _bottom([
       Center(
         child: _Enter(
           from: 30,
@@ -903,8 +903,10 @@ class _RecapScreenState extends State<RecapScreen> {
                       style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text)),
                 ),
                 const SizedBox(width: 10),
-                _Count(r.kg,
-                    style: _num(18, gc.text).copyWith(letterSpacing: 0), delay: 600 + i * 180, format: fit.weightLabel),
+                _Count(r.best,
+                    style: _num(18, gc.text).copyWith(letterSpacing: 0),
+                    delay: 600 + i * 180,
+                    format: (v) => fit.recordLabel((id: r.id, name: '', kind: r.kind, best: v, oneRm: 0))),
               ]),
             ),
             ),
@@ -1088,7 +1090,7 @@ class _RecapScreenState extends State<RecapScreen> {
       ),
       const SizedBox(height: 26),
       SizedBox(
-        height: 120,
+        height: 103 + math.max(17.0, MediaQuery.textScalerOf(context).scale(17)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           for (final (i, d) in order.indexed) ...[
             if (i > 0) const SizedBox(width: 8),
@@ -1417,9 +1419,15 @@ class _ExerciseWall extends StatefulWidget {
 }
 
 class _ExerciseWallState extends State<_ExerciseWall> with SingleTickerProviderStateMixin {
-  late final Ticker _ticker = createTicker((e) => _clock.value = e.inMicroseconds / 1e6);
+  late final Ticker _ticker;
   final _clock = ValueNotifier<double>(0);
   late final List<Exercise> _exs = [for (final id in widget.ids) ?fit.exerciseById(id)];
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker((e) => _clock.value = e.inMicroseconds / 1e6);
+  }
 
   @override
   void didChangeDependencies() {
@@ -1763,15 +1771,19 @@ class _WorkoutsPageState extends State<_WorkoutsPage> with SingleTickerProviderS
     final lit = {for (final d in _days.take(_lit)) d};
     final shown = (_lit / math.max(1, _days.length) * widget.recap.workouts).round();
     final order = [for (var i = 0; i < 7; i++) (fit.weekStartDay - 1 + i) % 7 + 1];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
+    return BottomColumn([
       widget.kicker,
       const SizedBox(height: 6),
-      Ltr(child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-        Text('$shown', style: _num(112, gc.text)),
-        const SizedBox(width: 10),
-        Text(t.recapWorkouts(widget.recap.workouts),
-            style: AppTheme.f(28, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.6)),
-      ])),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Ltr(child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          Text('$shown', style: _num(112, gc.text)),
+          const SizedBox(width: 10),
+          Text(t.recapWorkouts(widget.recap.workouts),
+              style: AppTheme.f(28, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.6)),
+        ])),
+      ),
       const SizedBox(height: 14),
       widget.versus,
       const SizedBox(height: 22),
@@ -1781,7 +1793,7 @@ class _WorkoutsPageState extends State<_WorkoutsPage> with SingleTickerProviderS
       LayoutBuilder(builder: (context, box) {
         final cell = math.min(38.0, (box.maxWidth - 6 * 6) / 7);
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Wrap(spacing: 6, children: [
+          Row(spacing: 6, mainAxisSize: MainAxisSize.min, children: [
             for (final d in order)
               SizedBox(
                 width: cell,
@@ -1791,29 +1803,35 @@ class _WorkoutsPageState extends State<_WorkoutsPage> with SingleTickerProviderS
               ),
           ]),
           const SizedBox(height: 8),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (var i = 0; i < lead; i++) SizedBox(width: cell, height: cell),
-            for (var d = 1; d <= count; d++)
-              AnimatedScale(
-                scale: lit.contains(d) ? 1 : 0.88,
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutBack,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  width: cell,
-                  height: cell,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: lit.contains(d) ? gc.ember : gc.bgRaised2,
-                    shape: BoxShape.circle,
-                    border: lit.contains(d) ? null : Border.all(color: gc.border.withValues(alpha: 0.7)),
-                  ),
-                  child: Text('$d',
-                      style: AppTheme.f(cell * 0.34,
-                          weight: FontWeight.w800, color: lit.contains(d) ? gc.onEmber : gc.textSecondary)),
-                ),
-              ),
-          ]),
+          for (var first = 1 - lead; first <= count; first += 7)
+            Padding(
+              padding: EdgeInsets.only(top: first > 1 - lead ? 6 : 0),
+              child: Row(spacing: 6, mainAxisSize: MainAxisSize.min, children: [
+                for (var d = first; d < first + 7; d++)
+                  if (d < 1 || d > count)
+                    SizedBox(width: cell, height: cell)
+                  else
+                    AnimatedScale(
+                      scale: lit.contains(d) ? 1 : 0.88,
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutBack,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        width: cell,
+                        height: cell,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: lit.contains(d) ? gc.ember : gc.bgRaised2,
+                          shape: BoxShape.circle,
+                          border: lit.contains(d) ? null : Border.all(color: gc.border.withValues(alpha: 0.7)),
+                        ),
+                        child: Text('$d',
+                            style: AppTheme.f(cell * 0.34,
+                                weight: FontWeight.w800, color: lit.contains(d) ? gc.onEmber : gc.textSecondary)),
+                      ),
+                    ),
+              ]),
+            ),
         ]);
       }),
       const SizedBox(height: 16),
@@ -1845,27 +1863,32 @@ class _YearBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final top = months.fold(1, math.max);
+    final tall = height - 18 - math.max(16.0, MediaQuery.textScalerOf(context).scale(15));
     return SizedBox(
       height: height,
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         for (var m = 1; m <= 12; m++) ...[
           if (m > 1) const SizedBox(width: 5),
           Expanded(
-            child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 420),
-                curve: Curves.easeOutBack,
-                height: months[m - 1] > 0 && (lit?.contains(m) ?? true) ? 10 + (height - 34) * months[m - 1] / top : 10,
-                decoration: BoxDecoration(
-                  color: months[m - 1] > 0 && (lit?.contains(m) ?? true) ? gc.ember : gc.bgRaised2,
-                  borderRadius: BorderRadius.circular(5),
+            child: OverflowBox(
+              alignment: Alignment.bottomCenter,
+              maxHeight: height * 2,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeOutBack,
+                  height: months[m - 1] > 0 && (lit?.contains(m) ?? true) ? 10 + tall * months[m - 1] / top : 10,
+                  decoration: BoxDecoration(
+                    color: months[m - 1] > 0 && (lit?.contains(m) ?? true) ? gc.ember : gc.bgRaised2,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(t.monthInitial(m),
-                  style: AppTheme.f(10.5,
-                      weight: FontWeight.w800, color: months[m - 1] > 0 ? gc.textSecondary : gc.textTertiary)),
-            ]),
+                const SizedBox(height: 8),
+                Text(t.monthInitial(m),
+                    style: AppTheme.f(10.5,
+                        weight: FontWeight.w800, color: months[m - 1] > 0 ? gc.textSecondary : gc.textTertiary)),
+              ]),
+            ),
           ),
         ],
       ]),

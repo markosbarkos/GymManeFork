@@ -1,9 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import '../catalog/body_art.dart';
 import '../catalog/body_svg.dart';
+import '../l10n/l10n.dart';
+import '../models/exercise.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import 'svg_icon.dart';
@@ -226,9 +229,15 @@ class _BodyCanvas extends StatelessWidget {
     return LayoutBuilder(builder: (context, c) {
       final w = c.hasBoundedHeight ? math.min(c.maxWidth, c.maxHeight / kBodyAspect) : c.maxWidth;
       final scale = w / bodyViewW;
-      return TapRegion(
+      return Semantics(
+        image: true,
+        label: t.bodyMap,
+        customSemanticsActions: onTap == null
+            ? null
+            : {for (final m in kMuscles) CustomSemanticsAction(label: muscleLabel(m.id)): () => onTap!(m.id)},
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
           onTapUp: onTap == null
               ? null
               : (d) {

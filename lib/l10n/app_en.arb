@@ -665,6 +665,9 @@
   "@deletePhotosTitle": {"placeholders": {"n": {"type": "int"}}},
   "momentsEmptyHint": "Only on your phone",
   "removeCover": "Remove cover",
+  "changeCover": "Change cover",
+  "stepLess": "Less",
+  "stepMore": "More",
 
   "startTitle": "Start workout",
   "logTitle": "Log a workout",
@@ -2286,6 +2289,7 @@
 
   "recoveryGoal": "Goal",
   "recoveryRest": "Rest",
+  "recoveryTooShort": "Under 10 seconds, so it wasn’t saved",
   "recoveryStart": "Start timer",
   "recoveryJustLog": "Log without the timer",
   "recoveryWhen": "When",

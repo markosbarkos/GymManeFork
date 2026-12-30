@@ -241,12 +241,16 @@ class LogScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(children: [
-              GestureDetector(
-                onTap: def == null ? null : () => showExercisePreview(context, def, details: true),
-                child: SizedBox(
-                  width: 46,
-                  height: 46,
-                  child: def == null ? const SizedBox.shrink() : ExerciseMedia(ex: def, height: 46, radius: 12),
+              Semantics(
+                button: true,
+                label: ex.name,
+                child: GestureDetector(
+                  onTap: def == null ? null : () => showExercisePreview(context, def, details: true),
+                  child: SizedBox(
+                    width: 46,
+                    height: 46,
+                    child: def == null ? const SizedBox.shrink() : ExerciseMedia(ex: def, height: 46, radius: 12),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -940,7 +944,7 @@ class LogScreen extends StatelessWidget {
                     const SizedBox(height: 14),
                     SetNoteField(
                       initial: live?.note ?? '',
-                      last: fit.previousSet(fit.session?.exercises[exIdx].id ?? '', j)?.note,
+                      last: fit.previousFor(exIdx, j)?.note,
                       onChanged: (v) => fit.setSetNote(exIdx, j, v),
                     ),
                     const SizedBox(height: 18),

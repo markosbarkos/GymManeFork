@@ -66,15 +66,22 @@ class GymPassScreen extends StatelessWidget {
                   child: Text(passFormatLabel(p.format).toUpperCase(),
                       style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
                 ),
-                Pressable(
-                  scale: 0.92,
-                  onTap: () => _menu(context, p, i),
-                  child: Container(
-                    height: 30,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(15)),
-                    child: Icon(PhosphorIconsBold.dotsThree, size: 16, color: gc.text),
+                Semantics(
+                  button: true,
+                  label: t.moreOptions,
+                  child: Pressable(
+                    scale: 0.92,
+                    onTap: () => _menu(context, p, i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Container(
+                        height: 30,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(15)),
+                        child: Icon(PhosphorIconsBold.dotsThree, size: 16, color: gc.text),
+                      ),
+                    ),
                   ),
                 ),
               ]),
@@ -101,9 +108,9 @@ class GymPassScreen extends StatelessWidget {
       builder: (sheet) {
         final gc = sheet.gc;
         return Container(
-          padding: sheetPad(sheet),
           decoration: sheetDecoration(gc),
-          child: Column(
+          clipBehavior: Clip.antiAlias,
+          child: SheetScroll(padding: sheetPad(sheet), child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -139,7 +146,7 @@ class GymPassScreen extends StatelessWidget {
                 }),
               ]),
             ],
-          ),
+          )),
         );
       },
     );
@@ -221,7 +228,7 @@ Future<void> showGymPass(BuildContext context, GymPass pass) async {
     pageBuilder: (_, animation, _) => _PassView(pass: pass, animation: animation),
   ));
   ScreenAwake.bright(false);
-  if (!fit.keepScreenOn || !fit.isSessionActive) ScreenAwake.keepOn(false);
+  ScreenAwake.keepOn(fit.screenStaysOn);
 }
 
 class _PassView extends StatelessWidget {
@@ -234,11 +241,12 @@ class _PassView extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final size = MediaQuery.sizeOf(context);
-    final side = (size.width - 64).clamp(0.0, 360.0);
+    final side = math.min(size.width - 64, size.height * 0.6).clamp(0.0, 360.0);
     return Material(
       type: MaterialType.transparency,
       child: GestureDetector(
       behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
       onTap: () => Navigator.of(context).pop(),
       child: AnimatedBuilder(
         animation: animation,
@@ -253,9 +261,12 @@ class _PassView extends StatelessWidget {
           );
         },
         child: SafeArea(
+          minimum: const EdgeInsets.symmetric(horizontal: 24),
           child: Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(pass.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: AppTheme.f(22, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.4)),
               const SizedBox(height: 4),
@@ -281,9 +292,13 @@ class _PassView extends StatelessWidget {
               Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(PhosphorIconsRegular.sun, size: 14, color: gc.textTertiary),
                 const SizedBox(width: 6),
-                Text(t.gymPassShowHint, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary)),
+                Flexible(
+                  child: Text(t.gymPassShowHint,
+                      textAlign: TextAlign.center,
+                      style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary)),
+                ),
               ]),
-            ]),
+            ])),
           ),
         ),
       ),
@@ -325,9 +340,9 @@ Future<void> addGymPass(BuildContext context) async {
             ),
           );
       return Container(
-        padding: sheetPad(sheet),
         decoration: sheetDecoration(gc),
-        child: Column(
+        clipBehavior: Clip.antiAlias,
+        child: SheetScroll(padding: sheetPad(sheet), child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -340,7 +355,7 @@ Future<void> addGymPass(BuildContext context) async {
             row(PhosphorIconsRegular.keyboard, t.gymPassType, t.gymPassTypeHint, 'type'),
             row(PhosphorIconsRegular.frameCorners, t.gymPassPicture, t.gymPassPictureHint, 'picture'),
           ],
-        ),
+        )),
       );
     },
   );
@@ -619,19 +634,24 @@ class _PassEditorState extends State<_PassEditor> {
             _label(gc, t.gymPassColor),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               for (var i = 0; i < kFolderHues.length; i++)
-                Pressable(
-                  scale: 0.88,
-                  onTap: () => setState(() => _hue = i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 38,
-                    height: 38,
-                    padding: EdgeInsets.all(i == _hue ? 4 : 0),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: i == _hue ? gc.text : Colors.transparent, width: 2),
+                Semantics(
+                  button: true,
+                  selected: i == _hue,
+                  label: '${t.gymPassColor} ${i + 1}',
+                  child: Pressable(
+                    scale: 0.88,
+                    onTap: () => setState(() => _hue = i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 38,
+                      height: 38,
+                      padding: EdgeInsets.all(i == _hue ? 4 : 0),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: i == _hue ? gc.text : Colors.transparent, width: 2),
+                      ),
+                      child: DecoratedBox(decoration: BoxDecoration(color: kFolderHues[i], shape: BoxShape.circle)),
                     ),
-                    child: DecoratedBox(decoration: BoxDecoration(color: kFolderHues[i], shape: BoxShape.circle)),
                   ),
                 ),
             ]),
@@ -700,9 +720,9 @@ Future<ImageSource?> pickPhotoFor(BuildContext context) => showAppSheet<ImageSou
       builder: (sheet) {
         final gc = sheet.gc;
         return Container(
-          padding: sheetPad(sheet),
           decoration: sheetDecoration(gc),
-          child: Column(
+          clipBehavior: Clip.antiAlias,
+          child: SheetScroll(padding: sheetPad(sheet), child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -715,7 +735,7 @@ Future<ImageSource?> pickPhotoFor(BuildContext context) => showAppSheet<ImageSou
                     icon: PhosphorIconsRegular.image, onTap: () => Navigator.pop(sheet, ImageSource.gallery)),
               ]),
             ],
-          ),
+          )),
         );
       },
     );

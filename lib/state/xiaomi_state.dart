@@ -246,7 +246,7 @@ mixin XiaomiState on FitCore {
         _persist();
       }
     } catch (e) {
-      debugPrint('Xiaomi sync failed: $e');
+      debugPrint('Xiaomi sync failed: ${e.runtimeType}');
       if (identical(sync, _xiaomiSync)) xiaomiProblem = XiaomiTrouble.failed;
     } finally {
       xiaomiBusy = false;

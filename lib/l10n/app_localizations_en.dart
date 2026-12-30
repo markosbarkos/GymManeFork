@@ -1889,6 +1889,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeCover => 'Remove cover';
 
   @override
+  String get changeCover => 'Change cover';
+
+  @override
+  String get stepLess => 'Less';
+
+  @override
+  String get stepMore => 'More';
+
+  @override
   String get startTitle => 'Start workout';
 
   @override
@@ -6443,6 +6452,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoveryRest => 'Rest';
+
+  @override
+  String get recoveryTooShort => 'Under 10 seconds, so it wasn’t saved';
 
   @override
   String get recoveryStart => 'Start timer';

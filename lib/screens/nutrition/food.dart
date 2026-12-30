@@ -369,9 +369,9 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
       builder: (sheet) {
         final gc = sheet.gc;
         return Container(
-          padding: sheetPad(sheet),
           decoration: sheetDecoration(gc),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          clipBehavior: Clip.antiAlias,
+          child: SheetScroll(padding: sheetPad(sheet), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const SheetHandle(),
             const SizedBox(height: 16),
             SheetTitle(g.name, subtitle: t.foodGroupCount(fit.foodsInGroup(g.id).length)),
@@ -382,7 +382,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
               OptionItem(t.delete,
                   icon: PhosphorIconsRegular.trash, danger: true, onTap: () => Navigator.of(sheet).pop('delete')),
             ]),
-          ]),
+          ])),
         );
       },
     );
@@ -881,16 +881,20 @@ class _SearchInput extends StatelessWidget {
           valueListenable: controller,
           builder: (context, v, _) => v.text.isEmpty
               ? const SizedBox(width: 10)
-              : GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    controller.clear();
-                    onChanged('');
-                  },
-                  child: SizedBox(
-                    width: 38,
-                    height: 48,
-                    child: Icon(PhosphorIconsBold.xCircle, size: 18, color: gc.textTertiary),
+              : Semantics(
+                  button: true,
+                  label: MaterialLocalizations.of(context).deleteButtonTooltip,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      controller.clear();
+                      onChanged('');
+                    },
+                    child: SizedBox(
+                      width: 38,
+                      height: 48,
+                      child: Icon(PhosphorIconsBold.xCircle, size: 18, color: gc.textTertiary),
+                    ),
                   ),
                 ),
         ),
@@ -1365,14 +1369,17 @@ class _ValueRows extends StatelessWidget {
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onEdit,
-              child: Row(children: [
-                Icon(PhosphorIconsBold.pencilSimple, size: 13, color: gc.accent),
-                const SizedBox(width: 5),
-                Text(t.editValues, style: AppTheme.f(12, weight: FontWeight.w800, color: gc.accent)),
-              ]),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(children: [
+                  Icon(PhosphorIconsBold.pencilSimple, size: 13, color: gc.accent),
+                  const SizedBox(width: 5),
+                  Text(t.editValues, style: AppTheme.f(12, weight: FontWeight.w800, color: gc.accent)),
+                ]),
+              ),
             ),
         ]),
-        const SizedBox(height: 4),
+        if (onEdit == null) const SizedBox(height: 4),
         row(sentenceCase(t.kcalLabel), _kcalOf(per), gc.text),
         row(sentenceCase(t.macroProtein), '${_g(per.protein)} g', gc.protein),
         row(sentenceCase(t.macroCarbs), '${_g(per.carbs)} g', gc.carbs),

@@ -1278,16 +1278,21 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     toggleSet(exIdx, setIdx);
   }
 
-  LoggedSet? previousSet(String exId, int setIdx) {
-    final last = lastSetsFor(exId);
-    return setIdx >= 0 && setIdx < last.length ? last[setIdx] : null;
+  LoggedSet? previousFor(int exIdx, int setIdx) {
+    final s = session;
+    if (s == null || exIdx < 0 || exIdx >= s.exercises.length) return null;
+    final e = s.exercises[exIdx];
+    if (setIdx < 0 || setIdx >= e.sets.length) return null;
+    final counts = e.sets[setIdx].counts;
+    final at = e.sets.take(setIdx).where((st) => st.counts == counts).length;
+    return lastSetsFor(e.id, nthInSession(e)).where((l) => l.counts == counts).elementAtOrNull(at);
   }
 
   void copyPreviousSet(int exIdx, int setIdx) {
     final s = session;
     if (s == null || exIdx < 0 || exIdx >= s.exercises.length) return;
     final sets = s.exercises[exIdx].sets;
-    final prev = previousSet(s.exercises[exIdx].id, setIdx);
+    final prev = previousFor(exIdx, setIdx);
     if (prev == null || setIdx >= sets.length) return;
     final st = sets[setIdx];
     if (st.repsR != null) {
@@ -1578,9 +1583,14 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     final s = session;
     final left = s?.restRemaining;
     if (s == null || left == null) return;
-    final next = (left + seconds).clamp(5, 600);
+    final next = (left + seconds).clamp(5, math.max<int>(600, left)).toInt();
     restTotal = seconds > 0 ? math.max(next, restTotal + (next - left)) : math.max(restTotal, next);
-    _armRest(next);
+    if (sessionPaused) {
+      s.restFrozen = next;
+      _persist();
+    } else {
+      _armRest(next);
+    }
     notifyListeners();
   }
 
@@ -2089,6 +2099,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   void startWithExercise(String id) {
     if (sessionOpen) {
       addExerciseToSession(id);
+      goToExercise(session!.exercises.indexWhere((e) => e.id == id));
       resumeSession();
       return;
     }

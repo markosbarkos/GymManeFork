@@ -265,3 +265,17 @@ no_errors() {
     wrong "$1: $many errors in the log" "$(grep -a -A4 -E 'check error|Unhandled Exception' "$work/log.txt" | cut -c1-260 | head -12)"
   fi
 }
+
+go_home() {
+  local at
+  for _ in 1 2 3 4 5 6 7 8; do
+    at=$(value .route 2> /dev/null)
+    case $at in
+      home) return 0 ;;
+      '' | none | null) back_in 14 ;;
+      *) back 2 ;;
+    esac
+  done
+  wrong "the way back to Home" "$at"
+  return 1
+}

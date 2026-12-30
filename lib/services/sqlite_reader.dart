@@ -65,12 +65,12 @@ class SqliteDb {
 
   List<_Record> _readTree(int page) {
     final out = <_Record>[];
-    _walk(page, out, 0);
+    _walk(page, out, 0, {});
     return out;
   }
 
-  void _walk(int page, List<_Record> out, int depth) {
-    if (page < 1 || depth > 32) return;
+  void _walk(int page, List<_Record> out, int depth, Set<int> seen) {
+    if (page < 1 || depth > 32 || !seen.add(page)) return;
     final start = (page - 1) * _pageSize;
     if (start + _pageSize > _bytes.length) return;
     final header = page == 1 ? start + 100 : start;
@@ -81,9 +81,9 @@ class SqliteDb {
       final ptrs = header + 12;
       for (var i = 0; i < cells; i++) {
         final cell = start + _be16(_bytes, ptrs + i * 2);
-        _walk(_be32(_bytes, cell), out, depth + 1);
+        _walk(_be32(_bytes, cell), out, depth + 1, seen);
       }
-      _walk(_be32(_bytes, header + 8), out, depth + 1);
+      _walk(_be32(_bytes, header + 8), out, depth + 1, seen);
       return;
     }
     if (type != 0x0D) return;

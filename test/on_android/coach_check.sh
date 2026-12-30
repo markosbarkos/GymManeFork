@@ -119,10 +119,15 @@ fine "the first workout"
 no_errors "the first workout"
 
 say "The next one"
-days=$(value .course.due)
-echo "       in $days days"
-days_on "$days"
-is "it asks when the rest is over" '.today == "ask" and .course.day == "ask" and .course.due == 0'
+for _ in 1 2 3 4; do
+  days=$(value '[.course.next, 1] | max')
+  echo "       in $days days"
+  days_on "$days"
+  [ "$(value .today)" = ask ] && break
+  is "a rest day never names itself" '.today == "rest" and .course.next > 0'
+  ask words
+done
+is "it asks when the rest is over" '.today == "ask" and .course.day == "ask" and .course.next == 0'
 ask words
 press Yes 2
 says "how hard" "Go easy" "Go normal" "A little harder"
@@ -140,6 +145,7 @@ fine "the questions"
 no_errors "the questions"
 
 say "Too hard"
+go_home
 press "START WORKOUT" 2
 is "it starts" '.live and .route == "session"'
 ask words
@@ -149,14 +155,14 @@ says "it asks why" "too hard" "No time" sick "Just stopping"
 press "It’s too hard" 3
 is "the workout is over" '.live | not'
 ask words
-while [ "$(value .route)" != home ]; do back 2; done
+go_home
 is "the course goes on" '.course.count >= 1 and (.course.sick | not)'
 ask words
 fine "ending it early"
 no_errors "ending it early"
 
 say "Random taps in the course"
-while [ "$(value .route)" != home ]; do back 2; done
+go_home
 press "Your course" 2
 a logcat -b crash -c
 patience=150 shell monkey -p "$app" --throttle 70 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 31 800 | tail -2

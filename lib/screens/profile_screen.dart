@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../app/desktop.dart';
@@ -22,6 +21,7 @@ import '../widgets/profile_avatar.dart';
 import '../widgets/profile_facts.dart';
 import '../widgets/ui_kit.dart';
 import 'gym_pass_screen.dart';
+import 'moments_screen.dart' show addMomentsFrom;
 import 'recap_screen.dart';
 import 'settings_screen.dart';
 
@@ -115,23 +115,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     final source = await pickPhotoSource(context);
     if (source == null || !mounted) return;
     setState(() => _busy = true);
-    try {
-      if (source == ImageSource.gallery) {
-        final shots = await ImagePicker()
-            .pickMultiImage(maxWidth: 1440, maxHeight: 1920, imageQuality: 88);
-        for (final shot in shots) {
-          await fit.addMoment(shot.path);
-        }
-        return;
-      }
-      final shot = await ImagePicker()
-          .pickImage(source: source, maxWidth: 1440, maxHeight: 1920, imageQuality: 88);
-      if (shot == null) return;
-      await fit.addMoment(shot.path);
-    } catch (_) {
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await addMomentsFrom(source);
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -468,24 +453,28 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 for (var m = 1; m <= 12; m++) ...[
                   if (m > 1) const SizedBox(width: 5),
                   Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: months[m - 1] > 0 ? () => fit.goHistory(month: DateTime(DateTime.now().year, m)) : null,
-                      child: TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: months[m - 1] / peak),
-                      duration: Duration(milliseconds: 650 + m * 35),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, v, _) => Container(
-                        height: 6 + 52 * v,
-                        decoration: BoxDecoration(
-                          color: m == thisMonth
-                              ? gc.ember
-                              : (months[m - 1] > 0 ? gc.textTertiary : gc.bgRaised2),
-                          borderRadius: BorderRadius.circular(5),
+                    child: Semantics(
+                             button: months[m - 1] > 0,
+                             label: '${t.monthName(m)}, ${months[m - 1]} ${t.recapWorkouts(months[m - 1])}',
+                             child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: months[m - 1] > 0 ? () => fit.goHistory(month: DateTime(DateTime.now().year, m)) : null,
+                        child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: months[m - 1] / peak),
+                        duration: Duration(milliseconds: 650 + m * 35),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, v, _) => Container(
+                          height: 6 + 52 * v,
+                          decoration: BoxDecoration(
+                            color: m == thisMonth
+                                ? gc.ember
+                                : (months[m - 1] > 0 ? gc.textTertiary : gc.bgRaised2),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
                         ),
                       ),
-                    ),
-                    ),
+                      ),
+                           ),
                   ),
                 ],
               ],

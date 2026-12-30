@@ -573,7 +573,7 @@ Future<void> startCircuit(BuildContext context, Circuit c) async {
       );
     },
   ));
-  if (!fit.keepScreenOn || !fit.isSessionActive) ScreenAwake.keepOn(false);
+  ScreenAwake.keepOn(fit.screenStaysOn);
 }
 
 class _CircuitPlayer extends StatefulWidget {

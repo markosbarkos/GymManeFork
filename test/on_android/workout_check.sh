@@ -149,7 +149,7 @@ ask words
 press "Resume workout" 2
 is "the small bar brings it back" '.route == "session" and (.paused | not)'
 back 2
-while [ "$(value .route)" != home ]; do back 2; done
+go_home
 is "Home says that it stopped halfway" '.today == "parked" and .paused and .live'
 ask words
 press "Carry on" 2
@@ -230,7 +230,7 @@ is "ending saves what was done" ".over and .saved == $((saved + 1))"
 ask words
 reach Done 2
 saved=$(value .saved)
-while [ "$(value .route)" != home ]; do back 2; done
+go_home
 
 say "A whole workout by itself"
 to_muscles

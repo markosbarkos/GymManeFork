@@ -150,17 +150,23 @@ class _TrainScreenState extends State<TrainScreen> {
       );
 
   Widget _chip(GymColors gc, String id) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(color: gc.emberSoft, borderRadius: BorderRadius.circular(100)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text(t.muscle(id), style: AppTheme.f(13, weight: FontWeight.w600, color: gc.ember)),
-        const SizedBox(width: 6),
-        GestureDetector(
-          onTap: () => fit.toggleMuscle(id),
-          child: SvgPathIcon(Ic.closeThin, size: 12, color: gc.ember),
+    return Semantics(
+      button: true,
+      label: '${t.delete} ${t.muscle(id)}',
+      excludeSemantics: true,
+      onTap: () => fit.toggleMuscle(id),
+      child: GestureDetector(
+        onTap: () => fit.toggleMuscle(id),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(color: gc.emberSoft, borderRadius: BorderRadius.circular(100)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(t.muscle(id), style: AppTheme.f(13, weight: FontWeight.w600, color: gc.ember)),
+            const SizedBox(width: 6),
+            SvgPathIcon(Ic.closeThin, size: 12, color: gc.ember),
+          ]),
         ),
-      ]),
+      ),
     );
   }
 

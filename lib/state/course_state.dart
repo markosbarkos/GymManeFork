@@ -512,13 +512,30 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   DateTime get courseNext {
     final today = todayDate(), due = course!.due ?? today;
     final from = courseDoneToday && !due.isAfter(today) ? shiftDays(today, 1) : (due.isBefore(today) ? today : due);
-    return _freeFrom(from);
+    return _remember('courseNext', () => _restedFrom(_freeFrom(from)),
+        (from, course!.step, course!.spot, freeWeek, DateTime.now().hour));
+  }
+
+  DateTime _restedFrom(DateTime day) {
+    var d = day;
+    for (var i = 0; i < 5; i++) {
+      if (!_tiredAt(_startOn(d))) return d;
+      d = _freeFrom(shiftDays(d, 1));
+    }
+    return d;
+  }
+
+  DateTime _startOn(DateTime day) {
+    final now = DateTime.now(), at = day.add(Duration(minutes: courseMinute(day) ?? 12 * 60));
+    return at.isAfter(now) ? at : now;
   }
 
   int? courseMinute(DateTime day) => freeWeek.best(day.weekday - 1)?.from;
 
-  bool get _stillTired {
-    final c = course!, tired = courseTired();
+  bool get _stillTired => _tiredAt(DateTime.now());
+
+  bool _tiredAt(DateTime at) {
+    final c = course!, tired = courseTired(now: at);
     if (tired.isEmpty) return false;
     final mains = [
       for (final slot in CourseSlot.values)

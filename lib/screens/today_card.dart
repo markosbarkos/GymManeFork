@@ -131,6 +131,7 @@ class TodayCard extends StatelessWidget {
     if (today.exercise == null) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
         onTap: today.logged == null ? fit.goRecovery : () => fit.openWorkout(today.logged!),
         child: Center(child: IgnorePointer(child: BodyTintMap(tints: restTints()))),
       );
@@ -138,6 +139,7 @@ class TodayCard extends StatelessWidget {
     final ex = today.exercise!;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
       onTap: () => switch (today.kind) {
         TodayKind.plan || TodayKind.course => _inside(context, today),
         TodayKind.parked => fit.stepBackIntoSession(),
@@ -236,28 +238,34 @@ class MyWorkoutScreen extends StatelessWidget {
               ]),
               const SizedBox(height: 10),
               Expanded(
-                child: FigureCard(
-                  title: fit.routineTitle(r),
-                  line: '${t.exerciseCount(plan.exercises.length)} · ${fit.minutesLabel(plan)}',
-                  muscles: fit.routineMuscleSets(r),
-                  onMuscles: inside,
-                  middle: first == null
-                      ? const SizedBox.expand()
-                      : GestureDetector(
-                          behavior: HitTestBehavior.opaque, onTap: inside, child: MovingFigure(first)),
-                  keys: [
-                    DockKey(icon: PhosphorIconsRegular.listBullets, label: t.whatsInIt, onTap: inside),
-                    DockKey(
-                        icon: PhosphorIconsFill.play,
-                        size: 30,
-                        main: true,
-                        label: t.startWorkout,
-                        onTap: () => fit.startRoutine(r)),
-                    DockKey(
-                        icon: PhosphorIconsRegular.pencilSimple,
-                        label: t.editEntry,
-                        onTap: () => fit.openRoutine(r.id)),
-                  ],
+                child: TallEnough(
+                  height: 330,
+                  child: FigureCard(
+                    title: fit.routineTitle(r),
+                    line: '${t.exerciseCount(plan.exercises.length)} · ${fit.minutesLabel(plan)}',
+                    muscles: fit.routineMuscleSets(r),
+                    onMuscles: inside,
+                    middle: first == null
+                        ? const SizedBox.expand()
+                        : GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            excludeFromSemantics: true,
+                            onTap: inside,
+                            child: MovingFigure(first)),
+                    keys: [
+                      DockKey(icon: PhosphorIconsRegular.listBullets, label: t.whatsInIt, onTap: inside),
+                      DockKey(
+                          icon: PhosphorIconsFill.play,
+                          size: 30,
+                          main: true,
+                          label: t.startWorkout,
+                          onTap: () => fit.startRoutine(r)),
+                      DockKey(
+                          icon: PhosphorIconsRegular.pencilSimple,
+                          label: t.editEntry,
+                          onTap: () => fit.openRoutine(r.id)),
+                    ],
+                  ),
                 ),
               ),
             ]),

@@ -37,23 +37,28 @@ Future<void> showPictureSheet(BuildContext context) => showAppSheet<void>(
           for (final row in [kFaces.take(3), kFaces.skip(3)]) ...[
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
               for (final id in row)
-                Semantics(
-                  button: true,
-                  selected: id == now,
-                  label: fit.exerciseById(id)?.name,
-                  child: Pressable(
-                    scale: 0.94,
-                    onTap: () {
-                      fit.setProfileArt(id);
-                      Navigator.of(sheet).pop();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: id == now ? sheet.gc.text : Colors.transparent, width: 3),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Semantics(
+                      button: true,
+                      selected: id == now,
+                      label: fit.exerciseById(id)?.name,
+                      child: Pressable(
+                        scale: 0.94,
+                        onTap: () {
+                          fit.setProfileArt(id);
+                          Navigator.of(sheet).pop();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: id == now ? sheet.gc.text : Colors.transparent, width: 3),
+                          ),
+                          child: DrawnFace(id, size: 82),
+                        ),
                       ),
-                      child: DrawnFace(id, size: 82),
                     ),
                   ),
                 ),

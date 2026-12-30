@@ -164,8 +164,11 @@ class _MuscleGoalsSheetState extends State<_MuscleGoalsSheet> {
                   HapticFeedback.selectionClick();
                   fit.setMuscleGoal(id, null);
                 },
-                child: Text(t.muscleGoalReset,
-                    style: AppTheme.f(11.5, weight: FontWeight.w700, color: gc.accent)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(t.muscleGoalReset,
+                      style: AppTheme.f(11.5, weight: FontWeight.w700, color: gc.accent)),
+                ),
               ),
           ]),
         ),

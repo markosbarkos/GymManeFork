@@ -1306,4 +1306,15 @@ void main() {
     fit.setNutritionDay(todayDate());
     expect(fit.defaultMeal, mealForHour(hour < 12 ? hour + 24 : hour, fit.mealSlots));
   });
+
+  test('QA-028 a food of the app picked for shakes is still picked after a restart', () {
+    if (FoodLibrary.byId('${kLibraryPrefix}egg') == null) {
+      FoodLibrary.parse(File('assets/data/foods.tsv').readAsStringSync());
+    }
+    fit.setShakeFood('${kLibraryPrefix}egg');
+    fit.loadFromStore(jsonDecode(jsonEncode(Store.finite(fit.toJson()))) as Map<String, dynamic>);
+    expect(fit.shakeFood?.id, '${kLibraryPrefix}egg');
+    expect(fit.isShakeFood('${kLibraryPrefix}egg'), isTrue);
+    fit.setShakeFood('');
+  });
 }

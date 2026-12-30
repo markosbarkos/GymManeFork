@@ -22,9 +22,9 @@ class PhotoSourceSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     return Container(
-      padding: sheetPad(context),
       decoration: sheetDecoration(gc),
-      child: Column(
+      clipBehavior: Clip.antiAlias,
+      child: SheetScroll(padding: sheetPad(context), child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -42,7 +42,7 @@ class PhotoSourceSheet extends StatelessWidget {
               }),
           ]),
         ],
-      ),
+      )),
     );
   }
 }

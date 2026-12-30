@@ -47,69 +47,72 @@ class _CompareScreenState extends State<CompareScreen> {
 
     return SafeArea(
       bottom: false,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-            child: ScreenHeader(
-              title: t.compare,
-              onBack: fit.backFromCompare,
-              actions: [
-                RoundAction(
-                  label: t.share,
-                  onTap: () => showShareSheet(context, initial: ShareKind.compare),
-                  child: Icon(PhosphorIconsRegular.shareNetwork, size: 16, color: gc.text),
-                ),
-              ],
-            ),
-          ),
-          if (poses.length > 1)
+      child: TallEnough(
+        height: 480,
+        child: Column(
+          children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-              child: SegToggle([
-                for (final p in poses)
-                  SegOption(t.poseName(p), p == pose, () => fit.setComparePose(p)),
-              ]),
-            ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: Row(
-                children: [
-                  Expanded(child: _shot(gc, pair.from, pose)),
-                  const SizedBox(width: 10),
-                  Expanded(child: _shot(gc, pair.to, pose)),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              child: ScreenHeader(
+                title: t.compare,
+                onBack: fit.backFromCompare,
+                actions: [
+                  RoundAction(
+                    label: t.share,
+                    onTap: () => showShareSheet(context, initial: ShareKind.compare),
+                    child: Icon(PhosphorIconsRegular.shareNetwork, size: 16, color: gc.text),
+                  ),
                 ],
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(t.daysApart(fit.compareDays),
-                          style: AppTheme.d(18, weight: FontWeight.w700, color: gc.text)),
-                      if (delta != null) ...[
-                        const SizedBox(height: 2),
-                        Text('${delta > 0 ? '+' : ''}${fmt(delta)} ${fit.units}',
-                            style: AppTheme.s(13,
-                                weight: FontWeight.w600,
-                                color: delta == 0 ? gc.textSecondary : gc.accent)),
-                      ],
-                    ],
-                  ),
+            if (poses.length > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                child: SegToggle([
+                  for (final p in poses)
+                    SegOption(t.poseName(p), p == pose, () => fit.setComparePose(p)),
+                ]),
+              ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: Row(
+                  children: [
+                    Expanded(child: _shot(gc, pair.from, pose)),
+                    const SizedBox(width: 10),
+                    Expanded(child: _shot(gc, pair.to, pose)),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-          _picker(gc, entries, pair.from.id, fit.setCompareFrom, gc.textSecondary),
-          _picker(gc, entries, pair.to.id, fit.setCompareTo, gc.accent),
-          const SizedBox(height: 16),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(t.daysApart(fit.compareDays),
+                            style: AppTheme.d(18, weight: FontWeight.w700, color: gc.text)),
+                        if (delta != null) ...[
+                          const SizedBox(height: 2),
+                          Text('${delta > 0 ? '+' : ''}${fmt(delta)} ${fit.units}',
+                              style: AppTheme.s(13,
+                                  weight: FontWeight.w600,
+                                  color: delta == 0 ? gc.textSecondary : gc.accent)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _picker(gc, entries, pair.from.id, fit.setCompareFrom, gc.textSecondary),
+            _picker(gc, entries, pair.to.id, fit.setCompareTo, gc.accent),
+            const SizedBox(height: 16),
+          ],
+        ),
       ),
     );
   }

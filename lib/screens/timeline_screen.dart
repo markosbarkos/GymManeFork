@@ -584,14 +584,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           behavior: HitTestBehavior.opaque,
                           onTap: () => _confirmDelete(entry),
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 4, 0, 4),
+                            padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
                             child: Icon(PhosphorIconsRegular.trash, size: 15, color: gc.textTertiary),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 5),
                   Row(
                     children: [
                       for (final pose in kPoses) ...[
@@ -689,9 +689,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
       builder: (sheet) {
         final gc = sheet.gc;
         return Container(
-          padding: sheetPad(context),
           decoration: sheetDecoration(gc),
-          child: Column(
+          clipBehavior: Clip.antiAlias,
+          child: SheetScroll(padding: sheetPad(context), child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const SheetHandle(),
@@ -716,7 +716,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 ),
               ],
             ],
-          ),
+          )),
         );
       },
     );

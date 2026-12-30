@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
@@ -92,6 +93,57 @@ class _SheetScrollState extends State<SheetScroll> {
       );
 }
 
+class TallEnough extends StatelessWidget {
+  const TallEnough({super.key, required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, room) => SingleChildScrollView(
+          clipBehavior: Clip.none,
+          physics: const ClampingScrollPhysics(),
+          child: SizedBox(height: math.max(height, room.maxHeight), child: child),
+        ),
+      );
+}
+
+class ShrinkToFit extends StatelessWidget {
+  const ShrinkToFit({super.key, required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, room) {
+        if (room.maxHeight >= height) return child;
+        final width = room.maxWidth * height / math.max(1, room.maxHeight);
+        return FittedBox(child: SizedBox(width: width, height: height, child: child));
+      });
+}
+
+class BottomColumn extends StatelessWidget {
+  const BottomColumn(this.children, {super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, room) => Align(
+          alignment: AlignmentDirectional.bottomStart,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.bottomStart,
+            child: SizedBox(
+              width: room.maxWidth,
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: children),
+            ),
+          ),
+        ),
+      );
+}
+
 class ScrollFade extends StatefulWidget {
   const ScrollFade({super.key, required this.child, this.controller, this.fade = 36});
 
@@ -135,7 +187,14 @@ class _ScrollFadeState extends State<ScrollFade> {
   }
 
   bool _onScroll(ScrollNotification n) {
-    if (n.depth == 0) _measure(n.metrics);
+    if (n.depth != 0) return false;
+    if (WidgetsBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _measure(n.metrics);
+      });
+    } else {
+      _measure(n.metrics);
+    }
     return false;
   }
 
@@ -831,6 +890,7 @@ class RoundBtn extends StatelessWidget {
   Widget build(BuildContext context) => RoundAction(
         size: size,
         onTap: onTap,
+        label: icon == Ic.chevronLeft ? titleCase(t.back) : MaterialLocalizations.of(context).closeButtonLabel,
         child: SvgPathIcon(icon, size: 16, color: iconColor ?? context.gc.text),
       );
 }
@@ -1130,18 +1190,24 @@ class StepperControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    Widget btn(String glyph, VoidCallback onTap) => GestureDetector(
+    Widget btn(String glyph, String label, VoidCallback onTap) => Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
           onTap: onTap,
-          child: Container(
-            width: btnSize,
-            height: btnSize,
-            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(btnRadius)),
-            alignment: Alignment.center,
-            child: Text(glyph, style: TextStyle(color: gc.text, fontSize: fontSize + 2, height: 1, fontWeight: FontWeight.w500)),
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              width: btnSize,
+              height: btnSize,
+              decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(btnRadius)),
+              alignment: Alignment.center,
+              child: Text(glyph, style: TextStyle(color: gc.text, fontSize: fontSize + 2, height: 1, fontWeight: FontWeight.w500)),
+            ),
           ),
         );
     Widget label = Container(
-      constraints: BoxConstraints(minWidth: minWidth),
+      constraints: BoxConstraints(minWidth: minWidth, minHeight: btnSize),
       alignment: Alignment.center,
       child: RollingText(value, style: AppTheme.f(fontSize, weight: FontWeight.w700, color: gc.text)),
     );
@@ -1152,11 +1218,11 @@ class StepperControl extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          btn('–', onDec),
+          btn('–', t.stepLess, onDec),
           SizedBox(width: gap),
           label,
           SizedBox(width: gap),
-          btn('+', onInc),
+          btn('+', t.stepMore, onInc),
         ],
       ),
     );

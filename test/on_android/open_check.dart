@@ -123,6 +123,7 @@ Map<String, Object?> _state() {
           'day': fit.courseDay.name,
           'spot': fit.courseSpot,
           'due': c.due?.difference(todayDate()).inDays,
+          'next': daysBetween(todayDate(), fit.courseNext),
           'moves': [for (final m in fit.courseToday()) m.ex.name],
           'sets': [for (final m in fit.courseToday()) m.sets],
         },

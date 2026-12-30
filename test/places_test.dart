@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/catalog/program_templates.dart';
 import 'package:gymmane/l10n/l10n.dart';
+import 'package:gymmane/models/place.dart';
 import 'package:gymmane/screens/places_screen.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -224,5 +225,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(fit.activePlaceId, '');
     fit.persistNow();
+  });
+
+  test('QA-032 plates of an odd size are listed too', () {
+    fit.setUnits('kg');
+    final place = GymPlace(id: 'g', name: 'Gym', equipment: const {'Barbell'}, plates: {20: 2, 7.5: 2, 0.25: 4});
+    expect(fit.plateSizesAt(place), [25, 20, 15, 10, 7.5, 5, 2.5, 2, 1.25, 1, 0.5, 0.25]);
+    expect(fit.plateSizesAt(const GymPlace(id: 'h', name: 'Home', equipment: {})), fit.plateSizes);
   });
 }

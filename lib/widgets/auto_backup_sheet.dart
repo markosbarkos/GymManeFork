@@ -56,9 +56,9 @@ void showAutoBackupSheet(BuildContext context) {
         builder: (sheet, _) {
           final i = AutoBackup.keepOptions.indexOf(b.keep);
           return Container(
-            padding: sheetPad(sheet),
             decoration: sheetDecoration(gc),
-            child: Column(
+            clipBehavior: Clip.antiAlias,
+            child: SheetScroll(padding: sheetPad(sheet), child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -125,7 +125,7 @@ void showAutoBackupSheet(BuildContext context) {
                 const SizedBox(height: 14),
                 PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
               ],
-            ),
+            )),
           );
         },
       );

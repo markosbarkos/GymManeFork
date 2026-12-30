@@ -11,7 +11,7 @@ class _ExerciseCard extends StatefulWidget {
 }
 
 class _ExerciseCardState extends State<_ExerciseCard> with SingleTickerProviderStateMixin {
-  late final Ticker _ticker = createTicker((_) => _beat.value++);
+  late final Ticker _ticker;
   final _beat = ValueNotifier(0);
   final _clock = GuideClock(Phase.work, 1, reps: 1)..start();
 
@@ -20,6 +20,7 @@ class _ExerciseCardState extends State<_ExerciseCard> with SingleTickerProviderS
   @override
   void initState() {
     super.initState();
+    _ticker = createTicker((_) => _beat.value++);
     if (!fit.calmMotion) _ticker.start();
   }
 
@@ -34,10 +35,14 @@ class _ExerciseCardState extends State<_ExerciseCard> with SingleTickerProviderS
   Widget build(BuildContext context) {
     final gc = context.gc;
     final own = fit.hasCustomMedia(ex.id);
-    final art = Pressable(
-      scale: 1,
-      onTap: own ? () => showExercisePreview(context, ex) : null,
-      child: GuideArt(ex: ex, clock: _clock, beat: _beat),
+    final art = Semantics(
+      button: own,
+      label: own ? exerciseName(ex) : null,
+      child: Pressable(
+        scale: 1,
+        onTap: own ? () => showExercisePreview(context, ex) : null,
+        child: GuideArt(ex: ex, clock: _clock, beat: _beat),
+      ),
     );
     return SafeArea(
       bottom: false,

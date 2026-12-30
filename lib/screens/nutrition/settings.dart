@@ -186,13 +186,17 @@ Future<void> showGoalsSheet(BuildContext context) => _sheet<void>(context, (cont
       ToolRow toggle(String label, bool on, ValueChanged<bool> set, {String? hint}) => ToolRow(
             label: label,
             hint: hint,
-            control: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                set(!on);
-              },
-              child: TinySwitch(on: on),
+            control: Semantics(
+              toggled: on,
+              label: label,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  set(!on);
+                },
+                child: TinySwitch(on: on),
+              ),
             ),
           );
       List<ToolRow> macroRows(NutritionGoals g, void Function(NutritionGoals) set) => [

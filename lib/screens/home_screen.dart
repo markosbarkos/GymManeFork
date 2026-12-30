@@ -738,9 +738,9 @@ void showWeeklyGoalSheet(BuildContext context) {
       final gc = sheet.gc;
       return StatefulBuilder(
         builder: (sheet, setSheet) => Container(
-          padding: sheetPad(sheet),
           decoration: sheetDecoration(gc),
-          child: Column(
+          clipBehavior: Clip.antiAlias,
+          child: SheetScroll(padding: sheetPad(sheet), child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -759,7 +759,7 @@ void showWeeklyGoalSheet(BuildContext context) {
               const SizedBox(height: 22),
               PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
             ],
-          ),
+          )),
         ),
       );
     },

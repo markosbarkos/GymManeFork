@@ -384,9 +384,9 @@ class RoutinesScreen extends StatelessWidget {
       builder: (sheet) {
         final gc = sheet.gc;
         return Container(
-          padding: sheetPad(sheet),
           decoration: sheetDecoration(gc),
-          child: Column(
+          clipBehavior: Clip.antiAlias,
+          child: SheetScroll(padding: sheetPad(sheet), child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -403,7 +403,7 @@ class RoutinesScreen extends StatelessWidget {
                 _namePlan(context, empty: true);
               }, trailing: PhosphorIconsRegular.caretRight),
             ],
-          ),
+          )),
         );
       },
     );
@@ -416,9 +416,9 @@ class RoutinesScreen extends StatelessWidget {
       builder: (sheet) {
         final gc = sheet.gc;
         return Container(
-          padding: sheetPad(sheet),
           decoration: sheetDecoration(gc),
-          child: Column(
+          clipBehavior: Clip.antiAlias,
+          child: SheetScroll(padding: sheetPad(sheet), child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -440,7 +440,7 @@ class RoutinesScreen extends StatelessWidget {
                 }),
               ]),
             ],
-          ),
+          )),
         );
       },
     );
@@ -753,9 +753,9 @@ class RoutinesScreen extends StatelessWidget {
       builder: (sheet) {
         final gc = sheet.gc;
         return Container(
-          padding: sheetPad(sheet),
           decoration: sheetDecoration(gc),
-          child: Column(
+          clipBehavior: Clip.antiAlias,
+          child: SheetScroll(padding: sheetPad(sheet), child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -780,7 +780,7 @@ class RoutinesScreen extends StatelessWidget {
                 }),
               ]),
             ],
-          ),
+          )),
         );
       },
     );
@@ -892,9 +892,9 @@ class RoutinesScreen extends StatelessWidget {
       builder: (sheet) {
         final gc = sheet.gc;
         return Container(
-          padding: sheetPad(sheet),
           decoration: sheetDecoration(gc),
-          child: Column(
+          clipBehavior: Clip.antiAlias,
+          child: SheetScroll(padding: sheetPad(sheet), child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -927,7 +927,7 @@ class RoutinesScreen extends StatelessWidget {
                 }),
               ]),
             ],
-          ),
+          )),
         );
       },
     );
@@ -1321,9 +1321,9 @@ void showTodayPlanMenu(BuildContext context, Routine r) {
     builder: (sheet) {
       final gc = sheet.gc;
       return Container(
-        padding: sheetPad(sheet),
         decoration: sheetDecoration(gc),
-        child: Column(
+        clipBehavior: Clip.antiAlias,
+        child: SheetScroll(padding: sheetPad(sheet), child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1353,7 +1353,7 @@ void showTodayPlanMenu(BuildContext context, Routine r) {
               }),
             ]),
           ],
-        ),
+        )),
       );
     },
   );
@@ -1416,6 +1416,7 @@ void showMoveDaySheet(BuildContext context, Routine r) {
 }
 
 void showRoutineMenu(BuildContext context, Routine r) {
+  final host = Navigator.of(context).context;
   showAppSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -1452,7 +1453,7 @@ void showRoutineMenu(BuildContext context, Routine r) {
               if (!r.archived && fit.routinesInGroup(r.group).length > 1)
                 OptionItem(t.routinesOrder, icon: PhosphorIconsRegular.arrowsDownUp, onTap: () {
                   Navigator.pop(sheet);
-                  showRoutineOrderSheet(context, r.group);
+                  showRoutineOrderSheet(host, r.group);
                 }),
               OptionItem(r.archived ? t.restoreExercise : t.archiveRoutine,
                   icon: r.archived ? PhosphorIconsRegular.arrowUUpLeft : PhosphorIconsRegular.archive, onTap: () {
@@ -1460,7 +1461,7 @@ void showRoutineMenu(BuildContext context, Routine r) {
                 final undo = fit.archiveRoutine(r.id, !r.archived);
                 if (undo == null) return;
                 showNotchToast(
-                  context,
+                  host,
                   t.routineArchived,
                   icon: PhosphorIconsFill.archive,
                   accent: gc.brass,
@@ -1472,7 +1473,7 @@ void showRoutineMenu(BuildContext context, Routine r) {
               OptionItem(t.delete, icon: PhosphorIconsRegular.trash, danger: true, onTap: () async {
                 Navigator.pop(sheet);
                 final ok = await askConfirm(
-                  context,
+                  host,
                   title: t.deleteRoutine,
                   body: fit.routineTitle(r),
                   confirmLabel: t.delete,

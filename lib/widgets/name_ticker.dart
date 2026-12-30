@@ -26,10 +26,16 @@ class NameTicker extends StatefulWidget {
 }
 
 class _NameTickerState extends State<NameTicker> with SingleTickerProviderStateMixin {
-  late final Ticker _ticker = createTicker(_tick);
+  late final Ticker _ticker;
   final _clock = ValueNotifier<double>(0);
   Duration _base = Duration.zero;
   Duration _last = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_tick);
+  }
 
   void _tick(Duration elapsed) {
     _last = elapsed;

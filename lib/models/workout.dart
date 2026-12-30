@@ -430,7 +430,14 @@ class Routine {
     return (n: same.indexOf(slot) + 1, of: same.length);
   }
 
+  void unchain(String slot) {
+    chained.remove(slot);
+    jumped.remove(slot);
+  }
+
   void dropSlot(String slot) {
+    final at = exerciseIds.indexOf(slot);
+    if (at > 0 && !chained.contains(slot)) unchain(exerciseIds[at - 1]);
     exerciseIds.remove(slot);
     sets.remove(slot);
     plan.remove(slot);
@@ -555,7 +562,7 @@ class MonthRecap {
   final Map<String, double> heat;
   final String? topMuscle;
   final int topMuscleSets;
-  final List<({String id, double kg})> records;
+  final List<({String id, PrKind kind, double best})> records;
   final int? favDay;
   final int? usualStart;
   final List<int> weekdays;

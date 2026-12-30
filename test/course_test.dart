@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/course_moves.dart';
 import 'package:gymmane/catalog/hardness.dart';
 import 'package:gymmane/catalog/items.dart';
+import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/free_week.dart';
 import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/models/live_session.dart';
@@ -574,6 +575,34 @@ void main() {
       expect((fit.courseDay, daysBetween(todayDate(), fit.courseNext)), (CourseDay.rest, 6));
       expect(fit.isCourseDay(shiftDays(todayDate(), 6)), isTrue);
       expect(fit.restOn(shiftDays(todayDate(), 3)), isTrue);
+    });
+
+    test('QA-038 the next day is one on which the muscles have rested', () {
+      fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 0, to: 24 * 60)]]));
+      fit.finishSetup();
+      play(answer: 0);
+      void sleptBadly() {
+        for (var i = 0; i < 4; i++) {
+          final end = shiftDays(todayDate(), -i).add(const Duration(hours: 7));
+          final start = end.subtract(const Duration(hours: 4));
+          fit.healthNights[HealthMetrics.dayKey(end)] =
+              SleepNight(start: start, end: end, parts: [(stage: SleepStage.light, start: start, end: end)]);
+        }
+        fit.notifyListeners();
+      }
+
+      sleptBadly();
+      later(2);
+      sleptBadly();
+      fit.course!.due = todayDate();
+      expect(fit.courseDay, CourseDay.rest);
+      expect(fit.courseNext.isAfter(todayDate()), isTrue, reason: 'a rest day is never its own next day');
+      expect(fit.isCourseDay(todayDate()), isFalse, reason: 'no reminder on a rest day');
+      final next = daysBetween(todayDate(), fit.courseNext);
+      expect(next, inInclusiveRange(1, 3));
+      later(next);
+      expect((fit.courseDay, fit.courseNext), (CourseDay.ask, todayDate()), reason: 'and on that day it does ask');
+      expect(fit.courseNextLine, contains(t.noteToday));
     });
 
     test('a short free time gets a shorter workout', () {

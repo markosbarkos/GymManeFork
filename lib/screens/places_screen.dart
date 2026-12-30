@@ -144,6 +144,7 @@ class PlacesScreen extends StatelessWidget {
                 Semantics(
                   button: true,
                   selected: on,
+                  label: place.name,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => fit.setActivePlace(place.id),
@@ -479,7 +480,7 @@ void showPlatesSheet(BuildContext context, GymPlace place) {
                           fit.setPlaceBar(place.id, fit.fromDisplayWeight(bar + fit.plateStep))),
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  SizedBox(height: current.plates.isEmpty ? 18 : 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -490,13 +491,16 @@ void showPlatesSheet(BuildContext context, GymPlace place) {
                         GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () => setSheet(() => fit.clearPlates(place.id)),
-                          child: Text(t.platesAll,
-                              style: AppTheme.s(12, weight: FontWeight.w600, color: gc.accent)),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(t.platesAll,
+                                style: AppTheme.s(12, weight: FontWeight.w600, color: gc.accent)),
+                          ),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  for (final size in fit.plateSizes) ...[
+                  SizedBox(height: current.plates.isEmpty ? 10 : 2),
+                  for (final size in fit.plateSizesAt(current)) ...[
                     _plateRow(gc, place.id, current, size, setSheet),
                     const SizedBox(height: 8),
                   ],

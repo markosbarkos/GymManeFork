@@ -37,6 +37,12 @@ mixin ToolsState on FitCore {
   List<double> get plateSizes =>
       isLb ? const [45, 35, 25, 10, 5, 2.5, 1.25] : const [25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5];
 
+  List<double> plateSizesAt(GymPlace place) => [
+        ...plateSizes,
+        for (final kg in place.plates.keys)
+          if (!plateSizes.any((s) => (fromDisplayWeight(s) - kg).abs() < 0.05)) _roundWeight(toDisplayWeight(kg)),
+      ]..sort((a, b) => b.compareTo(a));
+
   List<double> get _plateSteps =>
       isLb ? const [45, 35, 25, 10, 5, 2.5] : const [25, 20, 15, 10, 5, 2.5, 1.25];
 

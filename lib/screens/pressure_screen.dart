@@ -491,6 +491,7 @@ class _PressureChart extends StatelessWidget {
 
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
         onTapDown: (d) => onTouch(nearest(d.localPosition.dx)),
         onHorizontalDragStart: (d) => onTouch(nearest(d.localPosition.dx)),
         onHorizontalDragUpdate: (d) => onTouch(nearest(d.localPosition.dx)),

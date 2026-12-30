@@ -348,7 +348,7 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   @override
   void dispose() {
     _ticker.dispose();
-    ScreenAwake.keepOn(fit.session != null && fit.keepScreenOn);
+    ScreenAwake.keepOn(fit.screenStaysOn);
     super.dispose();
   }
 
@@ -419,6 +419,7 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   }
 
   void _start() {
+    if (_ticker.isActive) return;
     if (_retention) fit.seeRecoveryTip();
     ScreenAwake.keepOn(true);
     setState(() {

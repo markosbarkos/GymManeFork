@@ -285,14 +285,18 @@ class _ExerciseHistorySheetState extends State<ExerciseHistorySheet> {
                     ],
                   ),
                 ),
-              if (caption != null) ...[
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 5),
-                  child: Text(caption, style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary)),
-                ),
-              ],
-              const Spacer(),
+              const SizedBox(width: 8),
+              Expanded(
+                child: caption == null
+                    ? const SizedBox()
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: 5),
+                        child: Text(caption,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary)),
+                      ),
+              ),
               if (shownDelta.abs() >= 0.1)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 5),

@@ -400,7 +400,8 @@ class _RecipeSheetState extends State<_RecipeSheet> {
               if (items.length > 1)
                 IconButton(
                   onPressed: () => _set([...items]..removeAt(i)),
-                  icon: Icon(PhosphorIconsBold.x, size: 15, color: gc.textTertiary),
+                  icon: Icon(PhosphorIconsBold.x,
+                      size: 15, color: gc.textTertiary, semanticLabel: '${t.delete} ${items[i].name}'),
                 )
               else
                 const SizedBox(width: 12),

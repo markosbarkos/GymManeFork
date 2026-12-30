@@ -140,6 +140,23 @@ void main() {
       fit.restElapsed();
       expect(fit.restDoneTick, tick + 1);
     });
+
+    test('sumar o quitar en pausa no pone el descanso en marcha', () {
+      fit.startRoutine(routine('A'));
+      fit.toggleSet(0, 0);
+      fit.toggleSessionPause();
+      final before = fit.session!.restRemaining!;
+      fit.nudgeRest(15);
+      expect(fit.session!.restEndsAt, isNull);
+      expect(fit.session!.restRemaining, before + 15);
+    });
+
+    test('+15 en un descanso de más de diez minutos no lo recorta', () {
+      fit.startRoutine(routine('A'));
+      fit.startRest(seconds: 840);
+      fit.nudgeRest(15);
+      expect(fit.session!.restRemaining, greaterThanOrEqualTo(839));
+    });
   });
 
   group('#218 segundo aviso', () {

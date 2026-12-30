@@ -247,9 +247,9 @@ class _BodyweightSheetState extends State<_BodyweightSheet> {
       builder: (sheet) {
         final gc = sheet.gc;
         return Container(
-          padding: sheetPad(sheet),
           decoration: sheetDecoration(gc),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          clipBehavior: Clip.antiAlias,
+          child: SheetScroll(padding: sheetPad(sheet), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const SheetHandle(),
             const SizedBox(height: 16),
             SheetTitle(t.paceAimTitle, subtitle: t.paceAimHint),
@@ -269,7 +269,7 @@ class _BodyweightSheetState extends State<_BodyweightSheet> {
                       Navigator.pop(sheet);
                     }),
             ]),
-          ]),
+          ])),
         );
       },
     );
@@ -941,9 +941,9 @@ class _DaySheet extends StatelessWidget {
       builder: (sheet) {
         final gc = sheet.gc;
         return Container(
-          padding: sheetPad(sheet),
           decoration: sheetDecoration(gc),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          clipBehavior: Clip.antiAlias,
+          child: SheetScroll(padding: sheetPad(sheet), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const SheetHandle(),
             const SizedBox(height: 16),
             SheetTitle(fit.sessionTitle(s) ?? t.longDate(s.dayKey)),
@@ -964,7 +964,7 @@ class _DaySheet extends StatelessWidget {
                   danger: true,
                   onTap: () => go(sheet, () => _confirmDeleteWorkout(context, s))),
             ]),
-          ]),
+          ])),
         );
       },
     );
@@ -977,8 +977,8 @@ class _DaySheet extends StatelessWidget {
           final gc = sheetCtx.gc;
           return Container(
             decoration: sheetDecoration(gc),
-            padding: sheetPad(sheetCtx),
-            child: AnimatedBuilder(
+            clipBehavior: Clip.antiAlias,
+            child: SheetScroll(padding: sheetPad(sheetCtx), child: AnimatedBuilder(
               animation: fit,
               builder: (_, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const SheetHandle(),
@@ -991,7 +991,7 @@ class _DaySheet extends StatelessWidget {
                   CheckInCard(s, flat: true),
                 const SizedBox(height: 8),
               ]),
-            ),
+            )),
           );
         },
       );

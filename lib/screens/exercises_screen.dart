@@ -202,7 +202,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                     _seek),
                 const SizedBox(width: 8),
                 key(PhosphorIconsBold.slidersHorizontal, t.filters,
-                    () => showExerciseFilters(context, onClear: _c.clear),
+                    () => showExerciseFilters(context, onClear: () => mounted ? _c.clear() : null),
                     count: active),
                 const SizedBox(width: 8),
                 key(PhosphorIconsBold.plus, t.newExercise,

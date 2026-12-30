@@ -37,7 +37,7 @@ class RealmDb {
       final a = ref(0);
       final top = a == -1 ? ref(data.lengthInBytes - 16) : ((bytes[23] & 1) == 1 ? ref(8) : a);
       final db = RealmDb._(data, top);
-      db._header(top);
+      db._load();
       return db;
     } catch (_) {
       return null;

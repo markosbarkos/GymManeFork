@@ -356,9 +356,9 @@ Future<double?> askRuler(
           onChanged: (v) => setSheet(() => current = v),
         );
         return Container(
-          padding: sheetPad(sheet),
           decoration: sheetDecoration(gc),
-          child: Column(
+          clipBehavior: Clip.antiAlias,
+          child: SheetScroll(padding: sheetPad(sheet), child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -403,11 +403,11 @@ Future<double?> askRuler(
               const SizedBox(height: 10),
               if (vertical)
                 Row(children: [
-                  Expanded(child: Center(child: reading)),
+                  Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: reading))),
                   SizedBox(width: 130, child: ruler),
                 ])
               else ...[
-                Center(child: reading),
+                Center(child: FittedBox(fit: BoxFit.scaleDown, child: reading)),
                 const SizedBox(height: 18),
                 ruler,
               ],
@@ -432,7 +432,7 @@ Future<double?> askRuler(
                   ),
                 ),
             ],
-          ),
+          )),
         );
       },
     ),

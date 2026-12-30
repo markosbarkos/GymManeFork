@@ -107,6 +107,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               ],
             ],
             RoundAction(
+              label: t.favouritesOnly,
               onTap: () => fit.toggleFavorite(ex.id),
               child: _star(gc, fav),
             ),
@@ -961,9 +962,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           final ex = fit.exerciseById(id);
           if (ex == null) return const SizedBox.shrink();
           return Container(
-            padding: sheetPad(sheet),
             decoration: sheetDecoration(gc),
-            child: Column(
+            clipBehavior: Clip.antiAlias,
+            child: SheetScroll(padding: sheetPad(sheet), child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1002,7 +1003,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                   const SizedBox(height: 18),
                 PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
               ],
-            ),
+            )),
           );
         },
       ),
@@ -1241,14 +1242,16 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
               children: [
                 Text(titleCase(t.restForExercise),
                     style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
-                const SizedBox(height: 3),
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: custom ? () => fit.setExerciseRest(id, null) : null,
-                  child: Text(custom ? t.restCustom : t.restUsingDefault,
-                      style: AppTheme.f(11.5,
-                          weight: FontWeight.w500,
-                          color: custom ? gc.accent : gc.textSecondary)),
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 3, bottom: custom ? 8 : 0),
+                    child: Text(custom ? t.restCustom : t.restUsingDefault,
+                        style: AppTheme.f(11.5,
+                            weight: FontWeight.w500,
+                            color: custom ? gc.accent : gc.textSecondary)),
+                  ),
                 ),
               ],
             ),
@@ -1480,9 +1483,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                     : math.max(0, target + dir * fit.fromShownFor(id, fit.weightStepFor(id))).toDouble();
               });
           return Container(
-            padding: sheetPad(sheet),
             decoration: sheetDecoration(gc),
-            child: Column(
+            clipBehavior: Clip.antiAlias,
+            child: SheetScroll(padding: sheetPad(sheet), child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1521,16 +1524,24 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                         if (picked != null) setSheet(() => due = picked);
                       },
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text(due == null ? t.goalNoDeadline : t.shortDateYear(due!),
-                            style: AppTheme.f(14, weight: FontWeight.w700, color: due == null ? gc.textTertiary : gc.text)),
-                        if (due != null) ...[
-                          const SizedBox(width: 8),
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => setSheet(() => due = null),
-                            child: Icon(PhosphorIconsRegular.x, size: 14, color: gc.textTertiary),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(due == null ? t.goalNoDeadline : t.shortDateYear(due!),
+                              style: AppTheme.f(14, weight: FontWeight.w700, color: due == null ? gc.textTertiary : gc.text)),
+                        ),
+                        if (due != null)
+                          Semantics(
+                            button: true,
+                            label: t.goalNoDeadline,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => setSheet(() => due = null),
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.fromSTEB(8, 10, 8, 10),
+                                child: Icon(PhosphorIconsRegular.x, size: 14, color: gc.textTertiary),
+                              ),
+                            ),
                           ),
-                        ],
                       ]),
                     ),
                   ),
@@ -1561,7 +1572,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                   ),
                 ],
               ],
-            ),
+            )),
           );
         },
       ),
@@ -1753,9 +1764,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           final gc = sheet.gc;
           final now = fit.modeOf(id);
           return Container(
-            padding: sheetPad(sheet),
             decoration: sheetDecoration(gc),
-            child: Column(
+            clipBehavior: Clip.antiAlias,
+            child: SheetScroll(padding: sheetPad(sheet), child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1784,7 +1795,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                     textAlign: TextAlign.center,
                     style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
               ],
-            ),
+            )),
           );
         },
       ),
