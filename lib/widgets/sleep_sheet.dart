@@ -12,6 +12,7 @@ import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'glass.dart';
+import 'look_kit.dart';
 import 'health_cards.dart' show healthWhen, openSleepTrend;
 import 'sleep_graph.dart';
 import 'ui_kit.dart';
@@ -27,6 +28,7 @@ void showSleepSheet(BuildContext context) => showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      place: Place.sleep,
       builder: (_) => ListenableBuilder(listenable: fit, builder: (context, _) => _SleepSheet()),
     );
 

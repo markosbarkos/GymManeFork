@@ -22,13 +22,14 @@ extension NutritionColors on GymColors {
 
 class CalorieRing extends StatelessWidget {
   const CalorieRing(
-      {super.key, required this.pct, this.size = 150, this.stroke = 13, this.child, this.color, this.solid = false});
+      {super.key, required this.pct, this.size = 150, this.stroke = 13, this.child, this.color, this.track, this.solid = false});
 
   final double pct;
   final double size;
   final double stroke;
   final Widget? child;
   final Color? color;
+  final Color? track;
   final bool solid;
 
   @override
@@ -44,7 +45,7 @@ class CalorieRing extends StatelessWidget {
         builder: (context, v, kid) => CustomPaint(
           painter: _CalorieRingPainter(
             pct: v,
-            track: gc.bgRaised2,
+            track: track ?? gc.bgRaised2,
             from: Color.lerp(color ?? gc.accent, gc.bgRaised2, solid ? 0 : 0.35)!,
             to: color ?? gc.accent,
             over: gc.danger,
@@ -134,17 +135,18 @@ class _CalorieRingPainter extends CustomPainter {
 }
 
 class MacroTrack extends StatelessWidget {
-  const MacroTrack({super.key, required this.pct, required this.color, this.height = 7});
+  const MacroTrack({super.key, required this.pct, required this.color, this.track, this.height = 7});
 
   final double pct;
   final Color color;
+  final Color? track;
   final double height;
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
     return DecoratedBox(
-      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(height)),
+      decoration: BoxDecoration(color: track ?? gc.bgRaised2, borderRadius: BorderRadius.circular(height)),
       child: SizedBox(
         height: height,
         width: double.infinity,

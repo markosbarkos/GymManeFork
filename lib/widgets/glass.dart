@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../app/desktop.dart';
 import '../theme/app_colors.dart';
+import 'look_kit.dart' show Place, PlaceTheme;
 
 bool blurEffects = true;
 bool fineEffects = false;
@@ -70,12 +71,14 @@ Future<T?> showAppSheet<T>({
   bool enableDrag = true,
   bool useSafeArea = false,
   double maxWidth = 600,
+  Place? place,
 }) {
   final nav = Navigator.of(context);
+  final at = place ?? PlaceTheme.of(context) ?? Place.train;
   final desk = DesktopScope.wideFor(MediaQuery.sizeOf(context).width);
   final cap = isScrollControlled ? null : 9 / 16;
-  Widget lifted(BuildContext c) =>
-      desk ? builder(c) : _KeyboardLift(capRatio: cap, gap: 8, child: Builder(builder: builder));
+  final body = PlaceTheme(at, child: Builder(builder: builder));
+  Widget lifted(BuildContext c) => desk ? body : _KeyboardLift(capRatio: cap, gap: 8, child: body);
   final WidgetBuilder inner = enableDrag && isDismissible ? (c) => _PullToClose(child: lifted(c)) : lifted;
   return nav.push(_GlassSheetRoute<T>(
     builder: desk ? (c) => ClipRRect(borderRadius: BorderRadius.circular(28), child: inner(c)) : inner,

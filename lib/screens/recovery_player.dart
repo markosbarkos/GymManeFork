@@ -15,6 +15,7 @@ import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
+import '../widgets/look_kit.dart';
 import '../widgets/ui_kit.dart';
 
 bool get _sound => fit.alarmStyle != 'vibrate';
@@ -226,7 +227,7 @@ class _GuidedTimerState extends State<GuidedTimer> {
     final rounds = plan.where((p) => p.$1 == 'heat').length;
     final round = plan.take(math.min(at.index + 1, plan.length)).where((p) => p.$1 == 'heat').length;
     final tone = switch (phase.$1) {
-      'heat' => gc.accent,
+      'heat' => Place.heart.tone,
       'cold' => gc.info,
       _ => gc.textSecondary,
     };
@@ -289,6 +290,7 @@ Future<void> showBreathSheet(BuildContext context, {bool minute = false}) => sho
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      place: Place.calm,
       builder: (_) => _BreathSheet(minute: minute),
     );
 

@@ -453,7 +453,6 @@ class _FilterChipData {
 
 void showCreateExerciseSheet(BuildContext context,
     {void Function(String id)? onCreated, Exercise? editing, String initialName = ''}) {
-  final gc = context.gc;
   DetailedMuscleSelection? detail;
   final nameCtrl = TextEditingController(text: editing?.name ?? initialName.trim());
   final stepsCtrl = TextEditingController(text: editing?.steps.join('\n') ?? '');
@@ -478,487 +477,509 @@ void showCreateExerciseSheet(BuildContext context,
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (sheetCtx) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(sheetCtx).viewInsets.bottom),
-      child: StatefulBuilder(
-        builder: (sheetCtx, setSheet) {
-          final canEditDetail = !const {'cardio', 'sport', 'stretch'}.contains(kind.isEmpty ? mode : kind);
-          final mediaIsVideo = mediaPath != null && MediaStore.isVideo(mediaPath!);
-          Future<void> pickMedia() async {
-            try {
-              final res = await FilePicker.platform.pickFiles(type: FileType.media, withData: kIsWeb);
-              final picked = res?.files.single;
-              if (picked == null) return;
-              if (kIsWeb) {
-                final bytes = picked.bytes;
-                final name = bytes == null
-                    ? null
-                    : await MediaStore.saveBytes('custom', MediaStore.extOf(picked.name), bytes);
-                final url = name == null ? null : MediaStore.pathFor(name);
-                if (url != null) setSheet(() => mediaPath = url);
-                return;
-              }
-              final path = picked.path;
-              if (path != null) setSheet(() => mediaPath = path);
-            } catch (_) {}
-          }
-
-          void flagName() {
-            HapticFeedback.heavyImpact();
-            Future.delayed(const Duration(milliseconds: 120), HapticFeedback.mediumImpact);
-            setSheet(() {
-              nameMissing = true;
-              shakes++;
-            });
-            nameFocus.requestFocus();
-            if (scroll.hasClients) {
-              scroll.animateTo(0, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+    builder: (sheetCtx) {
+      final gc = sheetCtx.gc;
+      return Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(sheetCtx).viewInsets.bottom),
+        child: StatefulBuilder(
+          builder: (sheetCtx, setSheet) {
+            final canEditDetail = !const {'cardio', 'sport', 'stretch'}.contains(kind.isEmpty ? mode : kind);
+            final mediaIsVideo = mediaPath != null && MediaStore.isVideo(mediaPath!);
+            Future<void> pickMedia() async {
+              try {
+                final res = await FilePicker.platform.pickFiles(type: FileType.media, withData: kIsWeb);
+                final picked = res?.files.single;
+                if (picked == null) return;
+                if (kIsWeb) {
+                  final bytes = picked.bytes;
+                  final name = bytes == null
+                      ? null
+                      : await MediaStore.saveBytes('custom', MediaStore.extOf(picked.name), bytes);
+                  final url = name == null ? null : MediaStore.pathFor(name);
+                  if (url != null) setSheet(() => mediaPath = url);
+                  return;
+                }
+                final path = picked.path;
+                if (path != null) setSheet(() => mediaPath = path);
+              } catch (_) {}
             }
-          }
 
-          final nameLine = BorderSide(color: nameMissing ? gc.danger : gc.border, width: nameMissing ? 1.5 : 1);
-          final nameFocusLine = BorderSide(color: nameMissing ? gc.danger : gc.accent, width: nameMissing ? 1.5 : 1);
-          return Container(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.88),
-            decoration: sheetDecoration(gc),
-            padding: sheetPad(sheetCtx, bottom: 0, side: 0),
-            child: SheetScroll(
-              controller: scroll,
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SheetHandle(),
-                  const SizedBox(height: 16),
-                  SheetTitle(titleCase(editing == null ? t.newExercise : t.editExercise),
-                      subtitle: editing == null ? t.newExerciseHint : null),
-                  const SizedBox(height: 18),
-                  _Shake(
-                    count: shakes,
-                    child: TextField(
-                      controller: nameCtrl,
-                      focusNode: nameFocus,
-                      autofocus: editing == null,
-                      style: AppTheme.f(15, weight: FontWeight.w500, color: gc.text),
-                      cursorColor: nameMissing ? gc.danger : gc.accent,
-                      textCapitalization: TextCapitalization.words,
-                      onChanged: (v) {
-                        if (nameMissing && v.trim().isNotEmpty) setSheet(() => nameMissing = false);
-                      },
-                      decoration: InputDecoration(
-                        hintText: t.exerciseName,
-                        hintStyle: AppTheme.f(15, weight: FontWeight.w500, color: gc.textTertiary),
-                        filled: true,
-                        fillColor: nameMissing ? gc.danger.withValues(alpha: 0.08) : gc.bgRaised2,
-                        contentPadding: const EdgeInsets.all(14),
-                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: nameLine),
-                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: nameFocusLine),
+            void flagName() {
+              HapticFeedback.heavyImpact();
+              Future.delayed(const Duration(milliseconds: 120), HapticFeedback.mediumImpact);
+              setSheet(() {
+                nameMissing = true;
+                shakes++;
+              });
+              nameFocus.requestFocus();
+              if (scroll.hasClients) {
+                scroll.animateTo(0, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+              }
+            }
+
+            final nameLine = BorderSide(color: nameMissing ? gc.danger : gc.border, width: nameMissing ? 1.5 : 1);
+            final nameFocusLine = BorderSide(color: nameMissing ? gc.danger : gc.accent, width: nameMissing ? 1.5 : 1);
+            return Container(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.88),
+              decoration: sheetDecoration(gc),
+              padding: sheetPad(sheetCtx, bottom: 0, side: 0),
+              child: SheetScroll(
+                controller: scroll,
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SheetHandle(),
+                    const SizedBox(height: 16),
+                    SheetTitle(titleCase(editing == null ? t.newExercise : t.editExercise),
+                        subtitle: editing == null ? t.newExerciseHint : null),
+                    const SizedBox(height: 18),
+                    _Shake(
+                      count: shakes,
+                      child: TextField(
+                        controller: nameCtrl,
+                        focusNode: nameFocus,
+                        autofocus: editing == null,
+                        style: AppTheme.f(15, weight: FontWeight.w500, color: gc.text),
+                        cursorColor: nameMissing ? gc.danger : gc.accent,
+                        textCapitalization: TextCapitalization.words,
+                        onChanged: (v) {
+                          if (nameMissing && v.trim().isNotEmpty) setSheet(() => nameMissing = false);
+                        },
+                        decoration: InputDecoration(
+                          hintText: t.exerciseName,
+                          hintStyle: AppTheme.f(15, weight: FontWeight.w500, color: gc.textTertiary),
+                          filled: true,
+                          fillColor: nameMissing ? gc.danger.withValues(alpha: 0.08) : gc.bgRaised2,
+                          contentPadding: const EdgeInsets.all(14),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: nameLine),
+                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: nameFocusLine),
+                        ),
                       ),
                     ),
-                  ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topLeft,
-                    child: nameMissing
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 8, left: 4),
-                            child: Row(children: [
-                              Icon(PhosphorIconsFill.warningCircle, size: 15, color: gc.danger),
-                              const SizedBox(width: 6),
-                              Text(t.exerciseNameMissing,
-                                  style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.danger)),
-                            ]),
-                          )
-                        : const SizedBox(width: double.infinity),
-                  ),
-                  const SizedBox(height: 22),
-                  _filterLabel(gc, t.exerciseTypeLabel),
-                  const SizedBox(height: 10),
-                  Row(children: [
-                    for (final (i, (id, label, icon)) in [
-                      ('', t.typeReps, PhosphorIconsRegular.barbell),
-                      ('time', t.typeTime, PhosphorIconsRegular.timer),
-                      ('cardio', t.typeCardio, PhosphorIconsRegular.personSimpleRun),
-                    ].indexed) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: Pressable(
-                          scale: 0.96,
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            setSheet(() => mode = id);
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
-                            constraints: const BoxConstraints(minHeight: 88),
-                            padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
-                            decoration: BoxDecoration(
-                              color: mode == id ? gc.text : gc.bgRaised2,
-                              borderRadius: BorderRadius.circular(18),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topLeft,
+                      child: nameMissing
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 8, left: 4),
+                              child: Row(children: [
+                                Icon(PhosphorIconsFill.warningCircle, size: 15, color: gc.danger),
+                                const SizedBox(width: 6),
+                                Text(t.exerciseNameMissing,
+                                    style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.danger)),
+                              ]),
+                            )
+                          : const SizedBox(width: double.infinity),
+                    ),
+                    const SizedBox(height: 22),
+                    _filterLabel(gc, t.exerciseTypeLabel),
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      for (final (i, (id, label, icon)) in [
+                        ('', t.typeReps, PhosphorIconsRegular.barbell),
+                        ('time', t.typeTime, PhosphorIconsRegular.timer),
+                        ('cardio', t.typeCardio, PhosphorIconsRegular.personSimpleRun),
+                      ].indexed) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: Pressable(
+                            scale: 0.96,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setSheet(() => mode = id);
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              constraints: const BoxConstraints(minHeight: 88),
+                              padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+                              decoration: BoxDecoration(
+                                color: mode == id ? gc.text : gc.bgRaised2,
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Icon(icon, size: 22, color: mode == id ? gc.bg : gc.textSecondary),
+                                const SizedBox(height: 10),
+                                Text(label,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTheme.f(12.5,
+                                        weight: FontWeight.w700, color: mode == id ? gc.bg : gc.text, height: 1.2)),
+                              ]),
                             ),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Icon(icon, size: 22, color: mode == id ? gc.bg : gc.textSecondary),
-                              const SizedBox(height: 10),
-                              Text(label,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTheme.f(12.5,
-                                      weight: FontWeight.w700, color: mode == id ? gc.bg : gc.text, height: 1.2)),
-                            ]),
                           ),
                         ),
-                      ),
-                    ],
-                  ]),
-                  const SizedBox(height: 22),
-                  _filterLabel(gc, t.muscleFilter),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final zone in kBodyZones.entries)
-                      Pill(
-                        label: zone.value.length == 1 ? t.muscle(zone.value.single) : t.muscleGroupName(zone.key),
-                        bg: zone.value.contains(muscle) ? gc.ember : gc.bgRaised2,
-                        fg: zone.value.contains(muscle) ? gc.onEmber : gc.textSecondary,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setSheet(() {
-                            openZone = zone.key;
-                            if (!zone.value.contains(muscle)) {
-                              muscle = zone.value.first;
-                              secondary.remove(muscle);
-                            }
-                          });
-                        },
-                        hPad: 16,
-                        vPad: 9,
-                        fontSize: 13.5,
-                      ),
-                  ]),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: (kBodyZones[openZone]?.length ?? 0) > 1
-                        ? Container(
-                            margin: const EdgeInsets.only(top: 10),
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
-                            child: Wrap(spacing: 8, runSpacing: 8, children: [
-                              for (final id in kBodyZones[openZone]!)
-                                Pill(
-                                  label: t.muscle(id),
-                                  bg: muscle == id ? gc.text : gc.bgRaised,
-                                  fg: muscle == id ? gc.bg : gc.textSecondary,
-                                  onTap: () {
-                                    HapticFeedback.selectionClick();
-                                    setSheet(() {
-                                      muscle = id;
-                                      secondary.remove(id);
-                                    });
-                                  },
-                                  vPad: 7,
-                                  fontSize: 12.5,
-                                ),
-                            ]),
-                          )
-                        : const SizedBox(width: double.infinity),
-                  ),
-                  const SizedBox(height: 22),
-                  _filterLabel(gc, t.equipmentLabel),
-                  const SizedBox(height: 10),
-                  Builder(builder: (_) {
-                    const common = ['Bodyweight', 'Dumbbell', 'Barbell', 'Machine', 'Cable', 'Band'];
-                    final rest = [for (final e in [...kEquipment, ...fit.customGear]) if (!common.contains(e)) e];
-                    final all = allEquipment || rest.contains(equipment);
-                    return Wrap(spacing: 8, runSpacing: 8, children: [
-                      for (final e in [...common, if (all) ...rest])
+                      ],
+                    ]),
+                    const SizedBox(height: 22),
+                    _filterLabel(gc, t.muscleFilter),
+                    const SizedBox(height: 10),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final zone in kBodyZones.entries)
                         Pill(
-                          label: t.equipment(e),
-                          bg: equipment == e ? gc.ember : gc.bgRaised2,
-                          fg: equipment == e ? gc.onEmber : gc.textSecondary,
+                          label: zone.value.length == 1 ? t.muscle(zone.value.single) : t.muscleGroupName(zone.key),
+                          bg: zone.value.contains(muscle) ? gc.ember : gc.bgRaised2,
+                          fg: zone.value.contains(muscle) ? gc.onEmber : gc.textSecondary,
                           onTap: () {
                             HapticFeedback.selectionClick();
-                            setSheet(() => equipment = e);
+                            setSheet(() {
+                              openZone = zone.key;
+                              if (!zone.value.contains(muscle)) {
+                                muscle = zone.value.first;
+                                secondary.remove(muscle);
+                              }
+                            });
                           },
-                          hPad: 14,
-                          vPad: 8,
-                          fontSize: 13,
+                          hPad: 16,
+                          vPad: 9,
+                          fontSize: 13.5,
                         ),
-                      Pill(
-                        label: t.equipNew,
-                        bg: Colors.transparent,
-                        fg: gc.accent,
-                        onTap: () async {
-                          final name = await askText(context, title: t.equipNewTitle, hint: t.equipNewHint);
-                          if (name == null || name.trim().isEmpty) return;
-                          final added = fit.addCustomGear(name);
-                          setSheet(() {
-                            equipment = added;
-                            allEquipment = true;
-                          });
-                        },
-                        hPad: 12,
-                        vPad: 8,
-                        fontSize: 13,
-                      ),
-                      if (!all)
+                    ]),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: (kBodyZones[openZone]?.length ?? 0) > 1
+                          ? Container(
+                              margin: const EdgeInsets.only(top: 10),
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+                              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                                for (final id in kBodyZones[openZone]!)
+                                  Pill(
+                                    label: t.muscle(id),
+                                    bg: muscle == id ? gc.text : gc.bgRaised,
+                                    fg: muscle == id ? gc.bg : gc.textSecondary,
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      setSheet(() {
+                                        muscle = id;
+                                        secondary.remove(id);
+                                      });
+                                    },
+                                    vPad: 7,
+                                    fontSize: 12.5,
+                                  ),
+                              ]),
+                            )
+                          : const SizedBox(width: double.infinity),
+                    ),
+                    const SizedBox(height: 22),
+                    _filterLabel(gc, t.equipmentLabel),
+                    const SizedBox(height: 10),
+                    Builder(builder: (_) {
+                      const common = ['Bodyweight', 'Dumbbell', 'Barbell', 'Machine', 'Cable', 'Band'];
+                      final rest = [for (final e in [...kEquipment, ...fit.customGear]) if (!common.contains(e)) e];
+                      final all = allEquipment || rest.contains(equipment);
+                      return Wrap(spacing: 8, runSpacing: 8, children: [
+                        for (final e in [...common, if (all) ...rest])
+                          Pill(
+                            label: t.equipment(e),
+                            bg: equipment == e ? gc.ember : gc.bgRaised2,
+                            fg: equipment == e ? gc.onEmber : gc.textSecondary,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setSheet(() => equipment = e);
+                            },
+                            hPad: 14,
+                            vPad: 8,
+                            fontSize: 13,
+                          ),
                         Pill(
-                          label: '+${rest.length}',
+                          label: t.equipNew,
                           bg: Colors.transparent,
                           fg: gc.accent,
-                          onTap: () => setSheet(() => allEquipment = true),
+                          onTap: () async {
+                            final name = await askText(context, title: t.equipNewTitle, hint: t.equipNewHint);
+                            if (name == null || name.trim().isEmpty) return;
+                            final added = fit.addCustomGear(name);
+                            setSheet(() {
+                              equipment = added;
+                              allEquipment = true;
+                            });
+                          },
                           hPad: 12,
                           vPad: 8,
                           fontSize: 13,
                         ),
-                    ]);
-                  }),
-                  const SizedBox(height: 22),
-                  Pressable(
-                    scale: 0.98,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      setSheet(() => advanced = !advanced);
-                    },
-                    child: Container(
-                      height: 52,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
-                      child: Row(children: [
-                        Icon(PhosphorIconsRegular.slidersHorizontal, size: 18, color: gc.textSecondary),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(titleCase(t.advanced),
-                              style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
-                        ),
-                        AnimatedRotation(
-                          turns: advanced ? 0.5 : 0,
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOutCubic,
-                          child: Icon(PhosphorIconsBold.caretDown, size: 14, color: gc.textTertiary),
-                        ),
-                      ]),
+                        if (!all)
+                          Pill(
+                            label: '+${rest.length}',
+                            bg: Colors.transparent,
+                            fg: gc.accent,
+                            onTap: () => setSheet(() => allEquipment = true),
+                            hPad: 12,
+                            vPad: 8,
+                            fontSize: 13,
+                          ),
+                      ]);
+                    }),
+                    const SizedBox(height: 22),
+                    Pressable(
+                      scale: 0.98,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setSheet(() => advanced = !advanced);
+                      },
+                      child: Container(
+                        height: 52,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+                        child: Row(children: [
+                          Icon(PhosphorIconsRegular.slidersHorizontal, size: 18, color: gc.textSecondary),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(titleCase(t.advanced),
+                                style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
+                          ),
+                          AnimatedRotation(
+                            turns: advanced ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            child: Icon(PhosphorIconsBold.caretDown, size: 14, color: gc.textTertiary),
+                          ),
+                        ]),
+                      ),
                     ),
-                  ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 320),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: !advanced
-                        ? const SizedBox(width: double.infinity)
-                        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            const SizedBox(height: 18),
-                            _filterLabel(gc, t.secondaryLabel),
-                            const SizedBox(height: 8),
-                            Wrap(spacing: 8, runSpacing: 8, children: [
-                              for (final m in kMuscles)
-                                if (m.id != muscle)
-                                  Pill(
-                                    label: t.muscle(m.id),
-                                    bg: secondary.contains(m.id) ? gc.ember : gc.bgRaised2,
-                                    fg: secondary.contains(m.id) ? gc.onEmber : gc.textSecondary,
-                                    onTap: () => setSheet(() {
-                                      if (!secondary.remove(m.id)) secondary.add(m.id);
-                                    }),
-                                    vPad: 7,
-                                    fontSize: 12,
-                                  ),
-                            ]),
-                            const SizedBox(height: 18),
-                            if (canEditDetail) ...[
-                              DetailedTargetField(
-                                boxed: true,
-                                targets: detail?.targets ?? (editing == null ? const [] : fit.detailedTargetsOf(editing.id)),
-                                labels: {...fit.detailedLabels, ...?detail?.labels},
-                                onTap: () async {
-                                  final selection = await showDetailedTargets(
-                                    sheetCtx,
-                                    targets: detail?.targets ??
-                                        (editing == null ? const [] : fit.detailedTargetsOf(editing.id)),
-                                    stagedLabels: detail?.labels ?? const {},
-                                    title: nameCtrl.text.trim().isEmpty ? null : nameCtrl.text.trim(),
-                                  );
-                                  if (sheetCtx.mounted) {
-                                    setSheet(() => detail = selection ?? detail);
-                                  }
-                                },
-                              ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 320),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: !advanced
+                          ? const SizedBox(width: double.infinity)
+                          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                               const SizedBox(height: 18),
-                            ],
-                            _filterLabel(gc, t.levelFilter),
-                            const SizedBox(height: 8),
-                            SegToggle([
-                              for (final d in kDifficulties)
-                                SegOption(t.difficulty(d), difficulty == d, () => setSheet(() => difficulty = d)),
-                            ], vPad: 8, fontSize: 12.5),
-                            const SizedBox(height: 18),
-                            _filterLabel(gc, t.kindLabel),
-                            const SizedBox(height: 8),
-                            Builder(builder: (_) {
-                              final shown = kind.isNotEmpty
-                                  ? kind
-                                  : mode == 'cardio'
-                                      ? 'cardio'
-                                      : (kCalisthenicsEquipment.contains(equipment) ? 'calisthenics' : 'strength');
-                              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                                Wrap(spacing: 8, runSpacing: 8, children: [
-                                  for (final k in kExerciseKinds)
+                              _filterLabel(gc, t.secondaryLabel),
+                              const SizedBox(height: 8),
+                              Wrap(spacing: 8, runSpacing: 8, children: [
+                                for (final m in kMuscles)
+                                  if (m.id != muscle)
                                     Pill(
-                                      label: t.exerciseKind(k),
-                                      bg: shown == k ? gc.ember : gc.bgRaised2,
-                                      fg: shown == k ? gc.onEmber : gc.textSecondary,
-                                      onTap: () => setSheet(() => kind = k),
+                                      label: t.muscle(m.id),
+                                      bg: secondary.contains(m.id) ? gc.ember : gc.bgRaised2,
+                                      fg: secondary.contains(m.id) ? gc.onEmber : gc.textSecondary,
+                                      onTap: () => setSheet(() {
+                                        if (!secondary.remove(m.id)) secondary.add(m.id);
+                                      }),
                                       vPad: 7,
                                       fontSize: 12,
                                     ),
-                                ]),
-                                if (shown == 'cardio')
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 10, left: 4),
-                                    child: Row(children: [
-                                      Icon(PhosphorIconsRegular.info, size: 14, color: gc.textTertiary),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Text(t.cardioNoSets,
-                                            style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary)),
-                                      ),
-                                    ]),
-                                  ),
-                              ]);
-                            }),
-                            const SizedBox(height: 18),
-                            _filterLabel(gc, t.howToLabel),
-                            const SizedBox(height: 8),
-                            TextField(
-                              controller: stepsCtrl,
-                              minLines: 3,
-                              maxLines: 8,
-                              keyboardType: TextInputType.multiline,
-                              textCapitalization: TextCapitalization.sentences,
-                              style: AppTheme.f(14, weight: FontWeight.w500, color: gc.text, height: 1.45),
-                              cursorColor: gc.accent,
-                              decoration: InputDecoration(
-                                hintText: t.howToHint,
-                                hintStyle: AppTheme.f(14, weight: FontWeight.w500, color: gc.textTertiary),
-                                filled: true,
-                                fillColor: gc.bgRaised2,
-                                contentPadding: const EdgeInsets.all(14),
-                                enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: gc.border)),
-                                focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: gc.accent)),
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                            _filterLabel(gc, t.aliasesLabel),
-                            const SizedBox(height: 8),
-                            TextField(
-                              controller: aliasCtrl,
-                              style: AppTheme.f(14, weight: FontWeight.w500, color: gc.text),
-                              cursorColor: gc.accent,
-                              textCapitalization: TextCapitalization.words,
-                              decoration: InputDecoration(
-                                hintText: t.aliasesHint,
-                                hintStyle: AppTheme.f(14, weight: FontWeight.w500, color: gc.textTertiary),
-                                filled: true,
-                                fillColor: gc.bgRaised2,
-                                contentPadding: const EdgeInsets.all(14),
-                                enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: gc.border)),
-                                focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: gc.accent)),
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                            _filterLabel(gc, t.demoMedia),
-                            const SizedBox(height: 8),
-                            if (mediaPath == null)
-                              GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: pickMedia,
-                                child: Container(
-                                  height: 120,
-                                  decoration: BoxDecoration(
-                                    color: gc.bgRaised2,
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: gc.border),
-                                  ),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(PhosphorIconsRegular.uploadSimple, size: 26, color: gc.textSecondary),
-                                      const SizedBox(height: 8),
-                                      Text(t.addMedia, style: AppTheme.f(13.5, weight: FontWeight.w600, color: gc.textSecondary)),
-                                      const SizedBox(height: 2),
-                                      Text(t.mediaHint, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
-                                    ],
-                                  ),
+                              ]),
+                              const SizedBox(height: 18),
+                              if (canEditDetail) ...[
+                                DetailedTargetField(
+                                  boxed: true,
+                                  targets: detail?.targets ?? (editing == null ? const [] : fit.detailedTargetsOf(editing.id)),
+                                  labels: {...fit.detailedLabels, ...?detail?.labels},
+                                  onTap: () async {
+                                    final selection = await showDetailedTargets(
+                                      sheetCtx,
+                                      targets: detail?.targets ??
+                                          (editing == null ? const [] : fit.detailedTargetsOf(editing.id)),
+                                      stagedLabels: detail?.labels ?? const {},
+                                      title: nameCtrl.text.trim().isEmpty ? null : nameCtrl.text.trim(),
+                                    );
+                                    if (sheetCtx.mounted) {
+                                      setSheet(() => detail = selection ?? detail);
+                                    }
+                                  },
                                 ),
-                              )
-                            else
-                              Stack(
-                                children: [
-                                  Container(
-                                    height: 160,
+                                const SizedBox(height: 18),
+                              ],
+                              _filterLabel(gc, t.levelFilter),
+                              const SizedBox(height: 8),
+                              SegToggle([
+                                for (final d in kDifficulties)
+                                  SegOption(t.difficulty(d), difficulty == d, () => setSheet(() => difficulty = d)),
+                              ], vPad: 8, fontSize: 12.5),
+                              const SizedBox(height: 18),
+                              _filterLabel(gc, t.kindLabel),
+                              const SizedBox(height: 8),
+                              Builder(builder: (_) {
+                                final shown = kind.isNotEmpty
+                                    ? kind
+                                    : mode == 'cardio'
+                                        ? 'cardio'
+                                        : (kCalisthenicsEquipment.contains(equipment) ? 'calisthenics' : 'strength');
+                                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                  Wrap(spacing: 8, runSpacing: 8, children: [
+                                    for (final k in kExerciseKinds)
+                                      Pill(
+                                        label: t.exerciseKind(k),
+                                        bg: shown == k ? gc.ember : gc.bgRaised2,
+                                        fg: shown == k ? gc.onEmber : gc.textSecondary,
+                                        onTap: () => setSheet(() => kind = k),
+                                        vPad: 7,
+                                        fontSize: 12,
+                                      ),
+                                  ]),
+                                  if (shown == 'cardio')
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 10, left: 4),
+                                      child: Row(children: [
+                                        Icon(PhosphorIconsRegular.info, size: 14, color: gc.textTertiary),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(t.cardioNoSets,
+                                              style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary)),
+                                        ),
+                                      ]),
+                                    ),
+                                ]);
+                              }),
+                              const SizedBox(height: 18),
+                              _filterLabel(gc, t.howToLabel),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: stepsCtrl,
+                                minLines: 3,
+                                maxLines: 8,
+                                keyboardType: TextInputType.multiline,
+                                textCapitalization: TextCapitalization.sentences,
+                                style: AppTheme.f(14, weight: FontWeight.w500, color: gc.text, height: 1.45),
+                                cursorColor: gc.accent,
+                                decoration: InputDecoration(
+                                  hintText: t.howToHint,
+                                  hintStyle: AppTheme.f(14, weight: FontWeight.w500, color: gc.textTertiary),
+                                  filled: true,
+                                  fillColor: gc.bgRaised2,
+                                  contentPadding: const EdgeInsets.all(14),
+                                  enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: gc.border)),
+                                  focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: gc.accent)),
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              _filterLabel(gc, t.aliasesLabel),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: aliasCtrl,
+                                style: AppTheme.f(14, weight: FontWeight.w500, color: gc.text),
+                                cursorColor: gc.accent,
+                                textCapitalization: TextCapitalization.words,
+                                decoration: InputDecoration(
+                                  hintText: t.aliasesHint,
+                                  hintStyle: AppTheme.f(14, weight: FontWeight.w500, color: gc.textTertiary),
+                                  filled: true,
+                                  fillColor: gc.bgRaised2,
+                                  contentPadding: const EdgeInsets.all(14),
+                                  enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: gc.border)),
+                                  focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: gc.accent)),
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              _filterLabel(gc, t.demoMedia),
+                              const SizedBox(height: 8),
+                              if (mediaPath == null)
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: pickMedia,
+                                  child: Container(
+                                    height: 120,
                                     decoration: BoxDecoration(
                                       color: gc.bgRaised2,
                                       borderRadius: BorderRadius.circular(16),
                                       border: Border.all(color: gc.border),
                                     ),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: mediaIsVideo
-                                        ? Center(
-                                            child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                              Icon(PhosphorIconsFill.playCircle, size: 40, color: gc.textSecondary),
-                                              const SizedBox(height: 6),
-                                              Text(t.videoSelected,
-                                                  style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary)),
-                                            ]),
-                                          )
-                                        : Center(child: Image(image: localImage(mediaPath!), fit: BoxFit.contain, alignment: Alignment.center)),
-                                  ),
-                                  Positioned(
-                                    top: 8,
-                                    right: 8,
-                                    child: GestureDetector(
-                                      onTap: () => setSheet(() => mediaPath = null),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(6),
-                                        decoration: BoxDecoration(color: gc.bg.withValues(alpha: 0.8), shape: BoxShape.circle),
-                                        child: Icon(PhosphorIconsRegular.x, size: 14, color: gc.text),
-                                      ),
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(PhosphorIconsRegular.uploadSimple, size: 26, color: gc.textSecondary),
+                                        const SizedBox(height: 8),
+                                        Text(t.addMedia, style: AppTheme.f(13.5, weight: FontWeight.w600, color: gc.textSecondary)),
+                                        const SizedBox(height: 2),
+                                        Text(t.mediaHint, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary)),
+                                      ],
                                     ),
                                   ),
-                                  Positioned(
-                                    bottom: 8,
-                                    right: 8,
-                                    child: GestureDetector(
-                                      onTap: pickMedia,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                        decoration: BoxDecoration(color: gc.bg.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(100)),
-                                        child: Text(t.changeMedia, style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.text)),
+                                )
+                              else
+                                Stack(
+                                  children: [
+                                    Container(
+                                      height: 160,
+                                      decoration: BoxDecoration(
+                                        color: gc.bgRaised2,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(color: gc.border),
+                                      ),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: mediaIsVideo
+                                          ? Center(
+                                              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                                Icon(PhosphorIconsFill.playCircle, size: 40, color: gc.textSecondary),
+                                                const SizedBox(height: 6),
+                                                Text(t.videoSelected,
+                                                    style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary)),
+                                              ]),
+                                            )
+                                          : Center(child: Image(image: localImage(mediaPath!), fit: BoxFit.contain, alignment: Alignment.center)),
+                                    ),
+                                    Positioned(
+                                      top: 8,
+                                      right: 8,
+                                      child: GestureDetector(
+                                        onTap: () => setSheet(() => mediaPath = null),
+                                        child: Container(
+                                          padding: const EdgeInsets.all(6),
+                                          decoration: BoxDecoration(color: gc.bg.withValues(alpha: 0.8), shape: BoxShape.circle),
+                                          child: Icon(PhosphorIconsRegular.x, size: 14, color: gc.text),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                          ]),
-                  ),
-                  const SizedBox(height: 20),
-                  PrimaryButton(
-                    label: editing == null ? t.addExercise : t.saveChanges,
-                    onTap: () async {
-                      if (busy) return;
-                      if (nameCtrl.text.trim().isEmpty) return flagName();
-                      busy = true;
-                      final steps = stepsCtrl.text.split('\n');
-                      final aliases = aliasCtrl.text.split(RegExp(r'[,;\n]'));
-                      if (editing != null) {
-                        fit.updateCustomExercise(editing.id,
+                                    Positioned(
+                                      bottom: 8,
+                                      right: 8,
+                                      child: GestureDetector(
+                                        onTap: pickMedia,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                          decoration: BoxDecoration(color: gc.bg.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(100)),
+                                          child: Text(t.changeMedia, style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.text)),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                            ]),
+                    ),
+                    const SizedBox(height: 20),
+                    PrimaryButton(
+                      label: editing == null ? t.addExercise : t.saveChanges,
+                      onTap: () async {
+                        if (busy) return;
+                        if (nameCtrl.text.trim().isEmpty) return flagName();
+                        busy = true;
+                        final steps = stepsCtrl.text.split('\n');
+                        final aliases = aliasCtrl.text.split(RegExp(r'[,;\n]'));
+                        if (editing != null) {
+                          fit.updateCustomExercise(editing.id,
+                              name: nameCtrl.text,
+                              primary: muscle,
+                              equipment: equipment,
+                              difficulty: difficulty,
+                              steps: steps,
+                              mode: mode,
+                              secondary: secondary.toList(),
+                              aliases: aliases,
+                              kind: kind,
+                              detail: canEditDetail ? detail : null);
+                          final picture = mediaPath;
+                          if (picture == null && mediaBefore != null) {
+                            fit.clearExerciseMedia(editing.id);
+                          } else if (picture != null && picture != mediaBefore) {
+                            await fit.attachExerciseMedia(editing.id, picture);
+                          }
+                          if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                          return;
+                        }
+                        final id = fit.addCustomExercise(
                             name: nameCtrl.text,
                             primary: muscle,
                             equipment: equipment,
@@ -969,45 +990,26 @@ void showCreateExerciseSheet(BuildContext context,
                             aliases: aliases,
                             kind: kind,
                             detail: canEditDetail ? detail : null);
-                        final picture = mediaPath;
-                        if (picture == null && mediaBefore != null) {
-                          fit.clearExerciseMedia(editing.id);
-                        } else if (picture != null && picture != mediaBefore) {
-                          await fit.attachExerciseMedia(editing.id, picture);
+                        if (mediaPath != null) {
+                          await fit.attachExerciseMedia(id, mediaPath!);
                         }
-                        if (sheetCtx.mounted) Navigator.pop(sheetCtx);
-                        return;
-                      }
-                      final id = fit.addCustomExercise(
-                          name: nameCtrl.text,
-                          primary: muscle,
-                          equipment: equipment,
-                          difficulty: difficulty,
-                          steps: steps,
-                          mode: mode,
-                          secondary: secondary.toList(),
-                          aliases: aliases,
-                          kind: kind,
-                          detail: canEditDetail ? detail : null);
-                      if (mediaPath != null) {
-                        await fit.attachExerciseMedia(id, mediaPath!);
-                      }
-                      if (!sheetCtx.mounted) return;
-                      Navigator.pop(sheetCtx);
-                      if (onCreated != null) {
-                        onCreated(id);
-                      } else {
-                        fit.openExercise(id);
-                      }
-                    },
-                  ),
-                ],
+                        if (!sheetCtx.mounted) return;
+                        Navigator.pop(sheetCtx);
+                        if (onCreated != null) {
+                          onCreated(id);
+                        } else {
+                          fit.openExercise(id);
+                        }
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
-      ),
-    ),
+            );
+          },
+        ),
+      );
+    },
   );
 }
 

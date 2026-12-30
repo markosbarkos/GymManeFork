@@ -5035,12 +5035,6 @@ abstract class AppLocalizations {
   /// **'CALORIES'**
   String get kcalLabel;
 
-  /// No description provided for @kcalOver.
-  ///
-  /// In en, this message translates to:
-  /// **'over'**
-  String get kcalOver;
-
   /// No description provided for @waterLabel.
   ///
   /// In en, this message translates to:
@@ -5209,18 +5203,6 @@ abstract class AppLocalizations {
   /// **'Calculate from my profile'**
   String get goalsFromProfile;
 
-  /// No description provided for @kcalEaten.
-  ///
-  /// In en, this message translates to:
-  /// **'Eaten'**
-  String get kcalEaten;
-
-  /// No description provided for @kcalRemaining.
-  ///
-  /// In en, this message translates to:
-  /// **'Remaining'**
-  String get kcalRemaining;
-
   /// No description provided for @proteinLetter.
   ///
   /// In en, this message translates to:
@@ -5284,7 +5266,7 @@ abstract class AppLocalizations {
   /// No description provided for @fiberLabel.
   ///
   /// In en, this message translates to:
-  /// **'Fiber'**
+  /// **'Fibre'**
   String get fiberLabel;
 
   /// No description provided for @sugarLabel.
@@ -5305,12 +5287,6 @@ abstract class AppLocalizations {
   /// **'Food database'**
   String get foodDatabase;
 
-  /// No description provided for @kcalBurned.
-  ///
-  /// In en, this message translates to:
-  /// **'Burned'**
-  String get kcalBurned;
-
   /// No description provided for @mealOptions.
   ///
   /// In en, this message translates to:
@@ -5320,14 +5296,8 @@ abstract class AppLocalizations {
   /// No description provided for @moreNutrients.
   ///
   /// In en, this message translates to:
-  /// **'Fiber, sugar and sodium'**
+  /// **'Fibre, sugar and sodium'**
   String get moreNutrients;
-
-  /// No description provided for @ofGoal.
-  ///
-  /// In en, this message translates to:
-  /// **'of {goal} {unit}'**
-  String ofGoal(int goal, String unit);
 
   /// No description provided for @per100.
   ///
@@ -8520,12 +8490,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fasting'**
   String get fastTracker;
-
-  /// No description provided for @fastOptions.
-  ///
-  /// In en, this message translates to:
-  /// **'Fasting options'**
-  String get fastOptions;
 
   /// No description provided for @fastLeft.
   ///
@@ -15475,12 +15439,6 @@ abstract class AppLocalizations {
   /// **'From your last meal'**
   String get fastFromMeal;
 
-  /// No description provided for @fastNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Not fasting'**
-  String get fastNone;
-
   /// No description provided for @recapMore.
   ///
   /// In en, this message translates to:
@@ -16794,6 +16752,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing planned'**
   String get nothingPlanned;
+
+  /// No description provided for @photoAiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo with AI'**
+  String get photoAiTitle;
+
+  /// No description provided for @photoAiSend.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Send a photo to an AI'**
+  String get photoAiSend;
+
+  /// No description provided for @photoAiPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Paste its answer'**
+  String get photoAiPaste;
+
+  /// No description provided for @photoAiNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Good for restaurants. Its calories are a guess, so they show a ≈.'**
+  String get photoAiNote;
+
+  /// No description provided for @photoAiCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'The request is copied too'**
+  String get photoAiCopied;
+
+  /// No description provided for @photoAiCopiedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste it if the AI asks what to do'**
+  String get photoAiCopiedHint;
+
+  /// No description provided for @kcalLeftWords.
+  ///
+  /// In en, this message translates to:
+  /// **'calories left'**
+  String get kcalLeftWords;
+
+  /// No description provided for @kjLeftWords.
+  ///
+  /// In en, this message translates to:
+  /// **'kilojoules left'**
+  String get kjLeftWords;
+
+  /// No description provided for @kcalOverWords.
+  ///
+  /// In en, this message translates to:
+  /// **'calories over'**
+  String get kcalOverWords;
+
+  /// No description provided for @kjOverWords.
+  ///
+  /// In en, this message translates to:
+  /// **'kilojoules over'**
+  String get kjOverWords;
+
+  /// No description provided for @dayEaten.
+  ///
+  /// In en, this message translates to:
+  /// **'{eaten} of {goal} eaten'**
+  String dayEaten(String eaten, String goal);
+
+  /// No description provided for @dayBurned.
+  ///
+  /// In en, this message translates to:
+  /// **'{kcal} burned'**
+  String dayBurned(String kcal);
+
+  /// No description provided for @fastOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get fastOff;
+
+  /// No description provided for @fastLeftShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{span} left'**
+  String fastLeftShort(String span);
+
+  /// No description provided for @mealsWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Meals'**
+  String get mealsWord;
+
+  /// No description provided for @shakesWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Shakes'**
+  String get shakesWord;
+
+  /// No description provided for @shakeBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Build'**
+  String get shakeBuild;
+
+  /// No description provided for @shakeRecipes.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipes'**
+  String get shakeRecipes;
+
+  /// No description provided for @goodAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Is it good for you?'**
+  String get goodAsk;
+
+  /// No description provided for @goodFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} from the {food} {does}.'**
+  String goodFrom(String what, String food, String does);
+
+  /// No description provided for @goodIts.
+  ///
+  /// In en, this message translates to:
+  /// **'Its {what} {does}.'**
+  String goodIts(String what, String does);
+
+  /// No description provided for @goodFatsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy fats'**
+  String get goodFatsName;
+
+  /// No description provided for @goodProtein.
+  ///
+  /// In en, this message translates to:
+  /// **'builds and repairs muscle'**
+  String get goodProtein;
+
+  /// No description provided for @goodFibre.
+  ///
+  /// In en, this message translates to:
+  /// **'keeps you full longer'**
+  String get goodFibre;
+
+  /// No description provided for @goodFats.
+  ///
+  /// In en, this message translates to:
+  /// **'are good for your heart'**
+  String get goodFats;
+
+  /// No description provided for @goodVitA.
+  ///
+  /// In en, this message translates to:
+  /// **'helps you see at night'**
+  String get goodVitA;
+
+  /// No description provided for @goodVitC.
+  ///
+  /// In en, this message translates to:
+  /// **'keeps your gums and teeth healthy'**
+  String get goodVitC;
+
+  /// No description provided for @goodVitD.
+  ///
+  /// In en, this message translates to:
+  /// **'helps your body use calcium'**
+  String get goodVitD;
+
+  /// No description provided for @goodVitK.
+  ///
+  /// In en, this message translates to:
+  /// **'helps keep your bones strong'**
+  String get goodVitK;
+
+  /// No description provided for @goodB1.
+  ///
+  /// In en, this message translates to:
+  /// **'helps turn carbs into energy'**
+  String get goodB1;
+
+  /// No description provided for @goodEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'helps turn food into energy'**
+  String get goodEnergy;
+
+  /// No description provided for @goodBlood.
+  ///
+  /// In en, this message translates to:
+  /// **'helps your body make red blood cells'**
+  String get goodBlood;
+
+  /// No description provided for @goodBones.
+  ///
+  /// In en, this message translates to:
+  /// **'keeps your bones and teeth strong'**
+  String get goodBones;
+
+  /// No description provided for @goodMagnesium.
+  ///
+  /// In en, this message translates to:
+  /// **'helps your muscles work'**
+  String get goodMagnesium;
+
+  /// No description provided for @goodPotassium.
+  ///
+  /// In en, this message translates to:
+  /// **'helps keep your blood pressure normal'**
+  String get goodPotassium;
+
+  /// No description provided for @goodZinc.
+  ///
+  /// In en, this message translates to:
+  /// **'helps your body fight germs'**
+  String get goodZinc;
+
+  /// No description provided for @goodCells.
+  ///
+  /// In en, this message translates to:
+  /// **'helps protect your cells'**
+  String get goodCells;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

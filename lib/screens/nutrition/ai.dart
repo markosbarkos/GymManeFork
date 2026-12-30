@@ -38,18 +38,22 @@ String _troubleHint(MealAiTrouble trouble) => switch (trouble) {
       MealAiTrouble.unknown => t.mealAiUnreadableHint,
     };
 
+Future<void> showPhotoAiSheet(BuildContext context, Meal meal, {ValueChanged<FoodEntry>? onPick}) =>
+    _sheet<void>(context, (_) => _MealAiSheet(meal: meal, onPick: onPick, photo: true));
+
 class _MealAiSheet extends StatefulWidget {
-  const _MealAiSheet({required this.meal, this.onPick, this.foods = const []});
+  const _MealAiSheet({required this.meal, this.onPick, this.foods = const [], this.photo = false});
 
   final Meal meal;
   final ValueChanged<FoodEntry>? onPick;
   final List<FoodItem> foods;
+  final bool photo;
 
   @override
   State<_MealAiSheet> createState() => _MealAiSheetState();
 }
 
-class _MealAiSheetState extends State<_MealAiSheet> {
+class _MealAiSheetState extends State<_MealAiSheet> with PasteBack {
   static String _lastNotes = '';
   static final Set<String> _lastTags = {};
 
@@ -69,6 +73,18 @@ class _MealAiSheetState extends State<_MealAiSheet> {
   bool _truncated = false;
   int _pick = 0;
   List<AiDraftOption> _drafts = const [];
+  Uint8List? _shot;
+
+  bool get _photo => widget.photo;
+
+  @override
+  bool isAnswer(String text) => isAiAnswer(text, _photo ? kPlateAiTag : kMealAiTag);
+
+  @override
+  void onAnswer(String text) {
+    _answer.text = text;
+    _review();
+  }
 
   @override
   void initState() {
@@ -93,7 +109,31 @@ class _MealAiSheetState extends State<_MealAiSheet> {
     _leftProtein = g.leftProtein;
   }
 
+  Future<void> _send() async {
+    final source = await pickPhotoSource(context);
+    if (source == null || !mounted) return;
+    final shot = await ImagePicker().pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 86);
+    if (shot == null || !mounted) return;
+    final bytes = await shot.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      _shot = bytes;
+      _step = 1;
+    });
+    final prompt = _prompt;
+    await Clipboard.setData(ClipboardData(text: prompt));
+    if (!mounted) return;
+    askedAi();
+    showNotchToast(context, t.photoAiCopied,
+        subtitle: t.photoAiCopiedHint, icon: PhosphorIconsFill.copy, accent: Tone.green.color);
+    if (kIsWeb) return;
+    try {
+      await shareFile('meal.jpg', bytes, mime: 'image/jpeg', text: prompt);
+    } catch (_) {}
+  }
+
   String get _prompt {
+    if (_photo) return buildPlateAiPrompt();
     final today = fit.entriesOn(fit.nutritionDay);
     final eaten = <String>[];
     for (final e in today) {
@@ -122,6 +162,7 @@ class _MealAiSheetState extends State<_MealAiSheet> {
     FocusScope.of(context).unfocus();
     await Clipboard.setData(ClipboardData(text: _prompt));
     if (!mounted) return;
+    askedAi();
     HapticFeedback.lightImpact();
     showNotchToast(context, t.mealAiCopied,
         subtitle: t.mealAiCopiedHint, icon: PhosphorIconsFill.copy, accent: context.gc.sage);
@@ -153,7 +194,8 @@ class _MealAiSheetState extends State<_MealAiSheet> {
     final drafts = reply.isEmpty
         ? const <AiDraftOption>[]
         : resolveMealAi(reply,
-            meal: widget.meal, slots: fit.mealSlots, day: _day, own: fit.foods);
+            meal: widget.meal, slots: fit.mealSlots, day: _day, guess: _photo, own: fit.foods);
+    answered();
     HapticFeedback.selectionClick();
     setState(() {
       _reviewed = true;
@@ -253,8 +295,11 @@ class _MealAiSheetState extends State<_MealAiSheet> {
         const {},
       );
     } else {
+      final shot = _shot;
+      final photo = shot == null ? null : await MediaStore.saveBytes('recipe', 'jpg', shot);
+      if (!mounted) return;
       fit.saveRecipe(name, [for (final d in chosen) d.entry],
-          steps: o.steps[widget.meal] ?? const [], minutes: o.minutes);
+          photo: photo ?? '', steps: o.steps[widget.meal] ?? const [], minutes: o.minutes);
     }
     HapticFeedback.lightImpact();
     Navigator.of(context).pop();
@@ -297,7 +342,7 @@ class _MealAiSheetState extends State<_MealAiSheet> {
       const SizedBox(height: 14),
       Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+        decoration: _box(gc, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (steppers) ...[
             _stepper(
@@ -377,7 +422,7 @@ class _MealAiSheetState extends State<_MealAiSheet> {
           filled: true,
           fillColor: gc.bgRaised2,
           contentPadding: const EdgeInsets.all(16),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
         ),
       ),
       const SizedBox(height: 16),
@@ -413,7 +458,7 @@ class _MealAiSheetState extends State<_MealAiSheet> {
         child: _showText
             ? Container(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+                decoration: _box(gc, 24),
                 child: Ltr(
                   child: SelectableText(_prompt,
                       style: TextStyle(fontFamily: 'monospace', fontSize: 11, color: gc.textSecondary, height: 1.4)),
@@ -456,13 +501,12 @@ class _MealAiSheetState extends State<_MealAiSheet> {
           filled: true,
           fillColor: gc.bgRaised2,
           contentPadding: const EdgeInsets.all(16),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
         ),
       ),
       const SizedBox(height: 10),
-      Row(children: [
+      Wrap(spacing: 8, runSpacing: 8, children: [
         _chipButton(gc, PhosphorIconsRegular.clipboardText, t.pasteAction, _paste),
-        const SizedBox(width: 8),
         _chipButton(gc, PhosphorIconsRegular.fileArrowUp, t.chooseFile, _file),
       ]),
       const SizedBox(height: 16),
@@ -482,7 +526,7 @@ class _MealAiSheetState extends State<_MealAiSheet> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: gc.bgRaised2,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(color: gc.warn.withValues(alpha: 0.55)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -512,25 +556,14 @@ class _MealAiSheetState extends State<_MealAiSheet> {
         Text(o.name, style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text, height: 1.25)),
         const SizedBox(height: 10),
       ],
-      Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Ltr(
-            child: Row(children: [
-              Expanded(child: _total(gc, '${fit.energyOf(total.kcal)}', fit.energyUnit.toUpperCase(), big: true)),
-              Expanded(child: _total(gc, '${total.protein.round()}', t.macroProtein)),
-              Expanded(child: _total(gc, '${total.carbs.round()}', t.macroCarbs)),
-              Expanded(child: _total(gc, '${total.fat.round()}', t.macroFat)),
-            ]),
-          ),
-          if (!_day || _kcal > 0) ...[
-            const SizedBox(height: 10),
-            Text(t.mealAiTargetLine(_energy(_kcal)),
-                style: AppTheme.f(11.5, weight: FontWeight.w700, color: near ? gc.sage : gc.textTertiary)),
-          ],
-        ]),
-      ),
+      _macroSummary(context, total),
+      if (!_photo && (!_day || _kcal > 0))
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(t.mealAiTargetLine(_energy(_kcal)),
+              textAlign: TextAlign.center,
+              style: AppTheme.f(12.5, weight: FontWeight.w700, color: near ? gc.sage : gc.textTertiary)),
+        ),
       const SizedBox(height: 10),
       for (final d in o.items) _itemRow(gc, d),
       for (final e in o.steps.entries) ...[
@@ -547,10 +580,10 @@ class _MealAiSheetState extends State<_MealAiSheet> {
       else
         PrimaryButton(
           label: widget.onPick != null
-              ? '${t.mealAiAddPick} · ${_energy(total.kcal)}'
+              ? '${t.mealAiAddPick} · ${_kcalOf(total)}'
               : _day
-                  ? '${t.mealAiAddDay} · ${_energy(total.kcal)}'
-                  : '${t.mealAiAddTo(mealInSentence(widget.meal))} · ${_energy(total.kcal)}',
+                  ? '${t.mealAiAddDay} · ${_kcalOf(total)}'
+                  : '${t.mealAiAddTo(mealInSentence(widget.meal))} · ${_kcalOf(total)}',
           onTap: () => _add(o),
         ),
       if (widget.onPick == null && chosen.isNotEmpty) ...[
@@ -564,29 +597,13 @@ class _MealAiSheetState extends State<_MealAiSheet> {
     ]);
   }
 
-  Widget _total(GymColors gc, String value, String label, {bool big = false}) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: RollingText(value, style: AppTheme.f(big ? 26 : 19, weight: FontWeight.w800, color: gc.text, height: 1.1)),
-          ),
-          const SizedBox(height: 3),
-          Text(label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.f(9.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.1)),
-        ],
-      );
-
   String? _flagText(AiDraft d) {
     if (d.flags.contains(AiFlag.noValues)) return t.mealAiFlagNoValues;
     if (d.flags.contains(AiFlag.doubtful)) return t.mealAiFlagDoubtful;
     if (d.flags.contains(AiFlag.adjusted)) return t.mealAiFlagAdjusted;
     if (d.flags.contains(AiFlag.noAmount)) return t.mealAiFlagNoAmount;
     if (d.flags.contains(AiFlag.matched)) return t.mealAiFlagMatched;
-    if (d.source == AiSource.ai) return t.mealAiFlagEstimated;
+    if (d.source == AiSource.ai && !_photo) return t.mealAiFlagEstimated;
     return null;
   }
 
@@ -612,7 +629,7 @@ class _MealAiSheetState extends State<_MealAiSheet> {
       opacity: active ? 1 : 0.5,
       child: Container(
         margin: const EdgeInsets.only(bottom: 6),
-        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+        decoration: _box(gc, 24),
         child: Row(children: [
           Expanded(
             child: Pressable(
@@ -632,10 +649,11 @@ class _MealAiSheetState extends State<_MealAiSheet> {
                       const SizedBox(height: 2),
                       Text(
                           [
+                            if (d.serving.isNotEmpty) d.serving,
                             if (grams > 0) fit.amountOf(d.entry),
-                            if (d.usable) _energy(d.total.kcal),
+                            if (d.usable) _kcalOf(d.total),
                           ].join(' · '),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary)),
                       if (flag != null) ...[
@@ -699,9 +717,36 @@ class _MealAiSheetState extends State<_MealAiSheet> {
     );
   }
 
+  Widget _photoPage(GymColors gc) {
+    final asked = _step == 1;
+    final read = _reviewed && _drafts.isNotEmpty;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (_shot case final shot?) ...[
+        ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: Image.memory(shot, height: read ? 120 : 190, fit: BoxFit.cover, gaplessPlayback: true),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (!read) ...[
+        BigChoice(t.photoAiSend, icon: asked ? PhosphorIconsBold.check : null, main: !asked, onTap: _send),
+        const SizedBox(height: 8),
+        BigChoice(t.photoAiPaste, main: asked, onTap: _paste),
+      ],
+      if (_reviewed) ...[if (!read) const SizedBox(height: 14), _result(gc)],
+      const SizedBox(height: 16),
+      Text(t.photoAiNote,
+          textAlign: TextAlign.center,
+          style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.textSecondary, height: 1.4)),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
+    if (_photo) {
+      return _sheetFrame(context, [SheetTitle(t.photoAiTitle), const SizedBox(height: 18), _photoPage(gc)]);
+    }
     return _sheetFrame(context, [
       SheetTitle(t.mealAiTitle, subtitle: t.mealAiSubtitle),
       const SizedBox(height: 16),
@@ -748,13 +793,22 @@ class _FoodAiSheet extends StatefulWidget {
   State<_FoodAiSheet> createState() => _FoodAiSheetState();
 }
 
-class _FoodAiSheetState extends State<_FoodAiSheet> {
+class _FoodAiSheetState extends State<_FoodAiSheet> with PasteBack {
   final _answer = TextEditingController();
   int _step = 0;
   bool _showText = false;
   bool _failed = false;
 
   String get _prompt => buildFoodAiPrompt();
+
+  @override
+  bool isAnswer(String text) => isAiAnswer(text, kFoodAiTag);
+
+  @override
+  void onAnswer(String text) {
+    _answer.text = text;
+    _fill();
+  }
 
   @override
   void dispose() {
@@ -765,6 +819,7 @@ class _FoodAiSheetState extends State<_FoodAiSheet> {
   Future<void> _copy() async {
     await Clipboard.setData(ClipboardData(text: _prompt));
     if (!mounted) return;
+    askedAi();
     HapticFeedback.lightImpact();
     showNotchToast(context, t.mealAiCopied,
         subtitle: t.mealAiCopiedHint, icon: PhosphorIconsFill.copy, accent: context.gc.sage);
@@ -846,7 +901,7 @@ class _FoodAiSheetState extends State<_FoodAiSheet> {
         child: _showText
             ? Container(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+                decoration: _box(gc, 24),
                 child: Ltr(
                   child: SelectableText(_prompt,
                       style: TextStyle(fontFamily: 'monospace', fontSize: 11, color: gc.textSecondary, height: 1.4)),
@@ -874,13 +929,12 @@ class _FoodAiSheetState extends State<_FoodAiSheet> {
           filled: true,
           fillColor: gc.bgRaised2,
           contentPadding: const EdgeInsets.all(16),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
         ),
       ),
       const SizedBox(height: 10),
-      Row(children: [
+      Wrap(spacing: 8, runSpacing: 8, children: [
         _chipButton(gc, PhosphorIconsRegular.clipboardText, t.pasteAction, _paste),
-        const SizedBox(width: 8),
         _chipButton(gc, PhosphorIconsRegular.fileArrowUp, t.chooseFile, _file),
       ]),
       const SizedBox(height: 16),
@@ -902,7 +956,7 @@ class _FoodAiSheetState extends State<_FoodAiSheet> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: gc.bgRaised2,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(24),
                     border: Border.all(color: gc.warn.withValues(alpha: 0.55)),
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

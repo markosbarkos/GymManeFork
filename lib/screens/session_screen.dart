@@ -21,6 +21,7 @@ import '../widgets/liquid_notch.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/share_cards.dart';
 import '../widgets/svg_icon.dart';
+import '../widgets/tones.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/workout_heart.dart';
 import 'exercise_picker.dart';
@@ -590,7 +591,7 @@ class SessionScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(PhosphorIconsRegular.trophy, size: 16, color: gc.accent),
+          Icon(PhosphorIconsFill.trophy, size: 16, color: Tone.yellow.color),
           const SizedBox(width: 12),
           Expanded(
             child: Text(t.reportRecords.toUpperCase(),
@@ -611,7 +612,7 @@ class SessionScreen extends StatelessWidget {
       radius: 16,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(children: [
-        SvgPathIcon(Ic.flame, size: 16, color: gc.accent),
+        SvgPathIcon(Ic.flame, size: 16, color: Tone.orange.color),
         const SizedBox(width: 12),
         Expanded(child: Text(t.firstTime, style: AppTheme.f(13, weight: FontWeight.w500, color: gc.textSecondary))),
       ]),

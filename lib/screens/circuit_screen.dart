@@ -271,7 +271,7 @@ class _CircuitEditorState extends State<_CircuitEditor> {
               _chip(gc, t.circuitWork, _secs(step.work), gc.accent,
                   () => _seconds(t.circuitWork, step.work, 5, (v) => step.work = v)),
               if (!last)
-                _chip(gc, t.circuitRest, step.rest == 0 ? '0 s' : _secs(step.rest), gc.sage,
+                _chip(gc, t.circuitRest, step.rest == 0 ? '0 s' : _secs(step.rest), gc.info,
                     () => _seconds(t.circuitRest, step.rest, 5, (v) => step.rest = v, allowZero: true)),
             ]),
           ]),
@@ -772,7 +772,7 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
     final tone = switch (phase.kind) {
       _Kind.work => gc.accent,
       _Kind.ready => gc.textSecondary,
-      _ => gc.sage,
+      _ => gc.info,
     };
     final label = switch (phase.kind) {
       _Kind.work => t.circuitWork,

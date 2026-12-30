@@ -227,7 +227,7 @@ List<ReportBlock> _nutritionSummary(RangeReport r) {
               final water = fit.waterOn(d);
               return [
                 t.shortDate(d),
-                '${fit.energyOf(m.kcal)}',
+                '${fit.energyMark(m)}${fit.energyOf(m.kcal)}',
                 '${m.protein.round()}',
                 '${m.carbs.round()}',
                 '${m.fat.round()}',
@@ -351,8 +351,8 @@ String _foodLine(DateTime d) {
   final water = fit.waterOn(d);
   return [
     budget > 0
-        ? '${fit.energyOf(m.kcal)} / ${fit.energyOf(budget)} ${fit.energyUnit}'
-        : '${fit.energyOf(m.kcal)} ${fit.energyUnit}',
+        ? '${fit.energyMark(m)}${fit.energyOf(m.kcal)} / ${fit.energyOf(budget)} ${fit.energyUnit}'
+        : fit.energyText(m),
     _macros(m),
     if (water > 0) '${sentenceCase(t.waterLabel)} ${fit.waterLabel(water)}',
   ].join(' · ');
@@ -369,13 +369,13 @@ List<ReportBlock> _mealGroups(DateTime d) {
       if (entries.where((e) => e.meal == meal).toList() case final list when list.isNotEmpty)
         RepGroup(
           fit.mealLabel(meal),
-          trailing: '${fit.energyOf(list.fold(0.0, (s, e) => s + e.total.kcal))} ${fit.energyUnit}',
+          trailing: fit.energyText(list.fold(Macros.zero, (s, e) => s + e.total)),
           lines: [
             for (final e in list)
               [
                 e.name.isEmpty ? t.quickAdd : e.name,
                 if (fit.servingLabel(e) case final s when s.isNotEmpty) s,
-                '${fit.energyOf(e.total.kcal)} ${fit.energyUnit}',
+                fit.energyText(e.total),
                 _macros(e.total),
               ].join(' · '),
           ],

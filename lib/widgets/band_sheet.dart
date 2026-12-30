@@ -21,6 +21,7 @@ import 'dialogs.dart';
 import 'glass.dart';
 import 'health_cards.dart';
 import 'liquid_notch.dart';
+import 'look_kit.dart';
 import 'ui_kit.dart';
 
 String bandWhen(DateTime at) {
@@ -386,77 +387,79 @@ List<String> get _bandKeys => [
     ];
 
 void showBandSheet(BuildContext context) {
-  final gc = context.gc;
   fit.refreshBand().then((_) => fit.wakeBand());
   _bandOpen++;
   showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (sheet) => ListenableBuilder(
-      listenable: fit,
-      builder: (sheet, _) {
-        final (line, tone) = fit.bandLastAt == null ? bandStatus(gc) : _bandNews(gc);
-        final keys = _bandKeys;
-        final linked = fit.xiaomiOn || fit.healthGranted.isNotEmpty;
-        final stuck = linked && (fit.bandLastAt == null || fit.bandQuiet || _xiaomiEmpty);
-        final list = SheetScroll(
-          padding: EdgeInsets.only(bottom: stuck ? 84 : 8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (onAndroid || fit.xiaomiOn) ...[
-              const _XiaomiRow(),
-              const SizedBox(height: 12),
-            ],
-            if (fit.bandUnrestricted == false) ...[
-              const _FreeRow(),
-              const SizedBox(height: 12),
-            ],
-            if (HeartStrap.available) ...[
-              const _LiveRow(),
-              const SizedBox(height: 12),
-            ],
-            if (keys.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
-                child: Column(children: [
-                  for (final (i, key) in keys.indexed) ...[
-                    if (i > 0) Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
-                    _BandRow(key),
-                  ],
-                ]),
-              ),
-          ]),
-        );
-        return ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.9),
-          child: Container(
-            padding: sheetPad(sheet),
-            decoration: sheetDecoration(gc),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SheetHandle(),
-                const SizedBox(height: 18),
-                Center(child: Image.asset('assets/img/health-band.webp', height: 84, cacheHeight: 252)),
+    builder: (sheet) {
+      final gc = sheet.gc;
+      return ListenableBuilder(
+        listenable: fit,
+        builder: (sheet, _) {
+          final (line, tone) = fit.bandLastAt == null ? bandStatus(gc) : _bandNews(gc);
+          final keys = _bandKeys;
+          final linked = fit.xiaomiOn || fit.healthGranted.isNotEmpty;
+          final stuck = linked && (fit.bandLastAt == null || fit.bandQuiet || _xiaomiEmpty);
+          final list = SheetScroll(
+            padding: EdgeInsets.only(bottom: stuck ? 84 : 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (onAndroid || fit.xiaomiOn) ...[
+                const _XiaomiRow(),
                 const SizedBox(height: 12),
-                Text(t.bandTitle, textAlign: TextAlign.center, style: AppTheme.f(19, color: gc.text)),
-                const SizedBox(height: 6),
-                _StatusLine(line, tone, centered: true, busy: bandBusy),
-                const SizedBox(height: 16),
-                Flexible(
-                  child: stuck
-                      ? FloatingActions(
-                          actions: PrimaryButton(label: t.openBandApp, onTap: HealthSteps.openBand), child: list)
-                      : list,
-                ),
               ],
+              if (fit.bandUnrestricted == false) ...[
+                const _FreeRow(),
+                const SizedBox(height: 12),
+              ],
+              if (HeartStrap.available) ...[
+                const _LiveRow(),
+                const SizedBox(height: 12),
+              ],
+              if (keys.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+                  child: Column(children: [
+                    for (final (i, key) in keys.indexed) ...[
+                      if (i > 0) Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
+                      _BandRow(key),
+                    ],
+                  ]),
+                ),
+            ]),
+          );
+          return ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.9),
+            child: Container(
+              padding: sheetPad(sheet),
+              decoration: sheetDecoration(gc),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SheetHandle(),
+                  const SizedBox(height: 18),
+                  Center(child: Image.asset('assets/img/health-band.webp', height: 84, cacheHeight: 252)),
+                  const SizedBox(height: 12),
+                  Text(t.bandTitle, textAlign: TextAlign.center, style: AppTheme.f(19, color: gc.text)),
+                  const SizedBox(height: 6),
+                  _StatusLine(line, tone, centered: true, busy: bandBusy),
+                  const SizedBox(height: 16),
+                  Flexible(
+                    child: stuck
+                        ? FloatingActions(
+                            actions: PrimaryButton(label: t.openBandApp, onTap: HealthSteps.openBand), child: list)
+                        : list,
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
-    ),
+          );
+        },
+      );
+    },
   ).whenComplete(() => _bandOpen--);
 }
 
@@ -522,7 +525,7 @@ class _LiveRowState extends State<_LiveRow> {
       padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
       decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
       child: Row(children: [
-        Icon(PhosphorIconsFill.heartbeat, size: 26, color: paired ? gc.accent : gc.textTertiary),
+        Icon(PhosphorIconsFill.heartbeat, size: 26, color: paired ? Place.heart.ink : gc.textTertiary),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -708,7 +711,7 @@ class _XiaomiRowState extends State<_XiaomiRow> {
           for (final (m, name, has) in adds)
             _AddChip(
               icon: healthIcon(m),
-              tone: healthTone(gc, m.group),
+              tone: placeOf(m).ink,
               label: name,
               state: state(has),
               open: m == asked,
@@ -818,7 +821,7 @@ class _BandRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(children: [
           Icon(metric == null ? PhosphorIconsRegular.footprints : healthIcon(metric),
-              size: 17, color: healthTone(gc, metric?.group ?? HealthGroup.activity)),
+              size: 17, color: placeOf(metric).ink),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

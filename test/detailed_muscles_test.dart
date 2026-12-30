@@ -11,6 +11,7 @@ import 'package:gymmane/theme/app_colors.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/detailed_muscle_breakdown.dart';
 import 'package:gymmane/widgets/detailed_targets.dart';
+import 'package:gymmane/widgets/look_kit.dart';
 import 'package:gymmane/widgets/ui_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sync/sync.dart';
@@ -714,7 +715,7 @@ void main() {
       await tester.tap(find.text(t.delete));
       await tester.pumpAndSettle();
       final dialog = find.byType(AlertDialog);
-      expect(tester.widget<AlertDialog>(dialog).backgroundColor, colors.bgRaised);
+      expect(tester.widget<AlertDialog>(dialog).backgroundColor, Place.train.sheet(colors).bgRaised);
       expect(
         tester.widget<Text>(find.descendant(of: dialog, matching: find.text(t.delete))).style!.color,
         colors.danger,

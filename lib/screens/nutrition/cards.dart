@@ -12,94 +12,86 @@ class _HeroCard extends StatelessWidget {
     final burned = fit.burnedShown(day);
     final budget = fit.kcalBudgetOn(day);
     final left = fit.energyOf(budget) - fit.energyOf(total.kcal);
-    Widget side(IconData icon, Color color, String value, String label) => Expanded(
-          child: Column(children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(height: 6),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: RollingText(value, style: AppTheme.f(22, weight: FontWeight.w800, color: gc.text, height: 1.2)),
-            ),
-            const SizedBox(height: 4),
-            Text(label, maxLines: 1, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
-          ]),
-        );
-    Widget macro(IconData icon, String label, double value, int goal, Color color) => Expanded(
-          child: Column(children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Ltr(child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  RollingText('${value.round()}', style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text)),
-                  Text('/${goal}g', style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
-                ],
-              )),
-            ),
+    final track = softFill(gc);
+    final line = [
+      if (fit.restGoals != null) fit.isTrainingDay(day) ? t.trainingDay : t.restDay,
+      t.dayEaten('${fit.energyMark(total)}${groupedInt(fit.energyOf(total.kcal))}', groupedInt(fit.energyOf(budget))),
+      if (burned.kcal > 0) t.dayBurned('${burned.exact ? '' : '≈ '}${groupedInt(fit.energyOf(burned.kcal))}'),
+    ].join(' · ');
+    Widget macro(String label, double value, int goal) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            FitText(sentenceCase(label), style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text)),
             const SizedBox(height: 7),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: MacroTrack(pct: goal <= 0 ? 0 : value / goal, color: color),
-            ),
+            MacroTrack(pct: goal <= 0 ? 0 : value / goal, color: Place.food.tone, track: track, height: 9),
             const SizedBox(height: 7),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, size: 13, color: color),
-              const SizedBox(width: 4),
-              Flexible(
-                child: FitText(sentenceCase(label), style: AppTheme.f(13.5, weight: FontWeight.w800, color: gc.text)),
+            Ltr(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text('${value.round()} / $goal g',
+                    style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.textSecondary)),
               ),
-            ]),
+            ),
           ]),
         );
-    final training = fit.isTrainingDay(day);
     final macros = [
-      if (fit.trackerOn(Tracker.carbs))
-        macro(PhosphorIconsFill.grains, t.macroCarbs, total.carbs, goals.carbs, gc.carbs),
-      if (fit.trackerOn(Tracker.protein))
-        macro(PhosphorIconsFill.egg, t.macroProtein, total.protein, goals.protein, gc.protein),
-      if (fit.trackerOn(Tracker.fat)) macro(PhosphorIconsFill.drop, t.macroFat, total.fat, goals.fat, gc.fat),
+      if (fit.trackerOn(Tracker.carbs)) macro(t.macroCarbs, total.carbs, goals.carbs),
+      if (fit.trackerOn(Tracker.protein)) macro(t.macroProtein, total.protein, goals.protein),
+      if (fit.trackerOn(Tracker.fat)) macro(t.macroFat, total.fat, goals.fat),
     ];
-    return SoftCard(
-      radius: 22,
-      padding: const EdgeInsets.fromLTRB(10, 16, 10, 18),
-      child: Column(children: [
-        if (fit.restGoals != null) ...[
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(training ? PhosphorIconsFill.barbell : PhosphorIconsFill.bed,
-                size: 13, color: training ? gc.accent : gc.sage),
-            const SizedBox(width: 6),
-            Text(training ? t.trainingDay : t.restDay,
-                style: AppTheme.f(12, weight: FontWeight.w700, color: training ? gc.accent : gc.sage)),
-          ]),
-          const SizedBox(height: 10),
-        ],
-        if (fit.trackerOn(Tracker.calories))
-          Row(children: [
-            side(PhosphorIconsFill.forkKnife, gc.accent, '${fit.energyOf(total.kcal)}', t.kcalEaten),
-            CalorieRing(
-              pct: budget <= 0 ? 0 : total.kcal / budget,
-              size: 148,
-              stroke: 12,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(left >= 0 ? t.kcalRemaining : t.kcalOver,
-                    style: AppTheme.f(12, weight: FontWeight.w600, color: left >= 0 ? gc.textSecondary : gc.danger)),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: RollingText('${left.abs()}', style: AppTheme.f(34, weight: FontWeight.w800, color: gc.text, height: 1.15)),
+    final calories = fit.trackerOn(Tracker.calories);
+    return Semantics(
+      button: true,
+      hint: t.trackersDetail,
+      child: Pressable(
+        scale: 0.99,
+        onTap: () => showDayDetails(context),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          padding: const EdgeInsets.fromLTRB(22, 20, 18, 20),
+          decoration: BoxDecoration(color: Place.food.card, borderRadius: BorderRadius.circular(42)),
+          child: Column(children: [
+            if (calories)
+              Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: RollingText('${fit.energyMark(total)}${groupedInt(left.abs())}',
+                          style: AppTheme.f(46, weight: FontWeight.w900, color: gc.text, height: 1.12)),
+                    ),
+                    FitText(
+                      left < 0
+                          ? (fit.useKj ? t.kjOverWords : t.kcalOverWords)
+                          : (fit.useKj ? t.kjLeftWords : t.kcalLeftWords),
+                      style: AppTheme.f(16.5, weight: FontWeight.w800, color: left < 0 ? gc.danger : Place.food.ink, height: 1.4),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(line,
+                        style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.textSecondary, height: 1.35)),
+                  ]),
                 ),
-                Text(t.ofGoal(fit.energyOf(budget), fit.energyUnit),
-                    style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary)),
+                const SizedBox(width: 14),
+                CalorieRing(
+                  pct: budget <= 0 ? 0 : total.kcal / budget,
+                  size: 118,
+                  stroke: 11,
+                  color: Place.food.tone,
+                  track: track,
+                  solid: true,
+                  child: Icon(PhosphorIconsFill.forkKnife, size: 30, color: Place.food.ink),
+                ),
               ]),
-            ),
-            side(PhosphorIconsFill.fire, gc.warn, '${burned.exact || burned.kcal == 0 ? '' : '≈ '}${fit.energyOf(burned.kcal)}', t.kcalBurned),
+            if (macros.isNotEmpty) ...[
+              if (calories) const SizedBox(height: 20),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final (i, m) in macros.indexed) ...[if (i > 0) const SizedBox(width: 16), m],
+              ]),
+            ],
           ]),
-        if (macros.isNotEmpty) ...[
-          if (fit.trackerOn(Tracker.calories)) const SizedBox(height: 20),
-          Row(children: macros),
-        ],
-      ]),
+        ),
+      ),
     );
   }
 }
@@ -131,23 +123,24 @@ class _RingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    return SoftCard(
-      radius: 22,
+    return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: _box(gc),
       child: Row(children: [
         CalorieRing(
           pct: pct,
           size: 56,
-          stroke: 6,
+          stroke: 6.5,
           color: color,
+          track: _key(gc),
+          solid: true,
           child: Icon(icon, size: 17, color: color),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            FitText(label.toUpperCase(),
-                style: AppTheme.f(9.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 0.8)),
-            const SizedBox(height: 4),
+            FitText(label, style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary)),
+            const SizedBox(height: 2),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -161,7 +154,7 @@ class _RingCard extends StatelessWidget {
               )),
             ),
             const SizedBox(height: 2),
-            Text(sub, maxLines: 1, style: AppTheme.f(11, weight: FontWeight.w600, color: gc.textSecondary)),
+            Text(sub, maxLines: 1, style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.textSecondary)),
           ]),
         ),
       ]),
@@ -170,7 +163,9 @@ class _RingCard extends StatelessWidget {
 }
 
 class _DetailGrid extends StatelessWidget {
-  const _DetailGrid();
+  const _DetailGrid({this.all = false});
+
+  final bool all;
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +174,7 @@ class _DetailGrid extends StatelessWidget {
     final total = fit.totalOn(day);
     final goals = fit.goalsFor(day);
     final cards = <Widget>[
-      if (fit.trackerOn(Tracker.animal))
+      if (all || fit.trackerOn(Tracker.animal))
         _RingCard(
           icon: PhosphorIconsFill.lightning,
           color: gc.warn,
@@ -188,7 +183,7 @@ class _DetailGrid extends StatelessWidget {
           sub: total.protein <= 0 ? 'g' : '${(total.animal / total.protein * 100).round()} %',
           pct: total.protein <= 0 ? 0 : total.animal / total.protein,
         ),
-      if (fit.trackerOn(Tracker.fiber))
+      if (all || fit.trackerOn(Tracker.fiber))
         _RingCard(
           icon: PhosphorIconsFill.leaf,
           color: gc.sage,
@@ -197,7 +192,7 @@ class _DetailGrid extends StatelessWidget {
           sub: '/ ${goals.fiber} g',
           pct: goals.fiber <= 0 ? 0 : total.fiber / goals.fiber,
         ),
-      if (fit.trackerOn(Tracker.sugarSodium)) ...[
+      if (all || fit.trackerOn(Tracker.sugarSodium)) ...[
         _RingCard(
           icon: PhosphorIconsFill.cube,
           color: total.sugar > goals.sugar ? gc.danger : gc.carbs,
@@ -293,15 +288,11 @@ class _QualityCard extends StatelessWidget {
           ),
           Text('${_g(grams)} g', style: AppTheme.f(13, weight: FontWeight.w800, color: gc.text)),
         ]);
-    return SoftCard(
-      radius: 22,
+    return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: _box(gc),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(PhosphorIconsFill.dna, size: 14, color: color),
-          const SizedBox(width: 7),
-          Expanded(child: _kicker(gc, t.proteinQuality.toUpperCase())),
-        ]),
+        Text(t.proteinQuality, style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text)),
         const SizedBox(height: 10),
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           SizedBox(
@@ -495,7 +486,7 @@ class _SplitBar extends StatelessWidget {
       child: SizedBox(
         height: height,
         child: sum <= 0
-            ? ColoredBox(color: gc.bgRaised2)
+            ? ColoredBox(color: _key(gc))
             : Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 for (final p in parts)
                   if (p.$1 > 0) Expanded(flex: math.max(1, (p.$1 / sum * 1000).round()), child: ColoredBox(color: p.$2)),
@@ -533,15 +524,13 @@ class _FatTypesCard extends StatelessWidget {
             Text('${_g(g)} g', style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text)),
           ]),
         );
-    return SoftCard(
-      radius: 22,
+    return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: _box(gc),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(PhosphorIconsFill.drop, size: 14, color: gc.fat),
-          const SizedBox(width: 7),
-          Expanded(child: _kicker(gc, t.fatTypes.toUpperCase())),
-          Text('${_g(total.fat)} g', style: AppTheme.f(13, weight: FontWeight.w800, color: gc.text)),
+          Expanded(child: Text(t.fatTypes, style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text))),
+          Text('${_g(total.fat)} g', style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text)),
         ]),
         const SizedBox(height: 14),
         _SplitBar(parts: [(total.sat, gc.warn), (total.trans, gc.danger), (total.mono, gc.sage), (total.poly, gc.info)]),
@@ -561,13 +550,6 @@ class _FatTypesCard extends StatelessWidget {
     );
   }
 }
-
-Widget _roundIcon(IconData icon, Color color, VoidCallback onTap, {String? label}) => RoundAction(
-      label: label,
-      size: 34,
-      onTap: onTap,
-      child: Icon(icon, size: 15, color: color),
-    );
 
 Future<void> _customWater(BuildContext context) async {
   HapticFeedback.mediumImpact();
@@ -612,9 +594,9 @@ Future<void> showWaterSheet(BuildContext context) => _sheet<void>(context, (cont
             else
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 220),
-                child: SoftCard(
-                  radius: 22,
+                child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 4),
+                  decoration: _box(gc),
                   child: ScrollFade(child: ListView(shrinkWrap: true, padding: EdgeInsets.zero, children: [
                     for (final e in drinks)
                       Padding(
@@ -662,7 +644,7 @@ Future<void> showWaterSheet(BuildContext context) => _sheet<void>(context, (cont
           ]);
         },
       );
-    });
+    }, place: Place.calm);
 
 Future<void> _editWeightGoal(BuildContext context) async {
   HapticFeedback.mediumImpact();

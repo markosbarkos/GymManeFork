@@ -26,10 +26,29 @@ const kShakeParts = [
   ShakePart('rolled-oats', 'Oats', 40, 'oat', Color(0xFFD9C39B)),
   ShakePart('peanut-butter', 'Peanut butter', 20, 'peanut butter', Color(0xFFC08A4B), 3),
   ShakePart('honey', 'Honey', 20, 'honey', Color(0xFFE0A12E), 1.4),
-  ShakePart('cocoa-powder', 'Cocoa', 10, 'chocolate', Color(0xFF5B3420), 18),
+  ShakePart('cocoa-powder', 'Cocoa', 10, 'chocolate', Color(0xFF5B3420), 34),
   ShakePart('chia-seed', 'Chia', 12, 'chia', Color(0xFF8A8379)),
   ShakePart('baby-spinach', 'Spinach', 30, 'spinach', Color(0xFF5E8F3A), 7),
 ];
+
+const _tints = <String, (Color, double)>{
+  'whole-milk': (Color(0xFFF4EEE2), 1),
+  'soy-milk': (Color(0xFFF0E6D2), 1),
+  'kefir': (Color(0xFFF5F0E6), 1),
+  'skyr': (Color(0xFFF3EDE0), 1),
+  'cottage-cheese': (Color(0xFFF4EFE4), 1),
+  'silken-tofu': (Color(0xFFF3EFE4), 1),
+  'cold-brew-coffee': (Color(0xFF5B3A26), 4),
+  'frozen-strawberries': (Color(0xFFE0627A), 2.2),
+  'frozen-blueberries': (Color(0xFF6E5A8E), 2.6),
+  'pineapple': (Color(0xFFF2D36B), 1.4),
+  'yellow-peach': (Color(0xFFF3B56A), 1.5),
+  'avocado': (Color(0xFFA9BF6A), 3),
+  'apple': (Color(0xFFEADFB0), 1.2),
+  'almond-butter': (Color(0xFFB98A58), 3),
+  'dried-dates': (Color(0xFF8A5A3C), 3),
+  'cinnamon': (Color(0xFF9A6036), 8),
+};
 
 const kShakeRoom = 900.0;
 
@@ -60,19 +79,21 @@ class ShakeMix {
 
   static bool drink(Iterable<FoodEntry> mix) {
     final wet = mix.where((e) => e.liquid).fold(0.0, (sum, e) => sum + e.totalGrams);
-    return wet > 0 && wet * 2 >= grams(mix);
+    return wet > 0 && wet >= grams(mix) * 0.35;
   }
 
   static double level(Iterable<FoodEntry> mix) => (grams(mix) / kShakeRoom).clamp(0.0, 1.0);
 
   static Macros total(Iterable<FoodEntry> mix) => mix.fold(Macros.zero, (sum, e) => sum + e.total);
 
-  static Color color(Iterable<FoodEntry> mix) {
+  static Color color(Iterable<FoodEntry> mix, {double milky = 1}) {
     var weight = 0.0, r = 0.0, g = 0.0, b = 0.0;
     for (final e in mix) {
       final p = partOf(e.foodId);
-      final tint = p?.tint ?? _other;
-      final w = e.totalGrams * (p?.strength ?? 1);
+      final more = e.foodId.startsWith(kLibraryPrefix) ? _tints[e.foodId.substring(kLibraryPrefix.length)] : null;
+      final tint = p?.tint ?? more?.$1 ?? _other;
+      final white = math.min(tint.r, math.min(tint.g, tint.b)) > 0.8;
+      final w = e.totalGrams * (p?.strength ?? more?.$2 ?? 1) * (white ? milky : 1);
       weight += w;
       r += math.pow(tint.r, 2.2) * w;
       g += math.pow(tint.g, 2.2) * w;

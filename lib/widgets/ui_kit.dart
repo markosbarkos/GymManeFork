@@ -566,23 +566,83 @@ class FullViewChip extends StatelessWidget {
 }
 
 class SheetTitle extends StatelessWidget {
-  const SheetTitle(this.text, {super.key, this.subtitle});
+  const SheetTitle(this.text, {super.key, this.subtitle, this.about = '', this.ask = ''});
 
   final String text;
   final String? subtitle;
+  final String about;
+  final String ask;
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(text, style: AppTheme.f(22, weight: FontWeight.w800, color: gc.text, height: 1.2)),
-        if (subtitle != null) ...[
-          const SizedBox(height: 4),
-          Text(subtitle!, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.textSecondary, height: 1.35)),
-        ],
+    final title = Text(text, style: AppTheme.f(22, weight: FontWeight.w800, color: gc.text, height: 1.2));
+    final under = [
+      if (subtitle != null) ...[
+        const SizedBox(height: 4),
+        Text(subtitle!, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.textSecondary, height: 1.35)),
       ],
+    ];
+    if (about.isNotEmpty) return AskMark(about: about, label: ask, under: under, child: title);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [title, ...under]);
+  }
+}
+
+class AskMark extends StatefulWidget {
+  const AskMark({super.key, required this.about, required this.label, required this.child, this.under = const []});
+
+  final String about;
+  final String label;
+  final Widget child;
+  final List<Widget> under;
+
+  @override
+  State<AskMark> createState() => _AskMarkState();
+}
+
+class _AskMarkState extends State<AskMark> {
+  bool _open = false;
+
+  void _tap() {
+    HapticFeedback.selectionClick();
+    setState(() => _open = !_open);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: _tap,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Flexible(child: widget.child),
+          Semantics(
+            button: true,
+            expanded: _open,
+            label: widget.label,
+            onTap: _tap,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8, top: 3),
+              child: Icon(PhosphorIconsBold.question, size: 20, color: _open ? gc.accent : gc.textTertiary),
+            ),
+          ),
+        ]),
+        ...widget.under,
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: !_open
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(widget.about,
+                      style: AppTheme.f(15, weight: FontWeight.w600, color: gc.text, height: 1.4)),
+                ),
+        ),
+      ]),
     );
   }
 }
@@ -638,7 +698,7 @@ class OptionGroup extends StatelessWidget {
             ],
           );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(26),
       child: ColoredBox(color: gc.bgRaised2, child: body),
     );
   }
@@ -1131,7 +1191,7 @@ class ToolGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(26),
       child: ColoredBox(
         color: gc.bgRaised,
         child: Column(children: [

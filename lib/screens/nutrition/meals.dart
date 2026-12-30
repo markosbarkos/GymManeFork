@@ -15,35 +15,56 @@ class _SearchBar extends StatelessWidget {
             onTap: add,
             scale: 0.98,
             child: Container(
-              constraints: const BoxConstraints(minHeight: 52),
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              decoration: BoxDecoration(
-                color: gc.bgRaised,
-                borderRadius: BorderRadius.circular(100),
-                border: Border.all(color: gc.border),
-              ),
+              constraints: const BoxConstraints(minHeight: 60),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(100)),
               child: Row(children: [
-                Icon(PhosphorIconsBold.magnifyingGlass, size: 18, color: softInk(gc)),
-                const SizedBox(width: 13),
+                Icon(PhosphorIconsBold.magnifyingGlass, size: 20, color: softInk(gc)),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Text(t.searchFoodsPrompt,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTheme.f(15, weight: FontWeight.w600, color: gc.textSecondary)),
+                      style: AppTheme.f(16.5, weight: FontWeight.w600, color: gc.textSecondary)),
                 ),
               ]),
             ),
           ),
         ),
       ),
-      const SizedBox(width: 10),
-      RoundAction(
-        label: t.addFood,
-        size: 52,
-        onTap: add,
-        child: Icon(PhosphorIconsBold.plus, size: 19, color: gc.text),
-      ),
+      const SizedBox(width: 8),
+      _RoundKey(PhosphorIconsBold.plus, label: t.addFood, onTap: add, size: 60, fill: gc.bgRaised),
     ]);
+  }
+}
+
+class _RoundKey extends StatelessWidget {
+  const _RoundKey(this.icon, {required this.label, required this.onTap, this.size = 52, this.color, this.fill});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final double size;
+  final Color? color;
+  final Color? fill;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return Semantics(
+      button: true,
+      label: label,
+      child: Pressable(
+        scale: 0.92,
+        onTap: onTap,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(color: fill ?? gc.bgRaised2, shape: BoxShape.circle),
+          child: Icon(icon, size: size * 0.4, color: color ?? gc.text),
+        ),
+      ),
+    );
   }
 }
 
@@ -52,7 +73,7 @@ Future<void> showSavedMealsSheet(BuildContext context, {Meal? into}) => _sheet<v
       void close() => Navigator.of(sheet).pop();
       Widget saved(Recipe r) => _PickRow(
             recipe: r,
-            detail: '${_energy(r.total.kcal)} · ${t.recipeItems(r.items.length)}',
+            detail: '${_kcalOf(r.total)} · ${t.recipeItems(r.items.length)}',
             meal: meal,
             onLogged: close,
           );
@@ -62,7 +83,7 @@ Future<void> showSavedMealsSheet(BuildContext context, {Meal? into}) => _sheet<v
           icon: PhosphorIconsBold.clockCounterClockwise,
           color: Tone.green.color,
           label: '${_dayName(day)} · ${mealName(meal)}',
-          note: _energy(had.fold(0.0, (s, e) => s + e.total.kcal)),
+          note: _kcalOf(_sum(had)),
           onTap: () {
             final added = fit.copyMeal(day, meal);
             close();
@@ -180,7 +201,7 @@ Future<void> showMealMenu(BuildContext context, Meal meal, List<FoodEntry> shown
               OptionItem(
                 dayName(d),
                 icon: PhosphorIconsRegular.copy,
-                detail: _energy(fit.entriesOn(d).where((e) => e.meal == meal).fold(0.0, (s, e) => s + e.total.kcal)),
+                detail: _kcalOf(_sum(fit.entriesOn(d).where((e) => e.meal == meal))),
                 onTap: () {
                   final added = fit.copyMeal(d, meal);
                   Navigator.of(context).pop();
@@ -211,7 +232,7 @@ Future<void> showMealMenu(BuildContext context, Meal meal, List<FoodEntry> shown
               OptionItem(
                 dayName(d),
                 icon: PhosphorIconsRegular.calendarDots,
-                detail: _energy(fit.totalOn(d).kcal),
+                detail: _kcalOf(fit.totalOn(d)),
                 onTap: () {
                   final added = fit.copyDay(d);
                   Navigator.of(context).pop();
@@ -344,7 +365,7 @@ class _RecipeSheetState extends State<_RecipeSheet> {
             : FoodPlate(items: _plateOf(items), size: 128, photo: r.photo),
       ),
       const SizedBox(height: 14),
-      SheetTitle(r.name, subtitle: t.recipeItems(items.length)),
+      SheetTitle(r.name, subtitle: t.recipeItems(items.length), about: whyRecipe(r, items), ask: t.goodAsk),
       const SizedBox(height: 18),
       _macroSummary(context, total * _factor),
       const SizedBox(height: 18),
@@ -357,7 +378,7 @@ class _RecipeSheetState extends State<_RecipeSheet> {
           child: Container(
             margin: const EdgeInsets.only(bottom: 6),
             padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+            decoration: _box(gc, 24),
             child: Row(children: [
               FoodSticker(photo: fit.photoForEntry(items[i]), name: items[i].name, size: 36, tilt: false, shadow: false),
               const SizedBox(width: 10),
@@ -370,7 +391,7 @@ class _RecipeSheetState extends State<_RecipeSheet> {
                   Text(
                     [
                       _servingLine(items[i].copyWith(servings: items[i].servings * _factor), fit.foodById(items[i].foodId)),
-                      _energy(items[i].total.kcal * _factor),
+                      _kcalOf(items[i].total * _factor),
                     ].where((x) => x.isNotEmpty).join(' · '),
                     style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary),
                   ),
@@ -446,21 +467,30 @@ class _RecipeSheetState extends State<_RecipeSheet> {
 }
 
 class _StepsCard extends StatelessWidget {
-  const _StepsCard({required this.steps, this.minutes = 0, this.title});
+  const _StepsCard({required this.steps, this.minutes = 0, this.title, this.about = ''});
 
   final List<String> steps;
   final int minutes;
   final String? title;
+  final String about;
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
-      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+      decoration: _box(gc, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (about.isNotEmpty) ...[
+          AskMark(
+            about: about,
+            label: t.goodAsk,
+            child: Text(title ?? '', style: AppTheme.f(17, weight: FontWeight.w800, color: gc.text, height: 1.25)),
+          ),
+          const SizedBox(height: 12),
+        ],
         Row(children: [
-          Expanded(child: _kicker(gc, (title ?? t.recipeHowTo).toUpperCase())),
+          Expanded(child: _kicker(gc, ((about.isEmpty ? title : null) ?? t.recipeHowTo).toUpperCase())),
           if (minutes > 0) ...[
             Icon(PhosphorIconsRegular.clock, size: 13, color: gc.textTertiary),
             const SizedBox(width: 4),
@@ -548,7 +578,7 @@ class _MealPicker extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
           color: m == value ? gc.accentSoft : gc.bgRaised2,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: m == value ? gc.accent.withValues(alpha: 0.6) : Colors.transparent),
         ),
         child: Column(children: [
@@ -570,6 +600,7 @@ Future<void> showDishEditor(BuildContext context, {Recipe? recipe, Meal? meal}) 
       isScrollControlled: true,
       enableDrag: false,
       backgroundColor: Colors.transparent,
+      place: Place.food,
       builder: (_) => _DishEditor(recipe: recipe, meal: meal ?? fit.defaultMeal),
     );
 
@@ -785,7 +816,7 @@ class _DishEditorState extends State<_DishEditor> {
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 6),
                       padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
-                      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+                      decoration: _box(gc, 24),
                       child: Row(children: [
                         FoodSticker(
                             photo: fit.photoForEntry(_items[i]), name: _items[i].name, size: 36, tilt: false, shadow: false),
@@ -797,7 +828,7 @@ class _DishEditorState extends State<_DishEditor> {
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.text)),
                             Text(
-                              [_servingLine(_items[i], fit.foodById(_items[i].foodId)), _energy(_items[i].total.kcal)]
+                              [_servingLine(_items[i], fit.foodById(_items[i].foodId)), _kcalOf(_items[i].total)]
                                   .where((x) => x.isNotEmpty)
                                   .join(' · '),
                               style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary),
@@ -850,7 +881,7 @@ class _DishEditorState extends State<_DishEditor> {
                     filled: true,
                     fillColor: gc.bgRaised2,
                     contentPadding: const EdgeInsets.all(16),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 16),

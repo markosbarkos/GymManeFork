@@ -2815,9 +2815,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kcalLabel => 'CALORIES';
 
   @override
-  String get kcalOver => 'over';
-
-  @override
   String get waterLabel => 'WATER';
 
   @override
@@ -2908,12 +2905,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalsFromProfile => 'Calculate from my profile';
 
   @override
-  String get kcalEaten => 'Eaten';
-
-  @override
-  String get kcalRemaining => 'Remaining';
-
-  @override
   String get proteinLetter => 'P';
 
   @override
@@ -2955,7 +2946,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteSavedMealBody => 'What you already logged stays as it is.';
 
   @override
-  String get fiberLabel => 'Fiber';
+  String get fiberLabel => 'Fibre';
 
   @override
   String get sugarLabel => 'Sugar';
@@ -2967,18 +2958,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get foodDatabase => 'Food database';
 
   @override
-  String get kcalBurned => 'Burned';
-
-  @override
   String get mealOptions => 'Meal options';
 
   @override
-  String get moreNutrients => 'Fiber, sugar and sodium';
-
-  @override
-  String ofGoal(int goal, String unit) {
-    return 'of $goal $unit';
-  }
+  String get moreNutrients => 'Fibre, sugar and sodium';
 
   @override
   String per100(String unit) {
@@ -4815,9 +4798,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fastTracker => 'Fasting';
-
-  @override
-  String get fastOptions => 'Fasting options';
 
   @override
   String get fastLeft => 'Time left';
@@ -8806,9 +8786,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fastFromMeal => 'From your last meal';
 
   @override
-  String get fastNone => 'Not fasting';
-
-  @override
   String recapMore(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -9568,4 +9545,126 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nothingPlanned => 'Nothing planned';
+
+  @override
+  String get photoAiTitle => 'Photo with AI';
+
+  @override
+  String get photoAiSend => '1. Send a photo to an AI';
+
+  @override
+  String get photoAiPaste => '2. Paste its answer';
+
+  @override
+  String get photoAiNote =>
+      'Good for restaurants. Its calories are a guess, so they show a ≈.';
+
+  @override
+  String get photoAiCopied => 'The request is copied too';
+
+  @override
+  String get photoAiCopiedHint => 'Paste it if the AI asks what to do';
+
+  @override
+  String get kcalLeftWords => 'calories left';
+
+  @override
+  String get kjLeftWords => 'kilojoules left';
+
+  @override
+  String get kcalOverWords => 'calories over';
+
+  @override
+  String get kjOverWords => 'kilojoules over';
+
+  @override
+  String dayEaten(String eaten, String goal) {
+    return '$eaten of $goal eaten';
+  }
+
+  @override
+  String dayBurned(String kcal) {
+    return '$kcal burned';
+  }
+
+  @override
+  String get fastOff => 'Off';
+
+  @override
+  String fastLeftShort(String span) {
+    return '$span left';
+  }
+
+  @override
+  String get mealsWord => 'Meals';
+
+  @override
+  String get shakesWord => 'Shakes';
+
+  @override
+  String get shakeBuild => 'Build';
+
+  @override
+  String get shakeRecipes => 'Recipes';
+
+  @override
+  String get goodAsk => 'Is it good for you?';
+
+  @override
+  String goodFrom(String what, String food, String does) {
+    return '$what from the $food $does.';
+  }
+
+  @override
+  String goodIts(String what, String does) {
+    return 'Its $what $does.';
+  }
+
+  @override
+  String get goodFatsName => 'Healthy fats';
+
+  @override
+  String get goodProtein => 'builds and repairs muscle';
+
+  @override
+  String get goodFibre => 'keeps you full longer';
+
+  @override
+  String get goodFats => 'are good for your heart';
+
+  @override
+  String get goodVitA => 'helps you see at night';
+
+  @override
+  String get goodVitC => 'keeps your gums and teeth healthy';
+
+  @override
+  String get goodVitD => 'helps your body use calcium';
+
+  @override
+  String get goodVitK => 'helps keep your bones strong';
+
+  @override
+  String get goodB1 => 'helps turn carbs into energy';
+
+  @override
+  String get goodEnergy => 'helps turn food into energy';
+
+  @override
+  String get goodBlood => 'helps your body make red blood cells';
+
+  @override
+  String get goodBones => 'keeps your bones and teeth strong';
+
+  @override
+  String get goodMagnesium => 'helps your muscles work';
+
+  @override
+  String get goodPotassium => 'helps keep your blood pressure normal';
+
+  @override
+  String get goodZinc => 'helps your body fight germs';
+
+  @override
+  String get goodCells => 'helps protect your cells';
 }

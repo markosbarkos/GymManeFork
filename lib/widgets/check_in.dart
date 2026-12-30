@@ -7,6 +7,8 @@ import '../models/workout.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'look_kit.dart';
+import 'tones.dart';
 import 'ui_kit.dart';
 
 String checkInWord(int v) => switch (v) {
@@ -33,7 +35,7 @@ class CheckInCard extends StatelessWidget {
         icon: PhosphorIconsRegular.moon,
         label: t.checkInSleep,
         value: session.sleep,
-        color: gc.sage,
+        color: Place.sleep.ink,
         onPick: (v) => fit.rateSession(session, sleep: true, value: v),
       ),
       const SizedBox(height: 12),
@@ -41,7 +43,7 @@ class CheckInCard extends StatelessWidget {
         icon: PhosphorIconsRegular.lightning,
         label: t.checkInEnergy,
         value: session.energy,
-        color: gc.brass,
+        color: Place.food.ink,
         onPick: (v) => fit.rateSession(session, sleep: false, value: v),
       ),
     ]);
@@ -194,7 +196,7 @@ class SessionFeelCard extends StatelessWidget {
                     starFill(stars, i),
                     key: ValueKey(starFill(stars, i)),
                     size: 30,
-                    on: gc.accent,
+                    on: Tone.yellow.color,
                     off: gc.textTertiary,
                   ),
                 ),
@@ -203,14 +205,14 @@ class SessionFeelCard extends StatelessWidget {
           ),
         const Spacer(),
         Text(stars == null ? t.checkInSkip : '${starsText(stars)} · ${checkInWord(stars.floor().clamp(1, 5))}',
-            style: AppTheme.f(12, weight: FontWeight.w600, color: stars == null ? gc.textTertiary : gc.accent)),
+            style: AppTheme.f(12, weight: FontWeight.w600, color: stars == null ? gc.textTertiary : gc.text)),
       ]),
       const SizedBox(height: 12),
       CheckInRow(
         icon: PhosphorIconsRegular.heartbeat,
         label: t.feelStrain,
         value: session.strain,
-        color: gc.brass,
+        color: Place.heart.ink,
         words: strainWord,
         onPick: (v) => fit.feelSession(session, stars: false, value: v),
       ),

@@ -8,6 +8,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'entrance.dart';
 import 'health_cards.dart';
+import 'look_kit.dart';
 import 'nutrition_art.dart' show CalorieRing;
 import 'tones.dart';
 import 'ui_kit.dart';
@@ -195,7 +196,7 @@ class _ReadyTile extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
         decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(healthIcon(metric), size: 16, color: healthTone(gc, metric.group)),
+          Icon(healthIcon(metric), size: 16, color: placeOf(metric).ink),
           const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,

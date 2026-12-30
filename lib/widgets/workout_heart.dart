@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import 'band_sheet.dart';
 import 'day_graph.dart';
 import 'health_cards.dart';
+import 'look_kit.dart';
 import 'ui_kit.dart';
 import 'vital_sheet.dart';
 
@@ -51,7 +52,7 @@ class _WorkoutHeartState extends State<WorkoutHeart> {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc, s = widget.session;
-    final tone = healthTone(gc, HealthGroup.heart);
+    final tone = Place.heart.ink;
     final readings = fit.readingsDuring(_heart, s.day, s.date);
     final graph = readings.length > 2;
     final most = !graph ? null : readings.reduce((a, b) => b.value > a.value ? b : a);
@@ -126,7 +127,7 @@ class HeartComing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final tone = healthTone(gc, HealthGroup.heart);
+    final tone = Place.heart.ink;
     return SoftCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 18, 14),
       child: Row(children: [

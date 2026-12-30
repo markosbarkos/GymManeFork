@@ -23,6 +23,7 @@ import '../widgets/sleep_sheet.dart' show sleepTime;
 import '../widgets/steps_card.dart';
 import '../services/health_metrics.dart';
 import '../widgets/health_cards.dart';
+import '../widgets/tones.dart';
 import '../widgets/vital_sheet.dart' show vitalEmpty, vitalWhen;
 import '../widgets/svg_icon.dart';
 import '../widgets/ui_kit.dart';
@@ -256,7 +257,7 @@ class HomeScreen extends StatelessWidget {
                 Icon(PhosphorIconsRegular.chartLineUp, size: 20, color: gc.text),
                 if (fit.currentStreak > 0) ...[
                   const SizedBox(width: 8),
-                  SvgPathIcon(Ic.flame, size: 15, color: gc.accent),
+                  SvgPathIcon(Ic.flame, size: 15, color: Tone.orange.color),
                   const SizedBox(width: 4),
                   Text('${fit.currentStreak}', style: AppTheme.f(14.5, weight: FontWeight.w800, color: gc.text)),
                 ],
@@ -342,13 +343,14 @@ class HomeScreen extends StatelessWidget {
     final now = todayDate();
     final tiles = <Widget>[];
     if (fit.nutritionBeta) {
-      final eaten = fit.totalOn(now).kcal;
+      final had = fit.totalOn(now);
+      final eaten = had.kcal;
       final goal = fit.kcalBudgetOn(now);
       tiles.add(_glanceTile(
         gc,
         icon: PhosphorIconsRegular.forkKnife,
         label: t.nutrition,
-        value: '${fit.energyOf(eaten)}',
+        value: '${fit.energyMark(had)}${fit.energyOf(eaten)}',
         unit: fit.energyUnit,
         note: t.homeGlanceOf(stepCount(fit.energyOf(goal))),
         progress: goal <= 0 ? null : eaten / goal,
@@ -729,36 +731,38 @@ class HomeScreen extends StatelessWidget {
 }
 
 void showWeeklyGoalSheet(BuildContext context) {
-  final gc = context.gc;
   showAppSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
-    builder: (sheet) => StatefulBuilder(
-      builder: (sheet, setSheet) => Container(
-        padding: sheetPad(sheet),
-        decoration: sheetDecoration(gc),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SheetHandle(),
-            const SizedBox(height: 20),
-            SheetTitle(titleCase(t.weeklyGoal), subtitle: t.sessionsLogged(fit.sessionsThisWeek)),
-            const SizedBox(height: 20),
-            Center(
-              child: StepperControl(
-                value: t.perWeek(fit.profile.weeklyGoal),
-                minWidth: 148,
-                onDec: () => setSheet(() => fit.updateProfile(weeklyGoalDelta: -1)),
-                onInc: () => setSheet(() => fit.updateProfile(weeklyGoalDelta: 1)),
+    builder: (sheet) {
+      final gc = sheet.gc;
+      return StatefulBuilder(
+        builder: (sheet, setSheet) => Container(
+          padding: sheetPad(sheet),
+          decoration: sheetDecoration(gc),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetHandle(),
+              const SizedBox(height: 20),
+              SheetTitle(titleCase(t.weeklyGoal), subtitle: t.sessionsLogged(fit.sessionsThisWeek)),
+              const SizedBox(height: 20),
+              Center(
+                child: StepperControl(
+                  value: t.perWeek(fit.profile.weeklyGoal),
+                  minWidth: 148,
+                  onDec: () => setSheet(() => fit.updateProfile(weeklyGoalDelta: -1)),
+                  onInc: () => setSheet(() => fit.updateProfile(weeklyGoalDelta: 1)),
+                ),
               ),
-            ),
-            const SizedBox(height: 22),
-            PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
-          ],
+              const SizedBox(height: 22),
+              PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 

@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app/desktop.dart';
 import '../l10n/l10n.dart';
 import '../models/nutrition.dart';
+import '../services/food_good.dart';
 import '../services/food_library.dart';
 import '../services/food_measure.dart';
 import '../services/kitchen.dart';
@@ -31,6 +32,7 @@ import '../widgets/line_tile.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/nutrition_art.dart';
+import '../widgets/paste_back.dart';
 import '../widgets/photo_source_sheet.dart';
 import '../widgets/rolling_text.dart';
 import '../widgets/cutout_editor.dart';
@@ -86,6 +88,10 @@ String _amtUnit(bool liquid) => fit.isLb ? (liquid ? 'fl oz' : 'oz') : _unitOf(l
 String _amount(double grams, bool liquid) => fit.amountLabel(grams, liquid);
 
 String _energy(num kcal) => '${fit.energyOf(kcal)} ${fit.energyUnit}';
+
+String _kcalOf(Macros m) => fit.energyText(m);
+
+Macros _sum(Iterable<FoodEntry> items) => items.fold(Macros.zero, (s, e) => s + e.total);
 
 String portionName(PortionKind k, [int n = 1]) => switch (k) {
       PortionKind.unit => t.portionUnit(n),
@@ -181,7 +187,6 @@ class _NutritionScreenState extends State<NutritionScreen> {
     ]);
     final hero = on(Tracker.calories) || on(Tracker.protein) || on(Tracker.carbs) || on(Tracker.fat);
     final top = <Widget>[
-      if (on(Tracker.fasting) && fit.nutritionOnToday) _FastingCard(),
       if (hero) _HeroCard(),
       const _SearchBar(),
     ];
@@ -190,7 +195,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       _DayMeals(),
     ];
     Widget stack(List<Widget> cards) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final (i, card) in cards.indexed) ...[if (i > 0) const SizedBox(height: 12), card],
+          for (final (i, card) in cards.indexed) ...[if (i > 0) const SizedBox(height: 10), card],
         ]);
     if (DesktopScope.of(context)) {
       return RiseScope(
@@ -221,7 +226,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
         child: SingleChildScrollView(
           key: const PageStorageKey('nutrition'),
           clipBehavior: Clip.none,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 116),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 112),
           child: stack([for (final (i, card) in cards.indexed) Rise(index: i, child: card)]),
         ),
       ),
@@ -429,12 +434,16 @@ Widget _sheetFrame(BuildContext context, List<Widget> children, {double heightFa
   );
 }
 
-Future<T?> _sheet<T>(BuildContext context, WidgetBuilder builder) => showAppSheet<T>(
+Future<T?> _sheet<T>(BuildContext context, WidgetBuilder builder, {Place place = Place.food}) => showAppSheet<T>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheet) => _LiveSheet(builder: builder),
+      place: place,
+      builder: (_) => _LiveSheet(builder: builder),
     );
+
+BoxDecoration _box(GymColors gc, [double radius = 28]) =>
+    BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(radius));
 
 class _LiveSheet extends StatefulWidget {
   const _LiveSheet({required this.builder});
@@ -474,7 +483,10 @@ Widget _macroSummary(BuildContext context, Macros m) {
   final gc = context.gc;
   Widget cell(String label, String value, Color color) => Expanded(
         child: Column(children: [
-          Text(value, style: AppTheme.f(17, weight: FontWeight.w800, color: color)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: FitText(value, style: AppTheme.f(17, weight: FontWeight.w800, color: color)),
+          ),
           const SizedBox(height: 2),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -484,10 +496,10 @@ Widget _macroSummary(BuildContext context, Macros m) {
       );
   return Container(
     padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-    decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+    decoration: _box(gc, 24),
     child: Column(children: [
       Row(children: [
-        cell(fit.energyUnit.toUpperCase(), '${fit.energyOf(m.kcal)}', gc.text),
+        cell(fit.energyUnit.toUpperCase(), '${fit.energyMark(m)}${fit.energyOf(m.kcal)}', gc.text),
         cell(t.macroProtein, '${_g(m.protein)} g', gc.protein),
         cell(t.macroCarbs, '${_g(m.carbs)} g', gc.carbs),
         cell(t.macroFat, '${_g(m.fat)} g', gc.fat),

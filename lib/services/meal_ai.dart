@@ -35,6 +35,7 @@ class AiFood {
     this.micro = const [],
     this.per100 = false,
     this.meal = '',
+    this.serving = '',
   });
 
   final String name;
@@ -58,6 +59,7 @@ class AiFood {
   List<double?> micro;
   bool per100;
   String meal;
+  final String serving;
 
   bool get hasMacros => kcal != null || protein != null || carbs != null || fat != null;
 }
@@ -545,8 +547,10 @@ AiFood? _food(Object? raw, String defaultMeal) {
   count ??= _numOf(_first(nm, _countKeys));
   if (grams != null && (grams <= 0 || !grams.isFinite)) grams = null;
   final meal = _first(nm, _mealKeys);
+  final label = _first(nm, _servingNameKeys);
   return AiFood(
     name: name,
+    serving: label is String && grams != null ? _servingName(label) : '',
     grams: grams,
     liquid: liquid,
     count: count,
@@ -568,6 +572,12 @@ AiFood? _food(Object? raw, String defaultMeal) {
     per100: isPer100,
     meal: meal is String && meal.trim().isNotEmpty ? meal.trim() : defaultMeal,
   );
+}
+
+String _servingName(String raw) {
+  final text = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (text.length > 24 || !RegExp('[A-Za-z]').hasMatch(text)) return '';
+  return RegExp(r'^[~≈]?\s*[\d.,]+\s*(g|gr|grams?|ml|oz|lb)\b\.?$', caseSensitive: false).hasMatch(text) ? '' : text;
 }
 
 List<AiFood> _foods(Object? list, String defaultMeal) {
@@ -751,10 +761,20 @@ AiReply _read(String text) {
 }
 
 class AiDraft {
-  AiDraft({required this.entry, required this.source, this.flags = const {}, this.on = true, this.asNew});
+  AiDraft({
+    required this.entry,
+    required this.source,
+    this.flags = const {},
+    this.on = true,
+    this.asNew,
+    this.serving = '',
+    this.known = false,
+  });
 
   FoodEntry entry;
   final AiSource source;
+  final bool known;
+  String serving;
   final Set<AiFlag> flags;
   final AiDraft? asNew;
   bool on;
@@ -773,6 +793,7 @@ class AiDraft {
     final now = entry.shownGrams;
     if (now <= 0 || grams <= 0) return;
     final k = grams / now;
+    serving = '';
     entry = source == AiSource.ai
         ? FoodEntry(
             id: entry.id,
@@ -785,7 +806,7 @@ class AiDraft {
             per: entry.per * k,
             water: entry.water,
           )
-        : entry.copyWith(servings: entry.servings * k);
+        : entry.copyWith(servings: entry.servings * k, per: known ? entry.per.asGuess(false) : null);
   }
 }
 
@@ -1023,7 +1044,7 @@ FoodItem? _byValues(AiFood f, double? grams, List<FoodItem> own) {
   return best;
 }
 
-AiDraft _draft(AiFood f, Meal meal, List<FoodItem> own, DateTime now) {
+AiDraft _draft(AiFood f, Meal meal, List<FoodItem> own, DateTime now, {bool guess = false}) {
   var grams = f.grams;
   var hit = _match(f.name, own);
   var byValues = false;
@@ -1053,7 +1074,7 @@ AiDraft _draft(AiFood f, Meal meal, List<FoodItem> own, DateTime now) {
         grams: item.grams,
         liquid: item.liquid,
         cooked: cooked ? item.cookedYield : 0,
-        per: item.macros,
+        per: item.macros.asGuess(guess || item.macros.guess),
         water: item.water,
       );
       var agrees = true;
@@ -1070,6 +1091,8 @@ AiDraft _draft(AiFood f, Meal meal, List<FoodItem> own, DateTime now) {
           source: lib != null ? AiSource.library : AiSource.mine,
           flags: byValues ? const {AiFlag.matched} : const {},
           asNew: byValues ? _aiDraft(f, meal, grams, now) : null,
+          serving: f.serving,
+          known: !item.macros.guess,
         );
       }
     }
@@ -1092,10 +1115,10 @@ AiDraft _aiDraft(AiFood f, Meal meal, double? grams, DateTime now) {
     name: shown.isEmpty ? shown : '${shown[0].toUpperCase()}${shown.substring(1)}',
     grams: amount,
     liquid: f.liquid,
-    per: macros,
+    per: macros.asGuess(),
   );
   final off = flags.contains(AiFlag.doubtful) || flags.contains(AiFlag.noValues);
-  return AiDraft(entry: entry, source: AiSource.ai, flags: flags, on: !off);
+  return AiDraft(entry: entry, source: AiSource.ai, flags: flags, on: !off, serving: f.serving);
 }
 
 List<AiDraftOption> resolveMealAi(
@@ -1103,6 +1126,7 @@ List<AiDraftOption> resolveMealAi(
   required Meal meal,
   required List<MealSlot> slots,
   bool day = false,
+  bool guess = false,
   List<FoodItem> own = const [],
   DateTime? now,
 }) {
@@ -1112,7 +1136,7 @@ List<AiDraftOption> resolveMealAi(
     final items = <AiDraft>[];
     for (final f in option.items) {
       final target = day ? _mealFor(f.meal.isNotEmpty ? f.meal : option.meal, slots, meal) : meal;
-      items.add(_draft(f, target, own, at));
+      items.add(_draft(f, target, own, at, guess: guess));
     }
     if (items.isEmpty) continue;
     final steps = <Meal, List<String>>{};
@@ -1173,7 +1197,7 @@ String buildMealAiPrompt(MealAiBrief b) {
       ? 'a full day of eating, spread over these meals: $mealList'
       : 'ONE meal only: ${b.mealLabel} (id "${b.mealId}")';
   final lines = <String>[
-    'You are the nutrition assistant of GymMane, a fitness app. A program, not a person, will read your reply, so the format below is strict.',
+    'You are the nutrition assistant of GymMane, a fitness app. $_aiReader',
     '',
     'REQUEST',
     '- I want $what.',
@@ -1229,6 +1253,52 @@ String buildMealAiPrompt(MealAiBrief b) {
   ];
   return lines.join('\n');
 }
+
+const kPlateAiTag = 'gymmane-plate';
+
+const _aiReader = 'A program, not a person, will read your reply, so the format below is strict.';
+
+bool isAiAnswer(String text, String tag) => text.contains(tag) && !text.contains(_aiReader);
+
+String buildPlateAiPrompt() => [
+      'You are the nutrition assistant of GymMane, a fitness app. $_aiReader',
+      '',
+      'REQUEST',
+      '- With this message I send you a photo of a meal, mostly from a restaurant. Name every food and drink you can see, and estimate how much of each is there.',
+      '- If no photo came with this message, reply only with one short sentence asking me for it, and wait.',
+      '- Judge the amounts by things whose size is known: the plate, cutlery, a glass, a hand. Estimate only what is on the plate, not a whole pan or bag.',
+      '- Add what you cannot see but is surely there, each as its own food: cooking oil, butter, dressing, sauce, sugar in a drink.',
+      '- If the photo shows a menu, a label or a receipt with weights or calories, use those numbers. If I name the dish or the restaurant, use that too.',
+      '- Write every name in English.',
+      '',
+      'FORMAT RULES (follow every one)',
+      '1. Reply with exactly one JSON object inside one ```json code block. Nothing before it, nothing after it: no greeting, no explanation, no notes.',
+      '2. Use exactly the keys shown in the example. Keep "gymmane" as "$kPlateAiTag" and "v" as 1. "name" is the name of the dish, in a few words.',
+      '3. One entry in "items" per food. Split mixed dishes into their main parts (for example "Rice, cooked", "Chicken thigh, grilled" and "Olive oil"). 1 to 12 entries, and never the same food twice.',
+      '4. "grams" is your best estimate of the weight on the plate in grams (for drinks, the volume in millilitres). One plain number, never a range. "serving" says the same amount in two or three words, for example "1 bowl" or "2 slices".',
+      '5. "per100" holds the values per 100 g of that food as it is served (per 100 ml for drinks), not for the whole amount: "kcal", "protein", "carbs", "fat", "fiber", "sugar" and "saturated" in grams, and "sodium", "iron" and "potassium" in milligrams. kcal must be close to 4 x protein + 4 x carbs + 9 x fat, plus 7 x alcohol.',
+      '6. Also in "per100": $_vitaminKeys. Each key ends with its unit (ug = micrograms, mg = milligrams). Take all values from the Canadian Nutrient File or USDA FoodData Central for that food. Write 0 only when the food has none; leave a key out when you do not know it.',
+      '7. Plain numbers only: dot as decimal separator, no units, no quotes.',
+      '8. Use simple, common food names, with no brands. Add "cooked", "grilled" or "fried" when that is how it was made.',
+      '9. "liquid" is true for drinks and false for everything else.',
+      '10. Before you reply, check that the JSON is valid and that every item has "food", "grams", "serving" and "per100" with "kcal", "protein", "carbs" and "fat".',
+      '',
+      'EXAMPLE OF A VALID REPLY (the foods and numbers are only an illustration)',
+      '```json',
+      '{',
+      '  "gymmane": "$kPlateAiTag",',
+      '  "v": 1,',
+      '  "name": "Chicken rice bowl",',
+      '  "items": [',
+      '    {"food": "Rice, cooked", "grams": 220, "serving": "1 bowl", "liquid": false, "per100": {"kcal": 130, "protein": 2.7, "carbs": 28.2, "fat": 0.3, "fiber": 0.4, "sugar": 0.1, "saturated": 0.1, "sodium": 1, "iron": 0.2, "potassium": 35, "thiamin_mg": 0.02, "niacin_mg": 0.4, "vitamin_b6_mg": 0.09, "folate_ug": 3, "calcium_mg": 10, "magnesium_mg": 12, "phosphorus_mg": 43, "zinc_mg": 0.49, "selenium_ug": 7.5}},',
+      '    {"food": "Chicken thigh, grilled", "grams": 150, "serving": "2 pieces", "liquid": false, "per100": {"kcal": 179, "protein": 24.8, "carbs": 0, "fat": 8.2, "fiber": 0, "sugar": 0, "saturated": 2.3, "sodium": 106, "iron": 1.1, "potassium": 269, "vitamin_b12_ug": 0.42, "zinc_mg": 1.92}},',
+      '    {"food": "Olive oil", "grams": 10, "serving": "2 teaspoons", "liquid": false, "per100": {"kcal": 884, "protein": 0, "carbs": 0, "fat": 100, "saturated": 13.8, "vitamin_e_mg": 14.4}}',
+      '  ]',
+      '}',
+      '```',
+      '',
+      'If you cannot follow these rules, reply with {"gymmane": "$kPlateAiTag", "v": 1, "items": []}.',
+    ].join('\n');
 
 const kFoodAiTag = 'gymmane-food';
 
@@ -1298,7 +1368,7 @@ AiFoodPick? parseFoodAi(String raw) {
 
 String buildFoodAiPrompt() {
   final lines = <String>[
-    'You are the nutrition assistant of GymMane, a fitness app. A program, not a person, will read your reply, so the format below is strict.',
+    'You are the nutrition assistant of GymMane, a fitness app. $_aiReader',
     '',
     'REQUEST',
     '- Together with this message I give you a nutrition label, a photo or screenshot of a product, a link to it, or just the name of a food. Turn it into ONE food for my food list.',

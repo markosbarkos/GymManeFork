@@ -333,19 +333,6 @@ class _MuscleTile extends StatelessWidget {
       );
 }
 
-Place placeOf(HealthMetric? m) => switch (m) {
-      HealthMetric.heartRate || HealthMetric.restingHr || HealthMetric.bloodPressure => Place.heart,
-      HealthMetric.stress ||
-      HealthMetric.spo2 ||
-      HealthMetric.hrv ||
-      HealthMetric.respiration ||
-      HealthMetric.temperature =>
-        Place.calm,
-      HealthMetric.sleep => Place.sleep,
-      HealthMetric.activeKcal => Place.food,
-      _ => Place.train,
-    };
-
 typedef _Reading = ({String value, String unit, String? note, Color? tone});
 
 class _Vitals extends StatelessWidget {

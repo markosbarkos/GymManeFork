@@ -9,8 +9,10 @@ import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/entrance.dart';
+import '../widgets/look_kit.dart';
 import '../widgets/sheet_page.dart';
 import '../widgets/set_kind.dart';
+import '../widgets/tones.dart';
 import '../widgets/ui_kit.dart';
 import 'progress_screen.dart';
 
@@ -294,7 +296,7 @@ class WorkoutHistoryCard extends StatelessWidget {
                       const TextSpan(text: ' · '),
                       WidgetSpan(
                         alignment: PlaceholderAlignment.middle,
-                        child: Icon(PhosphorIconsFill.heart, size: 12, color: gc.accent),
+                        child: Icon(PhosphorIconsFill.heart, size: 12, color: Place.heart.ink),
                       ),
                       TextSpan(text: ' ${s.hrAvg}'),
                     ],
@@ -315,11 +317,12 @@ class WorkoutHistoryCard extends StatelessWidget {
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: gc.accentSoft, borderRadius: BorderRadius.circular(100)),
+                decoration:
+                    BoxDecoration(color: Tone.yellow.color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(100)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(PhosphorIconsFill.trophy, size: 11, color: gc.accent),
+                  Icon(PhosphorIconsFill.trophy, size: 11, color: Tone.yellow.color),
                   const SizedBox(width: 4),
-                  Text('$records', style: AppTheme.f(11.5, weight: FontWeight.w800, color: gc.accent)),
+                  Text('$records', style: AppTheme.f(11.5, weight: FontWeight.w800, color: gc.text)),
                 ]),
               ),
             ],

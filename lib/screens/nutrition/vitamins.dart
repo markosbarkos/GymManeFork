@@ -21,6 +21,55 @@ String nutrientName(Nutrient v) => switch (v) {
       Nutrient.selenium => t.seleniumLabel,
     };
 
+String _goodDoes(Good g) => switch (g) {
+      Good.protein => t.goodProtein,
+      Good.fibre => t.goodFibre,
+      Good.fats => t.goodFats,
+      Good.vitA => t.goodVitA,
+      Good.vitC => t.goodVitC,
+      Good.vitD => t.goodVitD,
+      Good.vitE || Good.selenium => t.goodCells,
+      Good.vitK => t.goodVitK,
+      Good.thiamin => t.goodB1,
+      Good.riboflavin || Good.niacin || Good.b6 => t.goodEnergy,
+      Good.folate || Good.b12 || Good.iron => t.goodBlood,
+      Good.calcium || Good.phosphorus => t.goodBones,
+      Good.magnesium => t.goodMagnesium,
+      Good.potassium => t.goodPotassium,
+      Good.zinc => t.goodZinc,
+    };
+
+String _whyText(List<GoodPart> parts) => [
+      for (final (:good, :from) in goodThings(parts, need: fit.vitalGoal))
+        if (switch (good) {
+          Good.protein => sentenceCase(t.macroProtein),
+          Good.fibre => t.fiberLabel,
+          Good.fats => t.goodFatsName,
+          _ => nutrientName(good.nutrient!),
+        } case final what)
+          from.isEmpty ? t.goodIts(_lowerFirst(what), _goodDoes(good)) : t.goodFrom(what, from, _goodDoes(good)),
+    ].join(' ');
+
+String whyFood(FoodItem f) {
+  if (f.isLibrary) return FoodLibrary.byId(f.id)?.why ?? '';
+  return _whyText([('', f.byWeight && f.portionGrams > 0 ? f.macros * (f.portionGrams / f.grams) : f.macros)]);
+}
+
+String whyRecipe(Recipe r, [List<FoodEntry>? eaten]) {
+  final items = eaten ?? r.items;
+  final dish = r.id.startsWith(kDishPrefix) ? FoodLibrary.dish(r.id.substring(kDishPrefix.length)) : null;
+  if (dish != null && dish.why.isNotEmpty) {
+    final own = fit.dishRecipe(dish).items;
+    final same = own.length == items.length &&
+        [for (final (i, e) in own.indexed) e.foodId == items[i].foodId && (e.totalGrams - items[i].totalGrams).abs() < 1]
+            .every((x) => x);
+    if (same) return dish.why;
+  }
+  return _whyText([
+    for (final e in items) (eatenInText(e.name, food: FoodLibrary.byId(e.foodId), grams: e.totalGrams), e.total),
+  ]);
+}
+
 String _lowerFirst(String s) => s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
 
 String _vitalUnit(Nutrient v) => v.micrograms ? 'µg' : 'mg';
@@ -69,7 +118,7 @@ class _VitalBar extends StatelessWidget {
         curve: Curves.easeOutCubic,
         builder: (context, v, _) => ClipRRect(
           borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(value: v, minHeight: 6, backgroundColor: context.gc.bgRaised2, color: color),
+          child: LinearProgressIndicator(value: v, minHeight: 6, backgroundColor: _key(context.gc), color: color),
         ),
       );
 }
@@ -147,15 +196,11 @@ class _RichInCard extends StatelessWidget {
     final gc = context.gc;
     final rich = _richIn(of, count: 6);
     if (rich.isEmpty) return const SizedBox.shrink();
-    return SoftCard(
-      radius: 22,
+    return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+      decoration: _box(gc),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Icon(PhosphorIconsFill.lightning, size: 14, color: gc.sage),
-          const SizedBox(width: 7),
-          Expanded(child: _kicker(gc, t.vitaminsTitle.toUpperCase())),
-        ]),
+        Text(t.vitaminsTitle, style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text)),
         const SizedBox(height: 6),
         for (final (v, share) in rich) _VitalRow(nutrient: v, share: share, photo: false, more: vitalGap(of, v)),
       ]),
@@ -177,9 +222,9 @@ Future<void> showVitaminsSheet(BuildContext context) => _sheet<void>(context, (c
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 8), child: _kicker(gc, title.toUpperCase())),
-                  SoftCard(
-                    radius: 22,
+                  Container(
                     padding: const EdgeInsets.fromLTRB(14, 8, 16, 8),
+                    decoration: _box(gc),
                     child: Column(children: [
                       for (final v in list)
                         _VitalRow(

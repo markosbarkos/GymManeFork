@@ -683,40 +683,42 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   Future<void> _poseSheet(DateTime day) async {
-    final gc = context.gc;
     final pose = await showAppSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (sheet) => Container(
-        padding: sheetPad(context),
-        decoration: sheetDecoration(gc),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SheetHandle(),
-            const SizedBox(height: 18),
-            for (final p in kPoses) ...[
-              if (p != kPoses.first) const SizedBox(height: 10),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.of(sheet).pop(p),
-                child: SoftCard(
-                  radius: 16,
-                  padding: const EdgeInsets.all(16),
-                  child: Row(children: [
-                    Icon(PhosphorIconsRegular.person, size: 20, color: gc.textSecondary),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(t.posePhoto(t.poseName(p).toLowerCase()),
-                          style: AppTheme.s(14, weight: FontWeight.w600, color: gc.text)),
-                    ),
-                  ]),
+      builder: (sheet) {
+        final gc = sheet.gc;
+        return Container(
+          padding: sheetPad(context),
+          decoration: sheetDecoration(gc),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SheetHandle(),
+              const SizedBox(height: 18),
+              for (final p in kPoses) ...[
+                if (p != kPoses.first) const SizedBox(height: 10),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.of(sheet).pop(p),
+                  child: SoftCard(
+                    radius: 16,
+                    padding: const EdgeInsets.all(16),
+                    child: Row(children: [
+                      Icon(PhosphorIconsRegular.person, size: 20, color: gc.textSecondary),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(t.posePhoto(t.poseName(p).toLowerCase()),
+                            style: AppTheme.s(14, weight: FontWeight.w600, color: gc.text)),
+                      ),
+                    ]),
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
     if (pose != null && mounted) await _shoot(day, pose);
   }

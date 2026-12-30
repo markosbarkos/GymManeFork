@@ -6,13 +6,14 @@ import '../models/workout.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'glass.dart';
+import 'tones.dart';
 import 'ui_kit.dart';
 
 Color setKindColor(GymColors gc, SetKind kind) => switch (kind) {
       SetKind.warmup => gc.warn,
       SetKind.drop => gc.info,
       SetKind.failure => gc.danger,
-      SetKind.restPause => gc.brass,
+      SetKind.restPause => Tone.peach.color,
       SetKind.cluster => gc.sage,
       SetKind.normal => gc.text,
     };
@@ -102,29 +103,31 @@ class SetKindOptions extends StatelessWidget {
 }
 
 Future<SetKind?> askSetKind(BuildContext context, SetKind current) {
-  final gc = context.gc;
   return showAppSheet<SetKind>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    builder: (sheet) => Container(
-      padding: sheetPad(sheet),
-      decoration: sheetDecoration(gc),
-      child: SheetScroll(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SheetHandle(),
-            const SizedBox(height: 18),
-            Text(t.setType,
-                style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 0.4)),
-            const SizedBox(height: 12),
-            SetKindOptions(current: current, onPick: (k) => Navigator.of(sheet).pop(k)),
-          ],
+    builder: (sheet) {
+      final gc = sheet.gc;
+      return Container(
+        padding: sheetPad(sheet),
+        decoration: sheetDecoration(gc),
+        child: SheetScroll(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetHandle(),
+              const SizedBox(height: 18),
+              Text(t.setType,
+                  style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 0.4)),
+              const SizedBox(height: 12),
+              SetKindOptions(current: current, onPick: (k) => Navigator.of(sheet).pop(k)),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -150,9 +153,9 @@ class RecordBadge extends StatelessWidget {
           decoration: BoxDecoration(
             color: gc.bgRaised,
             shape: BoxShape.circle,
-            border: Border.all(color: gc.brass, width: 1.2),
+            border: Border.all(color: Tone.yellow.color, width: 1.2),
           ),
-          child: Icon(PhosphorIconsBold.trophy, size: size * 0.56, color: gc.brass),
+          child: Icon(PhosphorIconsBold.trophy, size: size * 0.56, color: Tone.yellow.color),
         ),
       ),
     );

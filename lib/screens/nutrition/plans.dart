@@ -1,7 +1,7 @@
 part of '../nutrition_screen.dart';
 
 String _planSummary(MealPlan p) {
-  final lines = <String>['${p.name} · ${_energy(p.total.kcal)}'];
+  final lines = <String>['${p.name} · ${_kcalOf(p.total)}'];
   for (final slot in fit.mealSlots) {
     final items = p.itemsOf(slot.meal);
     if (items.isEmpty) continue;
@@ -38,7 +38,7 @@ void showMealPlanImportResult(BuildContext context, int n) {
   }
 }
 
-String _planDetail(MealPlan p) => '${_energy(p.total.kcal)} · ${t.recipeItems(p.items.length)}';
+String _planDetail(MealPlan p) => '${_kcalOf(p.total)} · ${t.recipeItems(p.items.length)}';
 
 class _PlansSection extends StatelessWidget {
   const _PlansSection();
@@ -128,9 +128,9 @@ class _PlanWeek extends StatelessWidget {
     final gc = context.gc;
     final days = fit.nutritionWeek;
     final today = todayDate();
-    return SoftCard(
-      radius: 22,
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
+      decoration: _box(gc),
       child: Column(children: [
         Row(children: [
           for (final d in days)
@@ -152,10 +152,10 @@ class _PlanWeek extends StatelessWidget {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: plan == null ? Colors.transparent : gc.bgRaised2,
+                        color: plan == null ? Colors.transparent : _key(gc),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: isToday ? gc.accent : (plan == null ? gc.border : Colors.transparent),
+                          color: isToday ? gc.accent : (plan == null ? _key(gc) : Colors.transparent),
                           width: isToday ? 2 : 1,
                         ),
                       ),
@@ -203,7 +203,7 @@ Future<void> _pickPlanForDay(BuildContext context, int weekday) {
           OptionItem(
             p.name,
             leading: FoodPlate(items: _plateOf(p.items), size: 34),
-            detail: _energy(p.total.kcal),
+            detail: _kcalOf(p.total),
             selected: p.id == current,
             onTap: () {
               HapticFeedback.selectionClick();
@@ -250,6 +250,7 @@ Future<void> showMealPlanEditor(BuildContext context, {MealPlan? plan, Set<int> 
       isScrollControlled: true,
       enableDrag: false,
       backgroundColor: Colors.transparent,
+      place: Place.food,
       maxWidth: 940,
       builder: (_) => _PlanEditor(plan: plan, days: days),
     );
@@ -415,7 +416,7 @@ class _PlanEditorState extends State<_PlanEditor> {
           onTap: () => _edit(e),
           child: Container(
             padding: const EdgeInsets.fromLTRB(6, 6, 4, 6),
-            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+            decoration: _box(gc, 24),
             child: Row(children: [
               FoodSticker(photo: fit.photoForEntry(e), name: e.name, size: 36, tilt: false, shadow: false),
               const SizedBox(width: 10),
@@ -429,7 +430,7 @@ class _PlanEditorState extends State<_PlanEditor> {
                       maxLines: 1, style: AppTheme.f(11, weight: FontWeight.w600, color: gc.textTertiary)),
                 ]),
               ),
-              Text(_energy(e.total.kcal), style: AppTheme.f(12.5, weight: FontWeight.w800, color: gc.text)),
+              Text(_kcalOf(e.total), style: AppTheme.f(12.5, weight: FontWeight.w800, color: gc.text)),
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _remove(e),

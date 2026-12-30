@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
+import '../services/health_metrics.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -13,21 +14,75 @@ import 'band_sheet.dart' show PulseDot;
 import 'ui_kit.dart';
 
 enum Place {
-  train(0xFF3DDC84, 0xFF3DDC84, 0xFF1A211D, 0xFF22B866, 0xFF14804A, 0xFFE2F3E9),
-  sleep(0xFFFFD24A, 0xFFFFD24A, 0xFF23211A, 0xFFF0B400, 0xFF8A6100, 0xFFFAF0D4),
-  heart(0xFFE8A98B, 0xFFE8A98B, 0xFF241F1C, 0xFFD0693C, 0xFF9E4E27, 0xFFF8E6DD),
-  calm(0xFF61C7FF, 0xFF61C7FF, 0xFF192129, 0xFF35A8E8, 0xFF15699A, 0xFFE0EEF7),
-  food(0xFFFF9E6B, 0xFFFF9E6B, 0xFF251F1A, 0xFFE8752F, 0xFFA84A12, 0xFFFBE8DA);
+  train(0xFF3DDC84, 0xFF3DDC84, 0xFF1A211D, 0xFF22B866, 0xFF14804A, 0xFFE2F3E9, 0xFF262D29, 0xFF2F3532, 0xFF3B443F),
+  sleep(0xFFFFD24A, 0xFFFFD24A, 0xFF23211A, 0xFFF0B400, 0xFF8A6100, 0xFFFAF0D4, 0xFF2E2A22, 0xFF36322A, 0xFF474136),
+  heart(0xFFE8A98B, 0xFFE8A98B, 0xFF241F1C, 0xFFD0693C, 0xFF9E4E27, 0xFFF8E6DD, 0xFF2F2925, 0xFF37302C, 0xFF483F3A),
+  calm(0xFF61C7FF, 0xFF61C7FF, 0xFF192129, 0xFF35A8E8, 0xFF15699A, 0xFFE0EEF7, 0xFF242D33, 0xFF2C353C, 0xFF3A464F),
+  food(0xFFFF9E6B, 0xFFFF9E6B, 0xFF251F1A, 0xFFE8752F, 0xFFA84A12, 0xFFFBE8DA, 0xFF302821, 0xFF392F27, 0xFF4A3E34);
 
-  const Place(this._tone, this._ink, this._card, this._toneDay, this._inkDay, this._cardDay);
+  const Place(this._tone, this._ink, this._card, this._toneDay, this._inkDay, this._cardDay, this._sheet, this._soft,
+      this._pill);
 
-  final int _tone, _ink, _card, _toneDay, _inkDay, _cardDay;
+  final int _tone, _ink, _card, _toneDay, _inkDay, _cardDay, _sheet, _soft, _pill;
 
   Color get tone => Color(fit.dark ? _tone : _toneDay);
 
   Color get ink => Color(fit.dark ? _ink : _inkDay);
 
   Color get card => Color(fit.dark ? _card : _cardDay);
+
+  GymColors accent(GymColors gc) => gc.copyWith(accent: ink, accentSoft: ink.withValues(alpha: 0.16));
+
+  GymColors sheet(GymColors gc) {
+    final deep = gc.bg.computeLuminance() == 0 ? 0.4 : 0.0;
+    Color night(int c) => Color.lerp(Color(c), Colors.black, deep)!;
+    final (raised, soft, pill) = fit.dark
+        ? (night(_sheet), night(_soft), night(_pill))
+        : (Color.lerp(Colors.white, card, 0.5)!, Color.lerp(card, tone, 0.07)!, Color.lerp(card, tone, 0.18)!);
+    return accent(gc).copyWith(bgRaised: raised, bgRaised2: soft, border: pill, mutedFill: pill);
+  }
+}
+
+Place placeOf(HealthMetric? m) => switch (m) {
+      HealthMetric.heartRate || HealthMetric.restingHr || HealthMetric.bloodPressure => Place.heart,
+      HealthMetric.stress ||
+      HealthMetric.spo2 ||
+      HealthMetric.hrv ||
+      HealthMetric.respiration ||
+      HealthMetric.temperature =>
+        Place.calm,
+      HealthMetric.sleep => Place.sleep,
+      HealthMetric.activeKcal => Place.food,
+      _ => Place.train,
+    };
+
+class _PlaceMark extends ThemeExtension<_PlaceMark> {
+  const _PlaceMark(this.place);
+
+  final Place place;
+
+  @override
+  _PlaceMark copyWith() => this;
+
+  @override
+  _PlaceMark lerp(_PlaceMark? other, double t) => t < 0.5 ? this : other ?? this;
+}
+
+class PlaceTheme extends StatelessWidget {
+  const PlaceTheme(this.place, {super.key, required this.child});
+
+  final Place place;
+  final Widget child;
+
+  static Place? of(BuildContext context) => Theme.of(context).extension<_PlaceMark>()?.place;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final gc = theme.extension<GymColors>();
+    if (gc == null) return child;
+    return Theme(data: theme.copyWith(extensions: [place.sheet(gc), _PlaceMark(place)]), child: child);
+  }
 }
 
 Color softFill(GymColors gc) => gc.text.withValues(alpha: fit.dark ? 0.09 : 0.07);

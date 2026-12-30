@@ -107,7 +107,6 @@ String _blockLabel(String id) => switch (id) {
     };
 
 void _showOrderSheet(BuildContext context) {
-  final gc = context.gc;
   var order = [
     for (final id in fit.homeOrderShown)
       if (fit.homeCards.contains(id)) id,
@@ -116,51 +115,54 @@ void _showOrderSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (sheet) => StatefulBuilder(
-      builder: (sheet, setSheet) => AppSheet(children: [
-        SheetTitle(t.homeOrderRow, subtitle: t.homeOrderHint),
-        const SizedBox(height: 16),
-        ReorderableListView(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          buildDefaultDragHandles: false,
-          proxyDecorator: (child, _, _) => Material(color: Colors.transparent, child: child),
-          onReorder: (from, to) {
-            HapticFeedback.selectionClick();
-            final next = [...order];
-            next.insert(to > from ? to - 1 : to, next.removeAt(from));
-            setSheet(() => order = next);
-            fit.setHomeOrder([...next, for (final id in fit.homeOrderShown) if (!next.contains(id)) id]);
-          },
-          children: [
-            for (final (i, id) in order.indexed)
-              Container(
-                key: ValueKey(id),
-                margin: const EdgeInsets.only(bottom: 8),
-                constraints: const BoxConstraints(minHeight: 52),
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 8),
-                decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
-                child: Row(children: [
-                  Expanded(
-                    child: Text(_blockLabel(id),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
-                  ),
-                  ReorderableDragStartListener(
-                    index: i,
-                    child: SizedBox(
-                      width: 48,
-                      height: 44,
-                      child: Icon(PhosphorIconsRegular.dotsSixVertical, size: 18, color: gc.textTertiary),
+    builder: (sheet) {
+      final gc = sheet.gc;
+      return StatefulBuilder(
+        builder: (sheet, setSheet) => AppSheet(children: [
+          SheetTitle(t.homeOrderRow, subtitle: t.homeOrderHint),
+          const SizedBox(height: 16),
+          ReorderableListView(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            proxyDecorator: (child, _, _) => Material(color: Colors.transparent, child: child),
+            onReorder: (from, to) {
+              HapticFeedback.selectionClick();
+              final next = [...order];
+              next.insert(to > from ? to - 1 : to, next.removeAt(from));
+              setSheet(() => order = next);
+              fit.setHomeOrder([...next, for (final id in fit.homeOrderShown) if (!next.contains(id)) id]);
+            },
+            children: [
+              for (final (i, id) in order.indexed)
+                Container(
+                  key: ValueKey(id),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  constraints: const BoxConstraints(minHeight: 52),
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 8),
+                  decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+                  child: Row(children: [
+                    Expanded(
+                      child: Text(_blockLabel(id),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
                     ),
-                  ),
-                ]),
-              ),
-          ],
-        ),
-      ]),
-    ),
+                    ReorderableDragStartListener(
+                      index: i,
+                      child: SizedBox(
+                        width: 48,
+                        height: 44,
+                        child: Icon(PhosphorIconsRegular.dotsSixVertical, size: 18, color: gc.textTertiary),
+                      ),
+                    ),
+                  ]),
+                ),
+            ],
+          ),
+        ]),
+      );
+    },
   );
 }
 

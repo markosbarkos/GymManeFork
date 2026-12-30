@@ -1567,24 +1567,26 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
         context: context,
         backgroundColor: Colors.transparent,
         isScrollControlled: true,
-        builder: (sheet) => AppSheet(
-          bottom: 20,
-          children: [
-            SheetTitle(t.deleteRoutine),
-            const SizedBox(height: 18),
-            PrimaryButton(
-              label: t.delete,
-              bg: context.gc.accent,
-              onTap: () {
-                Navigator.pop(sheet);
-                fit.deleteRoutine(_id);
-                fit.closeRoutineEdit();
-              },
-            ),
-            const SizedBox(height: 4),
-            LinkButton(t.cancel, color: context.gc.textSecondary, onTap: () => Navigator.pop(sheet)),
-          ],
-        ),
+        builder: (sheet) {
+          return AppSheet(
+            bottom: 20,
+            children: [
+              SheetTitle(t.deleteRoutine),
+              const SizedBox(height: 18),
+              PrimaryButton(
+                label: t.delete,
+                bg: context.gc.accent,
+                onTap: () {
+                  Navigator.pop(sheet);
+                  fit.deleteRoutine(_id);
+                  fit.closeRoutineEdit();
+                },
+              ),
+              const SizedBox(height: 4),
+              LinkButton(t.cancel, color: context.gc.textSecondary, onTap: () => Navigator.pop(sheet)),
+            ],
+          );
+        },
       );
 }
 

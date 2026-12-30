@@ -15,7 +15,7 @@ class _BatchCard extends StatelessWidget {
       scale: 0.96,
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+        decoration: _box(gc, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             FoodPlate(items: _plateOf(b.items), size: 46),
@@ -128,7 +128,7 @@ class _BatchEditorState extends State<_BatchEditor> {
         Container(
           margin: const EdgeInsets.only(bottom: 6),
           padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+          decoration: _box(gc, 24),
           child: Row(children: [
             FoodSticker(photo: fit.photoForEntry(_items[i]), name: _items[i].name, size: 40, tilt: false, shadow: false),
             const SizedBox(width: 10),
@@ -141,7 +141,7 @@ class _BatchEditorState extends State<_BatchEditor> {
                 Text(
                   [
                     _servingLine(_items[i], fit.foodById(_items[i].foodId)),
-                    _energy(_items[i].total.kcal),
+                    _kcalOf(_items[i].total),
                   ].where((x) => x.isNotEmpty).join(' · '),
                   style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary),
                 ),

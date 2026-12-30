@@ -15,6 +15,7 @@ class LibraryFood {
     this.cookedYield = 0,
     this.aka = '',
     this.count = '',
+    this.why = '',
   });
 
   final String id;
@@ -28,6 +29,7 @@ class LibraryFood {
   final double cookedYield;
   final String aka;
   final String count;
+  final String why;
 
   bool get counted => portionGrams > 0 && cookedYield <= 0 && count.contains('|');
 
@@ -64,14 +66,18 @@ class ReadyDish {
     this.kind = DishKind.main,
     this.minutes = 0,
     this.steps = const [],
+    this.why = '',
   });
 
   final String id;
   final String name;
+  final String why;
   final DishKind kind;
   final int minutes;
   final List<(String slug, double grams, bool cooked)> items;
   final List<String> steps;
+
+  bool get shaken => kind == DishKind.shake && id.endsWith('-shake');
 }
 
 String foldText(String s) {
@@ -160,6 +166,7 @@ class FoodLibrary {
               (slug, double.tryParse(amount.replaceAll('c', '')) ?? 0, amount.endsWith('c')),
         ],
         steps: [for (final s in c[5].split('|')) if (s.trim().isNotEmpty) s.trim()],
+        why: c.length > 6 ? c[6].trim() : '',
       ));
     }
   }
@@ -236,6 +243,7 @@ class FoodLibrary {
         cookedYield: n(c, 'cy'),
         aka: cell(c, 'aka'),
         count: cell(c, 'cn').trim(),
+        why: cell(c, 'why').trim(),
       );
       foods.add(f);
       _byId[f.id] = f;
@@ -243,6 +251,8 @@ class FoodLibrary {
   }
 
   static LibraryFood? byId(String id) => _byId[id];
+
+  static ReadyDish? dish(String id) => dishes.where((d) => d.id == id).firstOrNull;
 
   static List<LibraryFood> inCat(FoodCat cat) => [
         for (final f in foods)

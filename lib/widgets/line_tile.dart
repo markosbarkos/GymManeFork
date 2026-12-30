@@ -36,17 +36,17 @@ class LineTile extends StatelessWidget {
     final gc = context.gc;
     final row = AnimatedContainer(
       duration: const Duration(milliseconds: 200),
-      constraints: const BoxConstraints(minHeight: 58),
-      padding: const EdgeInsetsDirectional.fromSTEB(7, 7, 16, 7),
+      constraints: const BoxConstraints(minHeight: 62),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 18, 8),
       decoration: BoxDecoration(
         color: selected ? Color.lerp(gc.bgRaised2, gc.text, 0.09) : gc.bgRaised2,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(26),
       ),
       child: Row(children: [
         Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(13)),
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(18)),
           child: Icon(icon, size: 23, color: color),
         ),
         const SizedBox(width: 13),

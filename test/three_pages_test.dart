@@ -251,11 +251,11 @@ void main() {
       final meal = DateTime.now().subtract(const Duration(hours: 2, minutes: 5));
       fit.foodLog[fit.foodLog.indexOf(egg)] = egg.copyWith(at: meal);
       await show(tester, 'nutrition', size: size);
-      expect(find.text(t.fastNone), findsOneWidget);
+      expect(find.text(t.fastOff), findsOneWidget);
       expect(find.textContaining(':8'), findsNothing, reason: 'no 16:8 anywhere');
       expect(find.textContaining('Ramadan', findRichText: true), findsNothing);
 
-      await press(tester, find.text(t.fastStart));
+      await press(tester, find.text(t.fastTracker));
       expect(find.text(t.fastHowLong), findsOneWidget);
       await press(tester, find.bySemanticsLabel(t.decrease));
       await press(tester, find.bySemanticsLabel(t.decrease));
@@ -264,9 +264,12 @@ void main() {
       await press(tester, find.text(t.fastStart));
       expect((fit.fastStart, fit.fastGoalHours), (meal, 14));
       expect(find.text(t.fastHowLong), findsNothing);
-      expect(find.textContaining('11 hours', findRichText: true), findsOneWidget, reason: 'the time left names its hours and minutes');
+      expect(find.text(t.fastOff), findsNothing);
 
-      await press(tester, find.text(t.fastEndsAt(t.clockTime(meal.add(const Duration(hours: 14))))));
+      await press(tester, find.text(t.fastTracker));
+      expect(find.textContaining('11 hours', findRichText: true), findsWidgets, reason: 'the time left names its hours and minutes');
+      expect(find.text(t.fastEndsAt(t.clockTime(meal.add(const Duration(hours: 14))))), findsOneWidget);
+      await press(tester, find.text(t.fastHours(14)));
       expect(find.text(t.fastFromMeal), findsNothing, reason: 'it already runs');
       for (var i = 0; i < 12; i++) {
         await tester.tap(find.bySemanticsLabel(t.increase));
@@ -279,7 +282,8 @@ void main() {
       await press(tester, find.text(t.fastEnd));
       expect((fit.fasting, fit.fasts.length), (false, 1));
       await tester.pump(const Duration(seconds: 6));
-      await press(tester, find.bySemanticsLabel(t.fastOptions));
+      expect(find.text(t.fastOff), findsOneWidget);
+      await press(tester, find.text(t.fastTracker));
       expect(find.text('2 hours 5 min'), findsWidgets);
       await leave(tester);
     });
@@ -299,7 +303,7 @@ void main() {
     expect(find.text('Water'), findsOneWidget);
     await press(tester, find.text(t.weekAverage));
     await press(tester, find.text(t.trackersDetail));
-    expect(find.text(t.fatTypes.toUpperCase()), findsOneWidget);
+    expect(find.text(t.fatTypes), findsOneWidget);
     await close(tester);
     await close(tester);
     await leave(tester);

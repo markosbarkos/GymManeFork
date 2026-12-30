@@ -195,13 +195,15 @@ class _ExerciseCardState extends State<_ExerciseCard> with SingleTickerProviderS
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheet) => AnimatedBuilder(
-        animation: fit,
-        builder: (sheet, _) {
-          final now = fit.exerciseById(id);
-          return now == null ? const SizedBox.shrink() : AppSheet(children: build(sheet, sheet.gc, now));
-        },
-      ),
+      builder: (sheet) {
+        return AnimatedBuilder(
+          animation: fit,
+          builder: (sheet, _) {
+            final now = fit.exerciseById(id);
+            return now == null ? const SizedBox.shrink() : AppSheet(children: build(sheet, sheet.gc, now));
+          },
+        );
+      },
     );
   }
 

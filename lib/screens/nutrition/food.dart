@@ -362,26 +362,29 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
 
   Future<void> _groupMenu(FoodGroup g) async {
     HapticFeedback.mediumImpact();
-    final gc = context.gc;
     final action = await showAppSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (sheet) => Container(
-        padding: sheetPad(sheet),
-        decoration: sheetDecoration(gc),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const SheetHandle(),
-          const SizedBox(height: 16),
-          SheetTitle(g.name, subtitle: t.foodGroupCount(fit.foodsInGroup(g.id).length)),
-          const SizedBox(height: 14),
-          OptionGroup([
-            OptionItem(t.measureRename,
-                icon: PhosphorIconsRegular.pencilSimple, onTap: () => Navigator.of(sheet).pop('rename')),
-            OptionItem(t.delete,
-                icon: PhosphorIconsRegular.trash, danger: true, onTap: () => Navigator.of(sheet).pop('delete')),
+      place: Place.food,
+      builder: (sheet) {
+        final gc = sheet.gc;
+        return Container(
+          padding: sheetPad(sheet),
+          decoration: sheetDecoration(gc),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SheetHandle(),
+            const SizedBox(height: 16),
+            SheetTitle(g.name, subtitle: t.foodGroupCount(fit.foodsInGroup(g.id).length)),
+            const SizedBox(height: 14),
+            OptionGroup([
+              OptionItem(t.measureRename,
+                  icon: PhosphorIconsRegular.pencilSimple, onTap: () => Navigator.of(sheet).pop('rename')),
+              OptionItem(t.delete,
+                  icon: PhosphorIconsRegular.trash, danger: true, onTap: () => Navigator.of(sheet).pop('delete')),
+            ]),
           ]),
-        ]),
-      ),
+        );
+      },
     );
     if (!mounted || action == null) return;
     if (action == 'rename') {
@@ -432,14 +435,14 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   Widget _recipeRow(Recipe r) => _FoodRow(
         leading: FoodPlate(items: _plateOf(r.items), size: 40, photo: r.photo),
         title: r.name,
-        detail: '${_energy(r.total.kcal)} · ${t.recipeItems(r.items.length)}',
+        detail: '${_kcalOf(r.total)} · ${t.recipeItems(r.items.length)}',
         onTap: () => _openRecipe(r),
       );
 
   Widget _dishTile(Recipe r) => _FoodRow(
         leading: FoodPlate(items: _plateOf(r.items), size: 46, photo: r.photo),
         title: r.name,
-        detail: '${_energy(r.total.kcal)} · ${t.dishRow(r.total.protein.round(), r.minutes)}',
+        detail: '${_kcalOf(r.total)} · ${t.dishRow(r.total.protein.round(), r.minutes)}',
         onTap: () => _openRecipe(r),
       );
 
@@ -454,7 +457,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
               duration: const Duration(milliseconds: 180),
               constraints: const BoxConstraints(minHeight: 54),
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(color: on ? _key(gc) : gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+              decoration: BoxDecoration(color: on ? _key(gc) : gc.bgRaised2, borderRadius: BorderRadius.circular(24)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(icon, size: 21, color: tone.color),
                 const SizedBox(width: 9),
@@ -621,22 +624,16 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
                 onBack: back ? _usualAgain : null,
               ),
             ),
+            if (fit.aiOn && !_picking) ...[
+              const SizedBox(width: 8),
+              _RoundKey(PhosphorIconsBold.camera, label: t.photoAiTitle, color: Tone.peach.color, onTap: () {
+                Navigator.of(context).pop();
+                showPhotoAiSheet(context, _meal);
+              }),
+            ],
             if (CommunityApps.canScan && !_picking) ...[
-              const SizedBox(width: 10),
-              Semantics(
-                button: true,
-                label: t.scanBarcode,
-                child: Pressable(
-                  scale: 0.92,
-                  onTap: _scan,
-                  child: Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(color: gc.bgRaised2, shape: BoxShape.circle),
-                    child: Icon(PhosphorIconsBold.barcode, size: 22, color: Tone.blue.color),
-                  ),
-                ),
-              ),
+              const SizedBox(width: 8),
+              _RoundKey(PhosphorIconsBold.barcode, label: t.scanBarcode, color: Tone.blue.color, onTap: _scan),
             ],
           ])),
           Flexible(
@@ -780,7 +777,7 @@ class _QuickFood extends StatelessWidget {
             AspectRatio(
               aspectRatio: 1,
               child: Container(
-                decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(20)),
+                decoration: _box(gc),
                 alignment: Alignment.center,
                 child: LayoutBuilder(
                   builder: (context, box) => FoodSticker(
@@ -797,7 +794,7 @@ class _QuickFood extends StatelessWidget {
             const SizedBox(height: 1),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text('${f.approx ? '≈ ' : ''}${fit.energyOf(kcal)}$per',
+              child: Text('${f.approx || f.macros.guess ? '≈ ' : ''}${fit.energyOf(kcal)}$per',
                   maxLines: 1,
                   style: AppTheme.f(_note, weight: FontWeight.w600, color: gc.textSecondary, height: _line)),
             ),
@@ -919,7 +916,7 @@ class _FoodRow extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.fromLTRB(10, 9, 12, 9),
-        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+        decoration: _box(gc, 24),
         child: Row(children: [
           SizedBox(width: 38, height: 38, child: Center(child: leading)),
           const SizedBox(width: 10),
@@ -989,7 +986,7 @@ class _FoodInfoSheet extends StatelessWidget {
     Widget fact(IconData icon, String label, String value) => Container(
           margin: const EdgeInsets.only(top: 8),
           padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
-          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+          decoration: _box(gc, 24),
           child: Row(children: [
             Icon(icon, size: 16, color: gc.textSecondary),
             const SizedBox(width: 10),
@@ -1006,6 +1003,8 @@ class _FoodInfoSheet extends StatelessWidget {
       _FoodHero(photo: f.photo, name: f.name, favId: f.id),
       const SizedBox(height: 6),
       SheetTitle(f.name,
+          about: whyFood(f),
+          ask: t.goodAsk,
           subtitle: [
             if (f.cat != null) catName(f.cat!),
             if (per100) t.per100Line(_energy(m.kcal), unit) else if (f.serving.isNotEmpty) f.serving,
@@ -1013,7 +1012,7 @@ class _FoodInfoSheet extends StatelessWidget {
       const SizedBox(height: 16),
       Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(20)),
+        decoration: _box(gc),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _kicker(gc, t.energySplit.toUpperCase()),
           const SizedBox(height: 12),
@@ -1036,7 +1035,7 @@ class _FoodInfoSheet extends StatelessWidget {
       _ValueRows(
         per: m,
         title: per100 ? t.per100(unit) : t.perServingShort,
-        approx: f.approx,
+        approx: f.approx || m.guess,
         onEdit: picking
             ? null
             : () {
@@ -1241,7 +1240,7 @@ class _ExactRow extends StatelessWidget {
         child: Container(
           height: 50,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+          decoration: _box(gc, 24),
           child: Row(children: [
             Icon(PhosphorIconsRegular.scales, size: 18, color: on ? gc.text : gc.textSecondary),
             const SizedBox(width: 12),
@@ -1352,7 +1351,7 @@ class _ValueRows extends StatelessWidget {
         );
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(20)),
+      decoration: _box(gc),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: _kicker(gc, title.toUpperCase())),
@@ -1374,7 +1373,7 @@ class _ValueRows extends StatelessWidget {
             ),
         ]),
         const SizedBox(height: 4),
-        row(sentenceCase(t.kcalLabel), _energy(per.kcal), gc.text),
+        row(sentenceCase(t.kcalLabel), _kcalOf(per), gc.text),
         row(sentenceCase(t.macroProtein), '${_g(per.protein)} g', gc.protein),
         row(sentenceCase(t.macroCarbs), '${_g(per.carbs)} g', gc.carbs),
         row(sentenceCase(t.macroFat), '${_g(per.fat)} g', gc.fat),
@@ -1490,6 +1489,7 @@ class _LogFoodSheetState extends State<_LogFoodSheet> {
   late final LibraryFood? _pieces = _food.byWeight && !_food.canCook ? FoodMeasure.counter(_food.id) : null;
   late double _grams = _initialGrams;
   late double _count = widget.initial?.servings ?? 1;
+  late final String _why = whyFood(_food);
 
   LibraryFood? get _counter => _exact ? null : _pieces;
 
@@ -1618,6 +1618,8 @@ class _LogFoodSheetState extends State<_LogFoodSheet> {
       ),
       const SizedBox(height: 6),
       SheetTitle(food.name,
+          about: _why,
+          ask: t.goodAsk,
           subtitle: food.isLibrary
               ? '${t.per100Line(_energy(shownPer.kcal), unit)}${_cooked ? ' · ${t.cookedLabel.toLowerCase()}' : ''}'
               : (food.serving.isEmpty ? null : food.serving)),
@@ -1705,7 +1707,7 @@ class _LogFoodSheetState extends State<_LogFoodSheet> {
       _ValueRows(
         per: shownPer,
         title: food.byWeight ? perTitle : t.perServingShort,
-        approx: food.approx,
+        approx: food.approx || food.macros.guess,
         onEdit: picking ? null : _editValues,
       ),
       if (!picking) ...[
@@ -1718,7 +1720,7 @@ class _LogFoodSheetState extends State<_LogFoodSheet> {
             ? t.save
             : picking
                 ? t.prepAddIngredient
-                : t.logAmount(_energy(total.kcal)),
+                : t.logAmount(_kcalOf(total)),
         onTap: () {
           if (_servings <= 0) {
             HapticFeedback.heavyImpact();
@@ -1799,6 +1801,7 @@ class _EntrySheetState extends State<_EntrySheet> {
     final name = e.name.isEmpty ? t.quickAdd : e.name;
     final unit = _unitOf(e.liquid);
     final exact = !e.liquid && fit.exactGrams(e.foodId);
+    final guessed = e.per.guess && (fit.foodById(e.foodId)?.macros.guess ?? true);
     return _sheetFrame(context, [
       if (e.foodId.isNotEmpty)
         _FoodHero(
@@ -1840,11 +1843,12 @@ class _EntrySheetState extends State<_EntrySheet> {
           onChanged: (v) => setState(() => _servings = v),
         ),
       const SizedBox(height: 14),
-      _macroSummary(context, e.per * _servings),
+      _macroSummary(context, fit.perAfter(e, _servings) * _servings),
       const SizedBox(height: 12),
       _ValueRows(
-        per: e.grams > 0 ? e.per * (100 / e.grams) : e.per,
+        per: (e.grams > 0 ? e.per * (100 / e.grams) : e.per).asGuess(guessed),
         title: e.grams > 0 ? t.per100(unit) : t.perServingShort,
+        approx: guessed,
         onEdit: () => showEntryValuesSheet(context, e),
       ),
       const SizedBox(height: 14),
@@ -2015,7 +2019,7 @@ class _NumberField extends StatelessWidget {
     final gc = context.gc;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+      decoration: _box(gc, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         FitText(label, style: AppTheme.f(9.5, weight: FontWeight.w700, color: color, letterSpacing: 0.9)),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -2180,7 +2184,7 @@ Future<void> showScannerInfo(BuildContext context) => _sheet<void>(context, (she
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+          decoration: _box(gc, 24),
           child: Column(children: [
             for (final (i, (icon, text)) in [
               (PhosphorIconsRegular.barcode, t.scannerBody),
@@ -2340,7 +2344,7 @@ class _TextInput extends StatelessWidget {
     final gc = context.gc;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+      decoration: _box(gc, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (label != null)
           Text(label!, style: AppTheme.f(9.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 0.9)),

@@ -575,7 +575,7 @@ void main() {
     test('the week average counts logged days, and today only when nothing else is there', () {
       expect(fit.weekMean(), isNull);
       fit.logQuick('a', const Macros(kcal: 700, protein: 30));
-      expect(fit.weekMean(), (kcal: 700, protein: 30, days: 1));
+      expect(fit.weekMean(), (kcal: 700, protein: 30, days: 1, guess: false));
       fit.weekStartDay = shiftDays(todayDate(), -2).weekday;
       for (final (back, kcal) in [(1, 2000.0), (2, 2400.0)]) {
         fit.foodLog.add(FoodEntry(
@@ -587,7 +587,7 @@ void main() {
         ));
       }
       fit.notifyListeners();
-      expect(fit.weekMean(), (kcal: 2200, protein: 100, days: 2));
+      expect(fit.weekMean(), (kcal: 2200, protein: 100, days: 2, guess: false));
       fit.weekStartDay = DateTime.monday;
     });
 

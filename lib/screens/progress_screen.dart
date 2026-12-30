@@ -226,35 +226,37 @@ class _BodyweightSheetState extends State<_BodyweightSheet> {
   String _pct(double v) => '${v > 0 ? '+' : v < 0 ? '−' : ''}${v.abs().toStringAsFixed(2)} %';
 
   Future<void> _pickAim() async {
-    final gc = context.gc;
     await showAppSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (sheet) => Container(
-        padding: sheetPad(sheet),
-        decoration: sheetDecoration(gc),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const SheetHandle(),
-          const SizedBox(height: 16),
-          SheetTitle(t.paceAimTitle, subtitle: t.paceAimHint),
-          const SizedBox(height: 14),
-          OptionGroup([
-            for (final (aim, label, detail) in [
-              ('lose', t.paceLose, t.paceLoseRange),
-              ('hold', t.paceHold, t.paceHoldRange),
-              ('gain', t.paceGain, t.paceGainRange),
-              ('', t.paceAuto, t.paceAutoHint),
-            ])
-              OptionItem(label,
-                  detail: detail,
-                  selected: fit.weightAim == aim,
-                  onTap: () {
-                    fit.setWeightAim(aim);
-                    Navigator.pop(sheet);
-                  }),
+      builder: (sheet) {
+        final gc = sheet.gc;
+        return Container(
+          padding: sheetPad(sheet),
+          decoration: sheetDecoration(gc),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SheetHandle(),
+            const SizedBox(height: 16),
+            SheetTitle(t.paceAimTitle, subtitle: t.paceAimHint),
+            const SizedBox(height: 14),
+            OptionGroup([
+              for (final (aim, label, detail) in [
+                ('lose', t.paceLose, t.paceLoseRange),
+                ('hold', t.paceHold, t.paceHoldRange),
+                ('gain', t.paceGain, t.paceGainRange),
+                ('', t.paceAuto, t.paceAutoHint),
+              ])
+                OptionItem(label,
+                    detail: detail,
+                    selected: fit.weightAim == aim,
+                    onTap: () {
+                      fit.setWeightAim(aim);
+                      Navigator.pop(sheet);
+                    }),
+            ]),
           ]),
-        ]),
-      ),
+        );
+      },
     );
   }
 
@@ -266,7 +268,7 @@ class _BodyweightSheetState extends State<_BodyweightSheet> {
     final (text, color) = switch (status) {
       'onPace' => (t.paceOn, gc.sage),
       'tooFast' => (t.paceTooFast, gc.warn),
-      'tooSlow' => (t.paceTooSlow, gc.brass),
+      'tooSlow' => (t.paceTooSlow, gc.info),
       'wrongWay' => (t.paceWrongWay, gc.danger),
       'drifting' => (t.paceDrifting, gc.warn),
       _ => (t.paceSetAim, gc.textSecondary),
@@ -893,7 +895,6 @@ class _DaySheet extends StatelessWidget {
   }
 
   void _sessionMenu(BuildContext context, LoggedSession s) {
-    final gc = context.gc;
     void go(BuildContext sheet, VoidCallback f) {
       Navigator.pop(sheet);
       f();
@@ -902,32 +903,35 @@ class _DaySheet extends StatelessWidget {
     showAppSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (sheet) => Container(
-        padding: sheetPad(sheet),
-        decoration: sheetDecoration(gc),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const SheetHandle(),
-          const SizedBox(height: 16),
-          SheetTitle(fit.sessionTitle(s) ?? t.longDate(s.dayKey)),
-          const SizedBox(height: 14),
-          OptionGroup([
-            if (!fit.isSessionActive)
-              OptionItem(t.continueWorkout,
-                  icon: PhosphorIconsRegular.play, onTap: () => go(sheet, () => _confirmResume(context, s))),
-            OptionItem(t.editDuration,
-                icon: PhosphorIconsRegular.timer, onTap: () => go(sheet, () => _editDuration(context, s))),
-            OptionItem(t.historyAsRoutine,
-                icon: PhosphorIconsRegular.listPlus, onTap: () => go(sheet, () => _routineFrom(context, s))),
-            OptionItem(fit.allWarmup(s) ? t.historyUnmarkWarmup : t.historyAllWarmup,
-                icon: PhosphorIconsRegular.thermometerSimple,
-                onTap: () => go(sheet, () => fit.setAllWarmup(s, !fit.allWarmup(s)))),
-            OptionItem(t.deleteWorkout,
-                icon: PhosphorIconsRegular.trash,
-                danger: true,
-                onTap: () => go(sheet, () => _confirmDeleteWorkout(context, s))),
+      builder: (sheet) {
+        final gc = sheet.gc;
+        return Container(
+          padding: sheetPad(sheet),
+          decoration: sheetDecoration(gc),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SheetHandle(),
+            const SizedBox(height: 16),
+            SheetTitle(fit.sessionTitle(s) ?? t.longDate(s.dayKey)),
+            const SizedBox(height: 14),
+            OptionGroup([
+              if (!fit.isSessionActive)
+                OptionItem(t.continueWorkout,
+                    icon: PhosphorIconsRegular.play, onTap: () => go(sheet, () => _confirmResume(context, s))),
+              OptionItem(t.editDuration,
+                  icon: PhosphorIconsRegular.timer, onTap: () => go(sheet, () => _editDuration(context, s))),
+              OptionItem(t.historyAsRoutine,
+                  icon: PhosphorIconsRegular.listPlus, onTap: () => go(sheet, () => _routineFrom(context, s))),
+              OptionItem(fit.allWarmup(s) ? t.historyUnmarkWarmup : t.historyAllWarmup,
+                  icon: PhosphorIconsRegular.thermometerSimple,
+                  onTap: () => go(sheet, () => fit.setAllWarmup(s, !fit.allWarmup(s)))),
+              OptionItem(t.deleteWorkout,
+                  icon: PhosphorIconsRegular.trash,
+                  danger: true,
+                  onTap: () => go(sheet, () => _confirmDeleteWorkout(context, s))),
+            ]),
           ]),
-        ]),
-      ),
+        );
+      },
     );
   }
 
@@ -974,13 +978,13 @@ class _DaySheet extends StatelessWidget {
           decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(100)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (fit.isCardioSession(s)) ...[
-              part(PhosphorIconsRegular.star, s.stars, gc.accent),
+              part(PhosphorIconsRegular.star, s.stars, Tone.yellow.color),
               const SizedBox(width: 8),
-              part(PhosphorIconsRegular.heartbeat, s.strain, gc.brass),
+              part(PhosphorIconsRegular.heartbeat, s.strain, Place.heart.ink),
             ] else ...[
-              part(PhosphorIconsRegular.moon, s.sleep, gc.sage),
+              part(PhosphorIconsRegular.moon, s.sleep, Place.sleep.ink),
               const SizedBox(width: 8),
-              part(PhosphorIconsRegular.lightning, s.energy, gc.brass),
+              part(PhosphorIconsRegular.lightning, s.energy, Place.food.ink),
             ],
           ]),
         ),
@@ -1261,90 +1265,92 @@ class _LogBodyweightSheetState extends State<_LogBodyweightSheet> {
 }
 
 void showEditLoggedSheet(BuildContext context, LoggedSession s, LoggedExercise e) {
-  final gc = context.gc;
   showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (sheetCtx) => AnimatedBuilder(
-      animation: fit,
-      builder: (sheetCtx, _) {
-        if (!s.exercises.contains(e)) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
-          });
-        }
-        final repsOnly = fit.isRepsOnly(e.id);
-        return Container(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(sheetCtx).viewInsets.bottom),
-          decoration: sheetDecoration(gc),
-          child: SafeArea(
-            child: SheetScroll(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SheetHandle(),
-                  const SizedBox(height: 18),
-                  Text(e.name, style: AppTheme.d(20, weight: FontWeight.w700, color: gc.text)),
-                  const SizedBox(height: 16),
-                  for (int i = 0; i < e.sets.length; i++) ...[
-                    _editSetRow(gc, s, e, i, repsOnly),
-                    const SizedBox(height: 8),
-                  ],
-                  const SizedBox(height: 4),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => fit.addLoggedSet(e),
-                    child: Container(
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: gc.border),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(t.addSet,
-                          style: AppTheme.s(13,
-                              weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 1)),
-                    ),
-                  ),
-                  if (fit.loggedDistance(e) && fit.walksOrRuns(e)) ...[
-                    const SizedBox(height: 12),
-                    _cardioKcalCard(sheetCtx, gc, s, e),
-                  ],
-                  const SizedBox(height: 16),
-                  PrimaryButton(label: t.done, onTap: () => Navigator.pop(sheetCtx), height: 52),
-                  if (s.exercises.length > 1) ...[
-                    const SizedBox(height: 6),
+    builder: (sheetCtx) {
+      final gc = sheetCtx.gc;
+      return AnimatedBuilder(
+        animation: fit,
+        builder: (sheetCtx, _) {
+          if (!s.exercises.contains(e)) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
+            });
+          }
+          final repsOnly = fit.isRepsOnly(e.id);
+          return Container(
+            padding: EdgeInsets.only(bottom: MediaQuery.of(sheetCtx).viewInsets.bottom),
+            decoration: sheetDecoration(gc),
+            child: SafeArea(
+              child: SheetScroll(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SheetHandle(),
+                    const SizedBox(height: 18),
+                    Text(e.name, style: AppTheme.d(20, weight: FontWeight.w700, color: gc.text)),
+                    const SizedBox(height: 16),
+                    for (int i = 0; i < e.sets.length; i++) ...[
+                      _editSetRow(gc, s, e, i, repsOnly),
+                      const SizedBox(height: 8),
+                    ],
+                    const SizedBox(height: 4),
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () async {
-                        final ok = await askConfirm(
-                          sheetCtx,
-                          title: t.deleteEntry,
-                          body: t.deleteEntryBody(e.name),
-                          confirmLabel: t.delete,
-                          danger: true,
-                        );
-                        if (ok) fit.deleteLoggedExercise(s, e);
-                      },
-                      child: SizedBox(
+                      onTap: () => fit.addLoggedSet(e),
+                      child: Container(
                         height: 44,
-                        child: Center(
-                          child: Text(t.dropExerciseAction,
-                              style: AppTheme.f(14, weight: FontWeight.w700, color: gc.danger)),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: gc.border),
+                          borderRadius: BorderRadius.circular(12),
                         ),
+                        child: Text(t.addSet,
+                            style: AppTheme.s(13,
+                                weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 1)),
                       ),
                     ),
+                    if (fit.loggedDistance(e) && fit.walksOrRuns(e)) ...[
+                      const SizedBox(height: 12),
+                      _cardioKcalCard(sheetCtx, gc, s, e),
+                    ],
+                    const SizedBox(height: 16),
+                    PrimaryButton(label: t.done, onTap: () => Navigator.pop(sheetCtx), height: 52),
+                    if (s.exercises.length > 1) ...[
+                      const SizedBox(height: 6),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () async {
+                          final ok = await askConfirm(
+                            sheetCtx,
+                            title: t.deleteEntry,
+                            body: t.deleteEntryBody(e.name),
+                            confirmLabel: t.delete,
+                            danger: true,
+                          );
+                          if (ok) fit.deleteLoggedExercise(s, e);
+                        },
+                        child: SizedBox(
+                          height: 44,
+                          child: Center(
+                            child: Text(t.dropExerciseAction,
+                                style: AppTheme.f(14, weight: FontWeight.w700, color: gc.danger)),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-        );
-      },
-    ),
+          );
+        },
+      );
+    },
   );
 }
 

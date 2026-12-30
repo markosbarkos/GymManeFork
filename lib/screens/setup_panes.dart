@@ -13,6 +13,7 @@ import '../widgets/glass.dart';
 import '../widgets/guide_kit.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/look_kit.dart';
+import '../widgets/paste_back.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/wheels.dart';
 
@@ -585,19 +586,30 @@ class _AskFreeTimes extends StatefulWidget {
   State<_AskFreeTimes> createState() => _AskFreeTimesState();
 }
 
-class _AskFreeTimesState extends State<_AskFreeTimes> {
+class _AskFreeTimesState extends State<_AskFreeTimes> with PasteBack {
   bool _copied = false;
   bool _wrong = false;
 
   Future<void> _copy() async {
     await Clipboard.setData(const ClipboardData(text: freeTimesPrompt));
-    if (mounted) setState(() => _copied = true);
+    if (!mounted) return;
+    askedAi();
+    setState(() => _copied = true);
   }
+
+  @override
+  bool isAnswer(String text) => text.trim() != freeTimesPrompt.trim() && FreeWeek.read(text) != null;
+
+  @override
+  void onAnswer(String text) => _read(text);
 
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
-    if (!mounted) return;
-    final week = FreeWeek.read(data?.text ?? '');
+    if (mounted) _read(data?.text ?? '');
+  }
+
+  void _read(String text) {
+    final week = FreeWeek.read(text);
     if (week == null) {
       HapticFeedback.heavyImpact();
       setState(() => _wrong = true);

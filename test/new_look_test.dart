@@ -66,7 +66,7 @@ void main() {
     test('a planned workout, with its length', () {
       final r = routine('Full body', [bench, push], day: weekday(0));
       expect((fit.today.kind, fit.today.title, fit.today.exercise!.id), (TodayKind.plan, 'Full body', bench));
-      expect(fit.today.line, startsWith('2 exercises · about '));
+      expect(fit.today.line, startsWith('2 exercises · about\u00a0'));
       expect(fit.today.plan!.exercises.map((e) => e.sets.length), everyElement(greaterThan(0)));
       expect(fit.session, isNull, reason: 'looking does not start it');
       fit.startRoutine(r);

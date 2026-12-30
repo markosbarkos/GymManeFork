@@ -13,6 +13,7 @@ import '../screens/recovery_player.dart' show showBreathSheet;
 import 'band_sheet.dart';
 import 'day_graph.dart';
 import 'glass.dart';
+import 'look_kit.dart';
 import 'health_cards.dart';
 import 'nutrition_art.dart' show ValueLineChart;
 import 'ui_kit.dart';
@@ -144,6 +145,7 @@ void showVitalSheet(BuildContext context, HealthMetric metric) => showAppSheet<v
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      place: placeOf(metric),
       builder: (_) => ListenableBuilder(listenable: fit, builder: (context, _) => _VitalSheet(metric)),
     );
 
@@ -179,7 +181,7 @@ class _VitalSheetState extends State<_VitalSheet> {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final tone = healthTone(gc, metric.group);
+    final tone = placeOf(metric).ink;
     final now = fit.vital(metric);
     final newest = now == null ? todayDate() : dayOf(now.at);
     final day = _chosen ?? newest;

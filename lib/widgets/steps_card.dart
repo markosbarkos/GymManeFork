@@ -4,12 +4,12 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
 import '../screens/trend_screen.dart';
-import '../services/health_metrics.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'glass.dart';
 import 'health_cards.dart';
+import 'look_kit.dart';
 import 'nutrition_art.dart';
 import 'ui_kit.dart';
 import 'vital_sheet.dart' show BigFigure, WeekHead;
@@ -42,7 +42,7 @@ void openStepsTrend(BuildContext context) {
         judged: false,
         daily: true,
         running: true,
-        color: healthTone(context.gc, HealthGroup.activity),
+        color: Place.train.ink,
       ),
     ],
   );
@@ -103,7 +103,7 @@ class _StepsSheetState extends State<_StepsSheet> {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final tone = healthTone(gc, HealthGroup.activity);
+    final tone = Place.train.ink;
     final today = todayDate();
     final week = fit.stepsWeekDays;
     final counts = [for (final d in week) fit.stepsOnDay(d)];

@@ -437,76 +437,78 @@ class PlacesScreen extends StatelessWidget {
 }
 
 void showPlatesSheet(BuildContext context, GymPlace place) {
-  final gc = context.gc;
   showAppSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    builder: (sheet) => StatefulBuilder(
-      builder: (sheet, setSheet) {
-        final current = fit.places.firstWhere((p) => p.id == place.id, orElse: () => place);
-        final bar = current.bar == null ? fit.defaultBar : fit.toDisplayWeight(current.bar!);
-        return Container(
-          padding: sheetPad(sheet),
-          decoration: sheetDecoration(gc),
-          child: SheetScroll(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SheetHandle(),
-                const SizedBox(height: 18),
-                Text(t.placePlates,
-                    textAlign: TextAlign.center,
-                    style: AppTheme.d(14, weight: FontWeight.w700, color: gc.text, letterSpacing: 2)),
-                const SizedBox(height: 4),
-                Text(current.name,
-                    textAlign: TextAlign.center,
-                    style: AppTheme.s(12.5, color: gc.textSecondary)),
-                const SizedBox(height: 20),
-                ToolRow(
-                  label: t.barWeight,
-                  control: StepperControl(
-                    value: '${fmt(bar)} ${fit.units}',
-                    minWidth: 66,
-                    btnSize: 28,
-                    gap: 8,
-                    fontSize: 14,
-                    onDec: () => setSheet(() =>
-                        fit.setPlaceBar(place.id, fit.fromDisplayWeight(bar - fit.plateStep))),
-                    onInc: () => setSheet(() =>
-                        fit.setPlaceBar(place.id, fit.fromDisplayWeight(bar + fit.plateStep))),
+    builder: (sheet) {
+      final gc = sheet.gc;
+      return StatefulBuilder(
+        builder: (sheet, setSheet) {
+          final current = fit.places.firstWhere((p) => p.id == place.id, orElse: () => place);
+          final bar = current.bar == null ? fit.defaultBar : fit.toDisplayWeight(current.bar!);
+          return Container(
+            padding: sheetPad(sheet),
+            decoration: sheetDecoration(gc),
+            child: SheetScroll(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SheetHandle(),
+                  const SizedBox(height: 18),
+                  Text(t.placePlates,
+                      textAlign: TextAlign.center,
+                      style: AppTheme.d(14, weight: FontWeight.w700, color: gc.text, letterSpacing: 2)),
+                  const SizedBox(height: 4),
+                  Text(current.name,
+                      textAlign: TextAlign.center,
+                      style: AppTheme.s(12.5, color: gc.textSecondary)),
+                  const SizedBox(height: 20),
+                  ToolRow(
+                    label: t.barWeight,
+                    control: StepperControl(
+                      value: '${fmt(bar)} ${fit.units}',
+                      minWidth: 66,
+                      btnSize: 28,
+                      gap: 8,
+                      fontSize: 14,
+                      onDec: () => setSheet(() =>
+                          fit.setPlaceBar(place.id, fit.fromDisplayWeight(bar - fit.plateStep))),
+                      onInc: () => setSheet(() =>
+                          fit.setPlaceBar(place.id, fit.fromDisplayWeight(bar + fit.plateStep))),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(t.platePairs,
-                        style: AppTheme.s(10,
-                            weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.5)),
-                    if (current.plates.isNotEmpty)
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => setSheet(() => fit.clearPlates(place.id)),
-                        child: Text(t.platesAll,
-                            style: AppTheme.s(12, weight: FontWeight.w600, color: gc.accent)),
-                      ),
+                  const SizedBox(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(t.platePairs,
+                          style: AppTheme.s(10,
+                              weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.5)),
+                      if (current.plates.isNotEmpty)
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setSheet(() => fit.clearPlates(place.id)),
+                          child: Text(t.platesAll,
+                              style: AppTheme.s(12, weight: FontWeight.w600, color: gc.accent)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  for (final size in fit.plateSizes) ...[
+                    _plateRow(gc, place.id, current, size, setSheet),
+                    const SizedBox(height: 8),
                   ],
-                ),
-                const SizedBox(height: 10),
-                for (final size in fit.plateSizes) ...[
-                  _plateRow(gc, place.id, current, size, setSheet),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
+                  PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
                 ],
-                const SizedBox(height: 12),
-                PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
-              ],
+              ),
             ),
-          ),
-        );
-      },
-    ),
+          );
+        },
+      );
+    },
   );
 }
 

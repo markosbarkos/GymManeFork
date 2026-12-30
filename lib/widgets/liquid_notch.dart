@@ -581,7 +581,9 @@ class _ToastContent extends StatelessWidget {
                   Text(request.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle),
                   if (request.subtitle != null && request.subtitle!.isNotEmpty) ...[
                     const SizedBox(height: 3),
-                    Text(request.subtitle!, maxLines: 3, overflow: TextOverflow.ellipsis, style: subStyle),
+                    Flexible(
+                      child: Text(request.subtitle!, maxLines: 3, overflow: TextOverflow.ellipsis, style: subStyle),
+                    ),
                   ],
                 ],
               ),

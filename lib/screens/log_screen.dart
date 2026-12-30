@@ -339,7 +339,6 @@ class LogScreen extends StatelessWidget {
   }
 
   void _menu(BuildContext context, int i) {
-    final gc = context.gc;
     final s = fit.session;
     if (s == null || i >= s.exercises.length) return;
     final ex = s.exercises[i];
@@ -350,97 +349,100 @@ class LogScreen extends StatelessWidget {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (sheet) => Container(
-        padding: sheetPad(sheet),
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.85),
-        decoration: sheetDecoration(gc),
-        child: SheetScroll(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SheetHandle(),
-              const SizedBox(height: 16),
-              SheetTitle(name, subtitle: muscleLabel(ex.primary)),
-              const SizedBox(height: 14),
-              OptionGroup([
-                if (fit.lastSummaryFor(ex.id) != null)
-                  OptionItem(sentenceCase(t.history), icon: PhosphorIconsRegular.clockCounterClockwise, onTap: () {
-                    Navigator.pop(sheet);
-                    showExerciseHistorySheet(context, ex.id);
-                  }),
-                OptionItem(t.newNote, icon: PhosphorIconsRegular.pushPin, onTap: () {
-                  Navigator.pop(sheet);
-                  showWorkoutNoteEditor(context, ex.id);
-                }),
-                if (mode != 'cardio' && repsOnly)
-                  OptionItem(sentenceCase(t.addWeightAction), icon: PhosphorIconsRegular.barbell, onTap: () {
-                    Navigator.pop(sheet);
-                    fit.toggleRepsOnly(ex.id);
-                  })
-                else if (mode.isEmpty && fit.hasWarmup(i))
-                  OptionItem(t.removeWarmup, icon: PhosphorIconsRegular.fire, onTap: () {
-                    Navigator.pop(sheet);
-                    fit.removeWarmupSets(i);
-                  })
-                else if (mode.isEmpty)
-                  OptionItem(sentenceCase(t.addWarmup), icon: PhosphorIconsRegular.fire, onTap: () {
-                    Navigator.pop(sheet);
-                    fit.addWarmupSets(i);
-                  }),
-                if (mode != 'cardio' && !repsOnly)
-                  OptionItem(t.exerciseUnitSwitch(fit.isLbFor(ex.id) ? 'kg' : 'lb'),
-                      icon: PhosphorIconsRegular.scales, onTap: () {
-                    Navigator.pop(sheet);
-                    fit.setExerciseUnits(ex.id, fit.isLbFor(ex.id) ? 'kg' : 'lb');
-                  }),
-                if (mode == 'cardio')
-                  OptionItem(t.exerciseUnitSwitch(fit.isMiFor(ex.id) ? 'km' : 'mi'),
-                      icon: PhosphorIconsRegular.ruler, onTap: () {
-                    Navigator.pop(sheet);
-                    fit.setExerciseDistance(ex.id, fit.isMiFor(ex.id) ? 'km' : 'mi');
-                  }),
-                OptionItem(t.addNote, icon: PhosphorIconsRegular.notePencil, onTap: () {
-                  Navigator.pop(sheet);
-                  showWorkoutNoteEditor(context, ex.id);
-                }),
-                if (i > 0)
-                  OptionItem(t.moveUp, icon: PhosphorIconsRegular.arrowUp, onTap: () {
-                    Navigator.pop(sheet);
-                    fit.moveSessionExercise(i, -1);
-                  }),
-                if (i < s.exercises.length - 1)
-                  OptionItem(t.moveDown, icon: PhosphorIconsRegular.arrowDown, onTap: () {
-                    Navigator.pop(sheet);
-                    fit.moveSessionExercise(i, 1);
-                  }),
-                if (i < s.exercises.length - 1)
-                  OptionItem(ex.linkedNext ? t.supersetUnlink : t.supersetLink,
-                      icon: ex.linkedNext ? PhosphorIconsRegular.linkBreak : PhosphorIconsRegular.link, onTap: () {
-                    Navigator.pop(sheet);
-                    fit.toggleSessionLink(i);
-                    if (!s.exercises[i].linkedNext) return;
-                    HapticFeedback.selectionClick();
-                    showNotchToast(context, t.superset,
-                        subtitle: t.supersetHint, icon: PhosphorIconsFill.link, accent: gc.brass);
-                  }),
-                OptionItem(t.lightSession,
-                    icon: PhosphorIconsRegular.feather,
-                    selected: s.deload,
-                    onTap: () {
+      builder: (sheet) {
+        final gc = sheet.gc;
+        return Container(
+          padding: sheetPad(sheet),
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.85),
+          decoration: sheetDecoration(gc),
+          child: SheetScroll(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SheetHandle(),
+                const SizedBox(height: 16),
+                SheetTitle(name, subtitle: muscleLabel(ex.primary)),
+                const SizedBox(height: 14),
+                OptionGroup([
+                  if (fit.lastSummaryFor(ex.id) != null)
+                    OptionItem(sentenceCase(t.history), icon: PhosphorIconsRegular.clockCounterClockwise, onTap: () {
                       Navigator.pop(sheet);
-                      fit.toggleLightSession();
+                      showExerciseHistorySheet(context, ex.id);
                     }),
-                if (s.exercises.length > 1)
-                  OptionItem(t.dropExerciseAction, icon: PhosphorIconsRegular.trash, danger: true, onTap: () {
+                  OptionItem(t.newNote, icon: PhosphorIconsRegular.pushPin, onTap: () {
                     Navigator.pop(sheet);
-                    _confirmDrop(context, i, name);
+                    showWorkoutNoteEditor(context, ex.id);
                   }),
-              ]),
-            ],
+                  if (mode != 'cardio' && repsOnly)
+                    OptionItem(sentenceCase(t.addWeightAction), icon: PhosphorIconsRegular.barbell, onTap: () {
+                      Navigator.pop(sheet);
+                      fit.toggleRepsOnly(ex.id);
+                    })
+                  else if (mode.isEmpty && fit.hasWarmup(i))
+                    OptionItem(t.removeWarmup, icon: PhosphorIconsRegular.fire, onTap: () {
+                      Navigator.pop(sheet);
+                      fit.removeWarmupSets(i);
+                    })
+                  else if (mode.isEmpty)
+                    OptionItem(sentenceCase(t.addWarmup), icon: PhosphorIconsRegular.fire, onTap: () {
+                      Navigator.pop(sheet);
+                      fit.addWarmupSets(i);
+                    }),
+                  if (mode != 'cardio' && !repsOnly)
+                    OptionItem(t.exerciseUnitSwitch(fit.isLbFor(ex.id) ? 'kg' : 'lb'),
+                        icon: PhosphorIconsRegular.scales, onTap: () {
+                      Navigator.pop(sheet);
+                      fit.setExerciseUnits(ex.id, fit.isLbFor(ex.id) ? 'kg' : 'lb');
+                    }),
+                  if (mode == 'cardio')
+                    OptionItem(t.exerciseUnitSwitch(fit.isMiFor(ex.id) ? 'km' : 'mi'),
+                        icon: PhosphorIconsRegular.ruler, onTap: () {
+                      Navigator.pop(sheet);
+                      fit.setExerciseDistance(ex.id, fit.isMiFor(ex.id) ? 'km' : 'mi');
+                    }),
+                  OptionItem(t.addNote, icon: PhosphorIconsRegular.notePencil, onTap: () {
+                    Navigator.pop(sheet);
+                    showWorkoutNoteEditor(context, ex.id);
+                  }),
+                  if (i > 0)
+                    OptionItem(t.moveUp, icon: PhosphorIconsRegular.arrowUp, onTap: () {
+                      Navigator.pop(sheet);
+                      fit.moveSessionExercise(i, -1);
+                    }),
+                  if (i < s.exercises.length - 1)
+                    OptionItem(t.moveDown, icon: PhosphorIconsRegular.arrowDown, onTap: () {
+                      Navigator.pop(sheet);
+                      fit.moveSessionExercise(i, 1);
+                    }),
+                  if (i < s.exercises.length - 1)
+                    OptionItem(ex.linkedNext ? t.supersetUnlink : t.supersetLink,
+                        icon: ex.linkedNext ? PhosphorIconsRegular.linkBreak : PhosphorIconsRegular.link, onTap: () {
+                      Navigator.pop(sheet);
+                      fit.toggleSessionLink(i);
+                      if (!s.exercises[i].linkedNext) return;
+                      HapticFeedback.selectionClick();
+                      showNotchToast(context, t.superset,
+                          subtitle: t.supersetHint, icon: PhosphorIconsFill.link, accent: gc.brass);
+                    }),
+                  OptionItem(t.lightSession,
+                      icon: PhosphorIconsRegular.feather,
+                      selected: s.deload,
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        fit.toggleLightSession();
+                      }),
+                  if (s.exercises.length > 1)
+                    OptionItem(t.dropExerciseAction, icon: PhosphorIconsRegular.trash, danger: true, onTap: () {
+                      Navigator.pop(sheet);
+                      _confirmDrop(context, i, name);
+                    }),
+                ]),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -908,63 +910,65 @@ class LogScreen extends StatelessWidget {
   }
 
   Future<void> _kindSheet(BuildContext context, int exIdx, int j, SetKind current) async {
-    final gc = context.gc;
     await showAppSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (sheet) => StatefulBuilder(
-        builder: (sheet, setSheet) {
-          final live = fit.session?.exercises[exIdx].sets[j];
-          final kindNow = live?.kind ?? current;
-          return Container(
-            padding: sheetPad(sheet),
-            decoration: sheetDecoration(gc),
-            child: SheetScroll(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SheetHandle(),
-                  const SizedBox(height: 18),
-                  Text(t.setType,
-                      style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 0.4)),
-                  const SizedBox(height: 12),
-                  SetKindOptions(
-                    current: kindNow,
-                    onPick: (kind) => setSheet(() => fit.setSetKind(exIdx, j, kind)),
-                  ),
-                  const SizedBox(height: 14),
-                  SetNoteField(
-                    initial: live?.note ?? '',
-                    last: fit.previousSet(fit.session?.exercises[exIdx].id ?? '', j)?.note,
-                    onChanged: (v) => fit.setSetNote(exIdx, j, v),
-                  ),
-                  const SizedBox(height: 18),
-                  PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
-                  const SizedBox(height: 4),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      Navigator.of(sheet).pop();
-                      _deleteSet(context, exIdx, j);
-                    },
-                    child: SizedBox(
-                      height: 48,
-                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(PhosphorIconsRegular.trash, size: 16, color: gc.danger),
-                        const SizedBox(width: 8),
-                        Text(t.deleteSet,
-                            style: AppTheme.f(14, weight: FontWeight.w600, color: gc.danger)),
-                      ]),
+      builder: (sheet) {
+        final gc = sheet.gc;
+        return StatefulBuilder(
+          builder: (sheet, setSheet) {
+            final live = fit.session?.exercises[exIdx].sets[j];
+            final kindNow = live?.kind ?? current;
+            return Container(
+              padding: sheetPad(sheet),
+              decoration: sheetDecoration(gc),
+              child: SheetScroll(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SheetHandle(),
+                    const SizedBox(height: 18),
+                    Text(t.setType,
+                        style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 0.4)),
+                    const SizedBox(height: 12),
+                    SetKindOptions(
+                      current: kindNow,
+                      onPick: (kind) => setSheet(() => fit.setSetKind(exIdx, j, kind)),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 14),
+                    SetNoteField(
+                      initial: live?.note ?? '',
+                      last: fit.previousSet(fit.session?.exercises[exIdx].id ?? '', j)?.note,
+                      onChanged: (v) => fit.setSetNote(exIdx, j, v),
+                    ),
+                    const SizedBox(height: 18),
+                    PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
+                    const SizedBox(height: 4),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        Navigator.of(sheet).pop();
+                        _deleteSet(context, exIdx, j);
+                      },
+                      child: SizedBox(
+                        height: 48,
+                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Icon(PhosphorIconsRegular.trash, size: 16, color: gc.danger),
+                          const SizedBox(width: 8),
+                          Text(t.deleteSet,
+                              style: AppTheme.f(14, weight: FontWeight.w600, color: gc.danger)),
+                        ]),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
-      ),
+            );
+          },
+        );
+      },
     );
   }
 

@@ -14,6 +14,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'band_sheet.dart';
 import 'glass.dart';
+import 'look_kit.dart';
 import 'liquid_notch.dart';
 import 'nutrition_art.dart' show ValueLineChart;
 import 'sleep_sheet.dart';
@@ -58,13 +59,6 @@ IconData healthIcon(HealthMetric m) => switch (m) {
       HealthMetric.floors => PhosphorIconsRegular.stairs,
       HealthMetric.elevation => PhosphorIconsRegular.mountains,
       HealthMetric.activeKcal => PhosphorIconsRegular.fire,
-    };
-
-Color healthTone(GymColors gc, HealthGroup g) => switch (g) {
-      HealthGroup.heart => gc.accent,
-      HealthGroup.vitals => gc.info,
-      HealthGroup.sleep => gc.warn,
-      HealthGroup.activity => gc.sage,
     };
 
 double healthShown(HealthMetric m, double v) => switch (m) {
@@ -129,121 +123,123 @@ Future<void> allowHealth(HealthMetric m) async {
 }
 
 void showHealthPicker(BuildContext context) {
-  final gc = context.gc;
   showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (sheet) => ListenableBuilder(
-      listenable: fit,
-      builder: (sheet, _) => ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.9),
-        child: Container(
-          padding: sheetPad(sheet),
-          decoration: sheetDecoration(gc),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SheetHandle(),
-              const SizedBox(height: 20),
-              SheetTitle(t.healthPickTitle),
-              const SizedBox(height: 16),
-              if (HealthMetric.offered.any((m) => !fit.healthShown.contains(m)))
-                Center(
-                  child: Pressable(
-                    onTap: () async {
-                      if (!await fit.allowAllHealth()) await HealthSteps.openSettings();
-                    },
-                    child: Container(
-                      height: 42,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      decoration: BoxDecoration(color: gc.text, borderRadius: BorderRadius.circular(100)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(PhosphorIconsBold.checks, size: 16, color: gc.bg),
-                        const SizedBox(width: 8),
-                        Text(t.healthAllowAll, style: AppTheme.f(14, weight: FontWeight.w800, color: gc.bg)),
-                      ]),
+    builder: (sheet) {
+      final gc = sheet.gc;
+      return ListenableBuilder(
+        listenable: fit,
+        builder: (sheet, _) => ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.9),
+          child: Container(
+            padding: sheetPad(sheet),
+            decoration: sheetDecoration(gc),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SheetHandle(),
+                const SizedBox(height: 20),
+                SheetTitle(t.healthPickTitle),
+                const SizedBox(height: 16),
+                if (HealthMetric.offered.any((m) => !fit.healthShown.contains(m)))
+                  Center(
+                    child: Pressable(
+                      onTap: () async {
+                        if (!await fit.allowAllHealth()) await HealthSteps.openSettings();
+                      },
+                      child: Container(
+                        height: 42,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        decoration: BoxDecoration(color: gc.text, borderRadius: BorderRadius.circular(100)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(PhosphorIconsBold.checks, size: 16, color: gc.bg),
+                          const SizedBox(width: 8),
+                          Text(t.healthAllowAll, style: AppTheme.f(14, weight: FontWeight.w800, color: gc.bg)),
+                        ]),
+                      ),
                     ),
                   ),
-                ),
-              const SizedBox(height: 6),
-              Flexible(
-                child: FloatingActions(
-                  actions: Row(children: [
-                    if (fit.healthConnectHere) ...[
-                      Expanded(
-                        child: Pressable(
-                          onTap: HealthSteps.openSettings,
-                          child: Container(
-                            height: 52,
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            decoration: BoxDecoration(
-                              color: gc.bgRaised2,
-                              borderRadius: BorderRadius.circular(100),
-                            ),
-                            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Icon(PhosphorIconsRegular.shieldCheck, size: 17, color: gc.text),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(t.stepsManage,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
+                const SizedBox(height: 6),
+                Flexible(
+                  child: FloatingActions(
+                    actions: Row(children: [
+                      if (fit.healthConnectHere) ...[
+                        Expanded(
+                          child: Pressable(
+                            onTap: HealthSteps.openSettings,
+                            child: Container(
+                              height: 52,
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              decoration: BoxDecoration(
+                                color: gc.bgRaised2,
+                                borderRadius: BorderRadius.circular(100),
                               ),
-                            ]),
+                              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                Icon(PhosphorIconsRegular.shieldCheck, size: 17, color: gc.text),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(t.stepsManage,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
+                                ),
+                              ]),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                    ],
-                    Expanded(
-                      flex: fit.healthConnectHere ? 0 : 1,
-                      child: SizedBox(
-                        width: 112,
-                        child: PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
-                      ),
-                    ),
-                  ]),
-                  child: SheetScroll(
-                  padding: const EdgeInsets.only(bottom: 84),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final g in HealthGroup.values)
-                        if (_picks(g) case final picks when picks.isNotEmpty) ...[
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
-                          child: Text(healthGroupName(g).toUpperCase(),
-                              style: AppTheme.f(10,
-                                  weight: FontWeight.w600, color: gc.textTertiary, letterSpacing: 0.9)),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
-                          child: Column(children: [
-                            if (g == HealthGroup.activity && fit.stepsAvailable) ...[
-                              _stepsPickRow(gc),
-                              Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
-                            ],
-                            for (final (i, m) in picks.indexed) ...[
-                              if (i > 0) Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
-                              _pickRow(gc, m),
-                            ],
-                          ]),
-                        ),
+                        const SizedBox(width: 10),
                       ],
-                      _HealthLinks(),
-                    ],
+                      Expanded(
+                        flex: fit.healthConnectHere ? 0 : 1,
+                        child: SizedBox(
+                          width: 112,
+                          child: PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
+                        ),
+                      ),
+                    ]),
+                    child: SheetScroll(
+                    padding: const EdgeInsets.only(bottom: 84),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final g in HealthGroup.values)
+                          if (_picks(g) case final picks when picks.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
+                            child: Text(healthGroupName(g).toUpperCase(),
+                                style: AppTheme.f(10,
+                                    weight: FontWeight.w600, color: gc.textTertiary, letterSpacing: 0.9)),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+                            child: Column(children: [
+                              if (g == HealthGroup.activity && fit.stepsAvailable) ...[
+                                _stepsPickRow(gc),
+                                Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
+                              ],
+                              for (final (i, m) in picks.indexed) ...[
+                                if (i > 0) Divider(height: 1, thickness: 1, color: gc.border.withValues(alpha: 0.6)),
+                                _pickRow(gc, m),
+                              ],
+                            ]),
+                          ),
+                        ],
+                        _HealthLinks(),
+                      ],
+                    ),
+                  ),
                   ),
                 ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -258,7 +254,7 @@ Widget _stepsPickRow(GymColors gc) => GestureDetector(
       child: SizedBox(
         height: 52,
         child: Row(children: [
-          Icon(PhosphorIconsRegular.footprints, size: 17, color: healthTone(gc, HealthGroup.activity)),
+          Icon(PhosphorIconsRegular.footprints, size: 17, color: Place.train.ink),
           const SizedBox(width: 12),
           Expanded(child: Text(t.homeCardSteps, style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text))),
           TinySwitch(on: fit.stepsOn),
@@ -276,7 +272,7 @@ Widget _pickRow(GymColors gc, HealthMetric m) {
     child: SizedBox(
       height: 52,
       child: Row(children: [
-        Icon(healthIcon(m), size: 17, color: healthTone(gc, m.group)),
+        Icon(healthIcon(m), size: 17, color: placeOf(m).ink),
         const SizedBox(width: 12),
         Expanded(
           child: Text(healthName(m), style: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.text)),
@@ -298,7 +294,6 @@ String trendNumber(HealthMetric m, double v) => switch (m) {
 void openSleepTrend(BuildContext context) => openHealthTrend(context, HealthMetric.sleep);
 
 void openHealthTrend(BuildContext context, HealthMetric metric) {
-  final gc = context.gc;
   final days = fit.healthLastDays(HealthState.healthKept);
   final metrics = [
     for (final m in fit.healthMetrics)
@@ -326,7 +321,7 @@ void openHealthTrend(BuildContext context, HealthMetric metric) {
           judged: false,
           daily: true,
           running: m.summed,
-          color: healthTone(gc, m.group),
+          color: placeOf(m).ink,
         ),
     ],
   );
@@ -345,6 +340,7 @@ void showHealthDetail(BuildContext context, HealthMetric metric) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    place: placeOf(metric),
     builder: (_) => ListenableBuilder(listenable: fit, builder: (context, _) => _DailySheet(metric)),
   );
 }
@@ -366,7 +362,7 @@ class _DailySheetState extends State<_DailySheet> {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final tone = healthTone(gc, metric.group);
+    final tone = placeOf(metric).ink;
     final latest = fit.healthLatest(metric);
     final newest = latest?.day ?? todayDate();
     final day = _chosen ?? newest;

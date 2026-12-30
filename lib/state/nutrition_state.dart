@@ -249,6 +249,10 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   String get energyUnit => useKj ? 'kJ' : 'kcal';
 
+  String energyMark(Macros m) => m.guess ? '≈ ' : '';
+
+  String energyText(Macros m) => '${energyMark(m)}${energyOf(m.kcal)} $energyUnit';
+
   String weightAim = '';
 
   void setWeightAim(String aim) {
@@ -643,11 +647,21 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     return food;
   }
 
+  Macros perAfter(FoodEntry e, double servings) =>
+      !e.per.guess || (servings - e.servings).abs() <= 0.001
+          ? e.per
+          : e.per.asGuess(foodById(e.foodId)?.macros.guess ?? true);
+
   void updateEntry(String id, {double? servings, Meal? meal}) {
     final i = foodLog.indexWhere((e) => e.id == id);
     if (i < 0) return;
     final old = foodLog[i];
-    foodLog[i] = old.copyWith(servings: servings != null && servings > 0 ? servings : null, meal: meal);
+    final set = servings != null && servings > 0 && (servings - old.servings).abs() > 0.001;
+    foodLog[i] = old.copyWith(
+      servings: servings != null && servings > 0 ? servings : null,
+      meal: meal,
+      per: set ? perAfter(old, servings) : null,
+    );
     _foodByDay = null;
     _batchTake(old.foodId, foodLog[i].totalGrams - old.totalGrams);
     _persist();
@@ -941,7 +955,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     notifyListeners();
   }
 
-  List<({Recipe recipe, List<String> missing})> canMake(Iterable<String> foods, {int count = 3}) {
+  List<({Recipe recipe, List<String> missing})> canMake(Iterable<String> foods, {int count = 3, bool shakes = false}) {
     final home = {
       for (final id in foods)
         if (id.startsWith(kLibraryPrefix)) id.substring(kLibraryPrefix.length),
@@ -949,9 +963,10 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     if (home.isEmpty) return const [];
     final left = leftAfter(Macros.zero).kcal;
     final aim = _fitAim(openMeal);
-    final kinds = _dishKinds(openMeal);
+    final kinds = shakes ? const {DishKind.shake} : _dishKinds(openMeal);
     final found = <(double, Recipe, List<String>)>[];
-    for (final m in Kitchen.make(FoodLibrary.dishes, home)) {
+    final dishes = FoodLibrary.dishes.where((d) => shakes ? d.shaken : d.kind != DishKind.shake);
+    for (final m in Kitchen.make(dishes, home)) {
       final r = dishRecipe(m.dish);
       final score = Kitchen.fit(r.total, left: left, kcal: aim.kcal, protein: aim.protein) ?? 3.0;
       found.add((score + (kinds.contains(m.dish.kind) ? 0 : 4) + m.missing.length * 10, r, m.missing));
@@ -995,6 +1010,16 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     _persist();
     notifyListeners();
     return true;
+  }
+
+  List<Recipe> get shakeRecipes => [for (final d in FoodLibrary.dishes) if (d.shaken) dishRecipe(d)];
+
+  void fillShake(Iterable<FoodEntry> items) {
+    shakeMix
+      ..clear()
+      ..addAll(items);
+    _persist();
+    notifyListeners();
   }
 
   void takeFromShake(String foodId) {
@@ -1697,14 +1722,19 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     left > 0.001 ? updateEntry(id, servings: left) : removeEntry(id);
   }
 
-  ({int kcal, int protein, int days})? weekMean() {
+  ({int kcal, int protein, int days, bool guess})? weekMean() {
     final today = todayDate();
     final logged = [for (final d in nutritionWeek) if (!d.isAfter(today) && entriesOn(d).isNotEmpty) d];
     final done = [for (final d in logged) if (d.isBefore(today)) d];
     final days = done.isEmpty ? logged : done;
     if (days.isEmpty) return null;
     final sum = days.fold(Macros.zero, (s, d) => s + totalOn(d));
-    return (kcal: (sum.kcal / days.length).round(), protein: (sum.protein / days.length).round(), days: days.length);
+    return (
+      kcal: (sum.kcal / days.length).round(),
+      protein: (sum.protein / days.length).round(),
+      days: days.length,
+      guess: sum.guess,
+    );
   }
 
   List<FoodItem> _computeByUse() {

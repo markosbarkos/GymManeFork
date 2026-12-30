@@ -14,8 +14,10 @@ import '../widgets/app_background.dart';
 import '../widgets/charts.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/glass.dart';
+import '../widgets/look_kit.dart';
 import '../widgets/rolling_text.dart';
 import '../widgets/ruler_picker.dart';
+import '../widgets/tones.dart';
 import '../widgets/ui_kit.dart';
 
 enum BpLevel { normal, elevated, stage1, stage2, crisis }
@@ -68,9 +70,9 @@ String bpLevelName(BpLevel l) => switch (l) {
     };
 
 Color bpLevelColor(GymColors gc, BpLevel l) => switch (l) {
-      BpLevel.normal => gc.sage,
+      BpLevel.normal => goodInk,
       BpLevel.elevated => gc.textSecondary,
-      BpLevel.stage1 || BpLevel.stage2 => gc.accent,
+      BpLevel.stage1 || BpLevel.stage2 => Place.heart.ink,
       BpLevel.crisis => gc.danger,
     };
 
@@ -510,7 +512,7 @@ class _PressureChart extends StatelessWidget {
               dia: [for (final r in readings) r.dia.toDouble()],
               reveal: reveal,
               ink: gc.text,
-              accent: gc.accent,
+              accent: Place.heart.ink,
               bg: gc.bg,
               grid: gc.border,
               label: AppTheme.f(10.5, weight: FontWeight.w600, color: gc.textTertiary),
@@ -723,6 +725,7 @@ Future<void> showPressureSheet(BuildContext context) => showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      place: Place.heart,
       builder: (_) => const _PressureSheet(),
     );
 
@@ -799,7 +802,7 @@ class _PressureSheetState extends State<_PressureSheet> {
           decoration: BoxDecoration(
             color: on ? gc.bgRaised2 : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: on ? gc.accent.withValues(alpha: 0.5) : gc.border.withValues(alpha: 0.6)),
+            border: Border.all(color: on ? Place.heart.ink.withValues(alpha: 0.5) : gc.border.withValues(alpha: 0.6)),
           ),
           child: Column(children: [
             Text(f.label.toUpperCase(),
@@ -815,7 +818,7 @@ class _PressureSheetState extends State<_PressureSheet> {
                         child: FitText('${f.value.round()}',
                             style: AppTheme.f(26, weight: FontWeight.w800, color: on ? gc.text : gc.textSecondary)),
                       )
-                    : Text(t.bpPulseAdd, style: AppTheme.f(14, weight: FontWeight.w700, color: gc.accent)),
+                    : Text(t.bpPulseAdd, style: AppTheme.f(14, weight: FontWeight.w700, color: Place.heart.ink)),
               ),
             ),
           ]),
@@ -831,7 +834,7 @@ class _PressureSheetState extends State<_PressureSheet> {
           controller: _note,
           maxLength: 200,
           textCapitalization: TextCapitalization.sentences,
-          cursorColor: gc.accent,
+          cursorColor: Place.heart.ink,
           style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text),
           decoration: InputDecoration(
             border: InputBorder.none,

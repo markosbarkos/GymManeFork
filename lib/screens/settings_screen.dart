@@ -1025,76 +1025,78 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _openImportApps(BuildContext context) {
-    final gc = context.gc;
     showAppSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (sheet) => Container(
-        padding: sheetPad(sheet),
-        decoration: sheetDecoration(gc),
-        child: SheetScroll(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SheetHandle(),
-              const SizedBox(height: 16),
-              SheetTitle(t.importFromApp),
-              const SizedBox(height: 16),
-              Text(t.importApps,
-                  style: AppTheme.f(10, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.5)),
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: ColoredBox(
-                  color: gc.bgRaised2,
-                  child: Column(children: [
-                    for (final (i, (name, what)) in [
-                      ('Hevy', 'workout_data.csv'),
-                      ('Strong', 'strong.csv'),
-                      ('Lyfta', 'LyftaExport.csv'),
-                      ('Fitbod', '.csv'),
-                      ('Liftosaur', '.csv'),
-                      ('JEFIT', '.csv'),
-                      ('StrongLifts', '.csv'),
-                      ('FitNotes', '.fitnotes'),
-                      ('Flex · Flexify', '.csv · .db · .zip'),
-                      ('GymKeeper', '.dbi · .zip'),
-                      ('openGym', '.json · .zip'),
-                      ('Garmin', '.fit · .zip'),
-                      ('openScale', '.csv'),
-                      ('CSV', ''),
-                    ].indexed) ...[
-                      if (i > 0) Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: gc.border.withValues(alpha: 0.6)),
-                      _appRow(gc, name, what.isEmpty ? t.importOtherCsv : what),
-                    ],
-                  ]),
+      builder: (sheet) {
+        final gc = sheet.gc;
+        return Container(
+          padding: sheetPad(sheet),
+          decoration: sheetDecoration(gc),
+          child: SheetScroll(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SheetHandle(),
+                const SizedBox(height: 16),
+                SheetTitle(t.importFromApp),
+                const SizedBox(height: 16),
+                Text(t.importApps,
+                    style: AppTheme.f(10, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.5)),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: ColoredBox(
+                    color: gc.bgRaised2,
+                    child: Column(children: [
+                      for (final (i, (name, what)) in [
+                        ('Hevy', 'workout_data.csv'),
+                        ('Strong', 'strong.csv'),
+                        ('Lyfta', 'LyftaExport.csv'),
+                        ('Fitbod', '.csv'),
+                        ('Liftosaur', '.csv'),
+                        ('JEFIT', '.csv'),
+                        ('StrongLifts', '.csv'),
+                        ('FitNotes', '.fitnotes'),
+                        ('Flex · Flexify', '.csv · .db · .zip'),
+                        ('GymKeeper', '.dbi · .zip'),
+                        ('openGym', '.json · .zip'),
+                        ('Garmin', '.fit · .zip'),
+                        ('openScale', '.csv'),
+                        ('CSV', ''),
+                      ].indexed) ...[
+                        if (i > 0) Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: gc.border.withValues(alpha: 0.6)),
+                        _appRow(gc, name, what.isEmpty ? t.importOtherCsv : what),
+                      ],
+                    ]),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(t.importAppsHint, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
-              const SizedBox(height: 18),
-              PrimaryButton(
-                label: t.chooseFile,
-                onTap: () {
-                  Navigator.pop(sheet);
-                  _importFromApp(context);
-                },
-              ),
-              const SizedBox(height: 10),
-              GhostButton(
-                label: t.hevyPasteRow,
-                icon: PhosphorIconsRegular.clipboardText,
-                onTap: () {
-                  Navigator.pop(sheet);
-                  showHevyPasteSheet(context, onImport: (r) => _applyImport(context, r));
-                },
-              ),
-            ],
+                const SizedBox(height: 12),
+                Text(t.importAppsHint, style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
+                const SizedBox(height: 18),
+                PrimaryButton(
+                  label: t.chooseFile,
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    _importFromApp(context);
+                  },
+                ),
+                const SizedBox(height: 10),
+                GhostButton(
+                  label: t.hevyPasteRow,
+                  icon: PhosphorIconsRegular.clipboardText,
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    showHevyPasteSheet(context, onImport: (r) => _applyImport(context, r));
+                  },
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -1267,7 +1269,6 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _editTrainReminder(BuildContext context) {
-    final gc = context.gc;
     var minutes = fit.trainReminderMin ?? 19 * 60;
     var smart = fit.smartReminder;
     var again = fit.trainAgainMin;
@@ -1275,145 +1276,148 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheet) => StatefulBuilder(
-        builder: (sheet, setSheet) => Container(
-          padding: sheetPad(sheet),
-          decoration: sheetDecoration(gc),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SheetHandle(),
-              const SizedBox(height: 16),
-              Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
-                children: [
-                  const SizedBox(height: 36, width: double.infinity),
-                  SheetTitle(t.trainReminder),
-                  if (!smart)
-                    Positioned(
-                      left: 0,
-                      child: RoundAction(
-                        label: t.reminderExactTime,
-                        onTap: () async {
-                          final picked = await showTimePicker(
-                            context: sheet,
-                            initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
-                            initialEntryMode: TimePickerEntryMode.inputOnly,
-                            helpText: t.reminderExactTime,
-                          );
-                          if (picked != null) setSheet(() => minutes = picked.hour * 60 + picked.minute);
-                        },
-                        child: Icon(PhosphorIconsRegular.pencilSimple, size: 16, color: gc.text),
+      builder: (sheet) {
+        final gc = sheet.gc;
+        return StatefulBuilder(
+          builder: (sheet, setSheet) => Container(
+            padding: sheetPad(sheet),
+            decoration: sheetDecoration(gc),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SheetHandle(),
+                const SizedBox(height: 16),
+                Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
+                  children: [
+                    const SizedBox(height: 36, width: double.infinity),
+                    SheetTitle(t.trainReminder),
+                    if (!smart)
+                      Positioned(
+                        left: 0,
+                        child: RoundAction(
+                          label: t.reminderExactTime,
+                          onTap: () async {
+                            final picked = await showTimePicker(
+                              context: sheet,
+                              initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
+                              initialEntryMode: TimePickerEntryMode.inputOnly,
+                              helpText: t.reminderExactTime,
+                            );
+                            if (picked != null) setSheet(() => minutes = picked.hour * 60 + picked.minute);
+                          },
+                          child: Icon(PhosphorIconsRegular.pencilSimple, size: 16, color: gc.text),
+                        ),
                       ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Center(
+                  child: SegToggle([
+                    SegOption(t.reminderFixed, !smart, () => setSheet(() => smart = false)),
+                    SegOption(t.reminderSmart, smart, () => setSheet(() => smart = true)),
+                  ]),
+                ),
+                const SizedBox(height: 18),
+                if (smart) ...[
+                  Text(_habitLabel(sheet) ?? t.reminderSmartEmpty,
+                      textAlign: TextAlign.center,
+                      style: _habitLabel(sheet) == null
+                          ? AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)
+                          : AppTheme.f(22, weight: FontWeight.w700, color: gc.ember)),
+                  const SizedBox(height: 12),
+                  Text(t.reminderSmartHint,
+                      textAlign: TextAlign.center,
+                      style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
+                ] else ...[
+                Directionality(textDirection: TextDirection.ltr, child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    StepperControl(
+                      value: (minutes ~/ 60).toString().padLeft(2, '0'),
+                      minWidth: 34,
+                      btnSize: 30,
+                      gap: 10,
+                      fontSize: 22,
+                      onDec: () => setSheet(() => minutes = (minutes - 60 + 1440) % 1440),
+                      onInc: () => setSheet(() => minutes = (minutes + 60) % 1440),
                     ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: SegToggle([
-                  SegOption(t.reminderFixed, !smart, () => setSheet(() => smart = false)),
-                  SegOption(t.reminderSmart, smart, () => setSheet(() => smart = true)),
-                ]),
-              ),
-              const SizedBox(height: 18),
-              if (smart) ...[
-                Text(_habitLabel(sheet) ?? t.reminderSmartEmpty,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(':',
+                          style: AppTheme.f(22, weight: FontWeight.w700, color: gc.textTertiary)),
+                    ),
+                    StepperControl(
+                      value: (minutes % 60).toString().padLeft(2, '0'),
+                      minWidth: 34,
+                      btnSize: 30,
+                      gap: 10,
+                      fontSize: 22,
+                      onDec: () => setSheet(() => minutes = (minutes - 15 + 1440) % 1440),
+                      onInc: () => setSheet(() => minutes = (minutes + 15) % 1440),
+                    ),
+                  ],
+                )),
+                const SizedBox(height: 8),
+                Text(_clockLabel(sheet, minutes),
                     textAlign: TextAlign.center,
-                    style: _habitLabel(sheet) == null
-                        ? AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)
-                        : AppTheme.f(22, weight: FontWeight.w700, color: gc.ember)),
-                const SizedBox(height: 12),
-                Text(t.reminderSmartHint,
+                    style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.ember)),
+                const SizedBox(height: 14),
+                Text(t.trainReminderHint,
                     textAlign: TextAlign.center,
                     style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
-              ] else ...[
-              Directionality(textDirection: TextDirection.ltr, child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  StepperControl(
-                    value: (minutes ~/ 60).toString().padLeft(2, '0'),
-                    minWidth: 34,
-                    btnSize: 30,
-                    gap: 10,
-                    fontSize: 22,
-                    onDec: () => setSheet(() => minutes = (minutes - 60 + 1440) % 1440),
-                    onInc: () => setSheet(() => minutes = (minutes + 60) % 1440),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Text(':',
-                        style: AppTheme.f(22, weight: FontWeight.w700, color: gc.textTertiary)),
-                  ),
-                  StepperControl(
-                    value: (minutes % 60).toString().padLeft(2, '0'),
-                    minWidth: 34,
-                    btnSize: 30,
-                    gap: 10,
-                    fontSize: 22,
-                    onDec: () => setSheet(() => minutes = (minutes - 15 + 1440) % 1440),
-                    onInc: () => setSheet(() => minutes = (minutes + 15) % 1440),
-                  ),
                 ],
-              )),
-              const SizedBox(height: 8),
-              Text(_clockLabel(sheet, minutes),
-                  textAlign: TextAlign.center,
-                  style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.ember)),
-              const SizedBox(height: 14),
-              Text(t.trainReminderHint,
-                  textAlign: TextAlign.center,
-                  style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
-              ],
-              const SizedBox(height: 20),
-              Container(height: 1, color: gc.border),
-              const SizedBox(height: 16),
-              Text(t.trainAgainLabel,
-                  textAlign: TextAlign.center,
-                  style: AppTheme.f(13, weight: FontWeight.w700, color: gc.text)),
-              const SizedBox(height: 10),
-              Center(
-                child: SegToggle([
-                  for (final m in SettingsState.trainAgainOptions)
-                    SegOption(m == 0 ? t.trainAgainOff : t.trainAgainAfter(m ~/ 60), again == m,
-                        () => setSheet(() => again = m)),
-                ]),
-              ),
-              const SizedBox(height: 8),
-              Text(t.trainAgainHint,
-                  textAlign: TextAlign.center,
-                  style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
-              const SizedBox(height: 18),
-              PrimaryButton(
-                label: t.save,
-                onTap: () {
-                  fit.setSmartReminder(smart);
-                  fit.setTrainAgain(again);
-                  fit.setTrainReminder(minutes);
-                  fit.askAlarmPermission(force: true);
-                  Navigator.of(sheet).pop();
-                },
-              ),
-              const SizedBox(height: 6),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  fit.setTrainReminder(null);
-                  Navigator.of(sheet).pop();
-                },
-                child: Container(
-                  height: 46,
-                  alignment: Alignment.center,
-                  child: Text(t.photoEveryOff,
-                      style: AppTheme.f(13,
-                          weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 1)),
+                const SizedBox(height: 20),
+                Container(height: 1, color: gc.border),
+                const SizedBox(height: 16),
+                Text(t.trainAgainLabel,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.f(13, weight: FontWeight.w700, color: gc.text)),
+                const SizedBox(height: 10),
+                Center(
+                  child: SegToggle([
+                    for (final m in SettingsState.trainAgainOptions)
+                      SegOption(m == 0 ? t.trainAgainOff : t.trainAgainAfter(m ~/ 60), again == m,
+                          () => setSheet(() => again = m)),
+                  ]),
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Text(t.trainAgainHint,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
+                const SizedBox(height: 18),
+                PrimaryButton(
+                  label: t.save,
+                  onTap: () {
+                    fit.setSmartReminder(smart);
+                    fit.setTrainAgain(again);
+                    fit.setTrainReminder(minutes);
+                    fit.askAlarmPermission(force: true);
+                    Navigator.of(sheet).pop();
+                  },
+                ),
+                const SizedBox(height: 6),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    fit.setTrainReminder(null);
+                    Navigator.of(sheet).pop();
+                  },
+                  child: Container(
+                    height: 46,
+                    alignment: Alignment.center,
+                    child: Text(t.photoEveryOff,
+                        style: AppTheme.f(13,
+                            weight: FontWeight.w600, color: gc.textSecondary, letterSpacing: 1)),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -1425,100 +1429,102 @@ class SettingsScreen extends StatelessWidget {
       };
 
   void _editBackground(BuildContext context) {
-    final gc = context.gc;
     showAppSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (sheet) => StatefulBuilder(
-        builder: (sheet, setSheet) {
-          final photo = fit.bgPhotoPath;
-          return Container(
-            padding: sheetPad(sheet),
-            decoration: sheetDecoration(gc),
-            child: SheetScroll(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SheetHandle(),
-                  const SizedBox(height: 16),
-                  SheetTitle(t.background),
-                  const SizedBox(height: 14),
-                  OptionGroup([
-                    for (final (pattern, icon) in const [
-                      ('none', PhosphorIconsRegular.square),
-                      ('dots', PhosphorIconsRegular.dotsNine),
-                      ('grid', PhosphorIconsRegular.gridFour),
-                    ])
-                      OptionItem(
-                        _bgName(pattern),
-                        icon: icon,
-                        selected: fit.bgPattern == pattern,
-                        onTap: () => setSheet(() => fit.setBgPattern(pattern)),
-                      ),
-                    if (photo != null)
-                      OptionItem(
-                        t.bgPhoto,
-                        selected: fit.bgPattern == 'photo',
-                        leading: ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: FileThumb(photo,
-                              width: 26,
-                              height: 20,
-                              errorBuilder: (_, _, _) => const SizedBox(width: 26, height: 20)),
-                        ),
-                        onTap: () => setSheet(() => fit.setBgPattern('photo')),
-                      ),
-                  ]),
-                  const SizedBox(height: 16),
-                  if (photo != null) ...[
-                    Text(t.bgDim,
-                        style: AppTheme.f(10, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.5)),
-                    const SizedBox(height: 8),
-                    Center(
-                      child: SegToggle([
-                        SegOption(t.dimSoft, fit.bgDim < 0.5, () => setSheet(() => fit.setBgDim(0.4))),
-                        SegOption(t.dimMedium, fit.bgDim >= 0.5 && fit.bgDim < 0.65,
-                            () => setSheet(() => fit.setBgDim(0.55))),
-                        SegOption(t.dimStrong, fit.bgDim >= 0.65, () => setSheet(() => fit.setBgDim(0.72))),
-                      ]),
-                    ),
+      builder: (sheet) {
+        final gc = sheet.gc;
+        return StatefulBuilder(
+          builder: (sheet, setSheet) {
+            final photo = fit.bgPhotoPath;
+            return Container(
+              padding: sheetPad(sheet),
+              decoration: sheetDecoration(gc),
+              child: SheetScroll(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SheetHandle(),
+                    const SizedBox(height: 16),
+                    SheetTitle(t.background),
                     const SizedBox(height: 14),
-                  ],
-                  GhostButton(
-                    label: photo == null ? t.bgPhotoPick : t.bgPhotoChange,
-                    icon: PhosphorIconsRegular.image,
-                    onTap: () async {
-                      await _pickBackground();
-                      setSheet(() {});
-                    },
-                  ),
-                  if (photo != null) ...[
-                    const SizedBox(height: 6),
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => setSheet(fit.clearBgPhoto),
-                      child: Container(
-                        height: 44,
-                        alignment: Alignment.center,
-                        child: Text(t.bgPhotoRemove,
-                            style: AppTheme.f(13, weight: FontWeight.w600, color: gc.accent)),
+                    OptionGroup([
+                      for (final (pattern, icon) in const [
+                        ('none', PhosphorIconsRegular.square),
+                        ('dots', PhosphorIconsRegular.dotsNine),
+                        ('grid', PhosphorIconsRegular.gridFour),
+                      ])
+                        OptionItem(
+                          _bgName(pattern),
+                          icon: icon,
+                          selected: fit.bgPattern == pattern,
+                          onTap: () => setSheet(() => fit.setBgPattern(pattern)),
+                        ),
+                      if (photo != null)
+                        OptionItem(
+                          t.bgPhoto,
+                          selected: fit.bgPattern == 'photo',
+                          leading: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: FileThumb(photo,
+                                width: 26,
+                                height: 20,
+                                errorBuilder: (_, _, _) => const SizedBox(width: 26, height: 20)),
+                          ),
+                          onTap: () => setSheet(() => fit.setBgPattern('photo')),
+                        ),
+                    ]),
+                    const SizedBox(height: 16),
+                    if (photo != null) ...[
+                      Text(t.bgDim,
+                          style: AppTheme.f(10, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.5)),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: SegToggle([
+                          SegOption(t.dimSoft, fit.bgDim < 0.5, () => setSheet(() => fit.setBgDim(0.4))),
+                          SegOption(t.dimMedium, fit.bgDim >= 0.5 && fit.bgDim < 0.65,
+                              () => setSheet(() => fit.setBgDim(0.55))),
+                          SegOption(t.dimStrong, fit.bgDim >= 0.65, () => setSheet(() => fit.setBgDim(0.72))),
+                        ]),
                       ),
+                      const SizedBox(height: 14),
+                    ],
+                    GhostButton(
+                      label: photo == null ? t.bgPhotoPick : t.bgPhotoChange,
+                      icon: PhosphorIconsRegular.image,
+                      onTap: () async {
+                        await _pickBackground();
+                        setSheet(() {});
+                      },
                     ),
+                    if (photo != null) ...[
+                      const SizedBox(height: 6),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setSheet(fit.clearBgPhoto),
+                        child: Container(
+                          height: 44,
+                          alignment: Alignment.center,
+                          child: Text(t.bgPhotoRemove,
+                              style: AppTheme.f(13, weight: FontWeight.w600, color: gc.accent)),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
+                    Text(t.bgPhotoHint,
+                        textAlign: TextAlign.center,
+                        style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
+                    const SizedBox(height: 16),
+                    PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
                   ],
-                  const SizedBox(height: 6),
-                  Text(t.bgPhotoHint,
-                      textAlign: TextAlign.center,
-                      style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
-                  const SizedBox(height: 16),
-                  PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
-                ],
+                ),
               ),
-            ),
-          );
-        },
-      ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -2719,50 +2725,52 @@ Future<void> showYourTraining(BuildContext context) => showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheet) => ListenableBuilder(
-        listenable: fit,
-        builder: (sheet, _) => AppSheet(children: [
-          SheetTitle(t.yourTraining),
-          const SizedBox(height: 10),
-          for (final (step, label, value) in [
-            (Setup.free, t.freeTimes, [for (final d in fit.freeWeek.days) t.weekdayShort(d + 1)].join(', ')),
-            (Setup.where, t.whereShort, fit.spots.map(t.placePresetName).join(', ')),
-            (Setup.items, t.itemsShort, t.itemsPicked({for (final g in fit.gear.values) ...g}.length)),
-            (Setup.hard, t.howHard, levelName(fit.level)),
-          ])
-            if (step != Setup.items || fit.spots.isNotEmpty)
-              Semantics(
-                button: true,
-                child: Pressable(
-                  scale: 0.98,
-                  onTap: () {
-                    Navigator.of(sheet).pop();
-                    fit.pushRoute('setup/${step.name}');
-                  },
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 66),
-                    child: Row(children: [
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(label,
-                                style: AppTheme.f(17.5, weight: FontWeight.w800, color: sheet.gc.text, height: 1.3)),
-                            Text(value.isEmpty ? t.notSet : value,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTheme.f(14.5, weight: FontWeight.w700, color: sheet.gc.textSecondary)),
-                          ],
+      builder: (sheet) {
+        return ListenableBuilder(
+          listenable: fit,
+          builder: (sheet, _) => AppSheet(children: [
+            SheetTitle(t.yourTraining),
+            const SizedBox(height: 10),
+            for (final (step, label, value) in [
+              (Setup.free, t.freeTimes, [for (final d in fit.freeWeek.days) t.weekdayShort(d + 1)].join(', ')),
+              (Setup.where, t.whereShort, fit.spots.map(t.placePresetName).join(', ')),
+              (Setup.items, t.itemsShort, t.itemsPicked({for (final g in fit.gear.values) ...g}.length)),
+              (Setup.hard, t.howHard, levelName(fit.level)),
+            ])
+              if (step != Setup.items || fit.spots.isNotEmpty)
+                Semantics(
+                  button: true,
+                  child: Pressable(
+                    scale: 0.98,
+                    onTap: () {
+                      Navigator.of(sheet).pop();
+                      fit.pushRoute('setup/${step.name}');
+                    },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 66),
+                      child: Row(children: [
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(label,
+                                  style: AppTheme.f(17.5, weight: FontWeight.w800, color: sheet.gc.text, height: 1.3)),
+                              Text(value.isEmpty ? t.notSet : value,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.f(14.5, weight: FontWeight.w700, color: sheet.gc.textSecondary)),
+                            ],
+                          ),
                         ),
-                      ),
-                      Icon(PhosphorIconsBold.caretRight, size: 15, color: sheet.gc.textTertiary),
-                      const SizedBox(width: 4),
-                    ]),
+                        Icon(PhosphorIconsBold.caretRight, size: 15, color: sheet.gc.textTertiary),
+                        const SizedBox(width: 4),
+                      ]),
+                    ),
                   ),
                 ),
-              ),
-        ]),
-      ),
+          ]),
+        );
+      },
     );

@@ -11,7 +11,6 @@ import 'liquid_notch.dart';
 import 'ui_kit.dart';
 
 void showAutoBackupSheet(BuildContext context) {
-  final gc = context.gc;
   final b = AutoBackup.instance;
 
   Future<void> choose(AutoBackupMode m) async {
@@ -50,83 +49,86 @@ void showAutoBackupSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (sheet) => ListenableBuilder(
-      listenable: b,
-      builder: (sheet, _) {
-        final i = AutoBackup.keepOptions.indexOf(b.keep);
-        return Container(
-          padding: sheetPad(sheet),
-          decoration: sheetDecoration(gc),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SheetHandle(),
-              const SizedBox(height: 20),
-              SheetTitle(t.autoBackup, subtitle: t.autoBackupHint),
-              const SizedBox(height: 18),
-              OptionGroup([
-                for (final (m, label, detail) in modes)
-                  OptionItem(label, detail: detail, selected: b.mode == m, onTap: () => choose(m)),
-              ]),
-              const SizedBox(height: 12),
-              OptionGroup([
-                OptionItem(
-                  b.hasFolder && b.folderName.isNotEmpty ? b.folderName : t.autoBackupFolder,
-                  icon: PhosphorIconsRegular.folderSimple,
-                  detail: b.hasFolder ? status() : t.autoBackupNoFolder,
-                  danger: b.failed,
-                  trailing: Icon(PhosphorIconsRegular.caretRight, size: 15, color: gc.textTertiary),
-                  onTap: b.pickFolder,
+    builder: (sheet) {
+      final gc = sheet.gc;
+      return ListenableBuilder(
+        listenable: b,
+        builder: (sheet, _) {
+          final i = AutoBackup.keepOptions.indexOf(b.keep);
+          return Container(
+            padding: sheetPad(sheet),
+            decoration: sheetDecoration(gc),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SheetHandle(),
+                const SizedBox(height: 20),
+                SheetTitle(t.autoBackup, subtitle: t.autoBackupHint),
+                const SizedBox(height: 18),
+                OptionGroup([
+                  for (final (m, label, detail) in modes)
+                    OptionItem(label, detail: detail, selected: b.mode == m, onTap: () => choose(m)),
+                ]),
+                const SizedBox(height: 12),
+                OptionGroup([
+                  OptionItem(
+                    b.hasFolder && b.folderName.isNotEmpty ? b.folderName : t.autoBackupFolder,
+                    icon: PhosphorIconsRegular.folderSimple,
+                    detail: b.hasFolder ? status() : t.autoBackupNoFolder,
+                    danger: b.failed,
+                    trailing: Icon(PhosphorIconsRegular.caretRight, size: 15, color: gc.textTertiary),
+                    onTap: b.pickFolder,
+                  ),
+                ]),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(t.autoBackupShareHint,
+                      style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
                 ),
-              ]),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(t.autoBackupShareHint,
-                    style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(t.autoBackupKeep,
-                        style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
-                  ),
-                  StepperControl(
-                    value: '${b.keep}',
-                    onDec: () {
-                      if (i > 0) b.setKeep(AutoBackup.keepOptions[i - 1]);
-                    },
-                    onInc: () {
-                      if (i < AutoBackup.keepOptions.length - 1) b.setKeep(AutoBackup.keepOptions[i + 1]);
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Center(
-                child: b.running || b.pulling
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2.4, color: gc.ember),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(t.autoBackupKeep,
+                          style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
+                    ),
+                    StepperControl(
+                      value: '${b.keep}',
+                      onDec: () {
+                        if (i > 0) b.setKeep(AutoBackup.keepOptions[i - 1]);
+                      },
+                      onInc: () {
+                        if (i < AutoBackup.keepOptions.length - 1) b.setKeep(AutoBackup.keepOptions[i + 1]);
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Center(
+                  child: b.running || b.pulling
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2.4, color: gc.ember),
+                          ),
+                        )
+                      : GhostButton(
+                          label: t.autoBackupSync,
+                          icon: PhosphorIconsRegular.arrowsClockwise,
+                          onTap: () => now(sheet),
                         ),
-                      )
-                    : GhostButton(
-                        label: t.autoBackupSync,
-                        icon: PhosphorIconsRegular.arrowsClockwise,
-                        onTap: () => now(sheet),
-                      ),
-              ),
-              const SizedBox(height: 14),
-              PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
-            ],
-          ),
-        );
-      },
-    ),
+                ),
+                const SizedBox(height: 14),
+                PrimaryButton(label: t.done, onTap: () => Navigator.of(sheet).pop()),
+              ],
+            ),
+          );
+        },
+      );
+    },
   );
 }

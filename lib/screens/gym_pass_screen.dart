@@ -95,51 +95,53 @@ class GymPassScreen extends StatelessWidget {
   }
 
   void _menu(BuildContext context, GymPass p, int i) {
-    final gc = context.gc;
     showAppSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (sheet) => Container(
-        padding: sheetPad(sheet),
-        decoration: sheetDecoration(gc),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SheetHandle(),
-            const SizedBox(height: 16),
-            SheetTitle(p.name, subtitle: passFormatLabel(p.format)),
-            const SizedBox(height: 14),
-            OptionGroup([
-              OptionItem(t.gymPassShow, icon: PhosphorIconsRegular.qrCode, onTap: () {
-                Navigator.pop(sheet);
-                showGymPass(context, p);
-              }),
-              OptionItem(t.gymPassEdit, icon: PhosphorIconsRegular.pencilSimple, onTap: () {
-                Navigator.pop(sheet);
-                editGymPass(context, pass: p);
-              }),
-              if (i > 0)
-                OptionItem(t.moveUp, icon: PhosphorIconsRegular.arrowUp, onTap: () {
+      builder: (sheet) {
+        final gc = sheet.gc;
+        return Container(
+          padding: sheetPad(sheet),
+          decoration: sheetDecoration(gc),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetHandle(),
+              const SizedBox(height: 16),
+              SheetTitle(p.name, subtitle: passFormatLabel(p.format)),
+              const SizedBox(height: 14),
+              OptionGroup([
+                OptionItem(t.gymPassShow, icon: PhosphorIconsRegular.qrCode, onTap: () {
                   Navigator.pop(sheet);
-                  fit.moveGymPass(i, i - 1);
+                  showGymPass(context, p);
                 }),
-              if (i < fit.gymPasses.length - 1)
-                OptionItem(t.moveDown, icon: PhosphorIconsRegular.arrowDown, onTap: () {
+                OptionItem(t.gymPassEdit, icon: PhosphorIconsRegular.pencilSimple, onTap: () {
                   Navigator.pop(sheet);
-                  fit.moveGymPass(i, i + 1);
+                  editGymPass(context, pass: p);
                 }),
-              OptionItem(t.delete, icon: PhosphorIconsRegular.trash, danger: true, onTap: () {
-                Navigator.pop(sheet);
-                final undo = fit.removeGymPass(p.id);
-                if (undo == null) return;
-                showNotchToast(context, t.gymPassDeleted,
-                    subtitle: p.name, icon: PhosphorIconsFill.trash, accent: gc.warn, action: t.undo, onTap: undo);
-              }),
-            ]),
-          ],
-        ),
-      ),
+                if (i > 0)
+                  OptionItem(t.moveUp, icon: PhosphorIconsRegular.arrowUp, onTap: () {
+                    Navigator.pop(sheet);
+                    fit.moveGymPass(i, i - 1);
+                  }),
+                if (i < fit.gymPasses.length - 1)
+                  OptionItem(t.moveDown, icon: PhosphorIconsRegular.arrowDown, onTap: () {
+                    Navigator.pop(sheet);
+                    fit.moveGymPass(i, i + 1);
+                  }),
+                OptionItem(t.delete, icon: PhosphorIconsRegular.trash, danger: true, onTap: () {
+                  Navigator.pop(sheet);
+                  final undo = fit.removeGymPass(p.id);
+                  if (undo == null) return;
+                  showNotchToast(context, t.gymPassDeleted,
+                      subtitle: p.name, icon: PhosphorIconsFill.trash, accent: gc.warn, action: t.undo, onTap: undo);
+                }),
+              ]),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -291,11 +293,11 @@ class _PassView extends StatelessWidget {
 }
 
 Future<void> addGymPass(BuildContext context) async {
-  final gc = context.gc;
   final how = await showAppSheet<String>(
     context: context,
     backgroundColor: Colors.transparent,
     builder: (sheet) {
+      final gc = sheet.gc;
       Widget row(IconData icon, String title, String hint, String value) => Pressable(
             scale: 0.98,
             onTap: () => Navigator.pop(sheet, value),

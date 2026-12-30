@@ -12,6 +12,7 @@ import '../widgets/entrance.dart';
 import '../widgets/exercise_history_sheet.dart';
 import '../widgets/set_kind.dart';
 import '../widgets/sheet_page.dart';
+import '../widgets/tones.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/workout_heart.dart';
 import 'progress_screen.dart';
@@ -103,11 +104,12 @@ class _Totals extends StatelessWidget {
           const SizedBox(width: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: gc.accentSoft, borderRadius: BorderRadius.circular(100)),
+            decoration:
+                BoxDecoration(color: Tone.yellow.color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(100)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(PhosphorIconsFill.trophy, size: 12, color: gc.accent),
+              Icon(PhosphorIconsFill.trophy, size: 12, color: Tone.yellow.color),
               const SizedBox(width: 5),
-              Text('$records', style: AppTheme.f(12.5, weight: FontWeight.w800, color: gc.accent)),
+              Text('$records', style: AppTheme.f(12.5, weight: FontWeight.w800, color: gc.text)),
             ]),
           ),
         ],

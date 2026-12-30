@@ -70,6 +70,7 @@ class Macros {
     this.amino = const [],
     this.micro = const [],
     this.microGaps = 0,
+    this.guess = false,
   });
 
   final double kcal;
@@ -91,6 +92,7 @@ class Macros {
   final List<double> amino;
   final List<double> micro;
   final int microGaps;
+  final bool guess;
 
   static const zero = Macros();
 
@@ -137,6 +139,7 @@ class Macros {
         amino: _addAmino(amino, o.amino),
         micro: _addMicro(micro, o.micro),
         microGaps: _sumGaps(this, o),
+        guess: guess || o.guess,
       );
 
   Macros operator *(double k) => Macros(
@@ -159,6 +162,7 @@ class Macros {
         amino: [for (final a in amino) a * k],
         micro: [for (final v in micro) v * k],
         microGaps: microGaps,
+        guess: guess,
       );
 
   Macros fillFrom(Macros other) => Macros(
@@ -181,6 +185,7 @@ class Macros {
         amino: amino,
         micro: hasMicros ? micro : other.micro,
         microGaps: hasMicros ? microGaps : other.microGaps,
+        guess: guess,
       );
 
   Macros withMicro(List<double> values, {int gaps = 0}) => Macros(
@@ -203,7 +208,33 @@ class Macros {
         amino: amino,
         micro: values.length == Micro.values.length ? values : const [],
         microGaps: values.length == Micro.values.length ? gaps : 0,
+        guess: guess,
       );
+
+  Macros asGuess([bool on = true]) => on == guess
+      ? this
+      : Macros(
+          kcal: kcal,
+          protein: protein,
+          carbs: carbs,
+          fat: fat,
+          fiber: fiber,
+          sugar: sugar,
+          sodium: sodium,
+          chol: chol,
+          animal: animal,
+          sat: sat,
+          trans: trans,
+          mono: mono,
+          poly: poly,
+          iron: iron,
+          potassium: potassium,
+          aminoProtein: aminoProtein,
+          amino: amino,
+          micro: micro,
+          microGaps: microGaps,
+          guess: on,
+        );
 
   bool get isEmpty => kcal <= 0 && protein <= 0 && carbs <= 0 && fat <= 0;
 
@@ -262,6 +293,7 @@ class Macros {
         },
         if (hasMicros) 'mi': [for (final v in micro) v <= 0 ? 0 : double.parse(v.toStringAsPrecision(4))],
         if (hasMicros && microGaps != 0) 'mx': microGaps,
+        if (guess) 'gs': true,
       };
 
   factory Macros.fromJson(Map<String, dynamic>? j) {
@@ -288,6 +320,7 @@ class Macros {
       amino: ok ? aa : const [],
       micro: mi.length == Micro.values.length ? mi : const [],
       microGaps: mi.length == Micro.values.length ? ((j?['mx'] as num?)?.toInt() ?? 0) & 0x3FFFF : 0,
+      guess: j?['gs'] == true,
     );
   }
 }
