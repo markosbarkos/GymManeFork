@@ -24,6 +24,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/entrance.dart';
 import '../widgets/exercise_history_sheet.dart';
 import '../widgets/exercise_media.dart';
+import '../widgets/feats_sheet.dart';
 import '../widgets/glass.dart';
 import '../widgets/line_tile.dart';
 import '../widgets/liquid_notch.dart';
@@ -58,6 +59,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
   late TrainSpan _span =
       PageStorage.maybeOf(context)?.readState(context, identifier: _spanAt) as TrainSpan? ?? TrainSpan.week;
 
+  @override
+  void initState() {
+    super.initState();
+    fit.countFeatDays();
+  }
+
   void _setSpan(TrainSpan span) {
     setState(() => _span = span);
     PageStorage.maybeOf(context)?.writeState(context, span, identifier: _spanAt);
@@ -66,7 +73,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   @override
   Widget build(BuildContext context) {
     final records = fit.personalRecords.length;
-    final weight = fit.latestBodyweight;
+    final weight = fit.latestBodyweight, fresh = fit.newFeats.length;
     final header = Row(children: [
       TopKey(PhosphorIconsRegular.caretLeft, size: 22, label: t.back, onTap: fit.popRoute),
       const SizedBox(width: 4),
@@ -92,6 +99,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
         label: t.progressBody,
         note: weight == null ? null : fit.weightLabel(weight.kg),
         onTap: () => showBody(context),
+      ),
+      NavTile(
+        icon: kFeatIcon,
+        color: Tone.green.color,
+        label: t.featsTitle,
+        note: fresh > 0 ? t.featsNew(fresh) : (fit.featCount == 0 ? null : '${fit.featCount}'),
+        onTap: () => showFeats(context),
       ),
     ];
     if (DesktopScope.of(context)) {

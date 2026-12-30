@@ -17562,6 +17562,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A little'**
   String get heatLittle;
+
+  /// No description provided for @featsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Achievements'**
+  String get featsTitle;
+
+  /// No description provided for @featsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} new'**
+  String featsNew(int n);
+
+  /// No description provided for @featWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'First workout'**
+  String get featWorkout;
+
+  /// No description provided for @featPushUp.
+  ///
+  /// In en, this message translates to:
+  /// **'First push-up'**
+  String get featPushUp;
+
+  /// No description provided for @featDip.
+  ///
+  /// In en, this message translates to:
+  /// **'First dip'**
+  String get featDip;
+
+  /// No description provided for @featPullUp.
+  ///
+  /// In en, this message translates to:
+  /// **'First pull-up'**
+  String get featPullUp;
+
+  /// No description provided for @featPistol.
+  ///
+  /// In en, this message translates to:
+  /// **'First pistol squat'**
+  String get featPistol;
+
+  /// No description provided for @featLSit.
+  ///
+  /// In en, this message translates to:
+  /// **'First L-sit'**
+  String get featLSit;
+
+  /// No description provided for @featHandstand.
+  ///
+  /// In en, this message translates to:
+  /// **'First handstand'**
+  String get featHandstand;
+
+  /// No description provided for @featMuscleUp.
+  ///
+  /// In en, this message translates to:
+  /// **'First muscle-up'**
+  String get featMuscleUp;
+
+  /// No description provided for @featFrontLever.
+  ///
+  /// In en, this message translates to:
+  /// **'First front lever'**
+  String get featFrontLever;
+
+  /// No description provided for @featHumanFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'First human flag'**
+  String get featHumanFlag;
+
+  /// No description provided for @featPlanche.
+  ///
+  /// In en, this message translates to:
+  /// **'First planche'**
+  String get featPlanche;
+
+  /// No description provided for @featSquat.
+  ///
+  /// In en, this message translates to:
+  /// **'Squat your weight'**
+  String get featSquat;
+
+  /// No description provided for @featBench.
+  ///
+  /// In en, this message translates to:
+  /// **'Bench your weight'**
+  String get featBench;
+
+  /// No description provided for @featDeadlift.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadlift your weight'**
+  String get featDeadlift;
+
+  /// No description provided for @featOfWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'{now} of {goal}'**
+  String featOfWeight(String now, String goal);
+
+  /// No description provided for @featLineWorkouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts'**
+  String get featLineWorkouts;
+
+  /// No description provided for @featLineHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours trained'**
+  String get featLineHours;
+
+  /// No description provided for @featLineWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks in a row'**
+  String get featLineWeeks;
+
+  /// No description provided for @featLineNights.
+  ///
+  /// In en, this message translates to:
+  /// **'Nights of 7 hours'**
+  String get featLineNights;
+
+  /// No description provided for @featLineSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Days of 8,000 steps'**
+  String get featLineSteps;
+
+  /// No description provided for @featLineProtein.
+  ///
+  /// In en, this message translates to:
+  /// **'Days with enough protein'**
+  String get featLineProtein;
+
+  /// No description provided for @featDoneHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} hours trained'**
+  String featDoneHours(int n);
+
+  /// No description provided for @featDoneWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} weeks in a row'**
+  String featDoneWeeks(int n);
+
+  /// No description provided for @featDonePart.
+  ///
+  /// In en, this message translates to:
+  /// **'{part} finished'**
+  String featDonePart(String part);
+
+  /// No description provided for @featDoneNights.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} nights of 7 hours'**
+  String featDoneNights(int n);
+
+  /// No description provided for @featDoneSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days of 8,000 steps'**
+  String featDoneSteps(int n);
+
+  /// No description provided for @featDoneProtein.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days with enough protein'**
+  String featDoneProtein(int n);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

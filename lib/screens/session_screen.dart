@@ -16,6 +16,7 @@ import '../widgets/celebration.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/exercise_media.dart';
 import '../widgets/exercise_preview.dart';
+import '../widgets/feats_sheet.dart';
 import '../widgets/glass.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/look_kit.dart';
@@ -72,6 +73,11 @@ class SessionScreen extends StatelessWidget {
   Widget _howWasIt(BuildContext context, GymColors gc) => LookCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CardHead(t.courseWorkout, line: t.allMovesDone),
+          if (_feats(context) case final feats when feats.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [for (final chip in feats) _chip(gc, chip)]),
+            ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -176,6 +182,7 @@ class SessionScreen extends StatelessWidget {
     final chips = [
       if (forgot != null)
         (PhosphorIconsBold.clockCounterClockwise, t.forgotEndAction(t.clockTime(forgot)), fit.endAtLastSet),
+      ..._feats(context),
       if (next != null) (PhosphorIconsFill.play, t.nextNamed(fit.routineTitle(next)), fit.startNextRoutine),
       if (fit.couldCount) (PhosphorIconsBold.path, t.countForCourse, fit.countForCourse),
       if (fit.sessionRoutine != null && fit.sessionEditedRoutine)
@@ -187,33 +194,41 @@ class SessionScreen extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
-        for (final (icon, label, onTap) in chips.take(3))
-          Semantics(
-            button: true,
-            child: Pressable(
-              scale: 0.95,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                onTap();
-              },
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(color: softFill(gc), borderRadius: BorderRadius.circular(22)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon, size: 17, color: Place.train.ink),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text)),
-                  ),
-                ]),
-              ),
-            ),
-          ),
+        for (final chip in chips.take(3)) _chip(gc, chip),
       ]),
+    );
+  }
+
+  List<(IconData, String, VoidCallback)> _feats(BuildContext context) => [
+        for (final key in fit.featsJustNow.take(2)) (kFeatIcon, featName(key), () => showFeats(context)),
+      ];
+
+  Widget _chip(GymColors gc, (IconData, String, VoidCallback) chip) {
+    final (icon, label, onTap) = chip;
+    return Semantics(
+      button: true,
+      child: Pressable(
+        scale: 0.95,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(color: softFill(gc), borderRadius: BorderRadius.circular(22)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 17, color: Place.train.ink),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.f(15, weight: FontWeight.w800, color: gc.text)),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 

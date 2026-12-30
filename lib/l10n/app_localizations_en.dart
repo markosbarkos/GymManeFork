@@ -10039,4 +10039,107 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get heatLittle => 'A little';
+
+  @override
+  String get featsTitle => 'Achievements';
+
+  @override
+  String featsNew(int n) {
+    return '$n new';
+  }
+
+  @override
+  String get featWorkout => 'First workout';
+
+  @override
+  String get featPushUp => 'First push-up';
+
+  @override
+  String get featDip => 'First dip';
+
+  @override
+  String get featPullUp => 'First pull-up';
+
+  @override
+  String get featPistol => 'First pistol squat';
+
+  @override
+  String get featLSit => 'First L-sit';
+
+  @override
+  String get featHandstand => 'First handstand';
+
+  @override
+  String get featMuscleUp => 'First muscle-up';
+
+  @override
+  String get featFrontLever => 'First front lever';
+
+  @override
+  String get featHumanFlag => 'First human flag';
+
+  @override
+  String get featPlanche => 'First planche';
+
+  @override
+  String get featSquat => 'Squat your weight';
+
+  @override
+  String get featBench => 'Bench your weight';
+
+  @override
+  String get featDeadlift => 'Deadlift your weight';
+
+  @override
+  String featOfWeight(String now, String goal) {
+    return '$now of $goal';
+  }
+
+  @override
+  String get featLineWorkouts => 'Workouts';
+
+  @override
+  String get featLineHours => 'Hours trained';
+
+  @override
+  String get featLineWeeks => 'Weeks in a row';
+
+  @override
+  String get featLineNights => 'Nights of 7 hours';
+
+  @override
+  String get featLineSteps => 'Days of 8,000 steps';
+
+  @override
+  String get featLineProtein => 'Days with enough protein';
+
+  @override
+  String featDoneHours(int n) {
+    return '$n hours trained';
+  }
+
+  @override
+  String featDoneWeeks(int n) {
+    return '$n weeks in a row';
+  }
+
+  @override
+  String featDonePart(String part) {
+    return '$part finished';
+  }
+
+  @override
+  String featDoneNights(int n) {
+    return '$n nights of 7 hours';
+  }
+
+  @override
+  String featDoneSteps(int n) {
+    return '$n days of 8,000 steps';
+  }
+
+  @override
+  String featDoneProtein(int n) {
+    return '$n days with enough protein';
+  }
 }

@@ -41,6 +41,7 @@ import '../services/alarm_store.dart';
 import '../services/beeper.dart';
 import '../services/device_kind.dart';
 import '../services/exercise_match.dart';
+import '../services/feats.dart';
 import '../services/food_library.dart';
 import '../services/food_measure.dart';
 import '../services/health_metrics.dart';
@@ -72,6 +73,7 @@ import '../services/xiaomi_inbox.dart';
 export '../models/day_clock.dart';
 export '../catalog/course_moves.dart' show CourseSlot, CourseExtra;
 export '../services/course.dart';
+export '../services/feats.dart';
 export '../services/muscle_rest.dart';
 export '../services/ready_score.dart';
 export '../services/stress_help.dart';
@@ -82,6 +84,7 @@ part 'coach_state.dart';
 part 'course_state.dart';
 part 'today_state.dart';
 part 'detailed_muscle_state.dart';
+part 'feats_state.dart';
 part 'fit_core.dart';
 part 'guide_state.dart';
 part 'gym_pass_state.dart';
@@ -107,7 +110,7 @@ part 'workout_state.dart';
 part 'xiaomi_state.dart';
 
 class FitState extends FitCore
-    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, RestState, ReportState, RoutinesState, LevelState, TimeState, WorkoutState, GuideState, CoachState, CourseState, TodayState {
+    with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, RestState, ReportState, RoutinesState, LevelState, TimeState, WorkoutState, GuideState, CoachState, CourseState, FeatsState, TodayState {
   FitState() {
     setLoad = loadOf;
   }
@@ -282,6 +285,7 @@ class FitState extends FitCore
       loadCircuits(data['circuits'] as List?);
       loadCoach(data['coach']);
       loadCourse(data['course']);
+      loadFeats(data['feats']);
       _restoreLiveSession(data);
       restoreRecoveryLive(data['recoveryLive']);
     }
@@ -873,6 +877,7 @@ class FitState extends FitCore
         if (circuits.isNotEmpty) 'circuits': circuitsJson(),
         'coach': ?coachJson(),
         'course': ?course?.toJson(),
+        'feats': featsJson(),
         if (session != null && !session!.complete) ...{
           'live': session!.toJson(),
           'liveStart': _runningSince?.toIso8601String(),
@@ -908,6 +913,7 @@ class FitState extends FitCore
     levelShown.clear();
     strengthExerciseId = null;
     _memo.clear();
+    _featsSeen = featKeys;
     persistNow();
     syncTrainReminder();
     notifyListeners();
@@ -918,6 +924,7 @@ class FitState extends FitCore
     final now = todayDate();
     if (now == was) return;
     if (nutritionDay == was) nutritionDay = now;
+    countFeatDays();
     courseTidy();
   }
 
@@ -951,6 +958,7 @@ class FitState extends FitCore
     circuits.clear();
     loadCoach(null);
     loadCourse(null);
+    loadFeats(null);
     healthGranted = {};
     bandSources = {};
     bandSharing = {};
@@ -1186,6 +1194,7 @@ class FitState extends FitCore
     loadCircuits(map['circuits'] as List?);
     loadCoach(map['coach']);
     loadCourse(map['course']);
+    loadFeats(map['feats']);
     _seedCalculatorsFromProfile();
     _loading = false;
     _persist();
