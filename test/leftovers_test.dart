@@ -387,6 +387,24 @@ void main() {
       }
     }
     expect(player.made, greaterThanOrEqualTo(16));
+
+    player.broken = false;
+    Future<void> cover(int before, int during) async {
+      Navigator.of(below).push(MaterialPageRoute<void>(builder: (_) => ExerciseMedia(ex: ex, live: true))).ignore();
+      await wait(before);
+      Navigator.of(below).push(MaterialPageRoute<void>(builder: (_) => const Text('above'))).ignore();
+      await wait(during);
+      expect((player.open.length, player.playing.length), (1, 0), reason: 'QA-155 nobody sees it');
+      Navigator.of(below).pop();
+      await wait(8);
+      expect(player.playing, hasLength(1));
+      Navigator.of(below).pop();
+      await wait(8);
+      expect([...player.open, ...player.playing, ...player.odd], isEmpty);
+    }
+
+    await cover(12, 12);
+    await cover(1, 24);
     await tester.pumpWidget(const SizedBox());
   });
 
