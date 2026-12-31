@@ -293,6 +293,24 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('QA-069k "A few more hours" are over when the app comes back', (tester) async {
+    fit.courseWait(CourseWait.later);
+    if (fit.courseDay != CourseDay.later) return;
+    await show(tester, const Size(412, 892));
+    expect(find.text(t.laterToday), findsOneWidget);
+    fit.course!
+      ..askAt = DateTime.now().subtract(const Duration(minutes: 1))
+      ..count = 1;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect((fit.courseDay, find.text(t.laterToday).evaluate().length), (CourseDay.ask, 0));
+    expect(find.text(t.readyAgain), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('two places have a switch, and the moves follow it', (tester) async {
     fit.toggleSpot('gym');
     step(30);

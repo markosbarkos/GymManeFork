@@ -974,10 +974,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   @override
   void rollNutritionDay() {
     super.rollNutritionDay();
-    if (_stillWarm) return;
     final before = course?.log.lastOrNull;
-    courseTidy();
-    if (!identical(course?.log.lastOrNull, before)) _courseMoved();
+    if (!_stillWarm) courseTidy();
+    identical(course?.log.lastOrNull, before) ? notifyListeners() : _courseMoved();
   }
 
   @override
