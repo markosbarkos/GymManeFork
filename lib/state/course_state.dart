@@ -336,7 +336,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   bool _restsBetween(List<int> days, {required bool halves}) {
     final rest = MuscleRest(start: DateTime(2000), effort: 1, age: profile.age, bmi: bodyMass).hours;
-    final need = rest * 60 * _restedPart + _workoutMinutes - _shortRest.inMinutes, apart = halves ? 2 : 1;
+    final short = days.length > 2 ? _shortRest : _shortRest * 2, apart = halves ? 2 : 1;
+    final need = rest * 60 * _restedPart + _workoutMinutes - short.inMinutes;
     int at(int i) => (days[i % days.length] + 7 * (i ~/ days.length)) * kDayMinutes + _week.best(days[i % days.length])!.from;
     return [for (var i = 0; i < days.length; i++) at(i + apart) - at(i)].every((gap) => gap >= need);
   }
@@ -345,13 +346,19 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       _remember(('courseDays', step.at), () => _restedDays(step), (freeWeek, profile.age, level, bodyMass, course?.brisk));
 
   List<int> _restedDays(CourseStep step) {
-    final split = step.part > _splitPart || step.part == _splitPart && _restsBetween(_week.spread(3), halves: false);
+    List<int> pick(int n) => _week.spread(n, fits: (days) => _restsBetween(days, halves: n >= _splitDays));
+    final split = step.part > _splitPart || step.part == _splitPart && pick(_splitDays - 1).isNotEmpty;
     for (var n = _daysWanted(step); n > 1; n--) {
       if (n >= _splitDays && !split) continue;
-      final days = _week.spread(n);
-      if (_restsBetween(days, halves: n >= _splitDays)) return days;
+      if (pick(n) case final days when days.isNotEmpty) return days;
     }
     return _week.spread(1);
+  }
+
+  @override
+  List<int> pickDays(int n) {
+    final own = freeWeek.isEmpty ? const <int>[] : _daysFor(course?.now ?? courseStep(1));
+    return own.length == n ? own : super.pickDays(n);
   }
 
   int courseDaysIn(CourseStep step) => _daysFor(step).length;

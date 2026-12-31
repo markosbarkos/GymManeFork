@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/circuit.dart';
-import 'package:gymmane/models/day_clock.dart';
 import 'package:gymmane/models/free_week.dart';
 import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/services/local_store.dart';

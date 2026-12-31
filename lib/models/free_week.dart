@@ -57,14 +57,15 @@ class FreeWeek {
     return top;
   }
 
-  List<int> spread(int n) {
+  List<int> spread(int n, {bool Function(List<int> days)? fits}) {
     final free = days;
-    if (n >= free.length) return free;
+    if (n >= free.length) return fits == null || fits(free) ? free : const [];
     if (n < 2) return n <= 0 ? const [] : [_longest(free)];
     List<int>? best;
     var gap = 0, even = 0;
     void look(List<int> picked, int from) {
       if (picked.length == n) {
+        if (fits != null && !fits(picked)) return;
         final gaps = [for (var i = 0; i < n; i++) (picked[(i + 1) % n] - picked[i] + 7) % 7];
         final least = gaps.reduce(math.min), rough = gaps.fold(0, (a, g) => a + g * g);
         if (best == null || least > gap || least == gap && rough < even) {
@@ -80,7 +81,7 @@ class FreeWeek {
     }
 
     look(const [], 0);
-    return best!;
+    return best ?? const [];
   }
 
   int _longest(List<int> free) => free.reduce((a, b) {

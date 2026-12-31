@@ -94,8 +94,10 @@ mixin CoachState on FitCore, ToolsState, LibraryState, SettingsState, PlacesStat
     ];
   }
 
+  List<int> pickDays(int n) => freeWeek.spread(n);
+
   List<({int day, FreeTime time})> trainTimes(int days) => [
-        for (final d in freeWeek.spread(days)) (day: d, time: freeWeek.best(d)!),
+        for (final d in pickDays(days)) (day: d, time: freeWeek.best(d)!),
       ];
 
   void _savePlaces() {
