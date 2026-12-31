@@ -94,6 +94,10 @@ String _do(List<String> what) {
         ..sick = null;
       _stop();
       what.first == 'start' ? fit.startCourse() : fit.setUnits(fit.units);
+      bool warms() => fit.guideSet?.kind == SetKind.warmup || fit.guide?.phase.name == 'rest';
+      for (var i = 0; i < 40 && fit.session != null && warms(); i++) {
+        fit.guideSkip();
+      }
     case 'plank':
       _stop();
       fit
@@ -161,6 +165,7 @@ Future<void> _timed() async {
 void _years(int workouts) {
   _stop();
   if (!fit.gear.containsKey('home')) fit.toggleSpot('home');
+  if (fit.festiveOn) fit.toggleFestive();
   fit
     ..setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 0, to: 1440)]]))
     ..makeCourse();
@@ -171,18 +176,19 @@ void _years(int workouts) {
     ..count = workouts
     ..due = todayDate();
   fit.course = c;
-  final moves = fit.courseStepMoves(30);
-  c.learned.addAll([for (final m in moves) m.ex.id]);
+  int stepOf(int n) => 1 + (workouts - n) * 29 ~/ workouts;
+  final moves = {for (var step = 1; step <= 30; step++) step: fit.courseStepMoves(step)};
+  c.learned.addAll([for (final all in moves.values) for (final m in all) m.ex.id]);
   final now = DateTime.now();
   fit.sessions
     ..clear()
     ..addAll([
       for (var n = workouts; n > 0; n--)
         LoggedSession(DateTime(now.year, now.month, now.day - n * 2 - 1, 18), 1500, [
-          for (final m in moves)
+          for (final m in moves[stepOf(n)]!)
             LoggedExercise(m.ex.id, m.ex.name, m.ex.primary,
                 [for (var k = 0; k < 2; k++) LoggedSet(10 + n % 5, 0, sec: fit.modeOf(m.ex.id).isEmpty ? null : 30)]),
-        ], course: 30),
+        ], course: stepOf(n)),
     ]);
   fit.foodLog
     ..clear()

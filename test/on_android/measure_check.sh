@@ -17,7 +17,7 @@ do_it() {
 row() { printf '%s\t%s\n' "$1" "$2" >> "$table.$build"; grep -qxF "$1" "$rows" 2> /dev/null || echo "$1" >> "$rows"; echo "       $1: $2"; }
 
 cost() {
-  local name=$1 app_pid bar_pid c1 c2 b1 b2 w1 w2 one two spent said
+  local name=$1 app_pid bar_pid c1 c2 b1 b2 w1 w2 one two spent said said_state
   here
   app_pid=$(pid)
   bar_pid=$(bar)
@@ -34,11 +34,19 @@ cost() {
   w2=$(wrote "$app_pid")
   said=$(posted)
   two=$(ask state)
+  for said_state in "$one" "$two"; do
+    [ "$said_state" = none ] && { silent "$name"; return 1; }
+  done
   [ -n "$c2" ] && [ "$(pid)" = "$app_pid" ] || { row "$name" "the app is gone"; return 1; }
   row "$name" "$(jq -rn --argjson a "$one" --argjson b "$two" --argjson hz "$hz" --argjson ms "$spent" \
     --argjson c $((c2 - c1)) --argjson s $((${b2:-0} - ${b1:-0})) --argjson w $((${w2:-0} - ${w1:-0})) --arg n "$said" \
     'def one: . * 10 | round / 10;
      "app \($c * 100000 / $hz / $ms | one) %, bar \($s * 100000 / $hz / $ms | one) %, \($w / 1024 | round) KB, \(($b.frames - $a.frames) * 1000 / ($b.clock - $a.clock) | one) fps, \($n) notes"')"
+}
+
+silent() {
+  row "$1" "no answer"
+  wrong "$1" "the app did not answer"
 }
 
 memory() {
@@ -54,13 +62,14 @@ still_frames() {
     [ $((now - was)) -le 3 ] && return 0
     was=$now
   done
-  echo "       it never stood still"
+  wrong "Home stands still when the drawing is over" "$now pictures and more"
 }
 
 awake() { shell dumpsys power | awk '/Wake Locks: size/ {on = 1; next} on && NF == 0 {on = 0} on' | grep -c 'gymmane:workout'; }
-rings() { shell dumpsys alarm | awk '/^ *Alarm Stats/ {exit} 1' | grep -c "tag=.*$app.*$1"; }
+planned() { shell dumpsys alarm | awk '/^ *(Removal history:|Alarm Stats)/ {exit} 1'; }
+rings() { planned | grep -c "tag=.*$app.*$1"; }
 first_ring() {
-  shell dumpsys alarm | awk -v app="$app" '/^ *Alarm Stats/ {exit}
+  planned | awk -v app="$app" '
     / origWhen [0-9]+/ {at = 0; for (i = 1; i < NF; i++) if ($i == "origWhen") at = $(i + 1)}
     $0 ~ "tag=.*" app ".*ScheduledNotificationReceiver" && at {print at}' | sort -n | head -1
 }
@@ -101,7 +110,9 @@ measure() {
   go_home
   do_it answered
   sleep 9
-  row "one change until Home shows it" "$(value .answered) ms, $workouts workouts"
+  n=$(value .answered)
+  [ "${n:--1}" -ge 0 ] 2> /dev/null && row "one change until Home shows it" "$n ms, $workouts workouts" ||
+    silent "one change until Home shows it"
   memory "memory at the start"
 
   do_it ready
@@ -217,7 +228,7 @@ fresh_course() {
 }
 
 behaviour() {
-  local was at left short n others step next ring days now off to
+  local was at left short n step next ring days now off to
   say "The notification"
   a uninstall "$app" > /dev/null 2>&1
   put "$now_apk"
@@ -303,7 +314,6 @@ behaviour() {
 
   say "The training reminder"
   fresh_course
-  others=$(rings ScheduledNotificationReceiver)
   do_it remind
   sleep 2
   do_it start
@@ -321,16 +331,16 @@ behaviour() {
   do_it off
   sleep 3
   n=$(rings ScheduledNotificationReceiver)
-  [ "$n" = "$others" ] && right "paused: no reminder is left ($others others)" || wrong "paused: no reminder is left" "$n"
+  [ "$n" = 0 ] && right "paused: no reminder is left" || wrong "paused: no reminder is left" "$n"
   do_it on
   sleep 3
   n=$(rings ScheduledNotificationReceiver)
-  [ "$n" -gt "$others" ] && right "carried on: $n are planned again" || wrong "carried on: they are planned again"
+  [ "$n" -gt 0 ] && right "carried on: $n are planned again" || wrong "carried on: they are planned again"
   back_in
   do_it sick
   sleep 3
   n=$(rings ScheduledNotificationReceiver)
-  [ "$n" = "$others" ] && right "sick: no reminder is left ($others others)" || wrong "sick: no reminder is left" "$n"
+  [ "$n" = 0 ] && right "sick: no reminder is left" || wrong "sick: no reminder is left" "$n"
   fresh_course
   do_it remind
   sleep 1
