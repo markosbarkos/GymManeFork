@@ -329,7 +329,7 @@ void main() {
     }
 
     LoggedSession logged(DateTime at, List<LoggedSet> sets, {String id = 'push', String primary = 'chest'}) =>
-        LoggedSession(at, 600, [LoggedExercise(id, id, primary, sets)]);
+        LoggedSession(at, 0, [LoggedExercise(id, id, primary, sets)]);
 
     test('apagado, un día solo tiene una rutina', () {
       final a = routineOf(['Barbell Bench Press']);
