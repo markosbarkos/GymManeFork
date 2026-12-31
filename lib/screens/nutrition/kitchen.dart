@@ -67,6 +67,7 @@ class _PickRow extends StatelessWidget {
             label: '${t.addShort} ${r.name}',
             child: Pressable(
               onTap: () {
+                if (_again('dish')) return;
                 final to = meal ?? fit.openMeal;
                 _recipeToast(context, r, to, fit.logRecipe(r, meal: to));
                 onLogged?.call();

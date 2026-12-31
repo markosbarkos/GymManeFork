@@ -313,6 +313,25 @@ void main() {
       }
     });
 
+    testWidgets('QA-098 two quick taps on the plus of a dish in the vitamins sheet log one dish', (tester) async {
+      fit.setNutritionGoals(const NutritionGoals(kcal: 2400, protein: 150));
+      for (final gap in const [0, 60, 200]) {
+        fit.undoLogged([...fit.foodLog]);
+        fit.mealGuides.clear();
+        fit.logFood(food('apple'), meal: Meal.breakfast);
+        final dish = fit.vitalHelp(todayDate())!.$2;
+        await open(tester, phone, showVitaminsSheet);
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 900)));
+        final plus = tester.getCenter(find.bySemanticsLabel('${t.addShort} ${dish.name}'));
+        await tester.tapAt(plus);
+        if (gap > 0) await tester.pump(Duration(milliseconds: gap));
+        await tester.tapAt(plus);
+        await settle(tester);
+        expect(fit.foodLog, hasLength(1 + dish.items.length), reason: '$gap ms');
+        await leave(tester);
+      }
+    });
+
     testWidgets('QA-084 the last few grams of a batch can still be taken', (tester) async {
       final b = fit.saveBatch(name: 'Chili', items: [fit.entryFor(food('rice'), servings: 10)])!;
       for (final (left, unit) in const [(3.0, 'kg'), (0.7, 'kg'), (3.0, 'lb')]) {
