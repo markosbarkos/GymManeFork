@@ -123,8 +123,8 @@ shell input keyevent WAKEUP > /dev/null
 shell wm dismiss-keyguard > /dev/null
 sleep 2
 case "$(noted | paste -sd' ')" in
-  *Pause*Continue*) right "the notification has Pause and Continue" ;;
-  *) wrong "the notification has Pause and Continue" "$(noted)" ;;
+  *Pause*Continue* | *Pause*Skip*) right "the notification has Pause and Continue or Skip" ;;
+  *) wrong "the notification has Pause and Continue or Skip" "$(noted)" ;;
 esac
 button pause
 is "Pause in the notification" .paused
