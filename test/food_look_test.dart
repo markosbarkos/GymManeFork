@@ -294,6 +294,25 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('two quick taps on the plus of a suggested dish log it once', (tester) async {
+      fit.setNutritionGoals(const NutritionGoals(kcal: 2400, protein: 150));
+      final dish = fit.mealsThatFit(fit.openMeal).first;
+      for (final gap in const [0, 60]) {
+        fit.undoLogged([...fit.foodLog], guide: dish.name);
+        await open(tester, phone, showIdeasSheet);
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 900)));
+        final plus = tester.getCenter(find.descendant(
+            of: find.ancestor(of: find.text(dish.name), matching: find.byType(Row)).first,
+            matching: find.byIcon(PhosphorIconsBold.plus)));
+        await tester.tapAt(plus);
+        if (gap > 0) await tester.pump(Duration(milliseconds: gap));
+        await tester.tapAt(plus);
+        await settle(tester);
+        expect(fit.foodLog, hasLength(dish.items.length), reason: '$gap ms');
+        await leave(tester);
+      }
+    });
+
     testWidgets('QA-084 the last few grams of a batch can still be taken', (tester) async {
       final b = fit.saveBatch(name: 'Chili', items: [fit.entryFor(food('rice'), servings: 10)])!;
       for (final (left, unit) in const [(3.0, 'kg'), (0.7, 'kg'), (3.0, 'lb')]) {
