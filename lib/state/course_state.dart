@@ -253,8 +253,10 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return !old && _courseBmi < kObese || !kHeadLow.contains(id) && !kDips.contains(id);
   }
 
-  List<Exercise> _here(Iterable<String> ids, CourseStep s) =>
-      ids.map(exerciseById).nonNulls.where((e) => _canHere(e) && _suits(e, s)).toList();
+  Iterable<Exercise> _fitting(Iterable<String> ids, CourseStep s) =>
+      ids.map(exerciseById).nonNulls.where((e) => _canHere(e) && _suits(e, s));
+
+  List<Exercise> _here(Iterable<String> ids, CourseStep s) => _fitting(ids, s).toList();
 
   int _rungOf(CourseStep s, CourseSlot slot) => math.min(s.rungOf(slot) + s.lapOf(slot), courseTop(_gentle));
 
@@ -275,15 +277,18 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   int _longest(Exercise e) =>
       longestSet(hardnessOf(e), hold: isTimed(e.id), sided: isEachSide(e.id) || isSidedReps(e.id));
 
-  List<Exercise> _onRung(CourseStep s, CourseSlot slot, int rung) {
+  Iterable<Exercise> _onRung(CourseStep s, CourseSlot slot, int rung) {
     final ids = kCourseLadder[slot]![rung];
-    if (s.at >= course!.rowsFrom || !ids.contains(kCourseRows.first)) return _here(ids, s);
-    return _here([...ids.where((id) => !kCourseRows.contains(id) && id != 'vertical-row'), 'banded-row', 'vertical-row'], s);
+    if (s.at >= course!.rowsFrom || !ids.contains(kCourseRows.first)) return _fitting(ids, s);
+    return _fitting([...ids.where((id) => !kCourseRows.contains(id) && id != 'vertical-row'), 'banded-row', 'vertical-row'], s);
   }
 
   Exercise? _mainOf(CourseStep s, CourseSlot slot) {
     final lap = _lapOf(s, slot);
-    final last = [for (var r = _rungOf(s, slot); r >= 0; r--) ..._onRung(s, slot, r)].firstOrNull;
+    Exercise? last;
+    for (var r = _rungOf(s, slot); r >= 0 && last == null; r--) {
+      last = _onRung(s, slot, r).firstOrNull;
+    }
     if (lap == 0) return last;
     final weights = _here(kCourseWeights[slot] ?? const [], s);
     final more = _gentle > 0 ? math.min(kMoveMost, 1 + lap / 100) : 1 + lap / 100;
@@ -1326,15 +1331,17 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   int _swapRank(Exercise e, Exercise from, CourseStep s) {
     final own = ownHardness(from.id), other = ownHardness(e.id);
     if (_sameRung(e, from, s)) return 0;
-    if (own == null || isCustom(e.id)) return 1;
+    if (isCustom(e.id)) return 1;
+    if (own == null) return other == null ? 1 : 2;
     if (other != null) return other < own * kNearBest ? 4 : 1;
-    return e.equipment == 'Machine' || e.equipment == 'Cable' ? 2 : 3;
+    return !kDips.contains(e.id) && const {'Machine', 'Cable'}.contains(e.equipment) ? 2 : 3;
   }
 
   List<Exercise> _swapsFor(Exercise from, Exercise base, [Set<String> not = const {}]) {
     final s = course!.now, own = hardnessOf(from), family = moveFamily(from.name), kind = moveKind(from.id);
     if (kCourseBalance.contains(from.id)) return [for (final e in _here(kCourseBalance, s)) if (e.id != from.id) e];
     final shared = from.secondary.toSet(), wishes = course!.liked.values.toSet();
+    final known = kCourseWeights[courseSlotOf(from)] ?? const [];
     final near = <({Exercise ex, double far})>[];
     for (final e in allExercises) {
       if (e.id == from.id || e.primary != from.primary || not.contains(e.id) || !suggests(e.id)) continue;
@@ -1342,7 +1349,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       final other = ownHardness(e.id);
       if (other == null && !takesWeight(e.id) && !isCustom(e.id) || !_mayLike(e, base, s, again: false)) continue;
       final gap = own == null || other == null
-          ? (own == other ? 0.0 : 1.5)
+          ? (own == other ? 0.0 : 1.5 + (other ?? 0) / 20)
           : (other <= own ? own - other : (other - own) * 2);
       near.add((
         ex: e,
@@ -1352,6 +1359,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
             (favorites[e.id] == true ? 2 : 0) -
             (family.isNotEmpty && moveFamily(e.name) == family ? 1 : 0) -
             (moveKind(e.id) == kind ? 0.5 : 0) -
+            (own != null && known.contains(e.id) ? 0.5 : 0) -
             (exerciseHistory(e.id).isNotEmpty ? 0.3 : 0) -
             (e.secondary.any(shared.contains) ? 0.2 : 0),
       ));

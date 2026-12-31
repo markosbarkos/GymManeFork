@@ -749,6 +749,7 @@ void main() {
         for (final (spot, items) in [('gym', gym), ('home', _things), ('outdoors', <String>{})]) {
           for (final step in [1, 2, 3, 6, 9, 30, 47, 90]) {
             _person(age: age, bmi: bmi, spot: spot, items: items, step: step);
+            fit.course!.learned.addAll(kCourseTwins.keys);
             for (var i = 0; i < _today().length; i++) {
               fit.course!.liked.clear();
               fit.course!.likedAt.clear();
@@ -777,7 +778,8 @@ void main() {
     test('QA-385 the easy and near swaps come first, then machines, then free weights', () {
       _person(spot: 'gym', items: gym);
       final wall = fit.courseSwaps(fit.exerciseById('wall-push-up')!);
-      expect(wall.first.id, 'knee-push-up');
+      expect([for (final e in wall.take(2)) e.id], ['knee-push-up', 'WbNq5Xu'], reason: 'then the chest press machine');
+      expect(wall.map((e) => e.id), isNot(contains('PAgTVaK')), reason: 'a dip comes last');
       int rank(Exercise e) => switch (e.equipment) { 'Machine' || 'Cable' => 1, 'Dumbbell' || 'Barbell' || 'Kettlebell' => 2, _ => 0 };
       final ranks = [for (final e in wall) rank(e)];
       expect(ranks, [...ranks]..sort());
