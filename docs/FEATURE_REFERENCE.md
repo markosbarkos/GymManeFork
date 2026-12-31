@@ -120,6 +120,8 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 | Cardio, minutes | 10, 20, 30 for all | | |
 
   Sets are 2, 3 and 4. Rest is 60 seconds after weights and cardio, 45 after other reps, 30 after holds, 10 between stretches, unless the person set their own.
+- **Very hard body-weight moves** (own hardness 7 or more, such as pull-ups and archer push-ups) by sets: the first time 4, 6 and 8 reps, the very hardest 3, 4 and 6. After that the best set of last time, one more when all sets were the same, never more than the table gives. The exercise page shows this number; a number picked there stays.
+- **"Add weight"** (and the open last set) goes up only when every written set was done with all its reps. Without written reps the amount of the level counts. Otherwise the weight stays, and "Next time" says the same.
 - **Check when changing:** nearly everything reads the result. See section 14 of the code map. Tests: `guide`, `by_sets`, `guide_screen`, `workout_flow`, `continue_session`, `live_update`, `live_session`, `test/on_android/workout_check.sh`.
 
 ## 7. Entering a workout by hand (Works)
@@ -137,6 +139,14 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 - **"Create custom"** leads like the introduction: 1 "Which exercises?", 2 "What’s it called?" with a name filled in from the muscles (`workoutNameFor`). No workout is made before the last step. Unfinished picks and a typed name wait for the next time, also after the app was closed (`newPicks`, `newName`); Save clears them. An own exercise made here stands first in the list. It ends on the page of the new workout, where the pencil opens the editor for sets, days, groups and everything else.
 - **"Generate with AI":** 1 "Ask any AI" copies the request, 2 "Paste its answer". Coming back with the answer copied fills it in by itself. The copied request is never taken for an answer. After an answer that did not work the main button says "Paste" again and the next one is read on return; the one that failed is not read twice. The three dots hold "Share as a file", "Choose file" and "See the format".
 - **The three dots** hold the rest: Push, Pull, Legs, Core, "Pick exercises", "Pick muscles", "Your week", 13 ready-made plans (`program_templates.dart`), "New timed circuit", "Import workouts", "Share my week".
+- **Ready-made plans:**
+  - Each text says who the plan is for. "No Kit" is the one to start with. Full Body, StrongLifts and Starting Strength use a barbell, the splits are for people who already train.
+  - StrongLifts and Starting Strength have written reps (5 x 5, 3 x 5, one deadlift set) on Monday A, Wednesday B, Friday A. The Recommended Routine runs in pairs. The three progression plans have written reps and only three breaks of their own (90 seconds after one-arm push-ups, pull-ups and pistol squats); everything else takes the usual break, or the person's own.
+  - **Where you train counts.** What the place does not have is replaced by a fitting move (`kStandIns`), never by a stretch, and no exercise gets lost. At a place from the course the ticked things count too: with a pull-up bar at home pull-ups stay, without a bench the bench press becomes a push-up. Plans that name their own bar (Recommended Routine, No Kit, progressions) keep the bar moves. Outdoors they always stay.
+  - A stand-in gets the reps of the level, not the written ones of the barbell lift.
+  - **They get heavier.** Adding a plan switches on "Add weight" for its big barbell lifts, but only when Auto progression is off and the lift was never done, set up or planned before.
+  - When the week is already filled, the message says "Your week stays as it is." A plan that was added before never changes by itself.
+- **Push, Pull, Legs, Core** pick nothing harder than 5.5 at Easy and 7.5 at Medium, except favourites and moves done before.
 - **"Your week"** (`week-plan`) is its own page: fixed week or rotation, saved plans, share.
 - **Inside:** `routines_screen.dart`, `make_workout_screen.dart`, `week_plan_screen.dart`, `ai_plan_screen.dart`, `routine_edit_screen.dart`, `ladder_sheet.dart`, `plan_import_sheet.dart`, `circuit_screen.dart`, `routines_state.dart`, `circuit_state.dart`, `plan_share.dart`, `plan_pdf.dart`. In the code the page is still called `routines`.
 - With a course running, the course owns Home. An own workout planned for a course rest day still shows up.
