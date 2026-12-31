@@ -33,7 +33,7 @@ class _ShareSheet extends StatefulWidget {
 }
 
 class _ShareSheetState extends State<_ShareSheet> {
-  final _cards = {for (final k in ShareKind.values) k: GlobalKey()};
+  var _card = GlobalKey();
   late ShareKind _kind = widget.initial;
   bool _busy = false;
 
@@ -49,11 +49,19 @@ class _ShareSheetState extends State<_ShareSheet> {
         ShareKind.compare => t.shareCompare,
       };
 
+  void _pick(ShareKind k) {
+    if (k == _kind) return;
+    setState(() {
+      _kind = k;
+      _card = GlobalKey();
+    });
+  }
+
   Future<void> _share() async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final boundary = _cards[_kind]!.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      final boundary = _card.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) return;
       final image = await boundary.toImage(pixelRatio: 3);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -105,7 +113,7 @@ class _ShareSheetState extends State<_ShareSheet> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: SegToggle(
-                    [for (final k in kinds) SegOption(_label(k), k == kind, () => setState(() => _kind = k))],
+                    [for (final k in kinds) SegOption(_label(k), k == kind, () => _pick(k))],
                     hPad: 14,
                     vPad: 8,
                     fontSize: 12.5,
@@ -127,7 +135,7 @@ class _ShareSheetState extends State<_ShareSheet> {
                         child: ScaleTransition(scale: Tween(begin: 0.94, end: 1.0).animate(a), child: child),
                       ),
                       child: RepaintBoundary(
-                        key: _cards[kind],
+                        key: _card,
                         child: ShareCard(kind: kind, gc: gc),
                       ),
                     ),
