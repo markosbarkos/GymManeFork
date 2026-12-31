@@ -1474,7 +1474,7 @@ void main() {
     fit.loadNutrition(saved);
     expect(fit.fastStart?.difference(start).inSeconds, 0);
     (saved['fast'] as Map)
-      ..remove('ms')
+      ..remove('us')
       ..['on'] = start.toIso8601String();
     fit.loadNutrition(saved);
     expect(fit.fastStart, start, reason: 'saved before this version');
