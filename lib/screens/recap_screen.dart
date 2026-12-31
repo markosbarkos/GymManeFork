@@ -559,8 +559,8 @@ class _RecapScreenState extends State<RecapScreen> {
   }
 
   Widget _time(GymColors gc, Color tone) {
-    final h = _recap.seconds ~/ 3600;
-    final m = (_recap.seconds % 3600) ~/ 60;
+    final h = _recap.minutes ~/ 60;
+    final m = _recap.minutes % 60;
     final mins = _recap.sessionMinutes;
     final top = mins.fold(1, math.max);
     final longest = _recap.longest;
@@ -2063,8 +2063,8 @@ class RecapCard extends StatelessWidget {
       );
 
   (String, String) get _time {
-    final h = recap.seconds ~/ 3600;
-    final m = (recap.seconds % 3600) ~/ 60;
+    final h = recap.minutes ~/ 60;
+    final m = recap.minutes % 60;
     return h > 0 ? ('$h', 'h') : ('$m', 'min');
   }
 

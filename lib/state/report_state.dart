@@ -65,7 +65,7 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
       days.add(_dayKey(s.day));
       for (final e in s.exercises) {
         if (e.workingSets.isEmpty) continue;
-        (perLift[e.id] ??= []).add((s.date, e));
+        (perLift[e.id] ??= []).add((s.dayKey, e));
       }
     }
 
@@ -76,7 +76,9 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
       final name = ex == null ? list.first.$2.name : ex.name;
       final helped = isAssisted(id);
       final best = helped ? 0.0 : list.map((x) => x.$2.bestOneRm).fold(0.0, math.max);
-      final first = helped ? 0.0 : list.first.$2.bestOneRm, last = list.last.$2.bestOneRm;
+      final counted = [for (final x in list) if (!onlyTimed(x.$2)) x];
+      double lift(int i) => helped || counted.length < 2 ? 0 : counted[i].$2.bestOneRm;
+      final first = lift(0), last = lift(counted.length - 1);
       lifts.add((
         id: id,
         name: name,
@@ -84,21 +86,21 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
         sets: list.fold(0, (n, x) => n + x.$2.workingSets.length),
         volume: list.fold(0.0, (v, x) => v + x.$2.volume),
         best: best,
-        change: list.length >= 2 && first > 0 && last > 0 ? (last / first - 1) * 100 : null,
+        change: first > 0 && last > 0 ? (last / first - 1) * 100 : null,
       ));
       bool better(double a, double b) => helped ? a < b : a > b;
       double? before;
       for (final s in sessions) {
         if (!s.dayKey.isBefore(a)) continue;
         for (final e in s.exercises) {
-          if (e.id != id || e.workingSets.isEmpty) continue;
+          if (e.id != id || e.workingSets.isEmpty || onlyTimed(e)) continue;
           final w = headlineWeight(e);
           if (before == null || better(w, before)) before = w;
         }
       }
       if (before == null) continue;
       (DateTime, double)? top;
-      for (final (date, e) in list) {
+      for (final (date, e) in counted) {
         final w = headlineWeight(e);
         if (better(w, before) && (top == null || better(w, top.$2))) top = (date, w);
       }

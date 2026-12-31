@@ -130,6 +130,31 @@ void main() {
     expect(fit.recordsIn(more), 1);
   });
 
+  test('QA-161 a circuit is no record, no best and no point on the line for a move with reps', () {
+    const pull = 'kiJ4Z2K';
+    final bench = fit.matchExerciseByName('Barbell Bench Press')!;
+    fit.setUnits('kg');
+    expect(fit.isAssisted(pull), isTrue);
+    DateTime on(int day) => DateTime(2026, 9, day, 18);
+    void log(int day, String id, LoggedSet set) =>
+        fit.sessions.add(LoggedSession(on(day), 600, [LoggedExercise(id, id, 'back', [set])]));
+    void circuit(int day) => fit.logCircuit(Circuit('k', 'Mix', steps: [CircuitStep(pull), CircuitStep(bench.id)]),
+        [for (var i = 0; i < 2; i++) (step: i, seconds: 40, to: on(day))], on(day).subtract(const Duration(minutes: 5)), on(day));
+    log(1, pull, LoggedSet(8, 30));
+    circuit(2);
+    log(20, pull, LoggedSet(8, 25));
+    log(21, bench.id, LoggedSet(5, 60));
+    log(22, bench.id, LoggedSet(5, 66));
+    circuit(23);
+    final r = fit.rangeReport(DateTime(2026, 9, 15), DateTime(2026, 9, 30));
+    expect([for (final x in r.records) (x.id, x.kg)], [(pull, 25.0)], reason: 'the first bench press is no record');
+    expect([for (final l in r.lifts) if (l.id == bench.id) (l.sessions, l.change!.round())], [(3, 10)]);
+    expect([for (final p in fit.exerciseSeries(pull, TrendKind.top)) p.value], [30, 25]);
+    log(24, pull, LoggedSet(6, 27.5));
+    final lift = fit.recapFor(DateTime(2026, 9)).lift!;
+    expect((lift.id, lift.bestKg, lift.sets), (pull, 25.0, 5));
+  });
+
   testWidgets('QA-069c a break in a circuit is not training time, two quick taps start it once', (tester) async {
     fit.completeOnboarding();
     tester.view.physicalSize = const Size(1080, 2340);

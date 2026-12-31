@@ -690,7 +690,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                     style: AppTheme.f(17, weight: FontWeight.w700, color: gc.textSecondary))
               else ...[
                 Text(
-                    fit.headlineWeight(e) > 0 || fit.isAssisted(e.id)
+                    fit.headlineWeight(e) > 0 || fit.isAssisted(e.id) && !fit.onlyTimed(e)
                         ? fit.weightLabelFor(e.id, fit.headlineWeight(e))
                         : switch (fit.topSetOf(e)) { final top? => fit.loggedSetLabel(top, id: e.id), _ => '' },
                     style: AppTheme.f(17, weight: FontWeight.w700, color: gc.text)),

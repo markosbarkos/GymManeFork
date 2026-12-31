@@ -571,7 +571,9 @@ class MonthRecap {
   final List<({String id, int sets})> topLifts;
   final List<String> exerciseIds;
 
-  int get avgMinutes => workouts == 0 ? 0 : seconds ~/ 60 ~/ workouts;
+  int get minutes => (seconds / 60).round();
+
+  int get avgMinutes => workouts == 0 ? 0 : (seconds / workouts / 60).round();
 
   DateTime get end => year ? DateTime(month.year + 1) : DateTime(month.year, month.month + 1);
 
