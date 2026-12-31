@@ -81,7 +81,7 @@ class LogScreen extends StatelessWidget {
         ),
       ]),
       const SizedBox(height: 12),
-      Row(children: [
+      Wrap(spacing: 8, runSpacing: 8, children: [
         _chip(
           gc,
           PhosphorIconsRegular.clock,
@@ -100,7 +100,6 @@ class LogScreen extends StatelessWidget {
             if (v != null) fit.setManualStart(v.round());
           },
         ),
-        const SizedBox(width: 8),
         _chip(
           gc,
           PhosphorIconsRegular.timer,

@@ -371,6 +371,28 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('QA-169k start and length of a workout written down fit on a narrow screen with large text', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.resetAllData();
+    fit.completeOnboarding();
+    fit.setTextSize('large');
+    addTearDown(() => fit.setTextSize('normal'));
+    tester.view.physicalSize = const Size(640, 1136);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    fit.startPicking(on: shiftDays(todayDate(), -2));
+    fit.togglePick(bench.id);
+    fit.startSession();
+    await tester.pumpWidget(const GymManeApp());
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
+    expect(find.text(t.manualDurationUnset), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('QA-164c a double tap on the x of a saved set takes away one set', (tester) async {
     final s = log(sets: [for (var i = 0; i < 4; i++) LoggedSet(10 + i, 60)]);
     await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Scaffold(body: SizedBox.expand())));
