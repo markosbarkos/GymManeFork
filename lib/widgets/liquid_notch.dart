@@ -529,6 +529,7 @@ class _ToastHostState extends State<_ToastHost> {
                     pillColor: const Color(0xFF0B0B0B),
                     onDismissed: () => widget.session.finished(widget.request),
                     onTap: () {
+                      if (!_visible) return;
                       dismiss();
                       widget.request.onTap?.call();
                     },

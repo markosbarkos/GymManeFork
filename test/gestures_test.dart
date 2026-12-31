@@ -222,6 +222,27 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('on Undo brings the pass back once', (tester) async {
+      fit.gymPasses.add(const GymPass(id: 'p', name: 'City gym', code: '123456789012', format: PassFormat.qr));
+      await start(tester, 'passes');
+      for (final gap in [0, 40]) {
+        await tester.tap(find.bySemanticsLabel(t.moreOptions));
+        await settle(tester);
+        await tester.tap(find.text(t.delete));
+        await settle(tester);
+        expect(fit.gymPasses, isEmpty);
+        await tester.pump(const Duration(milliseconds: 500));
+        final undo = tester.getCenter(find.text(t.undo));
+        await tester.tapAt(undo);
+        if (gap > 0) await tester.pump(Duration(milliseconds: gap));
+        await tester.tapAt(undo);
+        await settle(tester);
+        expect(fit.gymPasses, hasLength(1), reason: '$gap ms');
+      }
+      await close(tester);
+      fit.gymPasses.clear();
+    });
+
     testWidgets('on a gym pass and on a photo opens it once, and closes it once', (tester) async {
       fit.gymPasses.add(const GymPass(id: 'p', name: 'City gym', code: '123456789012', format: PassFormat.qr));
       final folder = Directory.systemTemp.createTempSync('double');
