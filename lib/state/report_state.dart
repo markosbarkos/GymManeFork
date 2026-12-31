@@ -53,7 +53,7 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
     final a = _dayKey(from), b = _dayKey(to);
     final end = shiftDays(b, 1);
     bool inside(DateTime d) => !d.isBefore(a) && d.isBefore(end);
-    final picked = [for (final s in sessions) if (inside(s.day)) s];
+    final picked = [for (final s in sessions) if (inside(s.dayKey)) s];
 
     var sets = 0, seconds = 0;
     var volume = 0.0;
@@ -75,8 +75,9 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
     for (final MapEntry(key: id, value: list) in perLift.entries) {
       final ex = exerciseById(id);
       final name = ex == null ? list.first.$2.name : ex.name;
-      final best = list.map((x) => x.$2.bestOneRm).fold(0.0, math.max);
-      final first = list.first.$2.bestOneRm, last = list.last.$2.bestOneRm;
+      final helped = isAssisted(id);
+      final best = helped ? 0.0 : list.map((x) => x.$2.bestOneRm).fold(0.0, math.max);
+      final first = helped ? 0.0 : list.first.$2.bestOneRm, last = list.last.$2.bestOneRm;
       lifts.add((
         id: id,
         name: name,
@@ -86,21 +87,21 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
         best: best,
         change: list.length >= 2 && first > 0 && last > 0 ? (last / first - 1) * 100 : null,
       ));
-      var before = 0.0;
-      var seen = false;
+      bool better(double a, double b) => helped ? a < b : a > b;
+      double? before;
       for (final s in sessions) {
-        if (!s.dayKey.isBefore(a)) break;
+        if (!s.dayKey.isBefore(a)) continue;
         for (final e in s.exercises) {
-          if (e.id != id) continue;
-          seen = true;
-          before = math.max(before, e.topWeight);
+          if (e.id != id || e.workingSets.isEmpty) continue;
+          final w = headlineWeight(e);
+          if (before == null || better(w, before)) before = w;
         }
       }
-      if (!seen) continue;
+      if (before == null) continue;
       (DateTime, double)? top;
       for (final (date, e) in list) {
-        final w = e.topWeight;
-        if (w > before && (top == null || w > top.$2)) top = (date, w);
+        final w = headlineWeight(e);
+        if (better(w, before) && (top == null || better(w, top.$2))) top = (date, w);
       }
       if (top != null) records.add((id: id, name: name, kg: top.$2, date: top.$1));
     }

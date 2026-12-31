@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../catalog/course_moves.dart';
+import '../models/live_session.dart';
 
 const kPartSteps = 20;
 const kJustRight = 0.78;
@@ -162,6 +163,7 @@ class Course {
   CourseWait? wait;
   CourseSay? say;
   DateTime? saidOn;
+  WorkoutSession? open;
   final List<List<Object?>> log = [];
 
   void startSlow(int gentle) {
@@ -331,8 +333,19 @@ class Course {
           if (d != null) k: d.toIso8601String(),
         if (wait case final w?) 'wait': w.index,
         if (say case final s?) 'say': s.index,
+        if (open case final s? when s.complete) 'open': s.toJson(),
         if (log.isNotEmpty) 'log': log,
       };
+
+  static WorkoutSession? _open(Object? raw) {
+    if (raw is! Map) return null;
+    try {
+      final s = WorkoutSession.fromJson(raw.cast<String, dynamic>());
+      return s.complete && s.course != null ? s : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   static Course? fromJson(Object? raw) {
     if (raw is! Map) return null;
@@ -366,6 +379,7 @@ class Course {
       ..sick = d('sick')
       ..askAt = d('ask')
       ..saidOn = d('said')
+      ..open = _open(raw['open'])
       ..wait = raw['wait'] is num ? CourseWait.values.elementAtOrNull(n('wait')) : null
       ..say = raw['say'] is num ? CourseSay.values.elementAtOrNull(n('say')) : null;
     course.best = math.max(course.step, n('best', 1));

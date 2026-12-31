@@ -3,11 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
 import 'package:gymmane/l10n/l10n.dart';
+import 'package:gymmane/models/report_doc.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/screens/progress_screen.dart';
 import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/services/report_content.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/widgets/ui_kit.dart' show titleCase;
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../tool/robot/filled.dart' show loadFonts;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -221,6 +226,144 @@ void main() {
     expect(fit.sessions, isEmpty);
     expect(tester.takeException(), isNull);
     expect(find.text(bench.name), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-065 QA-069 the day sheet leaves an open workout alone and shows records in the own unit', (tester) async {
+    fit.resetAllData();
+    fit.completeOnboarding();
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    fit.setExerciseUnits(bench.id, 'lb');
+    log(daysAgo: 3, sets: [LoggedSet(5, 60)]);
+    final s = log(daysAgo: 1, sets: [LoggedSet(5, 100)]);
+    await tester.pumpWidget(const GymManeApp());
+    Future<void> wait() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await wait();
+    showDaySheet(tester.element(find.byType(Scaffold).first), s.dayKey);
+    await wait();
+    expect(find.text('220.5×5'), findsNWidgets(2), reason: 'the set and the record under it');
+    expect(find.text(titleCase(t.logWorkoutAction)), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(t.moreOptions).last);
+    await wait();
+    expect(find.text(t.continueWorkout), findsOneWidget);
+    Navigator.of(tester.element(find.text(t.continueWorkout))).pop();
+    await wait();
+    fit
+      ..startWithExercise(bench.id)
+      ..parkSession();
+    await wait();
+    expect(find.text(titleCase(t.logWorkoutAction)), findsNothing);
+    await tester.tap(find.bySemanticsLabel(t.moreOptions).last);
+    await wait();
+    expect(find.text(t.deleteWorkout), findsOneWidget);
+    expect(find.text(t.continueWorkout), findsNothing);
+    fit.saveAndExit();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-069l the column with the last time shows the set that a tap takes over', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.resetAllData();
+    fit.completeOnboarding();
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    log(daysAgo: 3, sets: [LoggedSet(10, 20, kind: SetKind.warmup), LoggedSet(8, 60), LoggedSet(7, 65)]);
+    fit.startPicking(on: shiftDays(todayDate(), -1));
+    fit.togglePick(bench.id);
+    fit.startSession();
+    fit.setSessionReps(0, 0, 3);
+    expect([for (final st in fit.session!.exercises.single.sets) st.kind], everyElement(SetKind.normal));
+    await tester.pumpWidget(const GymManeApp());
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('8×60'), findsOneWidget);
+    expect(find.text('10×20'), findsNothing);
+    await tester.tap(find.text('8×60'));
+    await tester.pump(const Duration(milliseconds: 300));
+    final first = fit.session!.exercises.single.sets.first;
+    expect((first.reps, first.weight), (8, 60));
+    fit.saveAndExit();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-069p the history of a move without weight shows its reps, not 0 kg', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.resetAllData();
+    fit.completeOnboarding();
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    const push = 'I4hDWkc';
+    LoggedSession on(int daysAgo, LoggedExercise e) =>
+        LoggedSession(DateTime.now().subtract(Duration(days: daysAgo)), 600, [e]);
+    fit.sessions.addAll([
+      on(3, LoggedExercise(push, 'Push-up', 'chest', [LoggedSet(9, 0), LoggedSet(13, 0)])),
+      on(2, LoggedExercise(push, 'Push-up', 'chest', [LoggedSet(0, 0, sec: 40)])),
+      on(1, LoggedExercise(bench.id, bench.name, bench.primary, [LoggedSet(5, 60)])),
+    ]);
+    await tester.pumpWidget(const GymManeApp());
+    Future<void> wait() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<List<String>> progressOf(String id) async {
+      fit.openExercise(id);
+      await wait();
+      await tester.tap(find.bySemanticsLabel(t.moreOptions).last);
+      await wait();
+      await tester.tap(find.text(titleCase(t.progress)).last);
+      await wait();
+      final words = [for (final e in find.byType(Text).evaluate()) (e.widget as Text).data ?? ''];
+      Navigator.of(tester.element(find.text(t.goalSet))).pop();
+      await wait();
+      return words;
+    }
+
+    final words = await progressOf(push);
+    expect(words, containsAll(['13 reps', '0:40']));
+    expect(words.where((w) => w.contains('kg')), isEmpty);
+    expect(await progressOf(bench.id), containsAll(['60 kg', t.volumeSuffix(fit.volumeLabel(300))]));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-069r a workout has the same length in the list, on the day and in the report', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.resetAllData();
+    fit.completeOnboarding();
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final s = log(daysAgo: 1)..durationSec = 1550;
+    fit.goHistory(month: s.dayKey);
+    await tester.pumpWidget(const GymManeApp());
+    Future<void> wait() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await wait();
+    expect(find.textContaining('26 min', findRichText: true), findsWidgets);
+    showDaySheet(tester.element(find.byType(Scaffold).first), s.dayKey);
+    await wait();
+    expect(find.text('26m'), findsOneWidget);
+    final report = reportMarkdown(reportBlocks(fit.rangeReport(s.dayKey, s.dayKey), ReportKind.training));
+    expect(report, contains('26 min'));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });

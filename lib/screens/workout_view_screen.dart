@@ -39,7 +39,7 @@ class WorkoutViewScreen extends StatelessWidget {
         actions: [
           RoundAction(
             label: t.editEntry,
-            onTap: () => showDaySheet(context, s.day),
+            onTap: () => showDaySheet(context, s.dayKey),
             child: Icon(PhosphorIconsRegular.pencilSimple, size: 17, color: gc.text),
           ),
         ],

@@ -151,6 +151,18 @@ void main() {
   });
 
   group('the numbers add up', () {
+    test('QA-069h the best of a helping machine in the recap is the least help', () {
+      const dips = 'kiJ4Z2K';
+      final month = DateTime(todayDate().year, todayDate().month - 1);
+      for (final (i, kg) in [30.0, 20.0, 45.0].indexed) {
+        fit.sessions.add(LoggedSession(month.add(Duration(days: i + 1, hours: 12)), 600,
+            [LoggedExercise(dips, 'Assisted dip', 'chest', [LoggedSet(8, kg), LoggedSet(8, kg + 5)])]));
+      }
+      final recap = fit.recapFor(month);
+      expect((recap.lift!.id, recap.lift!.bestKg), (dips, 20.0));
+      expect([for (final r in recap.records) r.best], [20.0]);
+    });
+
     test('the all-time totals match what was logged', () {
       fit.sessions
         ..add(LoggedSession(DateTime.now(), 3600, [

@@ -383,6 +383,20 @@ void main() {
       fit.courseAnswer(answer);
     }
 
+    void reopen() {
+      final json = jsonEncode(fit.toJson());
+      fit.resetAllData();
+      fit.loadFromStore(jsonDecode(json) as Map<String, dynamic>);
+    }
+
+    void walk() {
+      while (fit.session?.complete == false) {
+        final g = fit.guide!;
+        g.counted || g.phase != Phase.work ? fit.guideSkip() : tick(g.seconds + 1);
+        if (fit.session?.complete == false && identical(fit.guide, g)) tick(4);
+      }
+    }
+
     test('is made right after the introduction, with the first workout ready', () {
       expect((fit.course, fit.courseOn), (null, false));
       fit.finishSetup();
@@ -626,7 +640,7 @@ void main() {
         expect(day == CourseDay.rest, fit.courseNext.isAfter(todayDate()), reason: '$hours h after the workout');
         if (day != CourseDay.later) continue;
         expect((today.kind, today.title), (TodayKind.wait, 'Later today'));
-        expect(today.line, contains(t.clockTime(todayDate().add(Duration(minutes: from)))));
+        expect(today.line, contains(t.clockTime(atClock(todayDate(), from ~/ 60, from % 60))));
         expect(fit.isCourseDay(todayDate()), isTrue, reason: 'the reminder of today stays');
       }
       expect(seen, {CourseDay.ask, CourseDay.later, CourseDay.rest});
@@ -762,7 +776,8 @@ void main() {
     });
 
     LoggedSession done(int ago, {int? course, List<String> ids = const ['wall-push-up'], int sets = 2}) =>
-        LoggedSession(DateTime.now().subtract(Duration(days: ago)), 900, [
+        LoggedSession(DateTime.now().subtract(Duration(days: ago)),
+            math.min(900, DateTime.now().difference(todayDate()).inSeconds), [
           for (final id in ids)
             LoggedExercise(id, id, fit.exerciseById(id)!.primary, [for (var i = 0; i < sets; i++) LoggedSet(8, 0)]),
         ])
@@ -915,6 +930,26 @@ void main() {
       expect((fit.courseDay, fit.today.kind), (CourseDay.rest, TodayKind.plan));
     });
 
+    test('QA-069q a workout of your own on a rest day of the course is done for today', () {
+      fit.finishSetup();
+      play(answer: 0);
+      later(1);
+      expect((fit.courseDay, fit.today.kind), (CourseDay.rest, TodayKind.rest));
+      final next = fit.courseNextLine;
+      fit.startStretch();
+      walk();
+      fit.saveAndExit();
+      expect((fit.sessions.length, fit.today.kind), (2, TodayKind.rest), reason: 'a stretch is not a workout');
+      fit.startWithExercise('I4hDWkc');
+      walk();
+      fit.saveAndExit();
+      final today = fit.today;
+      expect((today.kind, today.title, today.line), (TodayKind.done, t.doneToday, next));
+      expect(today.logged!.exercises.single.id, 'I4hDWkc');
+      fit.deleteSession(today.logged!);
+      expect(fit.today.kind, TodayKind.rest);
+    });
+
     test('everything survives a restart, in the middle of a workout too', () {
       fit.finishSetup();
       fit.startCourse();
@@ -933,6 +968,201 @@ void main() {
       }
       fit.courseAnswer(0);
       expect(fit.course!.good, 1);
+    });
+
+    test('QA-061 closed at "How was it?", the question comes back and the workout counts', () {
+      fit
+        ..finishSetup()
+        ..startCourse();
+      walk();
+      final sets = fit.session!.summarySets;
+      reopen();
+      expect((fit.isSessionComplete, fit.session!.summarySets, fit.sessions.length), (true, sets, 1));
+      expect(fit.filedSession, same(fit.sessions.single));
+      fit.courseAnswer(1);
+      expect((fit.session, fit.route, fit.sessions.single.felt), (null, 'home', 1));
+      expect((fit.course!.count, fit.course!.good, fit.course!.last), (1, 1, 1));
+      expect(fit.course!.due!.isAfter(todayDate()), isTrue);
+      reopen();
+      expect((fit.session, fit.sessions.length, fit.course!.count, fit.courseDay), (null, 1, 1, CourseDay.done));
+      expect(fit.course!.toJson().containsKey('open'), isFalse);
+    });
+
+    test('QA-079b a workout started from a shortcut while "How was it?" is open does not lose the course workout', () {
+      fit
+        ..finishSetup()
+        ..startCourse();
+      walk();
+      reopen();
+      final done = fit.sessions.single;
+      fit.startWithExercise('I4hDWkc');
+      expect((fit.course!.count, fit.isSessionActive, fit.session!.course), (1, true, null));
+      fit
+        ..guideSkip()
+        ..endGuide(EndWhy.just)
+        ..saveAndExit();
+      expect((fit.sessions.length, fit.course!.count), (2, 1));
+      expect(fit.sessions.where((s) => s.course != null).single, same(done));
+      reopen();
+      expect((fit.session, fit.sessions.length, fit.course!.count, fit.courseDay), (null, 2, 1, CourseDay.done));
+    });
+
+    test('QA-061 keep training after the question came back, and a damaged copy of it, lose nothing', () {
+      fit
+        ..finishSetup()
+        ..startCourse();
+      walk();
+      reopen();
+      fit
+        ..continueSession()
+        ..addExerciseToSession('jump-rope');
+      tick(30);
+      reopen();
+      expect((fit.sessionPaused, fit.sessions.length, fit.course!.toJson().containsKey('open')), (true, 0, false));
+      fit
+        ..resumeSession()
+        ..endGuide(EndWhy.just)
+        ..saveAndExit();
+      expect((fit.sessions.single.exercises.length, fit.sessions.single.course, fit.course!.count), (6, 1, 1));
+      final json = fit.course!.toJson()..['open'] = {'c': true, 'ex': 5};
+      expect((Course.fromJson(json)!.open, Course.fromJson(json)!.count), (null, 1));
+    });
+
+    test('QA-061 opened again the day after, it counts without an answer, from the day it was done', () {
+      fit
+        ..finishSetup()
+        ..startCourse();
+      walk();
+      final data = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
+      final was = shiftDays(todayDate(), -1);
+      (((data['course'] as Map)['open'] as Map)['cr'] as Map)['d'] = was.toIso8601String();
+      ((data['sessions'] as List).single as Map)['d'] = atClock(was, 20, 0).toIso8601String();
+      fit.resetAllData();
+      fit.loadFromStore(data);
+      expect((fit.session, fit.route, fit.course!.count, fit.sessions.single.felt), (null, 'home', 1, null));
+      expect(daysBetween(was, fit.course!.due!), inInclusiveRange(2, 4));
+      expect(fit.sessions.single.dayKey, was);
+    });
+
+    test('QA-062 a workout counts for the course once, also when you keep training', () {
+      fit.finishSetup();
+      fit.startPicking();
+      for (final m in fit.courseStepMoves(1).take(4)) {
+        fit.togglePick(m.ex.id);
+      }
+      fit.startSession();
+      walk();
+      fit
+        ..countForCourse()
+        ..continueSession()
+        ..addExerciseToSession('jump-rope');
+      tick(30);
+      fit.finishSession();
+      expect((fit.sessions.single.course, fit.couldCount, fit.courseDay), (1, false, CourseDay.done));
+      fit
+        ..countForCourse()
+        ..saveAndExit();
+      expect((fit.course!.count, fit.sessions.length), (1, 1));
+    });
+
+    test('QA-062 a course workout opened again the same day stays one, with its answer', () {
+      fit.finishSetup();
+      play(answer: 1);
+      final skill = {...fit.course!.skill};
+      fit
+        ..resumeLoggedSession(fit.sessions.single)
+        ..addExerciseToSession('jump-rope');
+      tick(30);
+      fit
+        ..finishSession()
+        ..saveAndExit();
+      final s = fit.sessions.single;
+      expect((s.course, s.felt, s.level, s.exercises.length), (1, 1, null, 6));
+      expect((fit.course!.count, fit.courseDay, fit.today.kind), (1, CourseDay.done, TodayKind.done));
+      expect(fit.course!.skill, skill);
+    });
+
+    test('QA-064 opening an old workout again does not make the course harder', () {
+      fit.finishSetup();
+      final m = fit.courseStepMoves(1).first;
+      fit.sessions.add(LoggedSession(atClock(shiftDays(todayDate(), -20), 12, 0), 600, [
+        LoggedExercise(m.ex.id, m.ex.name, m.ex.primary, [LoggedSet(30, 0), LoggedSet(30, 0)]),
+      ]));
+      for (var i = 0; i < 5; i++) {
+        fit
+          ..resumeLoggedSession(fit.sessions.single)
+          ..finishSession()
+          ..saveAndExit();
+      }
+      expect(fit.course!.skill, isEmpty);
+    });
+
+    Map<String, dynamic> leftBehind() {
+      fit
+        ..finishSetup()
+        ..startCourse()
+        ..guideSkip()
+        ..guideSkip()
+        ..parkSession();
+      final data = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>, live = data['live'] as Map;
+      final was = shiftDays(todayDate(), -1);
+      (live['cr'] as Map)['d'] = was.toIso8601String();
+      live['ld'] = atClock(was, 18, 0).toIso8601String();
+      fit.resetAllData();
+      return data;
+    }
+
+    test('QA-068 a workout left halfway yesterday is closed when the app starts', () {
+      fit.loadFromStore(leftBehind());
+      expect((fit.session, fit.route, fit.sessions.length, fit.course!.count), (null, 'home', 1, 1));
+      expect(fit.sessions.single.dayKey, shiftDays(todayDate(), -1));
+      expect(fit.course!.left, ['vertical-row', 'assisted-squat', 'glute-bridge', 'knee-plank']);
+      expect(fit.course!.due, todayDate());
+      expect(fit.courseDoneToday, isFalse);
+    });
+
+    test('QA-068 a workout left halfway without a time for its last set stays on its day', () {
+      final data = leftBehind();
+      (data['live'] as Map).remove('ld');
+      fit.loadFromStore(data);
+      expect((fit.session, fit.sessions.single.dayKey, fit.course!.count), (null, shiftDays(todayDate(), -1), 1));
+    });
+
+    test('QA-068 an app that stays open notices the new day and missed weeks', () {
+      final data = leftBehind();
+      fit
+        ..finishSetup()
+        ..startCourse()
+        ..guideSkip()
+        ..guideSkip()
+        ..parkSession();
+      fit.rollNutritionDay();
+      expect(fit.session, isNotNull, reason: 'left a moment ago, around midnight it goes on');
+      final left = WorkoutSession.fromJson((data['live'] as Map).cast<String, dynamic>());
+      final last = left.lastDoneAt;
+      fit.session = left..lastDoneAt = DateTime.now().subtract(const Duration(minutes: 50));
+      fit.rollNutritionDay();
+      expect(fit.session, same(left), reason: 'from yesterday, but the last set was within the hour');
+      left.lastDoneAt = last;
+      fit.rollNutritionDay();
+      expect((fit.session, fit.sessions.length, fit.course!.count), (null, 1, 1));
+      fit.course!.due = shiftDays(todayDate(), -30);
+      fit.rollNutritionDay();
+      expect((fit.course!.due, fit.course!.log.last[1]), (todayDate(), 'missed'));
+      fit.rollNutritionDay();
+      expect(fit.course!.log.where((l) => l[1] == 'missed'), hasLength(1));
+    });
+
+    test('QA-067 a free time after midnight belongs to the evening before', () {
+      dayCutoffHour = 6;
+      addTearDown(() => dayCutoffHour = 0);
+      fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 5 * 60 + 55, to: 7 * 60)]]));
+      fit.finishSetup();
+      play(answer: 0);
+      final at = atClock(todayDate(), 5, 55), now = DateTime.now();
+      expect(at.day, isNot(todayDate().day));
+      if (at.isAfter(now)) expect(fit.courseAsks, at, reason: 'only skipped from 5:55 to 6:00');
+      expect(fit.courseNextLine, contains('5:55'));
     });
 
     test('every step works in every place, with nothing at all or with everything', () {

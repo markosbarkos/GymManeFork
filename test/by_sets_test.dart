@@ -209,6 +209,13 @@ void main() {
     expect(fit.session!.exercises.single.sets.first.weight, 42.5);
   });
 
+  test('QA-069o a typed weight stays inside what a workout can hold', () {
+    for (final (typed, kept) in [(99999999.0, 1000.0), (-5.0, 0.0), (42.5, 42.5), (double.infinity, 42.5), (double.nan, 42.5)]) {
+      fit.setNextKg(bench, typed);
+      expect(fit.nextKg[bench], kept, reason: '$typed');
+    }
+  });
+
   test('tired last sets do not make the next workout lighter', () {
     fit.setNextKg(bench, 60);
     begin([bench]);

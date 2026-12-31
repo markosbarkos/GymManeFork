@@ -10,6 +10,8 @@ import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/figure_view.dart';
 import 'package:gymmane/widgets/guide_art.dart';
 import 'package:gymmane/widgets/guide_kit.dart';
+import 'package:gymmane/widgets/look_kit.dart';
+import 'package:gymmane/widgets/ui_kit.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 const fly = 'yz9nUhF';
@@ -156,6 +158,88 @@ void main() {
     await tap(tester, find.text('Save'), 1);
     expect((first.sets[1].done, first.sets[1].reps), (true, first.sets[1].aim! - 2));
     expect(find.text('Rest'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('QA-069e two quick taps on Continue or back count as one', (tester) async {
+    await open(tester, sets: true);
+    final id = fit.createRoutine('Pair');
+    for (final ex in [push, fly]) {
+      fit.toggleRoutineExercise(id, ex);
+    }
+    fit.toggleChain(id, push);
+    fit.startRoutine(fit.routineById(id)!);
+    await show(tester);
+    int done() => fit.session!.exercises.expand((e) => e.sets).where((st) => st.done).length;
+    Future<void> twice(Finder what) async {
+      await tester.tap(what);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tap(what);
+      await wait(tester, 0.6);
+    }
+
+    await twice(find.text('Continue'));
+    expect((done(), fit.currentExercise!.id, fit.guide!.phase), (1, fly, Phase.work), reason: 'nobody did the second one');
+    await twice(find.text('Continue'));
+    expect((done(), fit.guide!.phase), (2, Phase.rest), reason: 'the break is not skipped');
+    await tap(tester, find.text('Continue'));
+    expect((done(), fit.currentExercise!.id, fit.guide!.phase), (2, push, Phase.work));
+    await twice(find.byIcon(PhosphorIconsFill.skipBack));
+    expect((done(), fit.currentExercise!.id), (1, fly));
+    await tap(tester, find.text('Continue'));
+    expect(fit.guide!.phase, Phase.rest);
+    await wait(tester, fit.guide!.leftMs / 1000 + 0.1);
+    expect((done(), fit.guide!.phase), (2, Phase.work));
+    await tap(tester, find.text('Continue'), 0.1);
+    expect((done(), fit.guide!.phase), (2, Phase.work), reason: 'the break ended just before the tap that should end it');
+    await close(tester);
+  });
+
+  testWidgets('QA-078 a second quick tap on Start or on the last Continue does nothing on the next page', (tester) async {
+    await open(tester, size: const Size(412, 892), sets: true);
+    Future<void> twiceAt(Finder what) async {
+      final at = tester.getCenter(what);
+      for (var i = 0; i < 2; i++) {
+        await tester.tapAt(at);
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      await wait(tester, 0.6);
+    }
+
+    fit.startPicking();
+    fit.togglePick(push);
+    await show(tester);
+    await twiceAt(find.text(t.circuitStart));
+    expect((fit.guide!.phase, fit.guide!.set, fit.guideDidWork), (Phase.work, 0, false), reason: 'no set is done yet');
+    while (fit.session!.exercises.single.sets.where((st) => st.open).length > 1 || fit.guide!.phase != Phase.work) {
+      await tap(tester, find.text('Continue'), 0.4);
+    }
+    await twiceAt(find.text('Continue'));
+    expect((fit.isSessionComplete, fit.sessions.length), (true, 1), reason: 'the end is still there to look at');
+    await tap(tester, find.text(titleCase(t.done)));
+    expect((fit.session, fit.sessions.length), (null, 1));
+    await close(tester);
+  });
+
+  testWidgets('QA-079c two quick taps on an exercise or on "Make one" do it once', (tester) async {
+    await open(tester, size: const Size(412, 892));
+    await show(tester);
+    fit.openExercise(push);
+    await tester.pump(const Duration(milliseconds: 80));
+    final play = find.byWidgetPredicate((w) => w is DockKey && w.label == t.startNow);
+    await tester.tapAt(tester.getCenter(play));
+    await wait(tester, 0.6);
+    expect((fit.session, fit.route), (null, 'exercise-detail'), reason: 'the second tap on the row starts nothing');
+    await tap(tester, play);
+    expect((fit.isSessionActive, fit.route), (true, 'session'));
+    fit.discardSession();
+    fit.goRoutines();
+    await wait(tester, 1);
+    final make = tester.getCenter(find.text(t.makeOne));
+    await tester.tapAt(make);
+    await tester.tapAt(make);
+    await wait(tester, 0.6);
+    expect((fit.routines.length, fit.route), (1, 'routine-edit'));
     await close(tester);
   });
 

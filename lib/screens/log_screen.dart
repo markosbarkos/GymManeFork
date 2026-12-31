@@ -224,7 +224,6 @@ class LogScreen extends StatelessWidget {
     final mode = fit.modeOf(ex.id);
     final repsOnly = fit.isRepsOnly(ex.id);
     final nth = fit.nthInSession(ex);
-    final prev = fit.lastSetsFor(ex.id, nth);
     final linkedIn = i > 0 && s.exercises[i - 1].linkedNext;
     final linked = linkedIn || (ex.linkedNext && i < s.exercises.length - 1);
     final done = ex.sets.isNotEmpty && ex.sets.every((st) => st.done);
@@ -314,7 +313,7 @@ class LogScreen extends StatelessWidget {
           ),
           for (var j = 0; j < ex.sets.length; j++)
             _swipeSet(context, gc, i, j, ex.sets[j],
-                _setRow(gc, i, j, ex.sets[j], repsOnly, prev: j < prev.length ? prev[j] : null)),
+                _setRow(gc, i, j, ex.sets[j], repsOnly, prev: fit.previousFor(i, j))),
           const SizedBox(height: 6),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),

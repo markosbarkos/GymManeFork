@@ -121,7 +121,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
     final day = courseNext, minute = courseMinute(day);
     return t.nextNamed([
       switch (daysBetween(todayDate(), day)) { 0 => t.noteToday, 1 => t.tomorrow, _ => t.weekday(day.weekday) },
-      if (minute != null) t.clockTime(day.add(Duration(minutes: minute))),
+      if (minute != null) t.clockTime(atClock(day, minute ~/ 60, minute % 60)),
     ].join(', '));
   }
 
@@ -155,9 +155,9 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
         return Today(TodayKind.sick, title: t.getWell, line: t.courseWaits);
       case CourseDay.easy:
         return own ? null : Today(TodayKind.easy, title: t.easyDay, line: t.bodyNeedsRest);
-      case CourseDay.rest:
+      case CourseDay.rest when !trainedToday:
         return own ? null : Today(TodayKind.rest, title: t.restDayShort, line: courseNextLine);
-      case CourseDay.done:
+      case CourseDay.rest || CourseDay.done:
         if (own) return null;
         final logged = [for (final s in sessionsOn(todayDate())) if (!FitCore.isStretching(s)) s];
         return Today(TodayKind.done, title: t.doneToday, line: courseNextLine, logged: logged.lastOrNull);

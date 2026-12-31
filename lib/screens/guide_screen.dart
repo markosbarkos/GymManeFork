@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -37,10 +38,13 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
   late final Ticker _ticker;
   final _beat = ValueNotifier(0);
   GuideClock? _weighing;
+  GuideClock? _seen = fit.guide;
+  Timer? _fresh, _wentBack;
 
   @override
   void initState() {
     super.initState();
+    _fresh = Timer(_doubleTap, () {});
     _ticker = createTicker((_) => _beat.value++);
     fit.addListener(_follow);
     if (fit.guide?.running ?? false) _ticker.start();
@@ -49,6 +53,8 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
   @override
   void dispose() {
     fit.removeListener(_follow);
+    _fresh?.cancel();
+    _wentBack?.cancel();
     _ticker.dispose();
     _beat.dispose();
     super.dispose();
@@ -57,6 +63,11 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
   void _follow() {
     if (!mounted) return;
     setState(() {});
+    if (!identical(fit.guide, _seen)) {
+      _seen = fit.guide;
+      _fresh?.cancel();
+      _fresh = Timer(_doubleTap, () {});
+    }
     final run = fit.guide?.running ?? false;
     if (run == _ticker.isActive) return;
     if (run) {
@@ -369,6 +380,18 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
 
   bool _asks(SessionSet st) => st.goal != null || st.kind == SetKind.failure;
 
+  static const _doubleTap = Duration(milliseconds: 350);
+
+  void _once(VoidCallback act) {
+    if (!(_fresh?.isActive ?? false)) act();
+  }
+
+  void _back() {
+    if (_wentBack?.isActive ?? false) return;
+    _wentBack = Timer(_doubleTap, () {});
+    fit.guideBack();
+  }
+
   void _go() {
     final g = fit.guide, st = fit.guideSet;
     if (g != null && st != null && g.counted && _asks(st)) {
@@ -431,20 +454,20 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
     if (fit.guide?.phase == Phase.again) {
       return Dock([
         DockKey(label: t.notYet, flex: 15, onTap: _wait),
-        DockKey(label: t.yes, main: true, onTap: fit.guideSkip),
+        DockKey(label: t.yes, main: true, onTap: () => _once(fit.guideSkip)),
       ]);
     }
     final paused = fit.sessionPaused;
     final hold = paused ? PhosphorIconsFill.play : PhosphorIconsFill.pause;
     final holdLabel = paused ? t.liveResume : t.livePause;
     return Dock([
-      DockKey(icon: PhosphorIconsFill.skipBack, size: 24, label: t.backOneSet, onTap: fit.guideBack),
+      DockKey(icon: PhosphorIconsFill.skipBack, size: 24, label: t.backOneSet, onTap: _back),
       if (fit.guideCounts || fit.guide?.phase == Phase.learn) ...[
-        DockKey(label: titleCase(t.continueBtn), main: true, onTap: _go),
+        DockKey(label: titleCase(t.continueBtn), main: true, onTap: () => _once(_go)),
         DockKey(icon: hold, label: holdLabel, onTap: fit.toggleSessionPause),
       ] else ...[
         DockKey(icon: hold, size: 31, label: holdLabel, main: true, onTap: fit.toggleSessionPause),
-        DockKey(icon: PhosphorIconsFill.skipForward, size: 24, label: t.skipAhead, onTap: fit.guideSkip),
+        DockKey(icon: PhosphorIconsFill.skipForward, size: 24, label: t.skipAhead, onTap: () => _once(fit.guideSkip)),
       ],
     ]);
   }

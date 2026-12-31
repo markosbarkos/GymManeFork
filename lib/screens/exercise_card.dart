@@ -172,26 +172,28 @@ class _ExerciseCardState extends State<_ExerciseCard> with SingleTickerProviderS
   Widget _dock(GymColors gc) {
     final add = fit.sessionOpen && !fit.inSession(ex.id);
     final planned = fit.routinesWith(ex.id) > 0;
-    return Dock([
-      DockKey(text: '?', size: 27, label: titleCase(t.howTo), onTap: _howTo),
-      DockKey(
-        icon: add ? null : PhosphorIconsFill.play,
-        size: 29,
-        label: add
-            ? t.startAdd
-            : fit.sessionOpen
-                ? t.resumeWorkout
-                : t.startNow,
-        main: true,
-        onTap: () => fit.startWithExercise(ex.id),
-      ),
-      DockKey(
-        icon: planned ? PhosphorIconsBold.check : PhosphorIconsBold.plus,
-        color: planned ? Place.train.ink : null,
-        label: t.addToRoutine,
-        onTap: () => widget.parts._pickRoutine(context, ex),
-      ),
-    ]);
+    return FirstLook(
+      child: Dock([
+        DockKey(text: '?', size: 27, label: titleCase(t.howTo), onTap: _howTo),
+        DockKey(
+          icon: add ? null : PhosphorIconsFill.play,
+          size: 29,
+          label: add
+              ? t.startAdd
+              : fit.sessionOpen
+                  ? t.resumeWorkout
+                  : t.startNow,
+          main: true,
+          onTap: () => fit.startWithExercise(ex.id),
+        ),
+        DockKey(
+          icon: planned ? PhosphorIconsBold.check : PhosphorIconsBold.plus,
+          color: planned ? Place.train.ink : null,
+          label: t.addToRoutine,
+          onTap: () => widget.parts._pickRoutine(context, ex),
+        ),
+      ]),
+    );
   }
 
   Future<void> _sheet(List<Widget> Function(BuildContext sheet, GymColors gc, Exercise ex) build) {

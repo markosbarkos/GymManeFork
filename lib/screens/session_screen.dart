@@ -18,6 +18,7 @@ import '../widgets/exercise_media.dart';
 import '../widgets/exercise_preview.dart';
 import '../widgets/feats_sheet.dart';
 import '../widgets/glass.dart';
+import '../widgets/guide_kit.dart' show FirstLook;
 import '../widgets/liquid_notch.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/share_cards.dart';
@@ -41,7 +42,7 @@ class SessionScreen extends StatelessWidget {
     final asks = s.course != null && s.ended == null && (s.summarySets ?? 0) > 0;
     return _Celebrate(
       active: (s.summarySets ?? 0) > 0 && s.ended == null && !asks,
-      child: SafeArea(
+      child: FirstLook(wait: const Duration(milliseconds: 500), child: SafeArea(
         bottom: false,
         child: Center(
           child: ConstrainedBox(
@@ -61,7 +62,7 @@ class SessionScreen extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 

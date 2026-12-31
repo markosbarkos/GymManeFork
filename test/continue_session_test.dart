@@ -288,4 +288,234 @@ void main() {
     expect(app.sent, hasLength(2));
     app.saveAndExit();
   });
+
+  test('QA-060 "Finish session" tapped twice saves one workout', () async {
+    final app = _Heard();
+    app.startPicking(on: todayDate());
+    app.togglePick(app.matchExerciseByName('Barbell Bench Press')!.id);
+    app.startSession();
+    app.toggleSet(0, 0);
+    app
+      ..finishSession()
+      ..finishSession();
+    expect((app.sessions.length, app.sent.length, app.isSessionComplete), (1, 1, true));
+    expect(app.totalSets, 1);
+    app
+      ..saveAndExit()
+      ..saveAndExit();
+    expect((app.sessions.length, app.route), (1, 'home'));
+    final back = FitState()..loadFromStore(jsonDecode(jsonEncode(app.toJson())) as Map<String, dynamic>);
+    expect((back.sessions.length, back.totalSets, back.session), (1, 1, null));
+  });
+
+  test('QA-064 changing an old workout keeps the weight picked for next time', () {
+    final old = logged(), bench = old.exercises.single.id;
+    fit.sessions.add(old);
+    fit.setNextKg(bench, 72.5);
+    fit.resumeLoggedSession(old);
+    fit.finishSession();
+    expect(fit.nextKg[bench], 72.5);
+    fit.saveAndExit();
+    fit.startWithExercise(bench);
+    expect(fit.session!.exercises.single.sets.first.weight, 72.5);
+    fit.session!.exercises.single.sets.first.done = true;
+    fit.finishSession();
+    expect(fit.nextKg, isEmpty);
+  });
+
+  test('QA-066 a workout written down for today is not dated in the future', () {
+    final now = DateTime.now();
+    fit.startPicking(on: todayDate());
+    fit.togglePick(fit.matchExerciseByName('Barbell Bench Press')!.id);
+    fit.startSession();
+    expect(fit.session!.loggedAt!.isAfter(DateTime.now()), isFalse);
+    fit.toggleSet(0, 0);
+    fit.setManualMinutes(5);
+    fit.finishSession();
+    final s = fit.sessions.single;
+    expect((s.durationSec, s.dayKey), (300, todayDate()));
+    if (now.hour > 0) {
+      expect(s.date.isAfter(DateTime.now()), isFalse);
+      expect(fit.muscleRests(), contains('chest'));
+    }
+    fit.saveAndExit();
+    fit.startPicking(on: shiftDays(todayDate(), -3));
+    fit.togglePick(fit.matchExerciseByName('Barbell Bench Press')!.id);
+    fit.startSession();
+    expect(fit.session!.loggedAt, atClock(shiftDays(todayDate(), -3), 12, 0));
+  });
+
+  test('QA-069n a changed name, set or rep count of a saved workout reaches Health Connect', () {
+    final app = _Heard();
+    final bench = app.matchExerciseByName('Barbell Bench Press')!, squat = app.matchExerciseByName('Barbell Squat')!;
+    final s = LoggedSession(DateTime.now().subtract(const Duration(days: 1)), 1800, [
+      LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 60), LoggedSet(8, 60)]),
+      LoggedExercise(squat.id, squat.name, 'quads', [LoggedSet(5, 80)]),
+    ]);
+    app.sessions.addAll([LoggedSession(DateTime.now().subtract(const Duration(days: 9)), 1800, []), s]);
+    final e = s.exercises.first;
+    int repsOf() => app.healthWorkoutSegments(s).first['reps'] as int;
+    expect(repsOf(), 16);
+    app
+      ..bumpLoggedReps(e, 0, 2)
+      ..addLoggedSet(e)
+      ..removeLoggedSet(s, e, 0)
+      ..renameSession(s, 'Legs');
+    expect((app.sent.length, app.sent.toSet().single, app.gone.length), (4, s, 0));
+    expect(repsOf(), 16);
+    app.deleteSession(s);
+    expect((app.sent.length, app.gone.single), (4, s));
+  });
+
+  test('QA-070 "Keep training" after "Continue" in the history can still be thrown away without losing the workout', () {
+    final app = _Heard(), bench = app.matchExerciseByName('Barbell Bench Press')!;
+    final ids = [for (final n in ['A', 'B', 'C']) app.createRoutine(n)];
+    for (final id in ids) {
+      app.toggleRoutineExercise(id, bench.id);
+    }
+    app.rotation = true;
+    app.rotationIds.addAll(ids);
+    app.rotationNextId = ids[0];
+    final old = LoggedSession(DateTime.now().subtract(const Duration(days: 3)), 1800,
+        [LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 60)])], routineId: ids[1]);
+    app
+      ..sessions.add(old)
+      ..resumeLoggedSession(old)
+      ..finishSession()
+      ..continueSession()
+      ..finishSession();
+    expect((app.sessions.length, app.rotationNextId), (1, ids[0]));
+    app
+      ..continueSession()
+      ..discardSession();
+    expect((app.sessions.length, app.sessions.single.date, app.totalSets), (1, old.date, 1));
+    expect(app.gone, isEmpty);
+  });
+
+  test('QA-071 a workout of last night that ended after midnight opens as a page to change, not as finished', () {
+    final today = todayDate(), bench = fit.matchExerciseByName('Barbell Bench Press')!;
+    final late = LoggedSession(DateTime(today.year, today.month, today.day, 0, 0, 1), 1800,
+        [LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 60)])]);
+    fit.sessions.add(late);
+    fit.resumeLoggedSession(late);
+    expect((fit.session!.manual, fit.guiding, fit.manualMinutes), (true, false, 30));
+    expect(fit.manualStart, late.day);
+    fit.finishSession();
+    expect((fit.sessions.single.date, fit.sessions.single.dayKey), (late.date, shiftDays(today, -1)));
+  });
+
+  test('QA-072 a workout of today that goes on ends when it really ends', () {
+    final app = _Heard(), bench = app.matchExerciseByName('Barbell Bench Press')!, squat = app.matchExerciseByName('Barbell Squat')!;
+    LoggedSession old() => LoggedSession(DateTime.now().subtract(const Duration(seconds: 3)), 1,
+        [LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 60)])]);
+    final first = old();
+    app
+      ..sessions.add(first)
+      ..resumeLoggedSession(first)
+      ..finishSession();
+    expect((app.sessions.single.date, app.gone.length), (first.date, 0));
+    app
+      ..saveAndExit()
+      ..sessions.clear();
+    final again = old();
+    app
+      ..sessions.add(again)
+      ..resumeLoggedSession(again)
+      ..addExerciseToSession(squat.id)
+      ..guideSkip()
+      ..finishSession();
+    final s = app.sessions.single;
+    expect(s.exercises.map((e) => e.sets.length), [1, 1]);
+    expect(DateTime.now().difference(s.date).inMilliseconds, lessThan(1500));
+    expect(s.date.isAfter(again.date), isTrue);
+    expect((app.gone.single, app.sent.last), (again, s));
+    app.saveAndExit();
+  });
+
+  test('QA-073 a forgotten workout of an earlier day leaves the next weight and the rotation alone', () {
+    final bench = fit.matchExerciseByName('Barbell Bench Press')!.id;
+    final ids = [for (final n in ['A', 'B', 'C']) fit.createRoutine(n)];
+    for (final id in ids) {
+      fit.toggleRoutineExercise(id, bench);
+    }
+    fit.rotation = true;
+    fit.rotationIds.addAll(ids);
+    fit.rotationNextId = ids[1];
+    fit.sessions.add(LoggedSession(DateTime.now().subtract(const Duration(days: 1)), 600,
+        [LoggedExercise(bench, 'Barbell Bench Press', 'chest', [LoggedSet(8, 70)])], routineId: ids[0]));
+    fit.setNextKg(bench, 72.5);
+    void write(int daysAgo) {
+      fit.startRoutine(fit.routineById(ids[2])!, on: shiftDays(todayDate(), -daysAgo));
+      fit.toggleSet(0, 0);
+      fit.finishSession();
+      fit.saveAndExit();
+    }
+
+    write(5);
+    expect((fit.sessions.length, fit.nextKg[bench], fit.rotationNextId), (2, 72.5, ids[1]));
+    write(0);
+    expect((fit.sessions.length, fit.nextKg[bench], fit.rotationNextId), (3, null, ids[0]));
+  });
+
+  test('QA-074 opening an old workout by time again does not make the next one lighter', () {
+    fit.setBySets(false);
+    final press = fit.matchExerciseByName('Dumbbell Bench Press')!.id;
+    List<double> next() {
+      fit.startWithExercise(press);
+      final kg = [for (final st in fit.session!.exercises.single.sets) st.weight];
+      fit.discardSession();
+      return kg;
+    }
+
+    fit.startWithExercise(press);
+    for (final st in fit.session!.exercises.single.sets) {
+      st
+        ..reps = st.reps - 4
+        ..done = true;
+    }
+    fit.finishSession();
+    fit.saveAndExit();
+    final before = next(), was = jsonEncode(fit.sessions.single.exercises.single.toJson());
+    fit.resumeLoggedSession(fit.sessions.single);
+    fit.finishSession();
+    fit.saveAndExit();
+    expect(jsonEncode(fit.sessions.single.exercises.single.toJson()), was);
+    expect(next(), before);
+    fit.setBySets(true);
+  });
+
+  test('QA-076 a workout being written down does not get longer while the app is closed', () {
+    fit.startPicking(on: shiftDays(todayDate(), -2));
+    fit.togglePick(fit.matchExerciseByName('Barbell Bench Press')!.id);
+    fit.startSession();
+    fit.setManualMinutes(30);
+    fit.toggleSet(0, 0);
+    final data = jsonDecode(jsonEncode(Store.finite(fit.toJson()))) as Map<String, dynamic>;
+    if (data['liveStart'] != null) data['liveStart'] = DateTime.now().subtract(const Duration(hours: 7)).toIso8601String();
+    fit.loadFromStore(data);
+    expect(fit.manualMinutes, 30);
+    fit.finishSession();
+    expect(fit.sessions.single.durationSec, 1800);
+  });
+
+  test('QA-077 a workout of the band that gets a name or another length is not sent to Health Connect as a second one', () {
+    LoggedSession imported(_Heard app) {
+      final from = DateTime.now().subtract(const Duration(days: 1)).millisecondsSinceEpoch ~/ 1000 * 1000.0;
+      app.hcWorkouts = true;
+      app.importWatchWorkouts([[from, from + 1800000, 0]]);
+      expect(app.isWatchImport(app.sessions.single), isTrue);
+      return app.sessions.single;
+    }
+
+    for (final change in <void Function(_Heard, LoggedSession)>[
+      (app, s) => app.renameSession(s, 'Park'),
+      (app, s) => app.setSessionDuration(s, 1500),
+      (app, s) => app.bumpLoggedSec(s.exercises.single, 0, 1),
+      (app, s) => app.addLoggedSet(s.exercises.single),
+    ]) {
+      final app = _Heard();
+      change(app, imported(app));
+      expect(app.sent, isEmpty);
+    }
+  });
 }

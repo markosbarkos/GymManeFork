@@ -39,6 +39,14 @@ mixin CircuitState on FitCore, LibraryState {
     notifyListeners();
   }
 
+  @override
+  void deleteCustomExercise(String id) {
+    for (final c in circuits) {
+      c.steps.removeWhere((s) => s.exerciseId == id);
+    }
+    super.deleteCustomExercise(id);
+  }
+
   Circuit copyCircuit(Circuit c) => Circuit(c.id, c.name,
       steps: [for (final s in c.steps) s.copy()], rounds: c.rounds, roundRest: c.roundRest);
 
@@ -61,6 +69,7 @@ mixin CircuitState on FitCore, LibraryState {
     sessions.sort((a, b) => a.date.compareTo(b.date));
     healthSave(entry);
     persistNow();
+    syncTrainReminder();
     notifyListeners();
     return entry;
   }

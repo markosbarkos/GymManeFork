@@ -118,7 +118,7 @@ class _Fmt {
   final List<String>? warmupFlag;
   final List<String>? unit;
   List<String> get rpe => const ['rpe', 'completed rpe'];
-  List<String> get setSec => const ['duration_seconds', 'seconds', 'duration (s)', 'time (s)', 'set duration'];
+  List<String> get setSec => const ['duration_seconds', 'duration_s', 'seconds', 'duration (s)', 'time (s)', 'set duration'];
   List<String> get setClock => const ['time', 'set time'];
   List<String> get km => const ['distance_km', 'distance (km)', 'km'];
   List<String> get miles => const ['distance_miles', 'distance_mi', 'distance (mi)', 'distance (miles)', 'miles'];
@@ -339,17 +339,16 @@ ImportResult _parseStrongLifts(String csv) {
           from?.$1 ?? 0, from?.$2 ?? 0);
       var seconds = 0;
       if (from != null && to != null) {
-        final minutes = (to.$1 * 60 + to.$2) - (from.$1 * 60 + from.$2);
-        if (minutes > 0) seconds = minutes * 60;
+        seconds = ((to.$1 - from.$1) * 60 + to.$2 - from.$2) % (24 * 60) * 60;
       }
       return ParsedSession(when, seconds);
     });
     final parsed = ParsedExercise(name, null);
     final note = _setNote(_cell(row, notes));
     for (final (repsCol, weightCol, lb) in pairs) {
-      final reps = double.tryParse(_cell(row, repsCol).replaceAll(',', '.'))?.round() ?? 0;
+      final reps = _number(_cell(row, repsCol))?.round() ?? 0;
       if (reps <= 0) continue;
-      final weight = double.tryParse(_cell(row, weightCol).replaceAll(',', '.')) ?? 0;
+      final weight = _number(_cell(row, weightCol)) ?? 0;
       parsed.sets.add(ParsedSet(reps, lb ? weight / _lbPerKg : weight, note: parsed.sets.isEmpty ? note : ''));
     }
     if (parsed.sets.isNotEmpty) session.exercises.add(parsed);
@@ -646,7 +645,7 @@ ImportResult parseImport(String csv, {bool isLb = false}) {
   final sessions = <String, ParsedSession>{};
   final exercisesOf = <String, Map<String, ParsedExercise>>{};
 
-  double num(String v) => double.tryParse(v.replaceAll(',', '.')) ?? 0;
+  double num(String v) => _number(v) ?? 0;
   final monthFirst = _monthFirst(
       rows.skip(1).map((r) => cell(r, fmt.date)), lbCol != null && kgCol == null || plainCol != null && isLb);
   final clockCol = format == ImportFormat.fitnotes ? _pick(cols, fmt.setClock) : null;
@@ -826,7 +825,10 @@ double _weightKg({
   return plainIsLb ? raw / _lbPerKg : raw;
 }
 
-double? _number(String raw) => raw.isEmpty ? null : double.tryParse(raw.replaceAll(',', '.'));
+double? _number(String raw) {
+  final n = double.tryParse(raw.replaceAll(',', '.'));
+  return n == null || !n.isFinite ? null : n;
+}
 
 String? _pick(List<String> cols, List<String> candidates) {
   for (final c in candidates) {

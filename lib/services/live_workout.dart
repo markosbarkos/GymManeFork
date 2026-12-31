@@ -22,7 +22,7 @@ class LiveWorkout {
 
   static Future<void> sync() async {
     if (!_supported) return;
-    if (onAndroid) await _live.listen(_act, replayPending);
+    if (onAndroid) await _live.listen(tapped, replayPending);
     await _live.run(_push);
   }
 
@@ -117,6 +117,18 @@ class LiveWorkout {
     for (final id in ids) {
       _act(id);
     }
+  }
+
+  static DateTime? _skippedAt;
+
+  @visibleForTesting
+  static void tapped(String id) {
+    if (id == 'skip') {
+      final now = DateTime.now(), last = _skippedAt;
+      _skippedAt = now;
+      if (last != null && now.difference(last).inMilliseconds.abs() < 350) return;
+    }
+    _act(id);
   }
 
   static void _act(String id) {

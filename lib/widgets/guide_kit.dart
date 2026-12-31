@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -338,4 +339,34 @@ class LevelPicker extends StatelessWidget {
       ),
     );
   }
+}
+
+class FirstLook extends StatefulWidget {
+  const FirstLook({super.key, required this.child, this.wait = const Duration(milliseconds: 350)});
+
+  final Widget child;
+  final Duration wait;
+
+  @override
+  State<FirstLook> createState() => _FirstLookState();
+}
+
+class _FirstLookState extends State<FirstLook> {
+  late final Timer _wait;
+  bool _seen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _wait = Timer(widget.wait, () => setState(() => _seen = true));
+  }
+
+  @override
+  void dispose() {
+    _wait.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AbsorbPointer(absorbing: !_seen, child: widget.child);
 }

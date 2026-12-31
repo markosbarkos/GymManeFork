@@ -555,7 +555,7 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
   void finishSession() {
     _guideTimer?.cancel();
     final g = guide;
-    if (guiding && g != null && g.phase == Phase.work) _bankRunning(g);
+    if (guiding && g != null && (g.phase == Phase.work || g.phase == Phase.turn)) _bankRunning(g);
     session?.guide = null;
     super.finishSession();
   }
@@ -563,6 +563,10 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
   void _bankRunning(GuideClock g) {
     final ex = currentExercise!, st = ex.sets[g.set];
     if (st.done) return;
+    if (g.phase == Phase.turn) {
+      st.done = true;
+      return;
+    }
     _clockSet(st, g);
     if (g.counted) {
       if (g.side > 0) {

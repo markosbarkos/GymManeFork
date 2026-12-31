@@ -70,6 +70,22 @@ void main() {
     expect(fit.sessionPaused, false);
   });
 
+  test('QA-069m a workout paused since yesterday waits on Home, one paused just now is opened', () {
+    fit.guided = true;
+    fit.startPicking();
+    fit.togglePick('I4hDWkc');
+    fit.startSession();
+    fit.guideSkip();
+    fit.parkSession();
+    killAndReopen();
+    expect((fit.route, fit.sessionPaused), ('session', true));
+    fit.session!.lastDoneAt = DateTime.now().subtract(const Duration(hours: 20));
+    killAndReopen();
+    expect((fit.route, fit.sessionParked, fit.today.kind), ('home', true, TodayKind.parked));
+    fit.resumeSession();
+    expect((fit.route, fit.sessionSetCount.done), ('session', 1));
+  });
+
   test('a paused workout comes back paused, not silently running', () {
     startAndLog();
     fit.toggleSessionPause();
@@ -164,6 +180,20 @@ void main() {
 
       expect((fit.guide!.phase, fit.session!.exercises.first.sets.first.done), (Phase.rest, true));
       expect(fit.sessionPaused, false);
+    });
+
+    test('QA-069e two quick taps on Continue in the notification log one set', () async {
+      fit.discardSession();
+      fit.setBySets(true);
+      fit.startPicking();
+      fit.togglePick('I4hDWkc');
+      fit.startSession();
+      LiveWorkout.tapped('skip');
+      LiveWorkout.tapped('skip');
+      expect((fit.guide!.phase, fit.sessionSetCount.done), (Phase.rest, 1));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      LiveWorkout.tapped('skip');
+      expect((fit.guide!.phase, fit.guide!.set), (Phase.work, 1));
     });
 
     test('skip counts when the app was killed before it could act', () {

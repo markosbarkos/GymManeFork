@@ -411,10 +411,10 @@ void main() {
       });
 
       test('saca los días que más entrenas y la hora de siempre', () {
-        final monday = DateTime(2026, 9, 7, 20, 0);
+        final today = todayDate(), monday = shiftDays(today, 1 - today.weekday - 21);
         for (var week = 0; week < 3; week++) {
-          logAt(monday.add(Duration(days: 7 * week)), 60);
-          logAt(monday.add(Duration(days: 7 * week + 2)), 60);
+          logAt(shiftDays(monday, 7 * week).copyWith(hour: 20), 60);
+          logAt(shiftDays(monday, 7 * week + 2).copyWith(hour: 20), 60);
         }
         expect(fit.usualWeekdays, [1, 3]);
         expect(fit.usualStartMinute, 19 * 60);

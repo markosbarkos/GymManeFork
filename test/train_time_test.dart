@@ -51,6 +51,19 @@ void main() {
     expect(fit.muscleSecondsFrom(day, day)['chest'], 0);
   });
 
+  test('QA-069i a set that was cut short counts the time that was done, not the planned one', () {
+    final plank = fit.exerciseById('plank-hold')!, day = todayDate().add(const Duration(hours: 9));
+    fit.sessions.add(LoggedSession(day, 600, [
+      LoggedExercise(plank.id, plank.name, plank.primary, [for (var i = 0; i < 3; i++) LoggedSet(0, 0, sec: 10, work: 30)]),
+      LoggedExercise(bench.id, bench.name, bench.primary, [for (var i = 0; i < 3; i++) LoggedSet(5, 40, work: 40)]),
+    ]));
+    final times = fit.muscleSecondsFrom(day, day);
+    expect(times[plank.primary], closeTo(600 * 30 / 90, 0.01), reason: '3 x 10 s next to 3 x 5 reps of 4 s');
+    expect(times['chest'], closeTo(600 * 60 / 90, 0.01));
+    final short = LoggedSession(day, 0, [LoggedExercise(plank.id, plank.name, plank.primary, [LoggedSet(0, 0, sec: 10, work: 30)])]);
+    expect(fit.trainedSeconds(short), 10, reason: 'also when the workout has no length of its own');
+  });
+
   test('week, month and year cover every day once', () {
     for (final start in [DateTime.monday, DateTime.sunday, DateTime.saturday]) {
       fit.weekStartDay = start;

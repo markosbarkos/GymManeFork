@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -270,6 +271,67 @@ void main() {
       expect((fit.route, fit.today.kind), ('home', TodayKind.course));
     });
   }
+
+  testWidgets('QA-061 the app opens again on "How was it?", two quick taps answer once', (tester) async {
+    fit.startCourse();
+    while (!fit.session!.complete) {
+      final g = fit.guide!;
+      g.counted || g.phase != Phase.work ? fit.guideSkip() : fit.guidePass();
+    }
+    final saved = jsonDecode(jsonEncode(Store.finite(fit.toJson()))) as Map<String, dynamic>;
+    fit.resetAllData();
+    fit.loadFromStore(saved);
+    await show(tester, const Size(412, 892));
+    expect(find.text(t.howWasIt), findsOneWidget);
+    final right = find.text(titleCase(t.wasRight));
+    await tester.tap(right);
+    await tester.tap(right, warnIfMissed: false);
+    await settle(tester);
+    expect((fit.route, fit.session, fit.course!.count, fit.sessions.single.felt), ('home', null, 1, 0));
+    expect(find.text(t.howWasIt), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-078 a second quick tap on the last Continue does not answer "Too hard"', (tester) async {
+    fit.startCourse();
+    while (fit.session!.exercises.expand((e) => e.sets).where((st) => st.open).length > 1 || fit.guide!.phase != Phase.work) {
+      final g = fit.guide!;
+      g.counted || g.phase != Phase.work ? fit.guideSkip() : fit.guidePass();
+    }
+    await show(tester, const Size(412, 892));
+    final at = tester.getCenter(find.text(titleCase(t.continueBtn)));
+    for (var i = 0; i < 2; i++) {
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 80));
+    }
+    await settle(tester);
+    expect(find.text(t.howWasIt), findsOneWidget);
+    expect((fit.course!.count, fit.sessions.single.felt), (0, null));
+    await tester.tap(find.text(titleCase(t.wasEasy)));
+    await settle(tester);
+    expect((fit.route, fit.course!.count, fit.sessions.single.felt), ('home', 1, 1));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-069k "A few more hours" are over when the app comes back', (tester) async {
+    fit.courseWait(CourseWait.later);
+    if (fit.courseDay != CourseDay.later) return;
+    await show(tester, const Size(412, 892));
+    expect(find.text(t.laterToday), findsOneWidget);
+    fit.course!
+      ..askAt = DateTime.now().subtract(const Duration(minutes: 1))
+      ..count = 1;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect((fit.courseDay, find.text(t.laterToday).evaluate().length), (CourseDay.ask, 0));
+    expect(find.text(t.readyAgain), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
 
   testWidgets('two places have a switch, and the moves follow it', (tester) async {
     fit.toggleSpot('gym');

@@ -596,6 +596,8 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
   DateTime _phaseStart = DateTime.now();
   int _pausedMs = 0;
   DateTime? _pausedAt;
+  DateTime? _away;
+  int _awayMs = 0;
   int _shownLeft = -1;
   bool _finished = false;
   Duration _total = Duration.zero;
@@ -695,10 +697,11 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
     HapticFeedback.selectionClick();
     setState(() {
       if (_pausedAt == null) {
-        _pausedAt = DateTime.now();
+        _pausedAt = _away = DateTime.now();
       } else {
         _pausedMs += DateTime.now().difference(_pausedAt!).inMilliseconds;
-        _pausedAt = null;
+        _awayMs += DateTime.now().difference(_away!).inMilliseconds;
+        _pausedAt = _away = null;
       }
     });
   }
@@ -706,13 +709,14 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
   void _finish() {
     if (_finished) return;
     _timer?.cancel();
-    final now = DateTime.now();
+    if (_paused) _togglePause();
+    final now = DateTime.now(), start = _start.add(Duration(milliseconds: _awayMs));
     final done = [for (final e in _done.entries) (step: _phases[e.key].step, seconds: e.value.seconds, to: e.value.to)];
-    fit.logCircuit(_c, done, _start, now);
+    fit.logCircuit(_c, done, start, now);
     HapticFeedback.heavyImpact();
     setState(() {
       _finished = true;
-      _total = now.difference(_start);
+      _total = now.difference(start);
     });
   }
 
