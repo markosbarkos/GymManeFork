@@ -128,7 +128,7 @@ Where everything is. How it works together is in [ARCHITECTURE.md](ARCHITECTURE.
 | Today's own workout (`my-workout`) | `MyWorkoutScreen` in `lib/screens/today_card.dart` | |
 | Course (`course`) | `lib/screens/course_screen.dart` | `course_sheets.dart` |
 | Ready to train (`ready`) | `lib/screens/ready_screen.dart` | |
-| Exercises (`exercises`) | `lib/screens/exercises_screen.dart` | filters, create and edit own exercises |
+| Exercises (`exercises`) | `lib/screens/exercises_screen.dart` | filters, create and edit own exercises, `pick_bar.dart` (several picked) |
 | One exercise (`exercise-detail`) | `lib/screens/exercise_detail_screen.dart` with part `exercise_card.dart` (phone layout) | `guide_art.dart`, `body_map.dart`, `progression_sheet.dart`, `exercise_history_sheet.dart`, `detailed_targets.dart` |
 | Pick muscles (`train`) | `lib/screens/train_screen.dart` | `exercise_picker.dart` |
 | Workout (`session`) | `lib/screens/session_screen.dart` chooses: `guide_screen.dart` while it runs, `log_screen.dart` for entering by hand, the summary and "How was it?" at the end | `guide_kit.dart`, `guide_sheets.dart`, `workout_notes.dart` |
@@ -159,7 +159,7 @@ Attention: the route `settings` is the **profile**, and `preferences` is **Setti
 
 | Group | Files |
 |---|---|
-| **Kits** | `look_kit.dart`, `ui_kit.dart`, `tones.dart`, `glass.dart`, `line_tile.dart`, `sheet_page.dart`, `svg_icon.dart` |
+| **Kits** | `look_kit.dart`, `ui_kit.dart`, `tones.dart`, `glass.dart`, `line_tile.dart`, `sheet_page.dart`, `svg_icon.dart`, `pick_bar.dart` (bottom bar glass, bar for picked things) |
 | **Motion** | `entrance.dart`, `rolling_text.dart`, `scroll_away.dart` (Home cards shrink while scrolling), `rest_glow.dart`, `celebration.dart`, `shimmer.dart`, `name_ticker.dart` |
 | **Input** | `wheels.dart`, `ruler_picker.dart`, `body_rulers.dart`, `dialogs.dart`, `when_row.dart`, `keyboard_guard.dart`, `paste_back.dart` |
 | **Messages** | `liquid_notch.dart` |

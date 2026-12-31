@@ -10717,6 +10717,18 @@ abstract class AppLocalizations {
   /// **'Yes: Settings › {section} › “{row}”. Hold and drag the sections, or turn off the ones you don’t use.'**
   String helpHomeOrderA(String section, String row);
 
+  /// No description provided for @helpPickQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I pick several exercises at once?'**
+  String get helpPickQ;
+
+  /// No description provided for @helpPickA.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes: in Exercises, hold one, then tap the others. Play starts them, Save keeps them as a workout.'**
+  String get helpPickA;
+
   /// No description provided for @helpCustomQ.
   ///
   /// In en, this message translates to:
@@ -16686,6 +16698,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n, plural, one{1 picked} other{{n} picked}}'**
   String itemsPicked(int n);
+
+  /// No description provided for @pickSeveral.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick several'**
+  String get pickSeveral;
 
   /// No description provided for @howHard.
   ///

@@ -62,6 +62,7 @@ List<HelpTopic> helpTopics() {
     HelpTopic('keep', t.helpKeepQ, t.helpKeepA(t.keepCounting), go: fit.goExercises),
     HelpTopic('plates', t.helpPlatesQ, t.helpPlatesA(t.placesLabel), go: fit.goPlaces),
     HelpTopic('homeOrder', t.helpHomeOrderQ, t.helpHomeOrderA(s('home'), t.homeOrderRow), section: 'home'),
+    HelpTopic('pick', t.helpPickQ, t.helpPickA, go: fit.goExercises),
     HelpTopic('custom', t.helpCustomQ, t.helpCustomA(titleCase(t.newExercise)), go: fit.goExercises),
     HelpTopic('warmup', t.helpWarmupQ, t.helpWarmupA(own, t.autoWarmup),
         go: fit.goExercises),

@@ -1065,6 +1065,7 @@ class FitState extends FitCore
     notifSoundNames.clear();
     favorites.clear();
     sessionPicks.clear();
+    _choosing = false;
     selectedMuscles.clear();
     profile = Profile();
     showFocus = true;
@@ -1866,6 +1867,10 @@ class FitState extends FitCore
   }
 
   bool handleBack() {
+    if (choosing) {
+      stopChoosing();
+      return true;
+    }
     switch (route) {
       case 'exercise-detail':
         closeExerciseDetail();

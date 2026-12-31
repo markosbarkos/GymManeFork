@@ -4,6 +4,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   final List<String> selectedMuscles = [];
   final Set<String> sessionPicks = {};
   final Map<String, String> _pickOrigin = {};
+  bool _choosing = false;
   String trainStep = 'select';
   String? trainKind;
   WorkoutSession? session;
@@ -289,7 +290,79 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
 
   void togglePick(String id) {
     if (!sessionPicks.remove(id)) sessionPicks.add(id);
+    if (sessionPicks.isEmpty) _choosing = false;
     notifyListeners();
+  }
+
+  bool get choosing => _choosing && route == 'exercises';
+
+  void startChoosing(String id) {
+    if (choosing) return togglePick(id);
+    logDay = null;
+    trainKind = null;
+    selectedMuscles.clear();
+    _setPicks([?exerciseById(id)]);
+    _choosing = sessionPicks.isNotEmpty;
+    notifyListeners();
+  }
+
+  void stopChoosing() {
+    _choosing = false;
+    _setPicks(const []);
+    notifyListeners();
+  }
+
+  @override
+  void _leave() {
+    _choosing = false;
+    super._leave();
+  }
+
+  @override
+  void _stepBack([String fallback = 'home']) {
+    _choosing = false;
+    super._stepBack(fallback);
+  }
+
+  @override
+  void resetRoute(String r) {
+    _choosing = false;
+    super.resetRoute(r);
+  }
+
+  void playChosen() => startWithExercises(sessionPicks.toList());
+
+  String get chosenName {
+    final count = <String, int>{};
+    for (final id in sessionPicks) {
+      final ex = exerciseById(id);
+      if (ex != null) count[ex.primary] = (count[ex.primary] ?? 0) + 1;
+    }
+    final seat = {for (final (i, m) in count.keys.indexed) m: i};
+    final muscles = count.keys.toList()
+      ..sort((a, b) => count[a] == count[b] ? seat[a]!.compareTo(seat[b]!) : count[b]!.compareTo(count[a]!));
+    if (muscles.isEmpty) return t.newRoutineName;
+    final family = {for (final m in muscles) muscleFamily(m)};
+    final name = muscles.length > 2 && family.length == 1 ? t.family(family.first) : musclesTitle(muscles);
+    final taken = {for (final r in routines) r.name};
+    if (!taken.contains(name)) return name;
+    var n = 2;
+    while (taken.contains('$name $n')) {
+      n++;
+    }
+    return '$name $n';
+  }
+
+  String saveChosen(String name) {
+    final ids = [for (final id in sessionPicks) if (exerciseById(id) != null) id];
+    if (ids.isEmpty) return '';
+    final id = createRoutine(name);
+    for (final ex in ids) {
+      addRoutineSlot(id, ex);
+    }
+    stopChoosing();
+    persistNow();
+    return id;
   }
 
   bool isPicked(String id) => sessionPicks.contains(id);
@@ -2098,28 +2171,38 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
 
   bool get sessionOpen => session != null && !session!.complete;
 
-  void startWithExercise(String id) {
+  void startWithExercise(String id) => startWithExercises([id]);
+
+  void startWithExercises(List<String> ids) {
+    if (ids.isEmpty) return;
     if (sessionOpen) {
-      addExerciseToSession(id);
-      goToExercise(session!.exercises.indexWhere((e) => e.id == id));
+      final first = _firstNew(ids);
+      addExercisesToSession(ids);
+      goToExercise(session!.exercises.indexWhere((e) => e.id == first));
       resumeSession();
       return;
     }
     trainKind = null;
     sessionPicks
       ..clear()
-      ..add(id);
+      ..addAll(ids);
     logDay = null;
     startSession();
   }
 
-  void addExerciseToSession(String id) {
+  String _firstNew(List<String> ids) =>
+      ids.firstWhere((id) => !inSession(id) && exerciseById(id) != null, orElse: () => ids.first);
+
+  void addExerciseToSession(String id) => addExercisesToSession([id]);
+
+  void addExercisesToSession(List<String> ids) {
     final s = session;
-    final ex = exerciseById(id);
-    if (s == null || ex == null || s.exercises.any((e) => e.id == id)) return;
+    final fresh = [for (final id in ids) if (!inSession(id)) ?exerciseById(id)];
+    if (s == null || fresh.isEmpty) return;
     final chain = chainAt(s.currentIndex);
     final at = chain.isEmpty ? s.exercises.length : chain.last + 1;
-    s.exercises.insert(at, SessionExercise(ex.id, ex.name, ex.primary, _openingSets(id)));
+    s.exercises.insertAll(
+        at, [for (final ex in fresh) SessionExercise(ex.id, ex.name, ex.primary, _openingSets(ex.id))]);
     _advanceTimer?.cancel();
     s.currentIndex = at;
     persistNow();

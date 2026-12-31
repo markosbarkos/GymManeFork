@@ -109,6 +109,17 @@ const List<Muscle> kMuscles = [
 
 String muscleLabel(String id) => t.muscle(id);
 
+String musclesTitle(List<String> muscles) {
+  final names = [for (final m in muscles) muscleLabel(m)];
+  return switch (names.length) {
+    0 => '',
+    1 => names.first,
+    2 => t.twoMuscles(names.first, names.last.toLowerCase()),
+    3 => t.twoMuscles('${names[0]}, ${names[1].toLowerCase()}', names[2].toLowerCase()),
+    _ => t.fullBody,
+  };
+}
+
 String exerciseName(Exercise e) => e.name;
 
 List<String> exerciseSteps(Exercise e) => e.steps;

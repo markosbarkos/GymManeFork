@@ -173,13 +173,7 @@ class _TrainScreenState extends State<TrainScreen> {
   String get _title {
     final kind = fit.trainKind;
     if (kind != null) return kind == 'cardio' ? t.cardioFocus : t.warmupFocus;
-    final names = [for (final m in fit.selectedMuscles) t.muscle(m)];
-    return switch (names.length) {
-      0 => t.yourWorkout,
-      1 => names.first,
-      2 => t.twoMuscles(names.first, names.last.toLowerCase()),
-      _ => names.length > 3 ? t.fullBody : t.twoMuscles('${names[0]}, ${names[1].toLowerCase()}', names[2].toLowerCase()),
-    };
+    return fit.selectedMuscles.isEmpty ? t.yourWorkout : musclesTitle(fit.selectedMuscles);
   }
 
   Widget _review(BuildContext context, GymColors gc) {
