@@ -125,6 +125,24 @@ void main() {
     }
   });
 
+  test('QA-114 steps of the weeks in which the app stayed closed are read later', () async {
+    rig.granted.add('steps');
+    var asked = 0;
+    rig.health['steps'] = (args) {
+      asked = (args['ranges'] as List).length;
+      return [for (final _ in args['ranges'] as List) 5000];
+    };
+    fit.stepsOn = true;
+    fit.stepsByDay[key(20)] = 7000;
+    fit.stepsBandDays.add(key(20));
+    await fit.persistNow();
+    rig.restart();
+    await fit.refreshSteps();
+    expect(fit.stepsByDay, {for (var i = 0; i <= 20; i++) key(i): 5000});
+    await fit.refreshSteps();
+    expect(asked, 7);
+  });
+
   test('QA-109g the hourly job leaves the data, the fast and its alert alone, and the app takes its find over once', () async {
     final noon = day(1).add(const Duration(hours: 12));
     final x = FakeXiaomi(DateTime.now());
