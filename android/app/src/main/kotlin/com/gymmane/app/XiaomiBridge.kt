@@ -1,6 +1,7 @@
 package com.gymmane.app
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Handler
@@ -107,7 +108,7 @@ object XiaomiBridge {
 
     private fun front(activity: Activity): Boolean = try {
         val flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        activity.startActivity(Intent(activity, MainActivity::class.java).addFlags(flags))
+        activity.startActivity(Intent.makeMainActivity(ComponentName(activity, MainActivity::class.java)).addFlags(flags))
         true
     } catch (_: RuntimeException) {
         false
