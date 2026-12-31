@@ -120,6 +120,11 @@ An option further down in Settings, "Improve course with AI", and the button aft
 
 The owner does not want a line about seeing a doctor.
 
+## After 1.2.0
+
+### 23. A new design for the course page
+The owner on 2026-12-31: a long line of steps is boring and not structured well. Wanted: a new design once 1.2.0 is done. A picture first, then building. `lib/screens/course_screen.dart`, `lib/widgets/course_sheets.dart`.
+
 ## Ideas from the long coach test (by Claude, not asked for)
 
 They came up while testing the course and were left out, because they are new functions or need a decision.
