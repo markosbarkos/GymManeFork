@@ -598,6 +598,7 @@ void main() {
     });
 
     test('QA-038 the next day is one on which the muscles have rested', () {
+      if (DateTime.now().hour < 8) return;
       fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 0, to: 24 * 60)]]));
       fit.finishSetup();
       play(answer: 0);

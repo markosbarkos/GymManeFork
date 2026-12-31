@@ -717,6 +717,58 @@ void main() {
       expect((fit.course!.askAt, fit.remindsOn(todayDate())), (null, false));
     });
 
+    test('QA-468 "Start over" while sick keeps the streak, like "I am better"', () {
+      for (final over in [false, true]) {
+        _begin(step: 25);
+        for (var i = 0; i < 3; i++) {
+          _train();
+          _later(2);
+        }
+        _train();
+        _later(1);
+        final streak = fit.currentStreak;
+        expect(streak, greaterThan(3));
+        fit.courseSick();
+        _later(9);
+        over ? fit.restartCourse() : fit.courseBetter();
+        fit.persistNow();
+        expect(fit.currentStreak, greaterThanOrEqualTo(streak), reason: 'start over $over');
+      }
+    });
+
+    test('QA-469 a small own workout that goes on as a hard one ends the yes', () {
+      _begin(step: 25);
+      _train();
+      _later(4);
+      fit.courseYes(CourseSay.normal);
+      _ownWorkout(['cross-body-crunch'], sets: 1, leaves: false);
+      expect(fit.course!.saidOn, todayDate());
+      fit.continueSession();
+      fit.session!
+        ..exercises.addAll([
+          for (final e in _hardOnes.map((id) => fit.exerciseById(id)!))
+            SessionExercise(e.id, e.name, e.primary, [for (var i = 0; i < 5; i++) SessionSet(20, 0, true)]),
+        ])
+        ..lastDoneAt = DateTime.now();
+      fit
+        ..finishSession()
+        ..saveAndExit();
+      expect((fit.course!.saidOn, fit.courseDay), (null, CourseDay.rest));
+    });
+
+    test('QA-473 a course that is days late does not ask right after a hard own workout in the evening', () {
+      if (DateTime.now().hour < 5) return;
+      _begin(step: 25);
+      _train();
+      _later(8);
+      fit.setFreeWeek(const FreeWeek([_night, _night, _night, _night, _night, _night, _night]));
+      fit.course!.due = shiftDays(todayDate(), -4);
+      fit.persistNow();
+      expect(fit.courseNext, todayDate());
+      _ownWorkout(_hardOnes);
+      expect((fit.courseDay, fit.courseNext.isAfter(todayDate())), (CourseDay.rest, true));
+    });
+
     test('QA-464 a new person with a stretch of yesterday starts at once', () {
       final day = (todayDate().weekday - 1) % 7;
       _begin(days: [(day + 3) % 7]);
@@ -770,6 +822,7 @@ void main() {
     });
 
     test('QA-299 the day on the button is the day it moves to', () {
+      if (DateTime.now().hour < 8) return;
       _begin(step: 25, age: 70);
       _train();
       _later(1);

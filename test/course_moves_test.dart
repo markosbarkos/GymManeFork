@@ -1002,6 +1002,7 @@ void main() {
       fit.finishSession();
       final id = fit.saveSessionAsRoutine('Mine');
       expect(fit.routines.firstWhere((r) => r.id == id).exerciseIds, work);
+      expect(fit.sessionEditedRoutine, isFalse);
     });
 
     test('QA-390 a warm-up teaches nothing and is never skipped for good', () {

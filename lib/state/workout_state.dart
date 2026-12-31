@@ -2372,6 +2372,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
         if (used.add(kept)) out.add((slot: kept, e: e, keep: true));
         continue;
       }
+      if (session?.course != null && !e.sets.any((st) => st.counts)) continue;
       out.add((slot: null, e: e, keep: false));
     }
     return out;

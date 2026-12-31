@@ -895,7 +895,7 @@ void main() {
       for (final says in [0, 1]) {
         for (final (days, rests) in [(5, false), (28, false), (29, true), (90, true)]) {
           _begin();
-          final kg = fit.firstWeight(id), today = DateTime.now().subtract(const Duration(hours: 1));
+          final kg = fit.firstWeight(id), today = DateTime.now().subtract(const Duration(minutes: 5));
           DateTime ago(int n) => DateTime(today.year, today.month, today.day - n, today.hour, today.minute);
           for (var n = days + 9; n > 0; n -= 3) {
             if (n > days) _trained(id, [LoggedSet(10, kg), LoggedSet(10, kg)], ago(days + (n - days)), felt: 0);
@@ -945,6 +945,67 @@ void main() {
         last = (kg, reps);
       }
       expect(last.$1 * (1 + last.$2 / 30), greaterThan(start * 1.08), reason: '$age');
+    }
+  });
+
+  test('QA-470 "Too hard" asks for less also when the new move of the step was left out', () {
+    var seen = 0;
+    for (var step = 5; step < 60; step++) {
+      _begin(spot: 'home');
+      final c = fit.course!..step = step, fresh = fit.courseNewMove(step);
+      if (fresh == null) continue;
+      c.learned.addAll([for (final m in fit.courseStepMoves(step)) if (m.ex.id != fresh.id) m.ex.id]);
+      final ids = [for (final m in fit.courseStepMoves(step)) if (m.ex.id != fresh.id && !fit.takesWeight(m.ex.id)) m.ex.id];
+      for (final id in ids) {
+        final timed = fit.modeOf(id).isNotEmpty;
+        _trained(id, [for (var i = 0; i < 2; i++) timed ? LoggedSet(0, 0, sec: 40) : LoggedSet(14, 0)],
+            DateTime.now().subtract(const Duration(days: 3)), felt: -1);
+      }
+      for (final m in fit.courseMoves(tired: const {}).where((m) => ids.contains(m.ex.id))) {
+        final had = fit.modeOf(m.ex.id).isNotEmpty ? 40 : 14 * fit.paceOf(m.ex.id);
+        seen++;
+        expect(m.seconds, lessThan(had), reason: '$step ${m.ex.name}');
+      }
+    }
+    expect(seen, greaterThan(20));
+  });
+
+  test('QA-471 the first time with a long hold in each rep is not longer than a minute', () {
+    var seen = 0;
+    for (final (spot, items) in [('gym', null), ('home', {'mat', 'chair', 'dumb'})]) {
+      _begin(spot: spot, items: items);
+      for (final e in fit.allExercises.where((e) => fit.takesWeight(e.id))) {
+        while (fit.repHoldFor(e.id) < 10) {
+          fit.cycleRepHold(e.id, 1);
+        }
+      }
+      for (var step = 8; step < 80; step += 6) {
+        fit.course!.step = step;
+        for (final m in fit.courseMoves(tired: const {}).where((m) => fit.takesWeight(m.ex.id))) {
+          seen++;
+          expect(fit.courseExercise(m).sets.first.weakReps * fit.paceOf(m.ex.id), lessThanOrEqualTo(60),
+              reason: '$spot $step ${m.ex.name}');
+        }
+      }
+    }
+    expect(seen, greaterThan(20));
+  });
+
+  test('QA-472 "Too hard" in a light week holds the weight in the next normal workout', () {
+    const id = 'one-arm-dumbbell-row';
+    for (final (felt, rises) in [(0, true), (-1, false)]) {
+      _begin();
+      final c = fit.course!, today = todayDate(), kg = fit.firstWeight(id);
+      DateTime ago(int n) => DateTime.now().subtract(Duration(days: n));
+      for (final n in [21, 18]) {
+        _trained(id, [LoggedSet(12, kg), LoggedSet(12, kg)], ago(n), felt: 0);
+      }
+      c.easyWeek = DateTime(today.year, today.month, today.day - 12);
+      _trained(id, [LoggedSet(12, kg)], ago(9), felt: felt);
+      fit.sessions.add(LoggedSession.fromJson({...fit.sessions.removeLast().toJson(), 'dl': true}));
+      _trained('7zdxRTl', [LoggedSet(10, 40)], ago(3), felt: 0);
+      final (now, reps) = _next(id);
+      expect(now > kg || reps > 12, rises, reason: '$felt: $now x $reps');
     }
   });
 

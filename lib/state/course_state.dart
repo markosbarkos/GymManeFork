@@ -180,6 +180,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   void restartCourse() {
     final spot = course?.spot ?? '', goal = course?.goal ?? 0, parts = course?.partsDone ?? 0;
     session?.course = null;
+    if (course?.sick != null) _markSick(course!.sick!);
     course = Course(made: DateTime.now())
       ..due = todayDate()
       ..brisk = true
@@ -697,7 +698,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   double _workSeconds(Exercise e, CourseSlot slot, int n, CourseStep s, {required bool known, int? base}) {
     final c = course!, own = hardnessOf(e);
     final first = isTimed(e.id) ? _firstSeconds : _firstReps * paceOf(e.id);
-    if (own == null) return known ? _extraSeconds.toDouble() : first;
+    if (own == null) return known ? _extraSeconds.toDouble() : math.min(kCourseLongSet.toDouble(), first);
     final main = _mainOwn(s, slot);
     final want = c.secondsAt(n, slot,
         own: own,
@@ -722,8 +723,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   double _nearLast(Exercise e, double want, _Had had, {required bool longer}) {
     final one = isTimed(e.id) ? _moreHold / 2 : paceOf(e.id);
     final rises = !had.hard && !_stays && had.whole;
-    if (_meetsNew) return rises ? had.done : math.min(want, had.done);
     final less = math.min(had.done * _afterHard, had.done - (isTimed(e.id) ? 0 : one));
+    if (_meetsNew) return rises ? had.done : math.min(want, had.hard ? less : had.done);
     if (!rises) return math.min(want, had.hard ? less : had.done);
     final most = had.done + math.max(had.done * _moreShare, isTimed(e.id) ? _moreHold : 2 * one);
     final least = math.max(had.done, longer && had.before > 0 ? had.before + one : 0);
@@ -1195,7 +1196,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
           easy && step <= _smallStep ||
           step <= _midStep && !now.own && !rare && _findsKg(id) ||
           now.reps >= long && (easy || step <= _bigStep)) {
-        return (up, fits.clamp(at, math.max(at, now.reps.floor())));
+        return (up, fits.clamp(at, math.max(at, math.min(long, now.reps.floor()))));
       }
     }
     final had = did + (short ? math.min(0, now.felt) : 0);
@@ -1275,17 +1276,25 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   List<_Lift> _liftedOf(String id) {
     final light = _lightExercises, out = <_Lift>[], reach = _maySink ? _sunkReach : 1;
+    var hard = false;
     for (final h in exerciseHistory(id)) {
       final work = [for (final x in h.ex.workingSets) if (x.reps > 0 && x.weight > 0) x];
-      if (work.isEmpty || light.contains(h.ex)) continue;
+      if (work.isEmpty) continue;
       final s = _sessionWith(h), at = s?.date ?? h.date;
+      if (light.contains(h.ex)) {
+        hard = hard || out.isEmpty && s?.felt == -1;
+        continue;
+      }
       if (out.isNotEmpty && _beforeBreak(dayOf(at))) break;
       final top = work.map((x) => x.weight).reduce(math.max);
       final heavy = [for (final x in work) if (x.weight == top) x.reps];
-      if (out.length == 1 && out.first.soft && (out.first.kg - top).abs() < 0.01) out.clear();
+      if (out.length == 1 && out.first.soft && (out.first.kg - top).abs() < 0.01) {
+        hard = out.first.felt < 0;
+        out.clear();
+      }
       final soft = !_shortOn(id, at) && course!.wasSoft(at);
       final reps = heavy.reduce((a, b) => a + b) / heavy.length;
-      out.add((at: at, kg: top, soft: soft, reps: reps, felt: s?.felt ?? 0, own: s?.course == null));
+      out.add((at: at, kg: top, soft: soft, reps: reps, felt: hard && out.isEmpty ? -1 : s?.felt ?? 0, own: s?.course == null));
       if (out.length == reach && !out.first.soft) break;
     }
     return out;
@@ -1453,7 +1462,10 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   bool get _heldBack {
     final c = course!, due = c.due, today = todayDate();
     if (due == null || daysBetween(due, today) < _waitMost) return false;
-    return _remember('courseHeld', () => courseMoves(tired: _tiredBy(_startOn(today))).length >= _heldLeast, (today, due));
+    final start = _startOn(today), now = DateTime.now();
+    bool enough(DateTime at) => courseMoves(tired: _tiredBy(at)).length >= _heldLeast;
+    return _remember('courseHeld', () => enough(start) && (!start.isBefore(now) || enough(now)),
+        (today, due, start.isBefore(now)));
   }
 
   bool get _easyToday => !_chosen && _readyForToday == ReadyCall.rest;
@@ -1569,15 +1581,20 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     _courseMoved();
   }
 
+  void _markSick(DateTime since) {
+    final today = todayDate();
+    for (var i = math.min(_sickMost, daysBetween(dayOf(since), today)); i > 0; i--) {
+      final day = shiftDays(today, -i);
+      if (!_trainedOn(day)) daysOff.putIfAbsent(dayIdOf(day), () => 'sick');
+    }
+  }
+
   void courseBetter() {
     final c = course, since = c?.sick;
     if (c == null || since == null) return;
     final now = DateTime.now(), today = todayDate();
     final long = daysBetween(dayOf(since), today) > kLightDays * 4;
-    for (var i = math.min(_sickMost, daysBetween(dayOf(since), today)); i > 0; i--) {
-      final day = shiftDays(today, -i);
-      if (!_trainedOn(day)) daysOff.putIfAbsent(dayIdOf(day), () => 'sick');
-    }
+    _markSick(since);
     c.sick = null;
     if (long) _countAway(c, now);
     c
@@ -1841,7 +1858,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     if (s == null || s.complete) return;
     final again = s.reopened != null;
     if (s.course != null) course?.open = s;
-    final own = !again && s.course == null, rested = own && _mayTire;
+    final own = !again && s.course == null, rested = s.course == null && !s.fromHistory && _mayTire;
     super.finishSession();
     if (own && _filed != null) _learnOwn(_filed!);
     if (rested && _tiredAt(DateTime.now())) _forgetYes();
