@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -270,6 +271,27 @@ void main() {
       expect((fit.route, fit.today.kind), ('home', TodayKind.course));
     });
   }
+
+  testWidgets('QA-061 the app opens again on "How was it?", two quick taps answer once', (tester) async {
+    fit.startCourse();
+    while (!fit.session!.complete) {
+      final g = fit.guide!;
+      g.counted || g.phase != Phase.work ? fit.guideSkip() : fit.guidePass();
+    }
+    final saved = jsonDecode(jsonEncode(Store.finite(fit.toJson()))) as Map<String, dynamic>;
+    fit.resetAllData();
+    fit.loadFromStore(saved);
+    await show(tester, const Size(412, 892));
+    expect(find.text(t.howWasIt), findsOneWidget);
+    final right = find.text(titleCase(t.wasRight));
+    await tester.tap(right);
+    await tester.tap(right, warnIfMissed: false);
+    await settle(tester);
+    expect((fit.route, fit.session, fit.course!.count, fit.sessions.single.felt), ('home', null, 1, 0));
+    expect(find.text(t.howWasIt), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
 
   testWidgets('two places have a switch, and the moves follow it', (tester) async {
     fit.toggleSpot('gym');
