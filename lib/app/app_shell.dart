@@ -103,6 +103,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   ui.Image? _blurred;
   bool _blurQueued = false;
   bool _changedUnder = false;
+  bool _started = false;
   Timer? _bandPoll;
   Timer? _nextDay;
   Duration _zone = DateTime.now().timeZoneOffset;
@@ -131,6 +132,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     _watchBand();
     _watchDay();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _started = true;
       _resumeRecovery();
       final text = await IncomingShare.take();
       if (text != null) _receive(text);
@@ -574,7 +576,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                     child: RepaintBoundary(
                       child: Material(
                         type: MaterialType.transparency,
-                        child: ListenableBuilder(listenable: fit, builder: (_, _) => _NavBar()),
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: _started ? 0 : 1, end: 1),
+                          duration: const Duration(milliseconds: 270),
+                          child: ListenableBuilder(listenable: fit, builder: (_, _) => _NavBar()),
+                          builder: (_, there, bar) => AbsorbPointer(absorbing: there < 1, child: bar),
+                        ),
                       ),
                     ),
                   ),

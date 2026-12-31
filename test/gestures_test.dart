@@ -16,6 +16,7 @@ import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/glass.dart';
 import 'package:gymmane/widgets/profile_facts.dart';
 import 'package:gymmane/widgets/ui_kit.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -207,6 +208,17 @@ void main() {
       await tester.tap(find.text(t.sectionGeneral));
       await settle(tester);
       expect(fit.route, 'preferences/general', reason: 'taps work again');
+      await close(tester);
+    });
+
+    testWidgets('on Done at the bottom, the bar that comes back is not tapped', (tester) async {
+      await start(tester, 'setup/free');
+      for (final gap in [40, 80, 160]) {
+        await twice(tester, tester.getCenter(find.byIcon(PhosphorIconsBold.check).last), gap: gap);
+        expect(fit.route, 'home', reason: 'after $gap ms');
+        fit.pushRoute('setup/free');
+        await settle(tester);
+      }
       await close(tester);
     });
 
