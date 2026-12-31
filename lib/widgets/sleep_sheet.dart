@@ -7,6 +7,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../l10n/l10n.dart';
 import '../models/sleep_night.dart';
 import '../screens/night_screen.dart';
+import '../services/health_metrics.dart';
 import '../services/vital_scale.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
@@ -180,18 +181,19 @@ class _SleepSheetState extends State<_SleepSheet> {
         padding: const EdgeInsetsDirectional.fromSTEB(22, 0, 14, 0),
         child: Row(children: [
           Expanded(child: FitText(t.healthLast7, style: AppTheme.f(16, weight: FontWeight.w800, color: gc.text))),
-          Pressable(
-            scale: 0.95,
-            onTap: () => openSleepTrend(context),
-            child: Container(
-              height: 44,
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 4, 0),
-              child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-                Text(average, style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary)),
-                Icon(PhosphorIconsRegular.caretRight, size: 16, color: gc.textSecondary),
-              ]),
+          if ((fit.healthByDay[HealthMetric.sleep]?.length ?? 0) > 1)
+            Pressable(
+              scale: 0.95,
+              onTap: () => openSleepTrend(context),
+              child: Container(
+                height: 44,
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 4, 0),
+                child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
+                  Text(average, style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary)),
+                  Icon(PhosphorIconsRegular.caretRight, size: 16, color: gc.textSecondary),
+                ]),
+              ),
             ),
-          ),
         ]),
       ),
       Padding(

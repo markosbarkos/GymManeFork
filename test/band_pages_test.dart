@@ -152,6 +152,7 @@ void main() {
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {
         calls.add(call.method);
+        if (call.method == 'pair') await Future<void>.delayed(const Duration(milliseconds: 200));
         return switch (call.method) {
           'canPair' || 'permission' || 'available' || 'granted' || 'start' => true,
           'pair' => {'id': 'AA:BB', 'name': 'Smart Band 11'},
@@ -165,7 +166,10 @@ void main() {
       expect(fit.strapLook, isTrue);
       expect(find.text('On the band: Settings › Share HR'), findsOneWidget);
       await tester.tap(find.text('Connect'));
+      await tester.tap(find.text('Connect'));
       await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(calls.where((c) => c == 'pair'), hasLength(1), reason: 'QA-193 two quick taps ask the phone once');
       expect((fit.strapId, fit.strapName), ('AA:BB', 'Smart Band 11'));
       expect(find.text('Connecting…'), findsOneWidget);
       HeartRate.strap.bpm.value = 77;

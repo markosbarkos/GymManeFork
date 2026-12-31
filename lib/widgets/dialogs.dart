@@ -17,6 +17,7 @@ AlertDialog appDialog(
   required List<Widget> actions,
 }) =>
     AlertDialog(
+      scrollable: true,
       backgroundColor: gc.bgRaised,
       insetPadding: const EdgeInsets.symmetric(horizontal: 28),
       titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 10),
@@ -180,7 +181,16 @@ Future<({double? value, bool switched})> askNumberOr(
   Future<void>.delayed(const Duration(milliseconds: 600), controller.dispose);
 
   if (raw == _switchMode) return (value: null, switched: true);
-  return (value: double.tryParse((raw ?? '').trim().replaceAll(',', '.')), switched: false);
+  return (value: readNumber(raw ?? ''), switched: false);
+}
+
+double? readNumber(String typed) {
+  var text = typed.replaceAll(RegExp(r'\s'), '');
+  final dot = text.lastIndexOf('.'), comma = text.lastIndexOf(',');
+  if (dot >= 0 && comma >= 0) text = text.replaceAll(dot > comma ? ',' : '.', '');
+  if (RegExp(r'^[1-9]\d{0,2}(,\d{3})+$').hasMatch(text)) text = text.replaceAll(',', '');
+  final v = double.tryParse(text.replaceAll(',', '.'));
+  return v == null || !v.isFinite ? null : v;
 }
 
 void showSaveTrouble(BuildContext context) =>

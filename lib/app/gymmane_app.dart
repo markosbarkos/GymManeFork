@@ -4,12 +4,12 @@ import 'package:flutter/cupertino.dart' show DefaultCupertinoLocalizations;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart' show SemanticsBinding;
 
 import '../l10n/l10n.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../widgets/glass.dart';
 import '../widgets/keyboard_guard.dart';
 import 'app_shell.dart';
 import 'desktop.dart';
@@ -74,9 +74,8 @@ class _GymManeAppState extends State<GymManeApp> {
               textScaler: TextScaler.linear(system * fit.textFactor),
               disableAnimations: media.disableAnimations || fit.calmMotion,
             ),
-            child: ValueListenableBuilder(
-              valueListenable: _pause.on,
-              builder: (_, on, child) => AbsorbPointer(absorbing: on, child: child),
+            child: SecondTap(
+              stops: () => _pause.on,
               child: kIsWeb ? _WebFrame(child: child!) : KeyboardGuard(child: _ButtonNavScrim(child: child!)),
             ),
           );
@@ -89,20 +88,16 @@ class _GymManeAppState extends State<GymManeApp> {
 }
 
 class _TapPause extends NavigatorObserver {
-  final on = ValueNotifier(false);
   Timer? _end;
 
+  bool get on => _end?.isActive ?? false;
+
   void start() {
-    if (!SemanticsBinding.instance.disableAnimations) return;
-    on.value = true;
     _end?.cancel();
-    _end = Timer(const Duration(milliseconds: 266), () => on.value = false);
+    _end = Timer(const Duration(milliseconds: 266), () {});
   }
 
-  void dispose() {
-    _end?.cancel();
-    on.dispose();
-  }
+  void dispose() => _end?.cancel();
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {

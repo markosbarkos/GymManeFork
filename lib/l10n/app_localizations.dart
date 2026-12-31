@@ -1414,7 +1414,7 @@ abstract class AppLocalizations {
   /// No description provided for @photoEveryDays.
   ///
   /// In en, this message translates to:
-  /// **'Every {n} days'**
+  /// **'{n, plural, one{Every day} other{Every {n} days}}'**
   String photoEveryDays(int n);
 
   /// No description provided for @photoEveryOff.
@@ -1552,7 +1552,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifPhotoBody.
   ///
   /// In en, this message translates to:
-  /// **'{n} days since the last one. Same pose, same light.'**
+  /// **'{n, plural, one{1 day} other{{n} days}} since the last one. Same pose, same light.'**
   String notifPhotoBody(int n);
 
   /// No description provided for @share.
@@ -7870,7 +7870,7 @@ abstract class AppLocalizations {
   /// No description provided for @stackCount.
   ///
   /// In en, this message translates to:
-  /// **'{n} weights'**
+  /// **'{n, plural, one{1 weight} other{{n} weights}}'**
   String stackCount(int n);
 
   /// No description provided for @healthLinksTitle.

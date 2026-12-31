@@ -12,11 +12,12 @@ Future<void> editAge(BuildContext context) async {
 
 Future<void> editHeight(BuildContext context) async {
   final cm = fit.profile.heightCm;
+  final now = (fit.isInches ? cm / 2.54 : cm).roundToDouble();
   if (fit.isInches) {
     String feet(double v) => '${v.round() ~/ 12}′${v.round() % 12}″';
     final v = await askRuler(context,
         title: t.heightLabel,
-        value: (cm / 2.54).roundToDouble(),
+        value: now,
         min: 40,
         max: 96,
         step: 1,
@@ -24,30 +25,30 @@ Future<void> editHeight(BuildContext context) async {
         format: feet,
         tickLabel: feet,
         vertical: true);
-    if (v != null) fit.updateProfile(heightDelta: v * 2.54 - cm);
+    if (v != null && v != now) fit.updateProfile(heightDelta: v * 2.54 - cm);
     return;
   }
   final v = await askRuler(context,
       title: t.heightLabel,
-      value: cm.roundToDouble(),
+      value: now,
       min: 100,
       max: 250,
       step: 1,
       majorEvery: 10,
       unit: 'cm',
       vertical: true);
-  if (v != null) fit.updateProfile(heightDelta: v - cm);
+  if (v != null && v != now) fit.updateProfile(heightDelta: v - cm);
 }
 
 Future<void> editBodyWeight(BuildContext context) async {
-  final kg = fit.profile.weightKg;
+  final kg = fit.profile.weightKg, now = (fit.toDisplayWeight(kg) * 10).round() / 10;
   final v = await askRuler(context,
       title: t.weightLabel,
-      value: (fit.toDisplayWeight(kg) * 10).round() / 10,
+      value: now,
       min: fit.isLb ? 66 : 30,
       max: fit.isLb ? 550 : 250,
       step: fit.isLb ? 1 : 0.5,
       majorEvery: 10,
       unit: fit.units);
-  if (v != null) fit.updateProfile(weightDelta: fit.fromDisplayWeight(v) - kg);
+  if (v != null) fit.updateProfile(weightDelta: v == now ? 0 : fit.fromDisplayWeight(v) - kg);
 }

@@ -144,7 +144,12 @@ class _SleepGraphState extends State<SleepGraph> with SingleTickerProviderStateM
   @override
   void didUpdateWidget(SleepGraph old) {
     super.didUpdateWidget(old);
-    if (old.night.start != _night.start || old.night.end != _night.end) _spot = null;
+    final nap = _spot?.nap;
+    if (old.night.start != _night.start ||
+        old.night.end != _night.end ||
+        nap != null && _night.naps.every((n) => n.start != nap.start)) {
+      _spot = null;
+    }
     _lines = _linesOf(_night);
     final goal = _goal;
     if (listEquals(goal, _to)) return;

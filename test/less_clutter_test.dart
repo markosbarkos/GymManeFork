@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,17 +10,46 @@ import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/screens/settings_screen.dart';
 import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/services/media_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/body_rulers.dart';
 import 'package:gymmane/widgets/home_cards_panel.dart';
-import 'package:gymmane/widgets/ui_kit.dart' show Pressable, RoundAction, SheetTitle, measured;
+import 'package:gymmane/widgets/import_card.dart';
+import 'package:gymmane/widgets/ui_kit.dart' show Pressable, RoundAction, SheetTitle, measured, titleCase;
 import 'package:gymmane/widgets/when_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../tool/robot/filled.dart' show loadFonts;
+
+class _Picker extends FilePicker {
+  _Picker(this.paths);
+
+  final List<String> paths;
+
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    bool allowCompression = true,
+    int compressionQuality = 30,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+  }) async =>
+      FilePickerResult([
+        for (final path in paths)
+          PlatformFile(
+              name: path.split('/').last, path: path, size: 1, bytes: withData ? File(path).readAsBytesSync() : null),
+      ]);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -184,6 +214,62 @@ void main() {
     await tester.pump(const Duration(seconds: 8));
   });
 
+  testWidgets('QA-197 a background photo that cannot be saved says so', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('background');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    addTearDown(() => MediaStore.directory = null);
+    MediaStore.directory = folder.path;
+    File('${folder.path}/good.jpg').writeAsBytesSync(const [1, 2, 3]);
+    await open(tester, 'preferences/general');
+    for (final good in [false, true]) {
+      FilePicker.platform = _Picker(['${folder.path}/${good ? 'good' : 'gone'}.jpg']);
+      await tester.tap(find.text(t.background));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.bgPhotoPick));
+      for (var i = 0; i < 8; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text(t.saveTrouble), good ? findsNothing : findsOneWidget);
+      expect(fit.bgPattern, good ? 'photo' : 'dots');
+      await tester.pump(const Duration(seconds: 8));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+    fit.clearBgPhoto();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(fit.persistNow);
+  });
+
+  testWidgets('QA-197b all chosen files are read, not only the first', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('import');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final files = [
+      for (final (i, text) in [
+        'Date,Exercise,Reps,Weight(kg)\n2024-03-04 18:00,Squat,5,100\n2024-03-06 18:00,Squat,5,105\n',
+        'nothing to read here',
+        'Date,Exercise,Reps,Weight(kg)\n2024-05-01 18:00,Bench Press,5,80\n',
+      ].indexed)
+        (File('${folder.path}/$i.csv')..writeAsStringSync(text)).path,
+    ];
+    FilePicker.platform = _Picker(files);
+    await open(tester, 'preferences/data', still: false);
+    await tester.tap(find.byType(ImportCard));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text(titleCase(t.chooseFile)));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect([for (final s in fit.sessions) s.date.month], [3, 3, 5]);
+    expect(find.text(t.importDone(3)), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(fit.persistNow);
+  });
+
   testWidgets('QA-126 tapping Dark on Settings keeps the black theme', (tester) async {
     await open(tester, 'preferences');
     fit.setThemePref('amoled');
@@ -217,6 +303,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(fit.weightLabel(fit.profile.weightKg), shown);
       expect(fit.profile.weightKg, moreOrLessEquals(kg, epsilon: 0.03));
+    }
+  });
+
+  testWidgets('QA-198 opening weight or height and pressing Set keeps the number exactly', (tester) async {
+    await open(tester, 'home');
+    final page = tester.element(find.byType(Scaffold).first);
+    for (final (units, length, kg, cm) in [('kg', 'cm', 80.25, 175.26), ('lb', 'in', 75.0, 175.0), ('lb', 'in', 61.3, 180.0)]) {
+      fit
+        ..setUnits(units)
+        ..setLengthUnits(length)
+        ..updateProfile(weightDelta: kg - fit.profile.weightKg, heightDelta: cm - fit.profile.heightCm);
+      for (final edit in [editBodyWeight, editHeight]) {
+        final done = edit(page);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(t.set));
+        await tester.pumpAndSettle();
+        await done;
+        expect((fit.profile.weightKg, fit.profile.heightCm), (kg, cm), reason: '$units $length');
+      }
     }
   });
 

@@ -261,7 +261,7 @@
   "poseSide": "Side",
   "poseBack": "Back",
   "photoEvery": "REMIND ME",
-  "photoEveryDays": "Every {n} days",
+  "photoEveryDays": "{n, plural, one{Every day} other{Every {n} days}}",
   "@photoEveryDays": { "placeholders": { "n": { "type": "int" } } },
   "photoEveryOff": "Never",
   "timelineEvery": "GROUP EVERY",
@@ -291,7 +291,7 @@
   "notifPhotoChannel": "Progress photos",
   "notifPhotoChannelWhy": "A nudge when your next progress photo is due.",
   "notifPhotoTitle": "Time for your progress photo",
-  "notifPhotoBody": "{n} days since the last one. Same pose, same light.",
+  "notifPhotoBody": "{n, plural, one{1 day} other{{n} days}} since the last one. Same pose, same light.",
   "@notifPhotoBody": { "placeholders": { "n": { "type": "int" } } },
 
   "share": "SHARE",
@@ -1530,7 +1530,7 @@
   "stackAddWeight": "Add a weight",
   "stackEditWeight": "Weight on the pin",
   "stackClear": "Remove the stack",
-  "stackCount": "{n} weights",
+  "stackCount": "{n, plural, one{1 weight} other{{n} weights}}",
   "@stackCount": {"placeholders": {"n": {"type": "int"}}},
 
   "healthLinksTitle": "Also sync",

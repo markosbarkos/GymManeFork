@@ -750,7 +750,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String photoEveryDays(int n) {
-    return 'Every $n days';
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'Every $n days', one: 'Every day');
+    return '$_temp0';
   }
 
   @override
@@ -853,7 +854,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notifPhotoBody(int n) {
-    return '$n days since the last one. Same pose, same light.';
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n days', one: '1 day');
+    return '$_temp0 since the last one. Same pose, same light.';
   }
 
   @override
@@ -4386,7 +4388,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String stackCount(int n) {
-    return '$n weights';
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n weights', one: '1 weight');
+    return '$_temp0';
   }
 
   @override

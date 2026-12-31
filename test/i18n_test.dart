@@ -25,6 +25,12 @@ void main() {
     expect(t.exerciseCount(4), '4 exercises');
   });
 
+  test('QA-199 one day and one weight are not many', () {
+    expect((t.photoEveryDays(1), t.photoEveryDays(30)), ('Every day', 'Every 30 days'));
+    expect(t.notifPhotoBody(1), startsWith('1 day since'));
+    expect((t.stackCount(1), t.stackCount(12)), ('1 weight', '12 weights'));
+  });
+
   test('dates and numbers read the English way', () {
     final d = DateTime(2026, 7, 16, 18, 5);
     expect(t.longDate(d), 'Thursday, Jul 16');

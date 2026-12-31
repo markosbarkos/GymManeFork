@@ -8,6 +8,7 @@ import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/gym_pass.dart';
 import 'package:gymmane/screens/moments_screen.dart';
 import 'package:gymmane/screens/routine_edit_screen.dart';
+import 'package:gymmane/screens/settings_screen.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/media_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -79,6 +80,40 @@ void main() {
     await tester.drag(find.text('row 2'), const Offset(0, 300));
     await tester.pumpAndSettle();
     expect(find.text('row 0'), findsNothing);
+  });
+
+  testWidgets('QA-176 a sheet that may not close yet is not dragged away by its head either', (tester) async {
+    late BuildContext ctx;
+    var busy = true;
+    late StateSetter set;
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (c) {
+      ctx = c;
+      return const SizedBox();
+    })));
+    showAppSheet<void>(
+      context: ctx,
+      builder: (_) => StatefulBuilder(builder: (_, s) {
+        set = s;
+        return PopScope(
+          canPop: !busy,
+          child: const SizedBox(height: 300, width: double.infinity, child: Center(child: Text('timer'))),
+        );
+      }),
+    );
+    await tester.pumpAndSettle();
+    final head = Offset(400, tester.getRect(find.byWidgetPredicate((w) => w is PopScope)).top + 10);
+    for (final from in [head, tester.getCenter(find.text('timer'))]) {
+      await tester.dragFrom(from, const Offset(0, 250));
+      await tester.pumpAndSettle();
+      await tester.flingFrom(from, const Offset(0, 100), 2000);
+      await tester.pumpAndSettle();
+      expect(find.text('timer'), findsOneWidget);
+    }
+    set(() => busy = false);
+    await tester.pumpAndSettle();
+    await tester.dragFrom(head, const Offset(0, 250));
+    await tester.pumpAndSettle();
+    expect(find.text('timer'), findsNothing);
   });
 
   group('arrastrar en la rutina', () {
@@ -255,6 +290,112 @@ void main() {
           expect(fit.route, 'home', reason: 'after $gap ms');
           fit.pushRoute('setup/free');
           await settle(tester);
+        }
+        await close(tester);
+      });
+
+      testWidgets('QA-190 a swipe right after a page change scrolls, and a tap elsewhere counts', (tester) async {
+        await start(tester, 'preferences');
+        ScrollPosition list() => tester
+            .state<ScrollableState>(find.descendant(of: find.byType(SettingsScreen).last, matching: find.byType(Scrollable)).first)
+            .position;
+        for (final wait in [60, 130, 200, 250]) {
+          await tester.scrollUntilVisible(find.text(t.sectionGeneral), -120, scrollable: find.byType(Scrollable).first);
+          await tester.tap(find.text(t.sectionGeneral));
+          await tester.pump();
+          await tester.pump(Duration(milliseconds: wait));
+          await tester.dragFrom(const Offset(190, 700), const Offset(0, -400));
+          await tester.pump();
+          expect(list().pixels, greaterThan(60), reason: 'swipe after $wait ms');
+          await settle(tester);
+          expect(await tester.binding.handlePopRoute(), isTrue);
+          await settle(tester);
+          await tester.tap(find.text(t.sectionGeneral));
+          await tester.pump();
+          await tester.pump(Duration(milliseconds: wait));
+          await tester.tap(find.byType(RoundBtn).last);
+          await settle(tester);
+          expect(fit.route, wait == 60 && !still ? 'preferences/general' : 'preferences', reason: 'back after $wait ms');
+          fit.resetRoute('home');
+          fit.pushRoute('preferences');
+          await settle(tester);
+        }
+        await close(tester);
+      });
+
+      testWidgets('QA-190 beside a sheet that is opening closes it, and the page takes a tap elsewhere at once',
+          (tester) async {
+        var low = 0, high = 0;
+        late BuildContext ctx;
+        await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: Builder(builder: (c) {
+          ctx = c;
+          return Column(children: [
+            for (final tap in [() => high++, () => low++])
+              Expanded(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: tap, child: const SizedBox.expand())),
+          ]);
+        })));
+        await tester.tapAt(const Offset(400, 590));
+        expect(low, 1);
+        showAppSheet<void>(context: ctx, builder: (_) => const SizedBox(height: 200, child: Text('sheet'))).ignore();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.tapAt(const Offset(400, 100));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.tapAt(const Offset(400, 100));
+        expect(high, 0, reason: 'the second tap of a double tap');
+        await tester.tapAt(const Offset(40, 260));
+        expect(high, 1);
+        await settle(tester);
+        expect(find.text('sheet'), findsNothing);
+      });
+
+      testWidgets('QA-190 four tabs, one after the other, all open', (tester) async {
+        await start(tester, 'home');
+        fit.setNutritionBeta(true);
+        fit.resetRoute('home');
+        await settle(tester);
+        final bar = [
+          for (final icon in [PhosphorIconsRegular.barbell, PhosphorIconsRegular.heartbeat])
+            if (find.byIcon(icon).evaluate().isNotEmpty) tester.getCenter(find.byIcon(icon).last),
+        ];
+        expect(bar, isNotEmpty);
+        final seen = <String>[];
+        for (final at in const [Offset(150, 784), Offset(235, 784), Offset(320, 784), Offset(60, 784)]) {
+          await tester.tapAt(at);
+          await tester.pump(const Duration(milliseconds: 100));
+          seen.add(fit.route);
+        }
+        expect(seen.toSet(), hasLength(4), reason: '$seen');
+        await settle(tester);
+        await close(tester);
+      });
+
+      testWidgets('QA-190 on a button of a window, the page below stays as it is, also after 160 ms', (tester) async {
+        await start(tester, 'preferences');
+        final nav = tester.element(find.byType(SettingsScreen).last);
+        final page = tester.getCenter(find.text(t.sectionGeneral));
+        for (final gap in [80, 160, 240]) {
+          showAppDialog<void>(
+            context: nav,
+            builder: (d) => Stack(children: [
+              Positioned(
+                left: page.dx - 30,
+                top: page.dy - 30,
+                width: 60,
+                height: 60,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.of(d).pop(),
+                  child: const Text('OK'),
+                ),
+              ),
+            ]),
+          ).ignore();
+          await settle(tester);
+          await twice(tester, page, gap: gap);
+          expect(find.text('OK'), findsNothing);
+          expect(fit.route, 'preferences', reason: 'after $gap ms');
         }
         await close(tester);
       });

@@ -265,7 +265,8 @@ class _TrendScreenState extends State<TrendScreen> {
     Color tone(double d) => !s.judged || d.abs() < 1e-9
         ? gc.textSecondary
         : ((s.lowerIsBetter ? d < 0 : d > 0) ? gc.sage : gc.textSecondary);
-    String signed(double d) => '${d >= 0 ? '+' : '−'}${_withUnit(s, s.format(d.abs()))}';
+    bool moved(double d) => s.format(d.abs()) != s.format(0);
+    String signed(double d) => '${!moved(d) ? '' : d > 0 ? '+' : '−'}${_withUnit(s, s.format(d.abs()))}';
     final head = <Widget>[
       if (widget.series.length > 1) ...[
         const SizedBox(height: 4),
@@ -315,7 +316,7 @@ class _TrendScreenState extends State<TrendScreen> {
           const SizedBox(height: 4),
           Text.rich(
             TextSpan(children: [
-              if (touch == null && !open && known && !worded && delta.abs() > 1e-9)
+              if (touch == null && !open && known && !worded && moved(delta))
                 TextSpan(
                   text: '${signed(delta)}  ',
                   style: AppTheme.f(13, weight: FontWeight.w700, color: tone(delta)),
@@ -414,11 +415,12 @@ class _TrendScreenState extends State<TrendScreen> {
       final idx = points.length - 1 - k;
       final p = points[idx];
       final prev = idx > 0 ? points[idx - 1].value : null;
+      final change = prev == null || worded ? null : p.value - prev;
       return _historyRow(
         gc,
         p,
         _day(p.date, weekly),
-        prev == null || worded ? null : p.value - prev,
+        change == null || !moved(change) ? null : change,
         tone,
         signed,
         first: k == 0,
@@ -567,7 +569,7 @@ class _TrendScreenState extends State<TrendScreen> {
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text(_withUnit(s, s.format(p.value)),
                   style: AppTheme.f(14.5, weight: FontWeight.w800, color: gc.text)),
-              if (change != null && change.abs() > 1e-9)
+              if (change != null)
                 Text(signed(change), style: AppTheme.f(11.5, weight: FontWeight.w700, color: tone(change))),
             ]),
           ]),

@@ -156,9 +156,7 @@ class _MomentsScreenState extends State<MomentsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             RollIn(value, style: AppTheme.f(26, weight: FontWeight.w800, color: gc.text, height: 1.05)),
             const SizedBox(height: 5),
-            Text(label.toUpperCase(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            FitText(label.toUpperCase(),
                 style: AppTheme.f(9.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.1)),
           ]),
         );

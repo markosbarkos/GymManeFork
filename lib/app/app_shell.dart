@@ -104,7 +104,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   ui.Image? get _blurred => _soft.value;
   bool _blurQueued = false;
   bool _changedUnder = false;
-  bool _started = false;
   Timer? _bandPoll;
   Timer? _nextDay;
   Duration _zone = DateTime.now().timeZoneOffset;
@@ -133,7 +132,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     _watchBand();
     _watchDay();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      _started = true;
       _resumeRecovery();
       final text = await IncomingShare.take();
       if (text != null) _receive(text);
@@ -578,12 +576,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                     child: RepaintBoundary(
                       child: Material(
                         type: MaterialType.transparency,
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween(begin: _started ? 0 : 1, end: 1),
-                          duration: const Duration(milliseconds: 270),
-                          child: ListenableBuilder(listenable: fit, builder: (_, _) => _NavBar()),
-                          builder: (_, there, bar) => AbsorbPointer(absorbing: there < 1, child: bar),
-                        ),
+                        child: ListenableBuilder(listenable: fit, builder: (_, _) => _NavBar()),
                       ),
                     ),
                   ),
@@ -679,10 +672,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
 
   Widget _settled(Animation<double> animation, Widget page) {
     final run = animation is CurvedAnimation ? animation.parent : animation;
-    return AnimatedBuilder(
-      animation: run,
+    return SecondTap(
+      anywhere: true,
+      stops: () => run.value < 0.3 || run.status == AnimationStatus.reverse,
       child: page,
-      builder: (_, page) => AbsorbPointer(absorbing: run.value < 0.7, child: page),
     );
   }
 

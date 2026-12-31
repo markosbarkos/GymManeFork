@@ -289,6 +289,25 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('QA-199d a finger that is still down when the page goes does no harm', (tester) async {
+      await open(tester);
+      for (final far in [6, 80]) {
+        final g = await tester.startGesture(const Offset(192, 100));
+        for (var i = 0; i < far; i++) {
+          await g.moveBy(const Offset(0, 10));
+          await tester.pump(const Duration(milliseconds: 8));
+        }
+        await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Text('next')));
+        await g.moveBy(const Offset(0, 10));
+        await g.up();
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.takeException(), isNull);
+        expect(find.byType(RecapScreen), findsNothing);
+        await open(tester);
+      }
+      await close(tester);
+    });
+
     testWidgets('a second finger, a sideways swipe or a taken away touch opens nothing', (tester) async {
       await open(tester);
       final home = tester.getCenter(find.byType(ProfileAvatar));

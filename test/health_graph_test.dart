@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/sleep_night.dart';
 import 'package:gymmane/screens/night_screen.dart';
+import 'package:gymmane/screens/trend_screen.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/vital_scale.dart';
@@ -600,6 +601,23 @@ void _tests() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('QA-196 a nap that new data takes away while it is picked is let go', (tester) async {
+      final night = ValueNotifier(_night(0, naps: [(start: _at(1, 21), end: _at(1, 22, 10))]));
+      _keep(HealthMetric.heartRate, _every(10, 0, (_) => 60, to: 400));
+      await _open(tester, ValueListenableBuilder(valueListenable: night, builder: (_, n, _) => _NightHost(n, full: true)));
+      final plot = tester.getRect(find.byType(GraphTouch));
+      await tester.tapAt(plot.topLeft + const Offset(5, 100));
+      await tester.pump(const Duration(milliseconds: 400));
+      for (final naps in [
+        [(start: _at(1, 20, 40), end: _at(1, 22, 10))],
+        <SleepSpan>[],
+      ]) {
+        night.value = _night(0, naps: naps);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     testWidgets('with motion turned off the graph changes at once', (tester) async {
       final night = _night(0);
       _keep(HealthMetric.heartRate, _every(10, 0, (_) => 60, to: 400));
@@ -668,6 +686,36 @@ void _tests() {
       await tester.pump(const Duration(seconds: 1));
       await openSleep(tester);
       shows('5:40', '5:44', t.zoneShort);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('QA-199b "Full view" of the sleep is only there when there is one to show', (tester) async {
+      late BuildContext ctx;
+      await _open(tester, Builder(builder: (c) {
+        ctx = c;
+        return const SizedBox();
+      }), size: const Size(384, 1200));
+      fit.healthShown.add(HealthMetric.sleep);
+      for (final nights in [
+        [0],
+        [0, 12],
+      ]) {
+        fit.healthNights.addAll({for (final n in nights) _key(n): _night(n)});
+        fit.healthByDay[HealthMetric.sleep] = HealthState.sleepDays(fit.healthNights);
+        showSleepSheet(ctx);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text(t.trendFullView), nights.length > 1 ? findsOneWidget : findsNothing);
+        if (nights.length > 1) {
+          await tester.tap(find.text(t.trendFullView));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(find.byType(TrendScreen), findsOneWidget);
+        }
+        Navigator.of(ctx).popUntil((r) => r.isFirst);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
       expect(tester.takeException(), isNull);
     });
 

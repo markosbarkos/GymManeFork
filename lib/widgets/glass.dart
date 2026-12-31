@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../app/desktop.dart';
 import '../theme/app_colors.dart';
@@ -15,21 +17,68 @@ final sheetRecede = ValueNotifier<double>(0);
 final glassOpen = ValueNotifier<int>(0);
 final glassShown = ValueNotifier<int>(0);
 
+class SecondTap extends SingleChildRenderObjectWidget {
+  const SecondTap({super.key, required this.stops, this.anywhere = false, super.child});
+
+  final bool Function() stops;
+  final bool anywhere;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _SecondTapBox(stops, anywhere);
+
+  @override
+  void updateRenderObject(BuildContext context, covariant RenderObject renderObject) =>
+      (renderObject as _SecondTapBox)
+        ..stops = stops
+        ..anywhere = anywhere;
+}
+
+class _SecondTapBox extends RenderProxyBox {
+  _SecondTapBox(this.stops, this.anywhere) {
+    _listening;
+  }
+
+  bool Function() stops;
+  bool anywhere;
+  final _tap = TapGestureRecognizer()..onTap = () {};
+
+  static const _near = 48.0;
+  static Offset? _last;
+  static final bool _listening = () {
+    GestureBinding.instance.pointerRouter.addGlobalRoute((e) {
+      if (e is PointerDownEvent) _last = e.position;
+    });
+    return true;
+  }();
+
+  bool _again(Offset at) => _last != null && (at - _last!).distance < _near;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!size.contains(position)) return false;
+    if (stops() && (anywhere || _again(localToGlobal(position)))) result.add(BoxHitTestEntry(this, position));
+    return hitTestChildren(result, position: position);
+  }
+
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    if (event is PointerDownEvent) _tap.addPointer(event);
+  }
+
+  @override
+  void dispose() {
+    _tap.dispose();
+    super.dispose();
+  }
+}
+
 mixin _StillRoute<T> on ModalRoute<T> {
-  Widget _still(Widget child) => AnimatedBuilder(
-        animation: animation!,
-        child: child,
-        builder: (_, child) => AbsorbPointer(absorbing: !animation!.isCompleted, child: child),
-      );
+  Widget _still(Widget child) => SecondTap(stops: () => !animation!.isCompleted, child: child);
 
   @override
   Iterable<OverlayEntry> createOverlayEntries() => [
         OverlayEntry(
-          builder: (_) => AnimatedBuilder(
-            animation: animation!,
-            builder: (_, _) =>
-                IgnorePointer(ignoring: !animation!.isAnimating, child: const AbsorbPointer(child: SizedBox.expand())),
-          ),
+          builder: (_) => SecondTap(stops: () => animation!.isAnimating, child: const SizedBox.expand()),
         ),
         ...super.createOverlayEntries(),
       ];
@@ -280,32 +329,49 @@ class _PullToCloseState extends State<_PullToClose> {
     return false;
   }
 
+  bool _stays() => ModalRoute.of(context)?.popDisposition == RoutePopDisposition.doNotPop;
+
   @override
   Widget build(BuildContext context) => NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: Transform.translate(
-          offset: Offset(0, _pull * 0.5),
-          child: Stack(children: [
-            widget.child,
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Semantics(
-                  button: true,
-                  label: MaterialLocalizations.of(context).closeButtonLabel,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _close,
-                    child: const SizedBox(width: 120, height: 28),
+        child: RawGestureDetector(
+          gestures: {
+            _StayRecognizer: GestureRecognizerFactoryWithHandlers<_StayRecognizer>(
+                () => _StayRecognizer(_stays), (r) => r.onStart = (_) {}),
+          },
+          child: Transform.translate(
+            offset: Offset(0, _pull * 0.5),
+            child: Stack(children: [
+              widget.child,
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Semantics(
+                    button: true,
+                    label: MaterialLocalizations.of(context).closeButtonLabel,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _close,
+                      child: const SizedBox(width: 120, height: 28),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ]),
+            ]),
+          ),
         ),
       );
+}
+
+class _StayRecognizer extends VerticalDragGestureRecognizer {
+  _StayRecognizer(this.stays);
+
+  final bool Function() stays;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) => stays() && super.isPointerAllowed(event);
 }
 
 Future<T?> showAppDialog<T>({required BuildContext context, required WidgetBuilder builder}) {
