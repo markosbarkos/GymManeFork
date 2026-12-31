@@ -239,16 +239,23 @@ class _PullToCloseState extends State<_PullToClose> {
   static const _limit = 72.0;
   double _pull = 0;
   bool _closing = false;
+  bool _refused = false;
 
   void _set(double v) {
     if (v == _pull || _closing) return;
     setState(() => _pull = v);
   }
 
-  void _close() {
+  Future<void> _close({bool pulled = false}) async {
     if (_closing) return;
     _closing = true;
-    Navigator.of(context).maybePop();
+    final route = ModalRoute.of(context);
+    await Navigator.of(context).maybePop();
+    if (!mounted || route == null || !route.isActive) return;
+    setState(() {
+      _pull = 0;
+      _closing = _refused = pulled;
+    });
   }
 
   bool _onScroll(ScrollNotification n) {
@@ -256,17 +263,18 @@ class _PullToCloseState extends State<_PullToClose> {
     if (n is OverscrollNotification && n.dragDetails != null && n.overscroll < 0 && n.metrics.extentBefore == 0) {
       final next = _pull - n.overscroll;
       if (next > _limit) {
-        _close();
+        _close(pulled: true);
       } else {
         _set(next);
       }
     } else if (n is ScrollUpdateNotification && n.dragDetails != null) {
       if (n.metrics.pixels < -_limit) {
-        _close();
+        _close(pulled: true);
       } else if ((n.scrollDelta ?? 0) > 0) {
         _set(0);
       }
     } else if (n is ScrollEndNotification) {
+      if (_refused) _closing = _refused = false;
       _set(0);
     }
     return false;

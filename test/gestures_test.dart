@@ -48,6 +48,39 @@ void main() {
     });
   });
 
+  testWidgets('QA-131 a sheet that may not close yet stands still, and closes later', (tester) async {
+    late BuildContext ctx;
+    var busy = true;
+    late StateSetter set;
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (c) {
+      ctx = c;
+      return const SizedBox();
+    })));
+    showAppSheet<void>(
+      context: ctx,
+      builder: (_) => StatefulBuilder(builder: (_, s) {
+        set = s;
+        return PopScope(
+          canPop: !busy,
+          child: SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            child: Column(children: [for (var i = 0; i < 60; i++) SizedBox(height: 40, child: Text('row $i'))]),
+          ),
+        );
+      }),
+    );
+    await tester.pumpAndSettle();
+    final top = tester.getTopLeft(find.text('row 0'));
+    await tester.drag(find.text('row 2'), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('row 0')), top);
+    set(() => busy = false);
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('row 2'), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(find.text('row 0'), findsNothing);
+  });
+
   group('arrastrar en la rutina', () {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
