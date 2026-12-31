@@ -208,6 +208,69 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('QA-220 a double tap on the bin of a free time takes away one time', (tester) async {
+    fit.resetAllData();
+    fit.completeOnboarding();
+    const times = [(from: 420, to: 480), (from: 700, to: 760), (from: 1000, to: 1100)];
+    for (final gap in const [40, 120, 250]) {
+      fit.setFreeWeek(times.fold(const FreeWeek(), (week, time) => week.put(0, time)));
+      fit.resetRoute('home');
+      fit.pushRoute('setup/free');
+      await open(tester, size: const Size(384, 832));
+      final bin = tester.getCenter(find.byIcon(PhosphorIconsRegular.trash).first);
+      await tester.tapAt(bin);
+      await tester.pump(Duration(milliseconds: gap));
+      await tester.tapAt(bin);
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      expect(fit.freeWeek[0], times.sublist(1), reason: '$gap ms');
+      await tap(tester, find.byIcon(PhosphorIconsRegular.trash).first);
+      expect(fit.freeWeek[0], times.sublist(2), reason: 'a later tap still works');
+      await tester.pumpWidget(const SizedBox());
+    }
+    await close(tester);
+  });
+
+  testWidgets('QA-221 the items stay in reach sideways while a workout waits', (tester) async {
+    fit.resetAllData();
+    fit.completeOnboarding();
+    fit.toggleSpot('home');
+    fit.setFreeWeek(const FreeWeek().put(0, (from: 420, to: 480)));
+    fit
+      ..updateProfile(birthday: DateTime(1995, 5, 5))
+      ..pickSex('male')
+      ..finishSetup()
+      ..startCourse()
+      ..parkSession();
+    expect(fit.sessionParked, isTrue);
+    for (final route in const ['setup/items', 'make-course']) {
+      for (final (size, text) in const [
+        (Size(740, 360), 1.0),
+        (Size(832, 384), 1.0),
+        (Size(832, 384), 2.0),
+        (Size(892, 412), 1.3),
+        (Size(384, 832), 1.0),
+      ]) {
+        if (route == 'make-course' && size.height < 380) continue;
+        fit.resetRoute('home');
+        fit.pushRoute(route);
+        tester.view.padding = tester.view.viewPadding = const FakeViewPadding(top: 48, bottom: 48);
+        tester.platformDispatcher.textScaleFactorTestValue = text;
+        await open(tester, size: size);
+        for (var i = 0; route == 'make-course' && find.byType(TextField).evaluate().isEmpty; i++) {
+          expect(i, lessThan(4));
+          await tap(tester, next);
+        }
+        expect(tester.takeException(), isNull, reason: '$route $size $text');
+        expect(tester.getSize(find.byType(ListView)).height, greaterThan(40), reason: '$route $size $text');
+        if (size.height > 800) expect(find.text(t.itemsTitle), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    fit.discardSession();
+    await close(tester);
+  });
+
   group('hueco del teclado que se queda puesto', () {
     Widget host(ValueNotifier<double> seen) => MaterialApp(
           builder: (context, child) => KeyboardGuard(child: child!),

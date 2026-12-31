@@ -15,6 +15,7 @@ import '../widgets/keyboard_guard.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/paste_back.dart';
+import '../widgets/tap_once.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/wheels.dart';
 
@@ -53,7 +54,7 @@ class SetupPane extends StatefulWidget {
   State<SetupPane> createState() => SetupPaneState();
 }
 
-class SetupPaneState extends State<SetupPane> {
+class SetupPaneState extends State<SetupPane> with TapOnce {
   final _find = TextEditingController();
   int _day = 0;
   int _shake = 0;
@@ -81,23 +82,28 @@ class SetupPaneState extends State<SetupPane> {
         builder: (context, _) {
           final gc = context.gc;
           final keys = KeyboardSpace.of(context);
-          final low = keys > 60 && MediaQuery.sizeOf(context).height - keys < 320;
-          return LookCard(
-            child: Column(children: [
-              low ? const SizedBox.shrink() : CardHead(setupTitle(widget.step), line: _line),
-              Expanded(
-                child: switch (widget.step) {
-                  Setup.you => _you(gc),
-                  Setup.free => _free(gc),
-                  Setup.where => _where(),
-                  Setup.items => _items(gc),
-                  Setup.hard => _hard(),
-                  Setup.by => _by(gc),
-                  Setup.band => _band(),
-                },
-              ),
-              widget.foot,
-            ]),
+          final typing = keys > 60 && MediaQuery.sizeOf(context).height - keys < 320;
+          final least = widget.step == Setup.items ? 200 + MediaQuery.textScalerOf(context).scale(60) : 0;
+          return LayoutBuilder(
+            builder: (context, room) => LookCard(
+              child: Column(children: [
+                typing || room.maxHeight < least
+                    ? const SizedBox.shrink()
+                    : CardHead(setupTitle(widget.step), line: _line),
+                Expanded(
+                  child: switch (widget.step) {
+                    Setup.you => _you(gc),
+                    Setup.free => _free(gc),
+                    Setup.where => _where(),
+                    Setup.items => _items(gc),
+                    Setup.hard => _hard(),
+                    Setup.by => _by(gc),
+                    Setup.band => _band(),
+                  },
+                ),
+                widget.foot,
+              ]),
+            ),
           );
         },
       );
@@ -385,7 +391,7 @@ class SetupPaneState extends State<SetupPane> {
             size: 21,
             color: gc.textSecondary,
             label: t.removeTime('$from ${t.timeBetween} $to'),
-            onTap: () => fit.setFreeWeek(fit.freeWeek.drop(_day, time))),
+            onTap: () => once(() => fit.setFreeWeek(fit.freeWeek.drop(_day, time)))),
         const SizedBox(width: 6),
       ]),
     );

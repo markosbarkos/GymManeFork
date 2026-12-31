@@ -470,7 +470,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
           return const OnboardingScreen();
         }
         final wide = DesktopScope.wideFor(MediaQuery.sizeOf(context).width);
-        final parked = fit.sessionParked && !wide && fit.route != 'home';
+        final cramped = MediaQuery.sizeOf(context).height < 480 &&
+            (fit.route == 'make-course' || fit.route.startsWith('setup/'));
+        final parked = fit.sessionParked && !wide && fit.route != 'home' && !cramped;
         final typing = MediaQuery.viewInsetsOf(context).bottom >= 60;
 
         return PopScope(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
+import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -167,5 +168,31 @@ void main() {
     expect(c.failures, 0);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('QA-222 the long names of the days do not touch the year', (tester) async {
+    addTearDown(tester.view.reset);
+    fit.sessions.add(LoggedSession(DateTime(2026, 11, 2, 12), 50 * 60, [
+      LoggedExercise('x', 'x', 'chest', [LoggedSet(8, 60)]),
+    ]));
+    for (final width in const [360.0, 384.0, 412.0]) {
+      for (final (day, name) in [
+        (DateTime(2026, 12, 24), t.festiveEve),
+        (DateTime(2026, 12, 25), t.festiveChristmas),
+        (DateTime(2026, 12, 31), t.festiveNewYearsEve),
+        (DateTime(2027, 1, 1), t.festiveNewYear),
+      ]) {
+        seasonNow = () => day;
+        fit.resetRoute('home');
+        tester.view.devicePixelRatio = 2;
+        tester.view.physicalSize = Size(width, 832) * 2;
+        await tester.pumpWidget(const GymManeApp());
+        await tester.pump(const Duration(seconds: 1));
+        final gap = tester.getRect(find.text('2026').first).left - tester.getRect(find.text(name)).right;
+        expect(gap, greaterThan(13 + 15 + 6 + 8), reason: '$name at $width');
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+    await tester.pump(const Duration(seconds: 20));
   });
 }
