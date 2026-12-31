@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
+import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/gym_pass.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/screens/gym_pass_screen.dart';
@@ -73,6 +74,16 @@ void main() {
         }
         expect(tester.takeException(), isNull, reason: '$size x $text, page $i');
       }
+      await leave(tester);
+    }
+  });
+
+  testWidgets('QA-166b a very long first name leaves the button of the first page on the screen', (tester) async {
+    fit.profile.name = 'Maximilianalexanderferdinandchristophersebastianbartholomew' * 3;
+    for (final size in const [Size(384, 832), Size(412, 892), Size(360, 640)]) {
+      await open(tester, size, 1, openRecap);
+      await tester.pump(const Duration(seconds: 2));
+      expect(tester.getRect(find.text(t.recapGo)).bottom, lessThan(size.height - 20), reason: '$size');
       await leave(tester);
     }
   });

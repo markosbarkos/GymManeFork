@@ -534,6 +534,8 @@ class _RecapScreenState extends State<RecapScreen> {
             delay: 200,
             child: Text(t.recapHi(first),
                 textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: AppTheme.f(40, weight: FontWeight.w900, color: gc.text, letterSpacing: -1.2)),
           ),
           const SizedBox(height: 10),

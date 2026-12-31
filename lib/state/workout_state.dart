@@ -1129,6 +1129,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       RestAlarm.instance
         ..cancel()
         ..stopSound();
+      VoiceCoach.stop();
       if (s != null) {
         s.restFrozen = s.restRemaining;
         s.restEndsAt = null;

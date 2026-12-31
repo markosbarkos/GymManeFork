@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/guide_moves.dart';
 import 'package:gymmane/figure/figure_data.dart';
@@ -8,6 +9,7 @@ import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/progression.dart';
 import 'package:gymmane/models/workout.dart';
+import 'package:gymmane/services/host.dart';
 import 'package:gymmane/services/voice_coach.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/guide_art.dart';
@@ -500,6 +502,29 @@ void main() {
     fit.guideJump(1);
     tick(5 + 30);
     expect(heard.last, 'Switch sides');
+    fit.voiceCoach = false;
+  });
+
+  test('QA-166 Pause stops the sentence that is being spoken, "Resume" does not', () {
+    final calls = <String>[];
+    const channel = MethodChannel('gymmane/voice');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return true;
+    });
+    asAndroid = true;
+    addTearDown(() {
+      asAndroid = null;
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+    fit.voiceCoach = true;
+    begin([fly]);
+    expect(calls, ['say']);
+    fit.toggleSessionPause();
+    expect(calls, ['say', 'stop']);
+    fit.toggleSessionPause();
+    expect(calls, ['say', 'stop']);
     fit.voiceCoach = false;
   });
 
