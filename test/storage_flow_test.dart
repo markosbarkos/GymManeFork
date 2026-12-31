@@ -1412,6 +1412,7 @@ void main() {
       expect(files, hasLength(6));
       Future<void> untouched() async {
         await fit.persistNow();
+        await rig.settle();
         expect(jsonEncode(rig.saved), saved);
         expect(rig.files, files);
       }
