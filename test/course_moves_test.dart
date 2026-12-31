@@ -451,7 +451,41 @@ void main() {
       final done = fit.sessions.single;
       expect(done.exercises.first.workingSets, isEmpty);
       expect(fit.course!.skill.keys.toSet(), {for (final e in done.exercises) if (e.workingSets.isNotEmpty) e.id});
-      expect(fit.muscleRests().keys, isNot(contains('obliques')));
+      final warm = {for (final e in done.exercises) if (e.workingSets.isEmpty) e.id};
+      expect(warm.length, inInclusiveRange(2, 3));
+      expect(warm.where((id) => fit.recordsBySession().values.any((r) => '$r'.contains(id))), isEmpty);
+      final back = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
+      fit.loadFromStore(back);
+      expect(fit.sessions.single.exercises.first.workingSets, isEmpty);
+    });
+
+    test('QA-268f by time, in pounds, on every level, and after a restart in the middle', () {
+      for (final bySets in [true, false]) {
+        for (final level in [0, 1, 2]) {
+          _person(spot: 'gym', items: gym, step: 24);
+          fit
+            ..setUnits('lb')
+            ..setLevel(level)
+            ..setBySets(bySets);
+          fit.startCourse();
+          final json = jsonEncode(fit.toJson());
+          fit.resetAllData();
+          fit.loadFromStore(jsonDecode(json) as Map<String, dynamic>);
+          final s = fit.session!;
+          expect(s.exercises.first.sets.single.counts, isFalse);
+          expect(fit.setSeconds(s.exercises.first.id, s.exercises.first.sets.single), 40);
+          if (fit.sessionPaused) fit.toggleSessionPause();
+          for (var i = 0; i < 6000 && !fit.session!.complete; i++) {
+            final g = fit.guide!;
+            if (g.counted || g.phase != Phase.work) fit.guideSkip();
+            at = at.add(const Duration(seconds: 1));
+            if (!fit.session!.complete) fit.guideTick();
+          }
+          expect(fit.session!.complete, isTrue, reason: 'by sets $bySets, level $level');
+          expect(fit.session!.summarySets, fit.session!.course!.sets);
+          fit.courseAnswer(0);
+        }
+      }
     });
 
     test('QA-268e the first exercise that goes badly is the first real one', () {
