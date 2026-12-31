@@ -1583,9 +1583,11 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   List<MealGuide> guidesFor(Meal meal) {
     final day = _dk(nutritionDay);
     final here = {for (final e in entriesOn(nutritionDay)) if (e.meal == meal) e.id};
+    final seen = <(String, String)>{};
     return [
       for (final g in mealGuides)
-        if (g.entries.isEmpty ? g.day == day && g.meal == meal : g.entries.any(here.contains)) g,
+        if (g.entries.isEmpty ? g.day == day && g.meal == meal : g.entries.any(here.contains))
+          if (seen.add((g.name, g.steps.join('\n')))) g,
     ];
   }
 

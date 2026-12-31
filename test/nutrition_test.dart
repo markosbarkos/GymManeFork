@@ -1383,6 +1383,30 @@ void main() {
       expect(names(Meal.lunch), [dish.name]);
     });
 
+    test('QA-171 one dish for two meals shows its steps once when they come together', () {
+      fit.logRecipe(dish, meal: Meal.breakfast);
+      fit.logRecipe(dish, meal: Meal.lunch);
+      fit.moveMeal(Meal.lunch, Meal.breakfast);
+      expect(names(Meal.breakfast), [dish.name]);
+      expect(names(Meal.lunch), isEmpty);
+      restart();
+      expect(names(Meal.breakfast), [dish.name]);
+    });
+
+    test('QA-171 two meals of one plan keep their own steps when they come together', () {
+      final egg = fit.entryFor(FoodLibrary.byId('a:egg')!.item);
+      final plan = fit.saveMealPlan(
+          MealPlan(
+              id: '',
+              name: 'Day',
+              items: [egg.copyWith(meal: Meal.breakfast), egg.copyWith(meal: Meal.lunch)],
+              guides: const {'breakfast': ['Boil.'], 'lunch': ['Fry.']}),
+          const {});
+      fit.logPlanDay(plan);
+      fit.moveMeal(Meal.lunch, Meal.breakfast);
+      expect([for (final g in fit.guidesFor(Meal.breakfast)) g.steps.single], ['Boil.', 'Fry.']);
+    });
+
     test('undo the second of two', () {
       fit.logRecipe(dish, meal: Meal.lunch);
       final again = fit.logRecipe(dish, meal: Meal.lunch);
