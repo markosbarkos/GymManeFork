@@ -7,6 +7,14 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ---
 
+## 2026-12-31 · version 1.1.3+31, plans only · Claude (QA audit)
+
+Only documents, the app is unchanged. The list of the next updates in [`docs/NEXT_UPDATES.md`](docs/NEXT_UPDATES.md) has a new order and new numbers, the same as on the owner's board. The old numbers are in a table at its end.
+
+- **New rule from the owner:** the app is a guide next to the training. It shows, the person decides, nothing limits.
+- **New plans:** a new course page, and "Overall", which describes the day in one word and replaces "Ready to train".
+- **Taken out:** what is done, and what does not fit the new rule. The three plans for a course with AI are one now.
+
 ## 2026-12-31 · version 1.1.3+31 · Claude (QA audit)
 
 A long test of the coach and the course. Agents followed it like real people, for months and years of made-up time, others checked safety, battery, data and code. Three rounds of finding and fixing, then a check of the finished build. It runs on the Android 16 test phone without a crash, also as an update over 1.1.2. **Save a backup before you install it.**
