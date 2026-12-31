@@ -1790,7 +1790,7 @@ class FitState extends FitCore
     var added = 0;
     var fats = 0;
     for (final w in parsed) {
-      if (w.kg <= 0) continue;
+      if (!(w.kg >= 20 && w.kg <= 400)) continue;
       if (w.fat != null && fatSeen.add(_dayKey(w.date))) {
         measures.add(BodyMeasure(w.date, 'bodyfat', (w.fat! * 10).round() / 10));
         fats++;
