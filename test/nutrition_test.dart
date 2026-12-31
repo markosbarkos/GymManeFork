@@ -1411,6 +1411,19 @@ void main() {
     });
   });
 
+  test('QA-089u a food moved to another day and back stays at its place in the meal', () {
+    final at = todayDate().add(const Duration(hours: 13, minutes: 5, seconds: 7));
+    for (final (i, name) in ['A', 'B', 'C'].indexed) {
+      fit.foodLog.add(FoodEntry(
+          id: name, at: at.add(Duration(milliseconds: 100 * i, microseconds: 3)), meal: Meal.lunch, name: name));
+    }
+    fit.notifyListeners();
+    fit.moveEntryToDay('C', shiftDays(todayDate(), -1));
+    fit.moveEntryToDay('C', todayDate());
+    expect([for (final e in fit.entriesOn(todayDate())) e.name], ['A', 'B', 'C']);
+    expect(fit.foodLog.last.at, at.add(const Duration(milliseconds: 200, microseconds: 3)));
+  });
+
   test('QA-089n a favourite that was archived is a favourite again after undo', () {
     final cake = fit.saveFood(name: 'Cake', macros: const Macros(kcal: 300));
     fit.toggleFavoriteFood('${kLibraryPrefix}banana');
