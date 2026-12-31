@@ -1748,7 +1748,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     for (final r in exerciseHistory(id).reversed) {
       if (assisted) {
         final done = r.ex.workingSets.where((s) => s.reps > 0);
-        if (done.isNotEmpty) out.add((date: r.date, value: _round1(done.map((s) => s.weight).reduce(math.min))));
+        if (done.isNotEmpty) out.add((date: r.date, value: _round3(done.map((s) => s.weight).reduce(math.min))));
       } else if (r.ex.bestOneRm > 0) {
         out.add((date: r.date, value: _round1(r.ex.bestOneRm)));
       }
@@ -1775,7 +1775,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       final value = reps
           ? sets.map((s) => s.reps).reduce(math.max).toDouble()
           : assisted
-              ? _round1(sets.map((s) => s.weight).reduce(math.min))
+              ? _round3(sets.map((s) => s.weight).reduce(math.min))
               : relative
                   ? (h.ex.bestOneRm / _weightOn(h.date) * 100).roundToDouble()
                   : _round1(h.ex.bestOneRm);

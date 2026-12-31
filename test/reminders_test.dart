@@ -265,6 +265,71 @@ void main() {
         expect(dayOf((await planned()).first), isNot(todayDate()), reason: 'done');
       });
 
+      WorkoutSession own({DateTime? last, int sets = 1}) => WorkoutSession()
+        ..exercises = [
+          for (final id in ['I4hDWkc', 'A9qxk2F', 'towel-row', '6YUfHPL', '9E25EOx', 'single-leg-glute-bridge'])
+            SessionExercise(id, id, fit.exerciseById(id)!.primary,
+                [for (var i = 0; i < sets; i++) SessionSet(20, 0, last != null)]),
+        ]
+        ..lastDoneAt = last;
+
+      test('QA-449 a forgotten own workout does not silence the day, one of today does', () async {
+        final now = DateTime.now();
+        if (now.hour == 23 && now.minute > 45) return;
+        for (final (days, paused, rings) in [(3, true, true), (1, true, true), (null, true, true), (0, true, false), (3, false, false)]) {
+          fit
+            ..session = own(last: days == null ? null : now.subtract(Duration(days: days, minutes: days == 0 ? 0 : 1)))
+            ..sessionPaused = paused;
+          fit.syncTrainReminder();
+          final first = dayOf((await planned()).first);
+          expect(first == todayDate(), rings, reason: 'last set $days days ago, paused $paused');
+          fit.discardSession();
+          expect(dayOf((await planned()).first), todayDate());
+        }
+        fit
+          ..courseYes(CourseSay.normal)
+          ..startCourse();
+        fit.session!.lastDoneAt = now.subtract(const Duration(days: 3));
+        fit
+          ..sessionPaused = true
+          ..syncTrainReminder();
+        expect(dayOf((await planned()).first), isNot(todayDate()), reason: 'a workout of the course waits');
+      });
+
+      test('QA-450 after "Yes" or "A few more hours" a hard own workout moves the phone and Home together', () async {
+        if (DateTime.now().hour >= 20) return;
+        for (final wait in [false, true]) {
+          fit
+            ..sessions.clear()
+            ..courseYes(CourseSay.normal);
+          if (wait) fit.courseWait(CourseWait.later);
+          await matches('before');
+          expect(fit.courseNext, todayDate());
+          fit.session = own(last: DateTime.now(), sets: 5);
+          fit
+            ..finishSession()
+            ..saveAndExit();
+          expect((fit.courseDay, fit.courseNext.isAfter(todayDate())), (CourseDay.rest, true), reason: 'wait $wait');
+          await matches('after, wait $wait');
+        }
+      });
+
+      test('QA-452 "A few more hours" rings at that time on a day off too, any other day off stays quiet', () async {
+        if (DateTime.now().hour >= 20) return;
+        fit.setDayOff(todayDate(), 'travel');
+        fit.setDayOff(shiftDays(todayDate(), 3), 'travel');
+        expect(dayOf((await planned()).first), isNot(todayDate()));
+        fit
+          ..courseYes(CourseSay.normal)
+          ..courseWait(CourseWait.later);
+        final all = await planned();
+        expect(all.first, fit.course!.askAt);
+        expect(all.map(dayOf), isNot(contains(shiftDays(todayDate(), 3))));
+        await matches('later today');
+        fit.courseWait(CourseWait.busy);
+        expect(dayOf((await planned()).first), isNot(todayDate()), reason: 'moved to another day');
+      });
+
       test('"A few more hours" rings at that time', () async {
         if (DateTime.now().hour >= 20) return;
         fit
