@@ -1392,7 +1392,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   bool get _heldBack {
     final c = course!, due = c.due, today = todayDate();
     if (due == null || daysBetween(due, today) < _waitMost) return false;
-    return _remember('courseHeld', () => courseMoves(tired: _tiredBy(_soonestOn(today))).length >= _heldLeast, (today, due));
+    return _remember('courseHeld', () => courseMoves(tired: _tiredBy(_startOn(today))).length >= _heldLeast, (today, due));
   }
 
   bool get _easyToday => !_chosen && _readyForToday == ReadyCall.rest;
@@ -1405,15 +1405,15 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   DateTime _restedFrom(DateTime day) {
     var d = day;
     for (var i = 0; i < 5; i++) {
-      if (!_tiredAt(_soonestOn(d))) return d;
+      if (!_tiredOn(d)) return d;
       d = _freeFrom(shiftDays(d, 1));
     }
     return d;
   }
 
-  DateTime _soonestOn(DateTime day) {
+  bool _tiredOn(DateTime day) {
     final now = DateTime.now(), start = _startOn(day);
-    return start.isBefore(now) ? now : start;
+    return _tiredAt(start) || start.isBefore(now) && _tiredAt(now);
   }
 
   DateTime _startOn(DateTime day) {
