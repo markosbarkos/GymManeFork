@@ -529,7 +529,7 @@ void main() {
 
   test('QA-203 a folder sync at the end of a workout that went on does not move its end', () async {
     final app = _Heard(), bench = app.matchExerciseByName('Barbell Bench Press')!, squat = app.matchExerciseByName('Barbell Squat')!;
-    app.sessions.add(LoggedSession(DateTime.now().subtract(const Duration(minutes: 30)), 1200,
+    app.sessions.add(LoggedSession(DateTime.now().subtract(const Duration(minutes: 1)), 1,
         [LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 60)])]));
     app
       ..resumeLoggedSession(app.sessions.single)
