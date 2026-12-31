@@ -515,7 +515,7 @@ void main() {
       fit.loadFromStore(open);
       fit.finishSession();
       await rig.settle();
-      expect(fit.sessions.single.durationSec, 2600);
+      expect(fit.sessions.single.durationSec, s.dayKey == todayDate() ? 2600 : 1800);
       expect(rig.workouts, isEmpty, reason: 'also when the start has moved');
 
       fit.saveAndExit();

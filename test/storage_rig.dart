@@ -129,6 +129,7 @@ class StorageRig {
     fit.readOnly = false;
     fit.resetAllData();
     await fit.persistNow();
+    await settle();
   }
 
   Future<void> close() async {
