@@ -216,7 +216,6 @@ void main() {
       final rows = fit.restRows(now: end);
       expect(rows.single.rest, isNull);
       expect(rows.single.muscles.length, kMuscles.length);
-      expect(fit.overallRecovery(now: end), 100);
       expect(muscleNames(rows.single.muscles), 'All muscles');
     });
 

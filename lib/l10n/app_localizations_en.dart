@@ -2648,9 +2648,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nfcOff => 'Off';
 
   @override
-  String get todayRestBody => 'Your muscles grow while you recover.';
-
-  @override
   String get todayNotNow => 'Not now';
 
   @override
@@ -4587,12 +4584,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkInLevel5 => 'Great';
 
   @override
-  String readinessSleepLess(int n) {
+  String liftSleptLess(int n) {
     return 'On short-sleep days you lift $n% less';
   }
 
   @override
-  String readinessSleepMore(int n) {
+  String liftSleptMore(int n) {
     return 'Funny: on short-sleep days you lift $n% more';
   }
 
@@ -4989,7 +4986,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String insightLoad(int pct) {
-    return '$pct % more sets than your usual week. Watch your recovery.';
+    return '$pct % more sets than your usual week.';
   }
 
   @override
@@ -8000,82 +7997,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get readyTitle => 'Ready to train';
+  String get usualLearning => 'Learning your normal';
 
   @override
-  String get readyHard => 'Train hard';
-
-  @override
-  String get readyEasy => 'Go easy';
-
-  @override
-  String get readyRest => 'Rest today';
-
-  @override
-  String get readyLearning => 'Learning your normal';
-
-  @override
-  String get readyNoSleep => 'No sleep data yet';
-
-  @override
-  String readyNights(int count, int total) {
-    return '$count of $total nights';
-  }
-
-  @override
-  String readyWeek(int count, int total) {
-    return '$count of $total nights this week';
-  }
-
-  @override
-  String get readySleptWell => 'you slept well';
-
-  @override
-  String readySleptShort(int hours) {
-    return 'you slept under $hours hours';
-  }
-
-  @override
-  String get readyHrvUp => 'your HRV is up';
-
-  @override
-  String get readyHrvNormal => 'your HRV is normal';
-
-  @override
-  String get readyHrvLow => 'your HRV is low';
-
-  @override
-  String get readyRestingDown => 'your resting heart rate is down';
-
-  @override
-  String get readyRestingNormal => 'your resting heart rate is normal';
-
-  @override
-  String get readyRestingUp => 'your resting heart rate is up';
-
-  @override
-  String get readyTired => 'your muscles are still recovering';
-
-  @override
-  String readyOne(String first) {
+  String fullLine(String first) {
     return '$first.';
   }
 
   @override
-  String readyAnd(String first, String second) {
-    return '$first and $second.';
-  }
-
-  @override
-  String readyBut(String first, String second) {
-    return '$first, but $second.';
-  }
-
-  @override
-  String get readyHrv => 'HRV';
-
-  @override
-  String get readyResting => 'Resting';
+  String get hrvShort => 'HRV';
 
   @override
   String amountCount(String amount, String noun) {
@@ -9296,24 +9226,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get andWord => 'and';
 
   @override
-  String get hrvLowLine => 'Your HRV is lower than usual, so your body needs more rest.';
-
-  @override
-  String get restingUpLine => 'Your resting heart rate is higher than usual, so your body needs more rest.';
-
-  @override
-  String get allRested => 'Your muscles are rested.';
+  String get yourUsual => 'Your usual';
 
   @override
   String get comparedUsual => 'Compared with your usual';
 
   @override
-  String get usualKey => 'The dot is today. The colour is your usual range.';
+  String get mostThisWeek => 'Most this week';
 
   @override
-  String stillResting(String names) {
-    return 'Still resting: $names.';
-  }
+  String get freshWord => 'Fresh';
+
+  @override
+  String get usualKey => 'The dot is today. The colour is your usual range.';
 
   @override
   String get restingTab => 'Resting';
@@ -9342,7 +9267,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tapMuscle => 'Tap a muscle';
 
   @override
-  String get colourRested => 'Rested, good to train';
+  String get colourRested => 'Rested';
 
   @override
   String get colourAlmost => 'Almost rested';
@@ -9360,11 +9285,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restedWord => 'Rested';
-
-  @override
-  String ofNights(int n) {
-    return 'of $n nights';
-  }
 
   @override
   String yearsOld(int n) {
@@ -9627,15 +9547,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notMeasured => 'Not measured';
 
   @override
-  String get readyCalm => 'your stress is fine';
-
-  @override
-  String get readyTense => 'your stress is up';
-
-  @override
-  String get stressHighLine => 'Your stress is up, so your body needs more rest.';
-
-  @override
   String get higherThanUsual => 'Higher than usual';
 
   @override
@@ -9691,7 +9602,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yes => 'Yes';
 
   @override
-  String get readyAgain => 'Ready to train again?';
+  String get trainToday => 'Train today?';
 
   @override
   String get restOver => 'Your rest is over';
@@ -9720,12 +9631,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get courseWaits => 'Your course waits';
-
-  @override
-  String get easyDay => 'Easy day';
-
-  @override
-  String get bodyNeedsRest => 'Your body needs rest';
 
   @override
   String get courseWorkout => 'Course workout';
@@ -9969,12 +9874,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get countForCourse => 'Count for your course';
-
-  @override
-  String get moreTime => 'More time';
-
-  @override
-  String get imReady => 'I’m ready';
 
   @override
   String get littleWork => 'A little of the work';

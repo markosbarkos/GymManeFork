@@ -812,11 +812,11 @@ void main() {
       _begin(step: 80);
       fit.course = Course.fromJson(fit.course!.toJson()..remove('brisk')..remove('goal'));
       expect(fit.courseDaysAWeek, 3);
-      fit.course!.finish((answer: null, early: false, badNight: false, hungry: false, did: const {}),
+      fit.course!.finish((answer: null, early: false, did: const {}),
           pace: 1, now: DateTime.now());
       fit.course!
         ..good = 20
-        ..finish((answer: null, early: false, badNight: false, hungry: false, did: const {}),
+        ..finish((answer: null, early: false, did: const {}),
             pace: 1, now: DateTime.now());
       expect((fit.course!.step, fit.course!.brisk, fit.courseDaysAWeek), (81, true, 4));
     });
@@ -868,7 +868,7 @@ void main() {
       expect((fit.courseNext, fit.courseDay), (todayDate(), CourseDay.ask));
     });
 
-    test('QA-311 "Train anyway" while every muscle rests keeps the rest day', () {
+    test('QA-311, QA-573 "Train anyway" while every muscle rests starts the whole workout', () {
       _begin(step: 2);
       _train();
       final all = _own(0, minutes: 0, ids: [
@@ -880,11 +880,15 @@ void main() {
       }
       fit.sessions.add(all);
       _later(1);
-      expect(fit.courseMoves(), isEmpty);
-      final before = (fit.courseDay, fit.courseNext, fit.today.kind);
-      fit.courseYes(CourseSay.normal);
-      expect((fit.courseDay, fit.courseNext, fit.today.kind), before);
-      expect(fit.today.kind, TodayKind.rest);
+      expect((fit.courseDay, fit.today.kind), (CourseDay.rest, TodayKind.rest));
+      final whole = [for (final m in fit.courseMoves()) (m.ex.id, m.sets)];
+      expect(whole.length, greaterThan(4));
+      fit.trainAnyway();
+      expect(fit.route, 'session');
+      expect([
+        for (final e in fit.session!.exercises)
+          if (e.sets.any((st) => st.counts)) (e.id, e.sets.where((st) => st.counts).length),
+      ], whole);
     });
 
     test('QA-312 "A little harder" is for the day it was said', () {
@@ -894,7 +898,7 @@ void main() {
       expect((fit.course!.say, fit.courseDay), (null, CourseDay.ready));
     });
 
-    test('QA-309 an easy day moves the workout, on Home and on the phone', () {
+    test('QA-309, QA-571 a night of three hours moves no workout, on Home and on the phone', () {
       _begin(step: 7);
       _train();
       _later(4);
@@ -907,8 +911,8 @@ void main() {
         (fit.healthByDay[HealthMetric.hrv] ??= {})[HealthMetrics.dayKey(day)] = [50.0 + i % 3];
       }
       fit.persistNow();
-      expect((fit.courseDay, fit.isCourseDay(todayDate())), (CourseDay.easy, false));
-      expect(fit.courseNext.isAfter(todayDate()), isTrue);
+      expect((fit.courseDay, fit.isCourseDay(todayDate())), (CourseDay.ask, true));
+      expect(fit.courseNext, todayDate());
     });
 
     test('QA-298 a light week comes every five weeks with two workouts each', () {

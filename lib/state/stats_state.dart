@@ -1692,7 +1692,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   static const shortNight = 7 * 60;
 
-  ({int pct, int short, int long})? get readinessEffect {
+  ({int pct, int short, int long})? get nightEffect {
     final short = <double>[], long = <double>[];
     for (final MapEntry(key: s, value: form) in _sessionForm.entries) {
       final slept = sleptBefore(s.dayKey, s.day);

@@ -57,9 +57,9 @@ import '../services/notif_sound.dart';
 import '../services/progress_reminder.dart';
 import '../services/muscle_rest.dart';
 import '../services/course.dart';
-import '../services/ready_score.dart';
 import '../services/plan_share.dart';
 import '../services/rest_alarm.dart';
+import '../services/sleep_need.dart';
 import '../services/train_reminder.dart';
 import '../services/stress_help.dart';
 import '../services/vitamins.dart';
@@ -77,7 +77,7 @@ export '../catalog/course_moves.dart' show CourseSlot, CourseExtra;
 export '../services/course.dart';
 export '../services/feats.dart';
 export '../services/muscle_rest.dart';
-export '../services/ready_score.dart';
+export '../services/sleep_need.dart';
 export '../services/stress_help.dart';
 export '../services/vitamins.dart';
 
@@ -115,23 +115,6 @@ class FitState extends FitCore
     with ToolsState, LibraryState, SettingsState, NotesState, PlacesState, GymPassState, MeasuresState, MomentsState, TimelineState, StatsState, XiaomiState, StepsState, RecoveryState, HealthState, CircuitState, NutritionState, RestState, ReportState, RoutinesState, LevelState, TimeState, WorkoutState, GuideState, CoachState, CourseState, FeatsState, TodayState {
   FitState() {
     setLoad = loadOf;
-  }
-
-  @override
-  ReadyToday? get readyToday => readyAt(DateTime.now());
-
-  @override
-  ReadyToday? readyAt(DateTime at) {
-    final today = todayDate();
-    DateTime on(int day) => shiftDays(today, day);
-    return ReadyScore.today(
-      age: profile.age,
-      sleep: (day) => nightOn(on(day))?.totalMinutes,
-      hrv: (day) => healthOnDay(HealthMetric.hrv, on(day))?.first,
-      resting: (day) => healthOnDay(HealthMetric.restingHr, on(day))?.first,
-      stress: stressLately,
-      muscles: overallRecovery(now: at),
-    );
   }
 
   @override

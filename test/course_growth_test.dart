@@ -31,7 +31,7 @@ void _at(String spot, Set<String> items) {
 double _load(CourseMove m) =>
     hardnessToday(own: ownHardness(m.ex.id)!, seconds: m.seconds, sets: m.sets, rest: m.rest);
 
-CourseResult _said(int answer) => (answer: answer, early: false, badNight: false, hungry: false, did: const {});
+CourseResult _said(int answer) => (answer: answer, early: false, did: const {});
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

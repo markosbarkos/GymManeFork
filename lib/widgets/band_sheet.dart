@@ -58,7 +58,7 @@ bool _xiaomiHas(HealthMetric m) =>
     (fit.xiaomi.days[m]?.isNotEmpty ?? false) || (fit.xiaomi.readings[m]?.isNotEmpty ?? false);
 
 List<(HealthMetric, String, bool)> get xiaomiAdds => [
-      (HealthMetric.hrv, t.readyHrv, _xiaomiHas(HealthMetric.hrv)),
+      (HealthMetric.hrv, t.hrvShort, _xiaomiHas(HealthMetric.hrv)),
       (HealthMetric.stress, healthName(HealthMetric.stress), _xiaomiHas(HealthMetric.stress)),
       (HealthMetric.respiration, t.xiaomiBreathing, _xiaomiHas(HealthMetric.respiration)),
       (HealthMetric.restingHr, t.xiaomiRestingShort, _xiaomiHas(HealthMetric.restingHr)),

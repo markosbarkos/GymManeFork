@@ -57,7 +57,7 @@ void _trained(String id, List<LoggedSet> sets, DateTime at, {int? felt, int? ste
 }
 
 CourseResult _said(int? answer, {Map<String, double> did = const {}}) =>
-    (answer: answer, early: false, badNight: false, hungry: false, did: did);
+    (answer: answer, early: false, did: did);
 
 typedef _Did = ({double kg, int asked, int reps, int felt});
 
@@ -750,7 +750,7 @@ void main() {
       LoggedExercise(push.id, push.name, push.primary, [for (var i = 0; i < 5; i++) LoggedSet(20, 0)]),
     ]));
     fit.notifyListeners();
-    expect(fit.courseMoves().map((m) => m.ex.primary), isNot(contains('chest')));
+    expect(fit.courseMoves(tired: fit.courseTired()).map((m) => m.ex.primary), isNot(contains('chest')));
   });
 
   group('QA-362 the weights really grow', () {
@@ -1408,16 +1408,14 @@ void main() {
   });
 
   test('QA-372 the page never says that all workouts of a step are done while the step stays', () {
-    for (final hungry in [true, false]) {
-      final c = Course(made: _day)
-        ..step = 23
-        ..felts.addAll([-1, -1, 0]);
-      for (var i = 0; i < 12; i++) {
-        c.finish((answer: 0, early: false, badNight: false, hungry: hungry, did: const {}), pace: 1, now: _day);
-        expect(c.good, lessThan(c.needed(1)), reason: '$hungry $i');
-      }
-      expect(c.step, greaterThan(24), reason: 'a week with little food only holds it once per step');
+    final c = Course(made: _day)
+      ..step = 23
+      ..felts.addAll([-1, -1, 0]);
+    for (var i = 0; i < 12; i++) {
+      c.finish((answer: 0, early: false, did: const {}), pace: 1, now: _day);
+      expect(c.good, lessThan(c.needed(1)), reason: '$i');
     }
+    expect(c.step, greaterThan(24));
   });
 
   test('QA-373 a step needs one good workout less when every main move is at its longest set', () {
@@ -1729,7 +1727,7 @@ void main() {
     expect(workouts(null), workouts(0));
     expect(workouts(null), lessThan(8));
     for (var i = 0; i < 3; i++) {
-      c.finish((answer: null, early: true, badNight: false, hungry: false, did: const {}), pace: 1, now: _day);
+      c.finish((answer: null, early: true, did: const {}), pace: 1, now: _day);
     }
     expect(c.felts, [-1, -1], reason: 'a workout that was ended early says nothing');
   });

@@ -102,8 +102,8 @@ void main() {
         expect(fit.homeCards, isEmpty);
         fit.toggleHomeCard('week');
         fit.toggleHomeCard('activity');
-        fit.toggleHomeCard('ready');
-        fit.toggleHomeCard('ready');
+        fit.toggleHomeCard('steps');
+        fit.toggleHomeCard('steps');
         fit.persistNow();
         fit.loadFromStore();
         expect(fit.homeCards, {'week', 'activity'});

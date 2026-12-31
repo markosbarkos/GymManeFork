@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
+import '../models/live_session.dart';
 import '../models/workout.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
@@ -27,6 +28,7 @@ class StartSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final planned = fit.routinesOn(day ?? todayDate()).where((r) => r.exerciseIds.isNotEmpty).toList();
+    final course = day == null && fit.courseStarts ? fit.coursePlan() : null;
     final others = [
       for (final group in fit.routineGroups) ...fit.routinesInGroup(group),
       ...fit.routinesInGroup(''),
@@ -56,8 +58,14 @@ class StartSheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (course != null && course.exercises.isNotEmpty) ...[
+                    _plannedCard(context, gc, t.yourCourse, fit.courseTitle(course), _courseDetail(course),
+                        fit.trainAnyway),
+                    const SizedBox(height: 10),
+                  ],
                   for (final r in planned) ...[
-                    _plannedCard(context, gc, r),
+                    _plannedCard(context, gc, day == null ? t.todaysRoutine : t.plannedRoutine, fit.routineTitle(r),
+                        _detail(r), () => fit.startRoutine(r, on: day)),
                     const SizedBox(height: 10),
                   ],
                   if (others.isNotEmpty) ...[
@@ -68,7 +76,7 @@ class StartSheet extends StatelessWidget {
                     ],
                     const SizedBox(height: 6),
                   ],
-                  if (planned.isNotEmpty || others.isNotEmpty) _label(gc, t.orStartFrom),
+                  if (course != null || planned.isNotEmpty || others.isNotEmpty) _label(gc, t.orStartFrom),
                   _option(context, gc, PhosphorIconsRegular.listPlus, t.pickExercisesOption,
                       () => fit.startPicking(on: day)),
                   const SizedBox(height: 8),
@@ -94,10 +102,16 @@ class StartSheet extends StatelessWidget {
             style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
       );
 
-  Widget _plannedCard(BuildContext context, GymColors gc, Routine r) {
+  String _courseDetail(WorkoutSession plan) {
+    final moves = plan.exercises.where((e) => e.sets.any((st) => st.counts)).length;
+    return '${t.exerciseCount(moves)} · ${fit.minutesLabel(plan)}';
+  }
+
+  Widget _plannedCard(
+      BuildContext context, GymColors gc, String label, String title, String detail, VoidCallback start) {
     return Pressable(
       scale: 0.98,
-      onTap: () => _go(context, () => fit.startRoutine(r, on: day)),
+      onTap: () => _go(context, start),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -110,15 +124,15 @@ class StartSheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(day == null ? t.todaysRoutine : t.plannedRoutine,
+                Text(label.toUpperCase(),
                     style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.accent, letterSpacing: 1.4)),
                 const SizedBox(height: 6),
-                Text(fit.routineTitle(r),
+                Text(title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.f(18, weight: FontWeight.w700, color: gc.text)),
                 const SizedBox(height: 2),
-                Text(_detail(r),
+                Text(detail,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),

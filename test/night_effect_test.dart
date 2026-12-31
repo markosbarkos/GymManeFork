@@ -64,7 +64,7 @@ void main() {
     bench(3, 100);
     bench(1, 100);
     sleep(1, 300);
-    expect(fit.readinessEffect, isNull);
+    expect(fit.nightEffect, isNull);
   });
 
   test('QA-169h with an own start of the day a workout after midnight belongs to the night before it', () {
@@ -79,7 +79,7 @@ void main() {
       sleep(18 - i * 2, i.isEven ? 480 : 360);
       sleep(17 - i * 2, i.isEven ? 360 : 480);
     }
-    expect((fit.readinessEffect!.pct, fit.readinessEffect!.short), (-10, 3));
+    expect((fit.nightEffect!.pct, fit.nightEffect!.short), (-10, 3));
   });
 
   test('dormir poco se ve en las marcas, con las noches de la banda', () {
@@ -89,7 +89,7 @@ void main() {
       bench(18 - i * 2, good ? 100 : 90);
       sleep(18 - i * 2, good ? 480 : 360);
     }
-    final effect = fit.readinessEffect!;
+    final effect = fit.nightEffect!;
     expect(effect.pct, -10);
     expect(effect.short, 3);
     expect(effect.long, 3);
@@ -115,7 +115,7 @@ void main() {
         lift(next.add(const Duration(hours: 1)), good ? 100 : 90);
         night(next.add(const Duration(hours: 8)), good ? 360 : 480);
       }
-      expect(fit.readinessEffect?.pct, -10);
+      expect(fit.nightEffect?.pct, -10);
     });
   }
 }

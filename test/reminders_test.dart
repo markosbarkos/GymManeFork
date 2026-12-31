@@ -355,7 +355,7 @@ void main() {
       await tester.pump(const Duration(seconds: 40));
       await tester.pump(const Duration(seconds: 1));
       expect(find.text(t.laterToday), findsNothing);
-      expect(find.text(t.readyAgain), findsOneWidget);
+      expect(find.text(t.trainToday), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 3));
     });

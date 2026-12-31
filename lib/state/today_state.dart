@@ -1,6 +1,6 @@
 part of 'fit_state.dart';
 
-enum TodayKind { parked, plan, free, rest, done, course, ask, wait, sick, easy }
+enum TodayKind { parked, plan, free, rest, done, course, ask, wait, sick }
 
 class Today {
   const Today(this.kind, {required this.title, this.line, this.exercise, this.plan, this.routine, this.logged, this.left});
@@ -150,7 +150,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
             exercise: exerciseById(work.first.id),
             plan: plan);
       case CourseDay.ask:
-        return Today(TodayKind.ask, title: t.readyAgain, line: courseLightWeek ? t.lightWeek : t.restOver);
+        return Today(TodayKind.ask, title: t.trainToday, line: courseLightWeek ? t.lightWeek : t.restOver);
       case CourseDay.later:
         if (own && !_saidLater) return null;
         return Today(TodayKind.wait, title: t.laterToday, line: t.askAgainAt(t.clockTime(courseAsks)), exercise: _nextMove);
@@ -163,11 +163,9 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
         return own ? null : Today(TodayKind.wait, title: t.workoutMoved(when), line: t.nothingLost, exercise: _nextMove);
       case CourseDay.sick:
         return Today(TodayKind.sick, title: t.getWell, line: t.courseWaits);
-      case CourseDay.easy when !trainedToday:
-        return own ? null : Today(TodayKind.easy, title: t.easyDay, line: t.bodyNeedsRest);
       case CourseDay.rest when !trainedToday:
         return own ? null : Today(TodayKind.rest, title: t.restDayShort, line: courseNextLine);
-      case CourseDay.rest || CourseDay.easy || CourseDay.done:
+      case CourseDay.rest || CourseDay.done:
         if (own) return null;
         final logged = [for (final s in sessionsOn(todayDate())) if (!FitCore.isStretching(s)) s];
         return Today(TodayKind.done, title: t.doneToday, line: courseNextLine, logged: logged.firstOrNull);

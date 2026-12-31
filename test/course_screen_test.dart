@@ -8,9 +8,7 @@ import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/exercise.dart';
 import 'package:gymmane/models/free_week.dart';
 import 'package:gymmane/models/guide.dart';
-import 'package:gymmane/models/sleep_night.dart';
 import 'package:gymmane/services/food_library.dart';
-import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/services/train_reminder.dart';
@@ -120,7 +118,7 @@ void main() {
       fit.textSize = text;
       step(7);
       await show(tester, size);
-      expect(find.text(t.readyAgain), findsOneWidget);
+      expect(find.text(t.trainToday), findsOneWidget);
       await tap(tester, find.text(t.yes));
       for (final way in [t.goEasy, t.goNormal, t.goHarder]) {
         expect(find.text(way), findsOneWidget);
@@ -249,28 +247,6 @@ void main() {
       expect(fit.course!.step, 1);
       handle.dispose();
     });
-
-    testWidgets('ready to train answers for the course ($wide)', (tester) async {
-      fit.textSize = text;
-      step(7);
-      for (var i = 0; i <= 40; i++) {
-        final end = shiftDays(todayDate(), -i).add(const Duration(hours: 7));
-        final start = end.subtract(const Duration(hours: 8));
-        fit.healthNights[HealthMetrics.dayKey(end)] =
-            SleepNight(start: start, end: end, parts: [(stage: SleepStage.light, start: start, end: end)]);
-        (fit.healthByDay[HealthMetric.hrv] ??= {})[HealthMetrics.dayKey(end)] = [50.0 + i % 3];
-      }
-      await show(tester, size);
-      fit.pushRoute('ready');
-      await settle(tester);
-      await tap(tester, find.text(t.moreTime));
-      expect(find.text(t.waitAsk), findsOneWidget);
-      Navigator.of(tester.element(find.text(t.waitAsk))).pop();
-      await settle(tester);
-      await tap(tester, find.text(t.imReady));
-      await tap(tester, find.text(t.goNormal));
-      expect((fit.route, fit.today.kind), ('home', TodayKind.course));
-    });
   }
 
   testWidgets('QA-061 the app opens again on "How was it?", two quick taps answer once', (tester) async {
@@ -348,7 +324,7 @@ void main() {
       ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle(tester);
     expect((fit.courseDay, find.text(t.laterToday).evaluate().length), (CourseDay.ask, 0));
-    expect(find.text(t.readyAgain), findsOneWidget);
+    expect(find.text(t.trainToday), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });

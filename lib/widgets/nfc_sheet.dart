@@ -950,6 +950,7 @@ class _TodaySheetState extends State<_TodaySheet> {
       final nav = Navigator.of(context);
       final id = routine?.id;
       nav.pop();
+      if (resting && fit.courseStarts) return fit.trainAnyway();
       if (resting || id == null) {
         showStartSheet(context);
         return;
@@ -999,11 +1000,6 @@ class _TodaySheetState extends State<_TodaySheet> {
                   },
                 ),
             ]),
-          ],
-          if (resting) ...[
-            const SizedBox(height: 14),
-            Text(t.todayRestBody,
-                style: AppTheme.f(13.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.45)),
           ],
           if (exercises.isNotEmpty) ...[
             const SizedBox(height: 16),

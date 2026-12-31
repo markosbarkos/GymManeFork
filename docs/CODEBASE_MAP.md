@@ -92,7 +92,7 @@ Where everything is. How it works together is in [ARCHITECTURE.md](ARCHITECTURE.
 | **Saving** | `local_store.dart`, `media_store.dart`, `alarm_store.dart`, `backup_zip.dart`, `auto_backup.dart`, `merged_ids.dart` |
 | **Band and health** | `health_metrics.dart` (values, permissions, Health Connect), `health_steps.dart`, `vital_scale.dart` (healthy ranges), `heart_rate.dart`, `librepods_hrm.dart`, `band_job.dart` |
 | **Xiaomi** | `xiaomi_entry.dart` (sign-in steps), `xiaomi_cloud.dart` (requests), `xiaomi_health.dart` (data and sync), `xiaomi_account.dart` (native side), `xiaomi_inbox.dart` (result of the background job) |
-| **Training logic** | `course.dart`, `muscle_rest.dart`, `ready_score.dart`, `stress_help.dart`, `feats.dart`, `trend_math.dart` |
+| **Training logic** | `course.dart`, `muscle_rest.dart`, `sleep_need.dart`, `stress_help.dart`, `feats.dart`, `trend_math.dart` |
 | **During a workout** | `live_workout.dart`, `live_recovery.dart`, `live_channel.dart` (notification), `beeper.dart`, `voice_coach.dart`, `rest_alarm.dart`, `screen_awake.dart`, `headphones.dart` |
 | **Reminders** | `train_reminder.dart`, `progress_reminder.dart`, `notif_sound.dart` |
 | **Food** | `food_library.dart`, `food_measure.dart`, `food_good.dart`, `vitamins.dart`, `kitchen.dart`, `shake_mix.dart`, `meal_ai.dart`, `community_apps.dart` (barcode scanner app) |
@@ -124,10 +124,10 @@ Where everything is. How it works together is in [ARCHITECTURE.md](ARCHITECTURE.
 | Page (route) | File | Opens or uses |
 |---|---|---|
 | Introduction, `make-course`, `setup/<step>` | `lib/screens/onboarding_screen.dart`, `lib/screens/setup_panes.dart` | `wheels.dart`, `body_rulers.dart`, `profile_facts.dart`, `band_sheet.dart` |
-| Home (`home`) | `lib/screens/home_screen.dart` with `today_card.dart` | `course_sheets.dart`, `muscle_rest_card.dart`, `ready_card.dart`, `start_sheet.dart` |
+| Home (`home`) | `lib/screens/home_screen.dart` with `today_card.dart` | `course_sheets.dart`, `muscle_rest_card.dart`, `start_sheet.dart` |
 | Today's own workout (`my-workout`) | `MyWorkoutScreen` in `lib/screens/today_card.dart` | |
 | Course (`course`) | `lib/screens/course_screen.dart` | `course_sheets.dart` |
-| Ready to train (`ready`) | `lib/screens/ready_screen.dart` | |
+| Your usual (`usual`) | `lib/screens/usual_screen.dart` | |
 | Exercises (`exercises`) | `lib/screens/exercises_screen.dart` | filters, create and edit own exercises, `pick_bar.dart` (several picked) |
 | One exercise (`exercise-detail`) | `lib/screens/exercise_detail_screen.dart` with part `exercise_card.dart` (phone layout) | `guide_art.dart`, `body_map.dart`, `progression_sheet.dart`, `exercise_history_sheet.dart`, `detailed_targets.dart` |
 | Pick muscles (`train`) | `lib/screens/train_screen.dart` | `exercise_picker.dart` |
@@ -166,7 +166,7 @@ Attention: the route `settings` is the **profile**, and `preferences` is **Setti
 | **Drawings and maps** | `figure_view.dart`, `exercise_art.dart`, `guide_art.dart`, `exercise_media.dart`, `exercise_preview.dart`, `body_map.dart` |
 | **Workout** | `guide_kit.dart`, `guide_sheets.dart`, `do_row.dart`, `set_kind.dart`, `timer_panel.dart`, `stopwatch_card.dart`, `workout_notes.dart`, `workout_heart.dart`, `progression_sheet.dart`, `weight_stack_sheet.dart`, `exercise_history_sheet.dart`, `check_in.dart` (how a workout felt) |
 | **Course and achievements** | `course_sheets.dart`, `feats_sheet.dart` |
-| **Health** | `band_sheet.dart`, `health_cards.dart`, `vital_sheet.dart`, `vital_zones.dart`, `day_graph.dart`, `sleep_graph.dart`, `sleep_sheet.dart`, `steps_card.dart`, `ready_card.dart`, `muscle_rest_card.dart`, `recovery_kit.dart` |
+| **Health** | `band_sheet.dart`, `health_cards.dart`, `vital_sheet.dart`, `vital_zones.dart`, `day_graph.dart`, `sleep_graph.dart`, `sleep_sheet.dart`, `steps_card.dart`, `muscle_rest_card.dart`, `recovery_kit.dart` |
 | **Food** | `nutrition_art.dart`, `cutout_editor.dart`, `home_folder.dart` (picture folder of a meal plan) |
 | **Charts** | `charts.dart`, `year_card.dart` |
 | **Profile and photos** | `profile_avatar.dart`, `profile_facts.dart`, `photo_crop.dart`, `photo_source_sheet.dart`, `file_thumb.dart`, `local_image.dart`, `note_kit.dart` |
@@ -222,7 +222,7 @@ The following paths start at `lib/`. Test names are under `test/` with the suffi
 | an exercise (id, name, muscles) | aliases, `short_steps`, `items`, `guide_moves`, `hardness`, `muscle_studies`, `course_moves`, drawing in `art:`, `packages/sync/lib/merged_exercises.dart` when an id disappears, tests `catalog`, `exercise_library`, `figure`, `muscle_studies` |
 | a saved field | the eight steps in ARCHITECTURE section 5.2 |
 | the workout clock or phases | `live_workout.dart`, `LiveNotifier.kt`, `guide_screen.dart`, `today_state.dart`, `course_state.dart`, tests `guide`, `by_sets`, `guide_screen`, `live_update`, and `test/on_android/workout_check.sh` |
-| recovery | `muscle_rest.dart`, `course_state.dart` (tired muscles), Ready score, `muscle_rest_card.dart`, tests `muscle_rest`, `readiness`, `course` |
+| recovery | `muscle_rest.dart`, `course_state.dart` (tired muscles), `MuscleGlance` in `health_screen.dart`, `muscle_rest_card.dart`, tests `muscle_rest`, `person_decides`, `course` |
 | a Xiaomi request | `xiaomi_test.dart` (test vectors), `open_check.dart` (fake server) |
 | a food column | `food_library.dart`, `vitamins.dart`, `CREDITS.md`, tests `nutrition`, `vitamins`, `food_good` |
 | something worked out from all workouts | ARCHITECTURE section 5.4, tests `records`, `stats_realdata` |

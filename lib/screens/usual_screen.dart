@@ -9,13 +9,10 @@ import '../services/health_metrics.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
-import '../widgets/course_sheets.dart';
 import '../widgets/entrance.dart';
 import '../widgets/health_cards.dart';
 import '../widgets/look_kit.dart';
-import '../widgets/muscle_rest_card.dart' show muscleNames;
 import '../widgets/ui_kit.dart';
-import 'health_screen.dart';
 
 String nightPartName(NightPart p) => switch (p) {
       NightPart.total => t.nightTotal,
@@ -43,72 +40,51 @@ String _amount(NightPart p, num v) => switch (p) {
 
 String nightCompare(NightLine line) {
   final usual = line.usual;
-  if (usual == null) return t.readyLearning;
+  if (usual == null) return t.usualLearning;
   if (line.now >= usual.low && line.now <= usual.high) return t.inUsual;
   final off = line.now - (usual.low + usual.high) / 2;
   if (line.part == NightPart.stress) return off > 0 ? t.higherThanUsual : t.lowerThanUsual;
   return off > 0 ? t.moreThanUsual(_amount(line.part, off)) : t.lessThanUsual(_amount(line.part, -off));
 }
 
-String readyStory(ReadyToday today) {
-  final lines = {for (final l in fit.nightLines) l.part: l};
+String usualStory(List<NightLine> all) {
+  final lines = {for (final l in all) l.part: l};
   final total = lines[NightPart.total];
-  final out = <String>[];
-  if (total != null) {
-    int side(NightPart p) {
-      final l = lines[p], u = l?.usual;
-      return l == null || u == null ? 0 : (l.now > u.high ? 1 : (l.now < u.low ? -1 : 0));
-    }
+  if (total == null) return '';
+  int side(NightPart p) {
+    final l = lines[p], u = l?.usual;
+    return l == null || u == null ? 0 : (l.now > u.high ? 1 : (l.now < u.low ? -1 : 0));
+  }
 
-    final usual = total.usual;
-    final way = side(NightPart.total);
-    final off = usual == null ? 0 : (total.now - (usual.low + usual.high) / 2).abs().round();
-    final first = usual == null
-        ? t.sleptFor(hoursText(total.now.round()))
-        : way > 0
-            ? t.sleptLonger(hoursText(off))
-            : way < 0
-                ? t.sleptLess(hoursText(off))
-                : t.sleptUsual;
-    final toward = way < 0 ? -1 : 1;
-    final stages = [
-      if (side(NightPart.deep) == toward) t.stageDeep,
-      if (side(NightPart.rem) == toward) 'REM',
-    ];
-    out.add(stages.isEmpty
-        ? t.readyOne(first)
-        : t.readyOne(toward > 0
-            ? t.withMore(first, stages.join(' ${t.andWord} '))
-            : t.withLess(first, stages.join(' ${t.andWord} '))));
-  }
-  final parts = today.score?.parts ?? const <ReadyPart, double>{};
-  bool weak(ReadyPart p) => (parts[p] ?? 100).round() < ReadyScore.good;
-  final tired = fit.muscleRests().keys.toList();
-  if (weak(ReadyPart.hrv)) {
-    out.add(t.hrvLowLine);
-  } else if (weak(ReadyPart.resting)) {
-    out.add(t.restingUpLine);
-  } else if (weak(ReadyPart.stress)) {
-    out.add(t.stressHighLine);
-  } else if (tired.isNotEmpty) {
-    out.add(t.stillResting(muscleNames(tired).toLowerCase()));
-  } else {
-    out.add(t.allRested);
-  }
-  return out.join(' ');
+  final usual = total.usual;
+  final way = side(NightPart.total);
+  final off = usual == null ? 0 : (total.now - (usual.low + usual.high) / 2).abs().round();
+  final first = usual == null
+      ? t.sleptFor(hoursText(total.now.round()))
+      : way > 0
+          ? t.sleptLonger(hoursText(off))
+          : way < 0
+              ? t.sleptLess(hoursText(off))
+              : t.sleptUsual;
+  final toward = way < 0 ? -1 : 1;
+  final stages = [
+    if (side(NightPart.deep) == toward) t.stageDeep,
+    if (side(NightPart.rem) == toward) 'REM',
+  ].join(' ${t.andWord} ');
+  return t.fullLine(stages.isEmpty ? first : (toward > 0 ? t.withMore(first, stages) : t.withLess(first, stages)));
 }
 
-class ReadyScreen extends StatelessWidget {
-  const ReadyScreen({super.key});
+class UsualScreen extends StatelessWidget {
+  const UsualScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final today = fit.readyToday;
     final lines = fit.nightLines;
+    final story = usualStory(lines);
     final wide = DesktopScope.of(context);
     return RiseScope(
-      id: 'ready',
+      id: 'usual',
       once: false,
       child: SafeArea(
         bottom: false,
@@ -120,16 +96,20 @@ class ReadyScreen extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               child: TopKey(PhosphorIconsRegular.caretLeft, size: 22, label: t.back, onTap: fit.popRoute),
             ),
-            const SizedBox(height: 10),
-            if (today != null) _center(_card(context, gc, today)),
+            const SizedBox(height: 6),
+            _center(Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                BigTitle(t.comparedUsual),
+                if (story.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(story,
+                      style: AppTheme.f(16, weight: FontWeight.w600, color: gc.textSecondary, height: 1.4)),
+                ],
+              ]),
+            )),
             if (lines.isNotEmpty) ...[
-              const SizedBox(height: 22),
-              _center(Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Text(t.comparedUsual,
-                    style: AppTheme.f(21, weight: FontWeight.w800, color: gc.text, height: 1.2)),
-              )),
-              const SizedBox(height: 10),
+              const SizedBox(height: 16),
               _center(Container(
                 padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
                 decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(36)),
@@ -153,30 +133,28 @@ class ReadyScreen extends StatelessWidget {
           child: SizedBox(width: double.infinity, child: child),
         ),
       );
+}
 
-  Widget _card(BuildContext context, GymColors gc, ReadyToday today) {
-    final face = readyFace(gc, today);
-    final asks = fit.courseOn && !const {CourseDay.ready, CourseDay.done, CourseDay.sick}.contains(fit.courseDay);
-    return LookCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: CardHead(t.readyTitle, line: face.line)),
-          Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ReadyRing(face)),
-        ]),
-        if (today.sleep != null || today.score != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
-            child: Text(readyStory(today),
-                style: AppTheme.f(16.5, weight: FontWeight.w600, color: gc.text, height: 1.45)),
-          ),
-        if (asks) ...[
-          const SizedBox(height: 12),
-          Dock([
-            DockKey(label: t.moreTime, flex: 15, onTap: () => showCourseNo(context)),
-            DockKey(label: t.imReady, main: true, onTap: () => showCourseYes(context)),
-          ]),
-        ],
-      ]),
+class UsualBar extends StatelessWidget {
+  const UsualBar(this.line, {super.key, this.height = 14, required this.behind});
+
+  final NightLine line;
+  final double height;
+  final Color behind;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: CustomPaint(
+        painter: _UsualPainter(line,
+            track: softFill(gc),
+            band: placeOf(metricOf(line.part)).tone.withValues(alpha: 0.6),
+            dot: gc.text,
+            ring: behind),
+      ),
     );
   }
 }
@@ -211,13 +189,7 @@ class _UsualRow extends StatelessWidget {
                   style: AppTheme.f(18, weight: FontWeight.w800, color: gc.text)),
             ]),
             const SizedBox(height: 10),
-            SizedBox(
-              height: 14,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: _UsualPainter(line, track: gc.bgRaised2, band: place.tone.withValues(alpha: 0.6), dot: gc.text, ring: gc.bgRaised),
-              ),
-            ),
+            UsualBar(line, behind: gc.bgRaised),
             const SizedBox(height: 6),
             Text(nightCompare(line), style: AppTheme.f(14, weight: FontWeight.w600, color: gc.textSecondary)),
           ]),
@@ -235,10 +207,10 @@ class _UsualPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final mid = size.height / 2, r = size.height / 2;
+    final mid = size.height / 2, r = size.height / 2, thick = r * 5 / 7;
     final paint = Paint()..color = track;
     void bar(double a, double b) =>
-        canvas.drawRRect(RRect.fromLTRBR(a, mid - 5, b, mid + 5, const Radius.circular(5)), paint);
+        canvas.drawRRect(RRect.fromLTRBR(a, mid - thick, b, mid + thick, Radius.circular(thick)), paint);
     bar(0, size.width);
     final usual = line.usual;
     if (usual == null) return;

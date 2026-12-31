@@ -16,8 +16,8 @@ import 'package:gymmane/state/fit_state.dart';
 
 final _noon = DateTime(2026, 6, 15, 12);
 
-CourseResult result({int? answer = 0, bool early = false, bool badNight = false, bool hungry = false, Map<String, double> did = const {}}) =>
-    (answer: answer, early: early, badNight: badNight, hungry: hungry, did: did);
+CourseResult result({int? answer = 0, bool early = false, Map<String, double> did = const {}}) =>
+    (answer: answer, early: early, did: did);
 
 Course fresh() => Course(made: _noon);
 
@@ -160,13 +160,6 @@ void main() {
       expect(easy.partStart(1), 20);
     });
 
-    test('after a bad night too hard counts half, too easy does not', () {
-      final c = fresh()..finish(result(answer: -1, badNight: true), pace: 0, now: _noon);
-      expect(c.easeAt(1), -0.5);
-      final d = fresh()..finish(result(answer: 1, badNight: true), pace: 0, now: _noon);
-      expect(d.easeAt(1), 1);
-    });
-
     test('rest and sets never leave the safe limits', () {
       for (final f in [1, -1]) {
         final c = fresh();
@@ -222,16 +215,6 @@ void main() {
       c.finish(result(answer: 1), pace: 1, now: _noon);
       expect((c.good, c.needed(1)), (1, 2));
       c.finish(result(answer: 1), pace: 1, now: _noon);
-      expect(c.step, 2);
-    });
-
-    test('a week with too little food moves up slower', () {
-      final c = fresh();
-      for (var i = 0; i < 3; i++) {
-        c.finish(result(hungry: true), pace: 1, now: _noon);
-      }
-      expect(c.step, 1);
-      c.finish(result(hungry: true), pace: 1, now: _noon);
       expect(c.step, 2);
     });
 
@@ -430,7 +413,7 @@ void main() {
       later(1);
       expect((fit.courseDay, fit.today.kind), (CourseDay.rest, TodayKind.rest));
       later(daysBetween(todayDate(), fit.course!.due!));
-      expect((fit.courseDay, fit.today.title), (CourseDay.ask, 'Ready to train again?'));
+      expect((fit.courseDay, fit.today.title), (CourseDay.ask, 'Train today?'));
     });
 
     test('every new move shows its three steps first, and a new exercise asks if you are ready', () {
@@ -637,6 +620,7 @@ void main() {
       final seen = <CourseDay>{};
       for (var hours = 100.0; hours > 20; hours -= 0.5) {
         final at = now.subtract(Duration(minutes: (hours * 60).round()));
+        if (dayOf(at) == todayDate()) break;
         fit.sessions
           ..clear()
           ..add(LoggedSession.fromJson({...done, 'd': at.toIso8601String()}));
@@ -664,25 +648,24 @@ void main() {
       expect(short.exercises.length, greaterThanOrEqualTo(5));
     });
 
-    test('tired abs: nothing that uses them, even a little, and the rest stays', () {
+    test('QA-572 tired abs change nothing in the list of today, the person decides', () {
       fit
         ..toggleItem('home', 'bigtable')
         ..finishSetup();
       fit.course!.step = 22;
-      final normal = [for (final m in fit.courseMoves()) m.ex.id];
-      expect(normal, containsAll(['incline-push-up', 'plank-hold', '6YUfHPL']));
+      List<(String, int, int)> list() => [for (final m in fit.courseMoves()) (m.ex.id, m.sets, m.seconds)];
+      final normal = list();
+      expect([for (final (id, _, _) in normal) id], containsAll(['incline-push-up', 'plank-hold', '6YUfHPL']));
       final now = DateTime.now().subtract(const Duration(hours: 3));
       fit.sessions.add(LoggedSession(now, 2400, [
         for (final id in ['TFqbd8t', 'RqOtqD7', 'curl-up'])
           LoggedExercise(id, id, 'abdomen', [for (var i = 0; i < 5; i++) LoggedSet(20, 0)]),
       ]));
-      final moves = fit.courseMoves();
-      for (final m in moves) {
-        expect(muscleShares(m.ex).keys, isNot(contains('abdomen')), reason: m.ex.name);
-      }
-      expect([for (final m in moves) m.ex.id], containsAll(['incline-row', '6YUfHPL', 'single-leg-glute-bridge']));
-      expect(moves.length, greaterThanOrEqualTo(4));
-      expect({for (final m in moves) m.ex.id}.length, moves.length);
+      fit.notifyListeners();
+      expect(fit.muscleRests().keys, contains('abdomen'), reason: 'the map says so');
+      expect(list(), normal);
+      final asked = [for (final m in fit.courseMoves(tired: fit.courseTired())) muscleShares(m.ex).keys].expand((m) => m);
+      expect(asked, isNot(contains('abdomen')), reason: 'only the question whether a late workout can wait counts them');
     });
 
     test('skipped twice means another one, a swap stays, and can be undone', () {
@@ -1348,51 +1331,20 @@ void main() {
     });
   });
 
-  test('a night of three hours makes it an easy day, a short one a shorter workout', () {
+  test('an own workout on a rest day is done for today, the last one opens', () {
     fit.resetAllData();
     fit.toggleSpot('home');
     fit.finishSetup();
     fit.course!
       ..step = 7
       ..count = 3
-      ..due = todayDate();
-    final today = todayDate();
-    void sleep(int ago, double hours) {
-      final end = shiftDays(today, -ago).add(const Duration(hours: 7));
-      final start = end.subtract(Duration(minutes: (hours * 60).round()));
-      fit.healthNights[HealthMetrics.dayKey(end)] =
-          SleepNight(start: start, end: end, parts: [(stage: SleepStage.light, start: start, end: end)]);
-      fit.notifyListeners();
-    }
-
-    for (var i = 0; i <= 40; i++) {
-      final day = shiftDays(today, -i);
-      (fit.healthByDay[HealthMetric.hrv] ??= {})[HealthMetrics.dayKey(day)] = [50.0 + i % 3];
-    }
-    expect((fit.readyToday?.score, fit.courseDay), (null, CourseDay.ask), reason: 'no sleep, no score');
-    for (var i = 0; i <= 40; i++) {
-      sleep(i, 8);
-    }
-    expect((fit.readyToday!.score!.call, fit.courseDay), (ReadyCall.hard, CourseDay.ask));
-    fit.course!.learned.addAll([for (final m in fit.courseMoves()) m.ex.id]);
-    expect(fit.courseMoves().map((m) => m.sets), [2, 3, 2, 3, 2]);
-    sleep(0, 5.5);
-    expect((fit.readyToday!.score!.call, fit.courseDay), (ReadyCall.easy, CourseDay.ask));
-    expect(fit.courseMoves().map((m) => m.sets), [1, 2, 1, 2, 1]);
-    sleep(0, 3);
-    expect((fit.readyToday!.score!.call, fit.courseDay), (ReadyCall.rest, CourseDay.easy));
-    expect(fit.today.kind, TodayKind.easy);
+      ..due = shiftDays(todayDate(), 2);
+    expect(fit.today.kind, TodayKind.rest);
     for (final id in ['I4hDWkc', 'plank-hold']) {
       fit.sessions.add(LoggedSession(DateTime.now(), 1, [LoggedExercise(id, id, 'chest', [LoggedSet(10, 0)])]));
       fit.notifyListeners();
-      expect((fit.today.kind, fit.today.logged!.exercises.single.id), (TodayKind.done, id),
-          reason: 'QA-168 an own workout on an easy day is done for today, the last one opens');
+      expect((fit.today.kind, fit.today.logged!.exercises.single.id), (TodayKind.done, id), reason: 'QA-168');
     }
-    fit.sessions.clear();
-    fit.notifyListeners();
-    fit.courseYes(CourseSay.normal);
-    expect((fit.courseDay, fit.today.kind), (CourseDay.ready, TodayKind.course), reason: 'you decide');
-    expect(fit.courseMoves().map((m) => m.sets), [1, 2, 1, 2, 1]);
   });
 
   test('QA-440 after a long break the repeated steps stay where they were, also when the app is opened again', () {

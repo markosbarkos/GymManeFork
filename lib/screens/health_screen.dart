@@ -19,14 +19,14 @@ import '../widgets/entrance.dart';
 import '../widgets/health_cards.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/muscle_rest_card.dart';
-import '../widgets/nutrition_art.dart' show CalorieRing;
-import '../widgets/ready_card.dart';
 import '../widgets/sleep_graph.dart' show sleepStageColor;
 import '../widgets/steps_card.dart';
+import '../widgets/tones.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/vital_sheet.dart';
 import '../widgets/vital_zones.dart';
 import 'pressure_screen.dart';
+import 'usual_screen.dart';
 
 const _body = [
   HealthMetric.heartRate,
@@ -51,7 +51,7 @@ class HealthScreen extends StatelessWidget {
     final shown = fit.healthMetrics;
     final banded = onAndroid || fit.bandSources.isNotEmpty;
     final calls = banded && bandCalls;
-    final ready = fit.readyToday;
+    final lines = fit.nightLines, sleeps = shown.contains(HealthMetric.sleep);
     final body = [
       for (final m in _body)
         if (shown.contains(m) || m == HealthMetric.bloodPressure && fit.healthLatest(m) != null) m,
@@ -63,16 +63,15 @@ class HealthScreen extends StatelessWidget {
         BigChoice(t.healthUseConnect, icon: PhosphorIconsRegular.heartbeat, main: true, onTap: () async {
           if (!await fit.allowAllHealth()) await HealthSteps.openSettings();
         }),
-      if (ready != null) ReadyDoor(ready),
-      IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (shown.contains(HealthMetric.sleep)) ...[
-            Expanded(child: _SleepTile()),
-            const SizedBox(width: 10),
-          ],
-          Expanded(child: _MuscleTile()),
-        ]),
-      ),
+      MuscleGlance(),
+      if (sleeps || lines.isNotEmpty)
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (sleeps) Expanded(child: _SleepTile()),
+            if (sleeps && lines.isNotEmpty) const SizedBox(width: 10),
+            if (lines.isNotEmpty) Expanded(child: _UsualTile(lines)),
+          ]),
+        ),
       if (body.isNotEmpty || moves.isNotEmpty || fit.stepsOn) _Vitals(body: body, moves: moves),
       if (shown.isNotEmpty)
         Padding(
@@ -134,94 +133,72 @@ class _BandKey extends StatelessWidget {
   }
 }
 
-typedef ReadyFace = ({String line, double pct, String? score, String? of, Color color});
+class MuscleGlance extends StatelessWidget {
+  const MuscleGlance({super.key});
 
-ReadyFace readyFace(GymColors gc, ReadyToday today) {
-  final r = today.score;
-  if (r != null) {
-    return (line: readyCallName(r.call), pct: r.score / 100, score: '${r.score}', of: null, color: readyTone(gc, r.call));
-  }
-  final need = today.base < ReadyRange.minBase;
-  final (have, of) = need ? (today.base, ReadyRange.minBase) : (today.week, ReadyRange.minWeek);
-  if (today.sleep == null) return (line: t.readyNoSleep, pct: 0, score: null, of: null, color: gc.textTertiary);
-  return (line: t.readyLearning, pct: have / of, score: '$have', of: t.ofNights(of), color: gc.textTertiary);
-}
-
-class ReadyRing extends StatelessWidget {
-  const ReadyRing(this.face, {super.key, this.size = 112});
-
-  final ReadyFace face;
-  final double size;
+  static const _most = 3;
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    return CalorieRing(
-      pct: face.pct,
-      size: size,
-      stroke: size * 0.085,
-      color: face.color,
-      solid: true,
-      child: face.score == null
-          ? Icon(PhosphorIconsRegular.moon, size: size * 0.3, color: gc.textTertiary)
-          : Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(face.score!,
-                  style: AppTheme.f(size * 0.36, weight: FontWeight.w900, color: gc.text, height: 1.05)),
-              if (face.of != null)
-                SizedBox(
-                  width: size * 0.62,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(face.of!,
-                        style: AppTheme.f(12, weight: FontWeight.w700, color: gc.textSecondary, height: 1.2)),
-                  ),
-                ),
-            ]),
-    );
-  }
-}
-
-class ReadyDoor extends StatelessWidget {
-  const ReadyDoor(this.today, {super.key});
-
-  final ReadyToday today;
-
-  @override
-  Widget build(BuildContext context) {
-    final face = readyFace(context.gc, today);
+    final now = DateTime.now();
+    final slots = fit.trainSlots(TrainSpan.week);
+    final times = fit.muscleSecondsFrom(slots.first.from, slots.last.to).entries.where((e) => e.value > 0).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final fresh = <String>[], resting = <String>[];
+    var done = 1.0;
+    for (final row in fit.restRows(now: now)) {
+      (row.rest == null ? fresh : resting).addAll(row.muscles);
+      done = math.min(done, row.rest?.done(now) ?? 1);
+    }
     return Semantics(
       button: true,
-      label: '${t.readyTitle}, ${face.line}${face.score == null ? '' : ', ${face.score}'}',
-      excludeSemantics: true,
-      onTap: () => fit.pushRoute('ready'),
       child: Pressable(
         scale: 0.98,
-        onTap: () => fit.pushRoute('ready'),
+        onTap: fit.goRecovery,
         child: LookCard(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(children: [
+              Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  LookTitle(t.readyTitle),
-                  const SizedBox(height: 3),
                   Row(children: [
-                    Flexible(
-                      child: Text(face.line,
-                          style: AppTheme.f(16.5, weight: FontWeight.w800, color: Place.train.ink, height: 23 / 16.5)),
-                    ),
+                    Flexible(child: LookTitle(t.muscles)),
                     const SizedBox(width: 6),
                     Icon(PhosphorIconsBold.caretRight, size: 14, color: Place.train.ink),
                   ]),
+                  if (times.isNotEmpty)
+                    _line(gc, heatBlend(gc, 1), t.mostThisWeek, listOfMuscles(times.take(_most).map((e) => e.key))),
+                  if (resting.isNotEmpty) _line(gc, restColor(done), t.restingTab, muscleNames(resting, first: _most)),
+                  if (fresh.isNotEmpty) _line(gc, readyMuscle, t.freshWord, muscleNames(fresh, first: _most)),
                 ]),
               ),
-            ),
-            Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ReadyRing(face)),
-          ]),
+              const SizedBox(width: 14),
+              MiniTints(restTints(), height: MediaQuery.sizeOf(context).width < 390 ? 124 : 150),
+            ]),
+          ),
         ),
       ),
     );
   }
+
+  Widget _line(GymColors gc, Color color, String label, String names) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+            const SizedBox(width: 7),
+            Expanded(
+              child: FitText(label, style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary)),
+            ),
+          ]),
+          const SizedBox(height: 2),
+          Text(names,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.f(15.5, weight: FontWeight.w800, color: gc.text, height: 1.25)),
+        ]),
+      );
 }
 
 class _Tile extends StatelessWidget {
@@ -280,7 +257,10 @@ class _SleepTile extends StatelessWidget {
           FitText(hoursText(last.night.totalMinutes),
               style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, height: 1.15)),
         if (last != null && !now)
-          Text(healthWhen(last.day), style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary)),
+          Text(healthWhen(last.day), style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary))
+        else if (fit.sleptLess case final less?)
+          Text(t.lessThanUsual(hoursText(less)),
+              style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary)),
         const Spacer(),
         const SizedBox(height: 14),
         if (last != null && last.night.staged)
@@ -321,18 +301,31 @@ class _LanesPainter extends CustomPainter {
   bool shouldRepaint(_LanesPainter old) => old.night != night || old.gc != gc;
 }
 
-class _MuscleTile extends StatelessWidget {
-  const _MuscleTile();
+class _UsualTile extends StatelessWidget {
+  const _UsualTile(this.lines);
+
+  final List<NightLine> lines;
+
+  static const _shown = [NightPart.total, NightPart.resting, NightPart.hrv, NightPart.stress];
 
   @override
   Widget build(BuildContext context) => _Tile(
-        place: Place.train,
-        icon: PhosphorIconsRegular.person,
-        label: t.muscles,
-        onTap: fit.goRecovery,
+        place: Place.calm,
+        icon: PhosphorIconsRegular.arrowsHorizontal,
+        label: t.yourUsual,
+        onTap: () => fit.pushRoute('usual'),
         children: [
-          const SizedBox(height: 12),
-          Expanded(child: Center(child: FittedBox(child: MiniTints(restTints(), height: 120)))),
+          const SizedBox(height: 6),
+          for (final l in lines)
+            if (_shown.contains(l.part))
+              Expanded(
+                child: Row(children: [
+                  Icon(healthIcon(metricOf(l.part)),
+                      size: 16, color: placeOf(metricOf(l.part)).ink, semanticLabel: nightPartName(l.part)),
+                  const SizedBox(width: 9),
+                  Expanded(child: UsualBar(l, height: 11, behind: Place.calm.card)),
+                ]),
+              ),
         ],
       );
 }
