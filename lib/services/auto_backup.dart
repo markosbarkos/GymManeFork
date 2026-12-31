@@ -328,8 +328,8 @@ class AutoBackup extends ChangeNotifier {
     final zip = await buildBackupZip(ledger: ledger.exportJson());
     if (!isValidBackupZip(zip)) return false;
     var now = DateTime.now();
-    if (lastAt case final last? when syncName(device, last) == syncName(device, now)) {
-      now = now.add(const Duration(seconds: 1));
+    if (lastAt case final last? when now.difference(last).inSeconds.abs() < 5) {
+      now = last.add(const Duration(seconds: 1));
     }
     final name = syncName(device, now);
     final tmp = File('${(await getTemporaryDirectory()).path}/$name');
