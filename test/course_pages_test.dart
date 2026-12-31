@@ -6,6 +6,7 @@ import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/free_week.dart';
 import 'package:gymmane/models/guide.dart';
+import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
@@ -169,6 +170,24 @@ void main() {
     expect(guideLine(fit.guide!, e, fit.session!.currentIndex), 'Set 1 of 1');
     e.sets.first.kind = SetKind.warmup;
     expect(guideLine(fit.guide!, e, fit.session!.currentIndex), 'Warm-up');
+  });
+
+  testWidgets('QA-323 a real warm-up in front is called so in the list, and is not counted as a move', (tester) async {
+    fit.startCourse();
+    fit.session!.exercises.first.sets.first.kind = SetKind.warmup;
+    fit.startGuide();
+    await show(tester);
+    await tap(tester, find.bySemanticsLabel('More options'));
+    final list = find.byType(SheetScroll);
+    expect(find.descendant(of: list, matching: find.text('Warm-up')), findsOneWidget);
+    expect(find.descendant(of: list, matching: find.textContaining('0 of 0')), findsNothing);
+    Navigator.of(tester.element(list)).pop();
+    await settle(tester);
+    work(() => fit.currentExercise == fit.session!.exercises[2] && fit.guide!.phase == Phase.work);
+    fit.endGuide(EndWhy.just);
+    await settle(tester);
+    expect(find.text('move'), findsOneWidget);
+    await close(tester);
   });
 
   testWidgets('QA-324 the confetti of the finish page ends with that page', (tester) async {
@@ -375,10 +394,9 @@ void main() {
     fit.openCourse();
     await show(tester);
     final name = fit.courseMoveOf(fit.course!.stepAt(twin), fit.course!.stepAt(twin).fresh!)!.name;
-    expect(find.text('Same again'), findsOneWidget);
     expect(find.text(name), findsNothing);
-    await tap(tester, find.text('Same again'));
-    expect(find.text('$twin. Same again'), findsOneWidget);
+    await tap(tester, find.textContaining('workouts done'));
+    expect(find.text('$twin. Longer sets'), findsOneWidget);
     expect(find.descendant(of: find.byType(AppSheet), matching: find.textContaining('New move')), findsNothing);
     await close(tester);
   });

@@ -337,7 +337,7 @@ void main() {
 
   testWidgets('QA-069k "A few more hours" are over when the app comes back', (tester) async {
     fit.courseWait(CourseWait.later);
-    if (fit.courseDay != CourseDay.later) return;
+    if (fit.courseDay != CourseDay.later) return tester.pump(const Duration(seconds: 3));
     await show(tester, const Size(412, 892));
     expect(find.text(t.laterToday), findsOneWidget);
     fit.course!

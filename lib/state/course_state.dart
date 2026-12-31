@@ -307,10 +307,11 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
         null => null,
       };
 
-  Exercise? courseFresh(int n) {
+  Exercise? courseNewMove(int n) {
     final s = course!.stepAt(n), slot = s.fresh;
-    final ex = slot == null ? null : courseMoveOf(s, slot);
-    return ex == null || n > 1 && courseMoveOf(course!.stepAt(n - 1), slot!)?.id == ex.id ? null : ex;
+    if (slot == null) return null;
+    final e = courseMoveOf(s, slot);
+    return e?.id == courseMoveOf(course!.stepAt(n - 1), slot)?.id ? null : e;
   }
 
   bool courseSplits(CourseStep step) => step.part >= 2 && courseDaysIn(step) >= 4;

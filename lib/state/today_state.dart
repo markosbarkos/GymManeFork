@@ -113,7 +113,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
 
   String courseTitle(WorkoutSession plan) {
     final main = {for (final slot in _mainSlots) ?courseMoveOf(course!.now, slot)?.primary};
-    final now = {for (final e in plan.exercises) ?exerciseById(e.id)?.primary};
+    final now = {for (final e in plan.exercises) if (e.sets.any((st) => st.counts)) ?exerciseById(e.id)?.primary};
     if (main.where(now.contains).length * 2 < main.length) return listOfMuscles(now.take(3));
     return switch (courseSplit) {
       CourseSplit.whole => t.fullBody,

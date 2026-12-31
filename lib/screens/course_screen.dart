@@ -162,7 +162,7 @@ class _Step extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc, course = fit.course!;
     final step = course.stepAt(n), now = course.step;
-    final fresh = fit.courseFresh(n);
+    final fresh = fit.courseNewMove(n);
     final past = n < now, here = n == now, before = n > now && n <= course.best;
     final opens = n == 1 || course.stepAt(n - 1).part != step.part;
     final line = past

@@ -108,7 +108,8 @@ class SessionScreen extends StatelessWidget {
 
   Widget _card(BuildContext context, GymColors gc, WorkoutSession s) {
     final filed = fit.filedSession;
-    final sets = s.summarySets ?? 0, moves = filed?.exercises.length ?? 0;
+    final all = filed?.exercises ?? const <LoggedExercise>[], worked = all.where((e) => e.workingSets.isNotEmpty).length;
+    final sets = s.summarySets ?? 0, moves = worked > 0 ? worked : all.length;
     final minutes = math.max(sets > 0 ? 1 : 0, ((s.summaryDuration ?? 0) / 60).round());
     final lone = s.lone && sets > 0;
     final title = lone

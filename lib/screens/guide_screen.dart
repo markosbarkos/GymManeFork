@@ -605,14 +605,16 @@ class _MoreSheet extends StatelessWidget {
     final open = e.sets.any((st) => st.open);
     final g = fit.guide;
     final seat = here && g != null && g.set < e.sets.length ? setSeat(e, g.set) : (n: done, of: main.length, warm: false);
-    final finished = !open && done > 0;
+    final finished = !open && (main.isEmpty ? e.sets : main).any((st) => st.done);
     final (state, ink) = finished
         ? (t.breathDone, phaseLook(Phase.work).ink)
-        : here
-            ? (t.doneOf(seat.n, seat.of), gc.text)
-            : done > 0 || !open
-                ? (t.doneOf(done, main.length), gc.textSecondary)
-                : (doseOf(e, weight: false), gc.textSecondary);
+        : main.isEmpty
+            ? (t.warmupFocus, here ? gc.text : gc.textSecondary)
+            : here
+                ? (t.doneOf(seat.n, seat.of), gc.text)
+                : done > 0 || !open
+                    ? (t.doneOf(done, main.length), gc.textSecondary)
+                    : (doseOf(e, weight: false), gc.textSecondary);
     return Semantics(
       button: true,
       selected: here,

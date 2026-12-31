@@ -34,7 +34,7 @@ String stepName(CourseStep step, Exercise? fresh) => switch (step.kind) {
       CourseKind.longer => t.stepLonger,
       CourseKind.shorter => t.stepShorter,
       CourseKind.sets => t.stepSets,
-      CourseKind.move => fresh == null ? t.stepAgain : exerciseName(fresh),
+      CourseKind.move => fresh == null ? t.stepLonger : exerciseName(fresh),
       CourseKind.again => t.stepAgain,
       CourseKind.fresh => t.stepFresh,
       CourseKind.all => t.stepAll,
@@ -63,7 +63,10 @@ bool _alike(WorkoutSession a, WorkoutSession b) =>
     listEquals([for (final e in a.exercises) (e.id, doseOf(e))], [for (final e in b.exercises) (e.id, doseOf(e))]);
 
 String _saysWhat(CourseSay how, WorkoutSession plan, WorkoutSession normal) {
-  List<int> sets(WorkoutSession s) => [for (final e in s.exercises) e.sets.where((st) => st.counts).length];
+  List<int> sets(WorkoutSession s) => [
+        for (final e in s.exercises)
+          if (e.sets.any((st) => st.counts)) e.sets.where((st) => st.counts).length,
+      ];
   final mine = sets(plan), usual = sets(normal);
   int all(List<int> of) => of.fold(0, (a, b) => a + b);
   switch (how) {
@@ -280,7 +283,7 @@ Future<void> showCourseStep(BuildContext context, int n) => showAppSheet<void>(
         final gc = sheet.gc, course = fit.course;
         if (course == null) return const SizedBox.shrink();
         final step = course.stepAt(n), moves = fit.courseStepMoves(n), more = fit.courseExtras(n);
-        final fresh = fit.courseFresh(n);
+        final fresh = fit.courseNewMove(n);
         final ramp = heatRamp(gc, fit.heatTone);
         final main = {for (final m in moves) m.ex.primary};
         final also = {for (final m in moves) ...m.ex.secondary}.difference(main);

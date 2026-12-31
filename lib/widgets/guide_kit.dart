@@ -78,12 +78,15 @@ String guideLine(GuideClock g, SessionExercise e, int at) {
       return seat.warm ? t.nextWarmup(seat.n, seat.of) : t.nextSet(seat.n, seat.of);
     case Phase.work:
       if (seat.of == 1 && fit.isCardio(e.id)) return t.cardioFocus;
-      final warms = seat.warm || fit.session?.course == null && kWarmupIds.contains(e.id);
-      if (seat.of == 1 && warms && fit.sidesOf(e) == 1) return t.warmupFocus;
-      final kind = e.sets[g.set].kind;
+      final sides = fit.sidesOf(e), kind = e.sets[g.set].kind;
+      final warms = seat.warm || sides == 1 && fit.session?.course == null && kWarmupIds.contains(e.id);
       return [
-        seat.warm ? t.warmupNow(seat.n, seat.of) : t.setNow(seat.n, seat.of),
-        if (fit.sidesOf(e) > 1) g.side > 0 ? t.rightSide : t.leftSide,
+        warms && seat.of == 1
+            ? t.warmupFocus
+            : seat.warm
+                ? t.warmupNow(seat.n, seat.of)
+                : t.setNow(seat.n, seat.of),
+        if (sides > 1) g.side > 0 ? t.rightSide : t.leftSide,
         if (kind != SetKind.normal && kind != SetKind.warmup) setKindLabel(kind),
       ].join(' · ');
   }
