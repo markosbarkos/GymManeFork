@@ -318,7 +318,7 @@ List<LoggedSession> _sessionsIn(DateTime from, DateTime to) {
 
 String _sessionLine(LoggedSession s, {bool title = true}) => [
       if (title) ?fit.sessionTitle(s),
-      if (s.durationSec > 0) '${s.durationSec ~/ 60} min',
+      if (s.durationSec > 0) '${(s.durationSec / 60).round()} min',
       t.setCount(s.setCount),
       if (s.volume > 0) fit.volumeLabel(s.volume),
       if (s.hrAvg != null) '${s.hrAvg} ${t.healthBpm}',

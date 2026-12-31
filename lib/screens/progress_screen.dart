@@ -805,7 +805,7 @@ class _DaySheet extends StatelessWidget {
                     child: _stat(
                       gc,
                       t.timeCaps,
-                      s.durationSec > 0 ? '${s.durationSec ~/ 60}m' : '–',
+                      s.durationSec > 0 ? '${(s.durationSec / 60).round()}m' : '–',
                       hint: t.editDuration,
                       onTap: fit.sessionsOn(date).length == 1 ? () => _editDuration(context, fit.sessionsOn(date).single) : null,
                     ),

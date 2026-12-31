@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
 import 'package:gymmane/l10n/l10n.dart';
+import 'package:gymmane/models/report_doc.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/screens/progress_screen.dart';
 import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/services/report_content.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/ui_kit.dart' show titleCase;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -335,6 +337,33 @@ void main() {
     expect(words, containsAll(['13 reps', '0:40']));
     expect(words.where((w) => w.contains('kg')), isEmpty);
     expect(await progressOf(bench.id), containsAll(['60 kg', t.volumeSuffix(fit.volumeLabel(300))]));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-069r a workout has the same length in the list, on the day and in the report', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.resetAllData();
+    fit.completeOnboarding();
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final s = log(daysAgo: 1)..durationSec = 1550;
+    fit.goHistory(month: s.dayKey);
+    await tester.pumpWidget(const GymManeApp());
+    Future<void> wait() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await wait();
+    expect(find.textContaining('26 min', findRichText: true), findsWidgets);
+    showDaySheet(tester.element(find.byType(Scaffold).first), s.dayKey);
+    await wait();
+    expect(find.text('26m'), findsOneWidget);
+    final report = reportMarkdown(reportBlocks(fit.rangeReport(s.dayKey, s.dayKey), ReportKind.training));
+    expect(report, contains('26 min'));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });
