@@ -1,0 +1,168 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/catalog/exercise_catalog.dart';
+import 'package:gymmane/services/beeper.dart';
+import 'package:gymmane/services/heart_rate.dart';
+import 'package:gymmane/services/live_channel.dart';
+import 'package:gymmane/theme/app_theme.dart';
+import 'package:gymmane/widgets/exercise_art.dart';
+import 'package:gymmane/widgets/figure_view.dart';
+
+void main() {
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  final messenger = binding.defaultBinaryMessenger;
+
+  group('the heart rate sensor', () {
+    const channel = MethodChannel('gymmane/strap');
+    final heart = HeartRate.strap;
+    late List<String> calls;
+    late Completer<void> connecting;
+
+    setUp(() {
+      calls = [];
+      connecting = Completer()..complete();
+      heart.reset();
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        if (call.method == 'start') await connecting.future;
+        return const {'available': true, 'granted': true, 'start': true}[call.method];
+      });
+    });
+
+    tearDown(() {
+      messenger.setMockMethodCallHandler(channel, null);
+      heart.reset();
+    });
+
+    Future<void> sync(Object? owner, {required bool live}) => heart.sync(owner: owner, live: live, allowed: true, args: 'A');
+
+    test('QA-140 is started once, however often the workout changes meanwhile', () async {
+      final workout = Object();
+      await Future.wait([for (var i = 0; i < 5; i++) sync(workout, live: true)]);
+      await sync(workout, live: true);
+      expect(calls, ['available', 'granted', 'start']);
+      await sync(workout, live: false);
+      await sync(workout, live: false);
+      expect(calls.where((c) => c == 'stop').length, 1);
+    });
+
+    test('QA-140 is switched off when the workout ends while it is still connecting', () async {
+      connecting = Completer();
+      final starting = sync(Object(), live: true);
+      await pumpEventQueue();
+      final ending = sync(null, live: false);
+      connecting.complete();
+      await Future.wait([starting, ending]);
+      expect(calls, ['available', 'granted', 'start', 'stop']);
+    });
+
+    test('QA-140 goes on for a workout that starts while the last one is still connecting', () async {
+      connecting = Completer();
+      final next = Object();
+      final first = sync(Object(), live: true);
+      await pumpEventQueue();
+      final ended = sync(null, live: false);
+      final second = sync(next, live: true);
+      connecting.complete();
+      await Future.wait([first, ended, second]);
+      expect(calls.last, 'start');
+      await sync(next, live: false);
+      expect(calls.last, 'stop');
+    });
+
+    test('QA-140 a beat that arrives after the end is not shown', () async {
+      Future<void> beat() => messenger.handlePlatformMessage(
+          channel.name, channel.codec.encodeMethodCall(const MethodCall('bpm', 99)), (_) {});
+      final workout = Object();
+      await sync(workout, live: true);
+      await beat();
+      expect(heart.bpm.value, 99);
+      await sync(workout, live: false);
+      await beat();
+      expect(heart.bpm.value, isNull);
+    });
+  });
+
+  test('QA-141 a notification that could not be closed is closed at the next try', () async {
+    const channel = MethodChannel('gymmane/live_test');
+    final calls = <String>[];
+    var broken = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (broken && call.method == 'end') throw PlatformException(code: 'busy');
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final live = LiveChannel(channel.name);
+    await live.end();
+    await live.end();
+    live.changed('workout');
+    await live.update({});
+    broken = true;
+    await live.end();
+    broken = false;
+    await live.end();
+    await live.end();
+    expect(calls, ['end', 'update', 'end', 'end']);
+  });
+
+  test('QA-142 two beeps at the same time share their players', () async {
+    final dir = await Directory.systemTemp.createTemp('gymmane_beep');
+    final made = <Object?>[];
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    const audio = MethodChannel('xyz.luan/audioplayers'), all = MethodChannel('xyz.luan/audioplayers.global');
+    messenger
+      ..setMockMethodCallHandler(paths, (_) async => dir.path)
+      ..setMockMethodCallHandler(all, (_) async => null)
+      ..setMockMethodCallHandler(audio, (call) async {
+        if (call.method == 'create') made.add(call.arguments);
+        return null;
+      });
+    addTearDown(() {
+      messenger
+        ..setMockMethodCallHandler(paths, null)
+        ..setMockMethodCallHandler(all, null)
+        ..setMockMethodCallHandler(audio, null);
+      dir.deleteSync(recursive: true);
+    });
+    unawaited(Beeper.instance.tick(sound: true));
+    unawaited(Beeper.instance.go(sound: true));
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(made.length, 2, reason: 'one for the beeps and one that holds the sound');
+  });
+
+  testWidgets('QA-148 a drawing under another page does not keep the screen at its fastest', (tester) async {
+    await tester.runAsync(Figures.load);
+    final calls = <Object?>[];
+    const channel = MethodChannel('gymmane/screen');
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'smooth') calls.add((call.arguments as Map)['on']);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    Future<void> wait() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark, home: Center(child: ExerciseArt(slug: kExercises.first.art, live: true))));
+    await wait();
+    expect(calls, [true]);
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(nav.push(PageRouteBuilder<void>(pageBuilder: (_, _, _) => const ColoredBox(color: Colors.black))));
+    await wait();
+    expect(calls, [true, false]);
+    nav.pop();
+    await wait();
+    expect(calls, [true, false, true]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(calls, [true, false, true, false]);
+  });
+}

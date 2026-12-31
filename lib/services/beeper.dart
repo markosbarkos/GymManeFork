@@ -67,9 +67,11 @@ class Beeper {
     } catch (_) {}
   }
 
-  Future<bool> _ready() async {
-    if (_player != null) return true;
-    if (_failed) return false;
+  Future<bool>? _opening;
+
+  Future<bool> _ready() => _opening ??= _open();
+
+  Future<bool> _open() async {
     if (kIsWeb) {
       try {
         _tickBytes = _tone(880, 0.09);

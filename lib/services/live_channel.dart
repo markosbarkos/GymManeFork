@@ -57,6 +57,7 @@ class LiveChannel {
   }
 
   Future<void> update(Map<String, Object?> content) async {
+    _cleared = false;
     try {
       await _channel.invokeMethod<void>('update', content);
     } catch (e) {

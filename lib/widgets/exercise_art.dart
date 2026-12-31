@@ -110,6 +110,8 @@ class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStat
   Figures? _figures;
   FigureView? _view;
   bool _failed = false;
+  bool _shown = true;
+  bool _fast = false;
 
   FigureMotion? get _motion => _figures?.motion(widget.slug);
 
@@ -122,6 +124,13 @@ class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStat
     } else {
       _sync();
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _shown = TickerMode.valuesOf(context).enabled;
+    _pace();
   }
 
   @override
@@ -156,13 +165,19 @@ class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStat
     final ticker = _ticker ??= createTicker(_tick);
     if (ticker.isActive) return;
     ticker.start();
-    ScreenAwake.smooth(true);
+    _pace();
   }
 
   void _stop() {
-    if (_ticker?.isActive != true) return;
-    _ticker!.stop();
-    ScreenAwake.smooth(false);
+    _ticker?.stop();
+    _pace();
+  }
+
+  void _pace() {
+    final fast = _shown && (_ticker?.isActive ?? false);
+    if (fast == _fast) return;
+    _fast = fast;
+    ScreenAwake.smooth(fast);
   }
 
   void _tick(Duration gone) {
