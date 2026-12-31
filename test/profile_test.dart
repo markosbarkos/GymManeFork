@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/nutrition.dart';
 import 'package:gymmane/models/profile.dart';
 import 'package:gymmane/models/workout.dart';
@@ -192,6 +193,23 @@ void main() {
     leap.age = leap.age + 1;
     expect(leap.birthday, DateTime(1999, 2, 28));
     expect(Profile.fromJson({'born': 1990}).birthday, isNull);
+  });
+
+  testWidgets('QA-128 "See all" stands at the right side of its row', (tester) async {
+    tester.view.physicalSize = const Size(384, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    fit.nutritionBeta = false;
+    fit.sessions.add(lift(DateTime.now(), [('EIeI8Vf', 60)]));
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Scaffold(body: ProfileScreen())));
+    await tester.pump(const Duration(seconds: 2));
+    final all = find.text(t.healthSeeAll);
+    expect(all, findsWidgets);
+    for (final e in all.evaluate()) {
+      expect(tester.getRect(find.byElementPredicate((x) => x == e)).right, greaterThan(384 - 48));
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
   });
 
   group('QA-120 pulling the profile page down', () {
