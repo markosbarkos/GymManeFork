@@ -988,6 +988,27 @@ void main() {
       expect(fit.course!.toJson().containsKey('open'), isFalse);
     });
 
+    test('QA-162 a restore that is taken back closes "How was it?" of the workout that is not there', () {
+      fit
+        ..finishSetup()
+        ..startCourse();
+      walk();
+      Map<String, dynamic> copy() => jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
+      final backup = copy();
+      fit.courseAnswer(1);
+      fit.deleteSession(fit.sessions.single);
+      final before = copy();
+      expect(fit.tryApplyBackup(backup, previous: before), isTrue);
+      expect((fit.isSessionComplete, fit.sessions.length), (true, 1));
+      fit.applyBackup(before);
+      expect((fit.session, fit.filedSession, fit.route), (null, null, 'home'));
+      expect((fit.sessions.length, fit.course!.count), (0, 1));
+      fit.applyBackup(backup);
+      expect((fit.isSessionComplete, fit.sessions.length, fit.course!.count), (true, 1, 0));
+      fit.courseAnswer(1);
+      expect((fit.session, fit.sessions.length, fit.course!.count), (null, 1, 1));
+    });
+
     test('QA-079b a workout started from a shortcut while "How was it?" is open does not lose the course workout', () {
       fit
         ..finishSetup()
