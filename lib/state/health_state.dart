@@ -862,6 +862,17 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     ];
   }
 
+  static const _nightsLeast = 14;
+  static const _farBelow = 120;
+
+  int? get sleptLess {
+    final today = todayDate(), slept = sleptOn(today) ?? 0;
+    final before = [for (var i = 1; i <= healthDays; i++) ?sleptOn(shiftDays(today, -i))].where((m) => m > 0);
+    if (slept <= 0 || before.length < _nightsLeast) return null;
+    final less = (before.reduce((a, b) => a + b) / before.length).round() - slept;
+    return less >= _farBelow ? less : null;
+  }
+
   Usual? _usual(double? Function(DateTime day) of, DateTime day) {
     final before = [for (var i = 1; i <= healthDays; i++) ?of(shiftDays(day, -i))];
     if (before.length < 7) return null;
@@ -1153,12 +1164,19 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     return own.end.isAfter(cloud.end) ? own : cloud;
   }
 
-  Map<String, SleepNight> withXiaomiNights(Map<String, SleepNight> own) => {
+  Map<String, SleepNight> withXiaomiNights(Map<String, SleepNight> own) => SleepNight.withoutPieces({
         ...own,
         if (xiaomiHeld)
           for (final e in xiaomi.nights.entries)
             e.key: own[e.key] == null ? e.value : fullerNight(own[e.key]!, e.value),
-      };
+      }, HealthMetrics.dayKey);
+
+  void _keepNights(Map<String, SleepNight> nights) {
+    healthByDay[HealthMetric.sleep]?.removeWhere((day, _) => healthNights.containsKey(day) && !nights.containsKey(day));
+    healthNights
+      ..clear()
+      ..addAll(nights);
+  }
 
   static List<VitalReading> bothReadings(List<VitalReading> own, List<VitalReading>? cloud) {
     if (cloud == null || cloud.isEmpty) return own;
@@ -1188,10 +1206,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     if (xiaomiOn && !hcWorkouts && !_workoutsOff) _takeWorkouts(true, from: todayDate());
     if (xiaomiHeld) {
       if (healthShown.contains(HealthMetric.sleep)) {
-        final nights = withXiaomiNights(healthNights);
-        healthNights
-          ..clear()
-          ..addAll(nights);
+        _keepNights(withXiaomiNights(healthNights));
       }
       final from = shiftDays(todayDate(), -1);
       for (final m in _healthOn) {
@@ -1294,9 +1309,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       if (found != null && found.isNotEmpty) {
         final nights = withXiaomiNights(mergeNights(healthNights, found, from, quick: quick));
         _nightsMoved = jsonEncode(_nightsJson(healthNights)) != jsonEncode(_nightsJson(nights));
-        healthNights
-          ..clear()
-          ..addAll(nights);
+        _keepNights(nights);
         return sleepDays(nights);
       }
     }

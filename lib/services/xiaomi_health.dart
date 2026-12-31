@@ -273,10 +273,13 @@ class XiaomiHealth {
     final used = [for (final s in found) if (!worn || !s.phone) s]
       ..sort((a, b) => (b.wake - b.bed).compareTo(a.wake - a.bed));
     final hrv = <String, List<double>>{}, breaths = <String, List<double>>{}, woke = <String, DateTime>{};
-    final sessions = <List<double>>[];
+    final nights = SleepNight.fromRows(
+        [for (final s in used) ..._stages(s.bed, s.wake, s.value['items'])], HealthMetrics.dayKey);
+    String dayOf(DateTime wake) =>
+        nights.entries.where((e) => !wake.isBefore(e.value.start) && !wake.isAfter(e.value.end)).firstOrNull?.key ??
+        HealthMetrics.dayKey(wake);
     for (final s in used) {
-      final key = HealthMetrics.dayKey(_time(s.wake));
-      sessions.addAll(_stages(s.bed, s.wake, s.value['items']));
+      final key = dayOf(_time(s.wake));
       final ms = _number(s.value, const ['avg_hrv', 'avgHrv']);
       if (ms != null && ms >= 5 && ms <= 300 && !hrv.containsKey(key)) {
         final low = _number(s.value, const ['min_hrv', 'minHrv']);
@@ -290,7 +293,7 @@ class XiaomiHealth {
         woke.putIfAbsent(key, () => _time(s.wake));
       }
     }
-    return (nights: SleepNight.fromRows(sessions, HealthMetrics.dayKey), hrv: hrv, breaths: breaths, woke: woke);
+    return (nights: nights, hrv: hrv, breaths: breaths, woke: woke);
   }
 
   static bool _staged(Map<String, dynamic> value) => value['items'] is List && (value['items'] as List).isNotEmpty;
@@ -381,6 +384,9 @@ class XiaomiHealth {
           }
         }
         nights.addAll(got.nights);
+        final whole = SleepNight.withoutPieces(nights, HealthMetrics.dayKey);
+        days[HealthMetric.sleep]?.removeWhere((day, _) => nights.containsKey(day) && !whole.containsKey(day));
+        nights.removeWhere((day, _) => !whole.containsKey(day));
         _put(HealthMetric.sleep, {
           for (final e in got.nights.entries)
             if (e.value.totalMinutes > 0) e.key: [e.value.totalMinutes.toDouble()],
