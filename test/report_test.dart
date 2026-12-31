@@ -3,7 +3,6 @@ import 'package:gymmane/models/measure.dart';
 import 'package:gymmane/models/report_doc.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
-import 'package:gymmane/services/plan_pdf.dart';
 import 'package:gymmane/services/report_content.dart';
 import 'package:gymmane/services/workout_import.dart';
 import 'package:gymmane/state/fit_state.dart';
