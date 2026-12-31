@@ -7,6 +7,7 @@ import 'package:gymmane/catalog/short_steps.dart';
 import 'package:gymmane/catalog/turns.dart';
 import 'package:gymmane/models/exercise.dart';
 import 'package:gymmane/models/free_week.dart';
+import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/state/fit_state.dart';
 
@@ -76,6 +77,36 @@ List<_Did> _lift(String id, int times, {required int Function(int) says, double 
         now: at.add(const Duration(minutes: 1)));
     fit.course!.step = 27;
     out.add((kg: kg, asked: asked, reps: did, felt: felt));
+  }
+  return out;
+}
+
+(double, int) _next(String id) {
+  final set = fit.courseExercise(_move(id)).sets.first;
+  return (set.weight, set.weakReps);
+}
+
+List<(double, int)> _owner(String id, int times, double Function(double) uses, {int says = 0, double part = 1, CourseSay? say}) {
+  final out = <(double, int)>[];
+  for (var i = 0; i < times; i++) {
+    final e = fit.courseExercise(_move(id)), asked = _next(id), last = fit.sessions.lastOrNull?.date;
+    out.add(asked);
+    for (final st in e.sets) {
+      st
+        ..done = true
+        ..weight = uses(st.weight)
+        ..reps = (st.reps * part).floor();
+      if (st.repsR != null) st.repsR = st.reps;
+    }
+    fit
+      ..session = (WorkoutSession()
+        ..exercises = [e]
+        ..loggedAt = last?.add(const Duration(minutes: 1)) ?? DateTime.now().subtract(const Duration(hours: 3))
+        ..course = CourseRun(27, e.sets.length, todayDate(), bases: {id: id}, kg: {id: asked.$1}))
+      ..course!.say = say
+      ..finishSession()
+      ..courseAnswer(says);
+    fit.course!.step = 27;
   }
   return out;
 }
@@ -828,6 +859,215 @@ void main() {
           expect([for (final x in all) x.asked * fit.paceOf(id)], everyElement(lessThanOrEqualTo(60)), reason: id);
         }
       }
+    });
+  });
+
+  test('QA-446 under 18 and from 65 on too easy counts like just right for the weights', () {
+    for (final (age, same) in [(14, true), (17, true), (18, false), (30, false), (64, false), (65, true), (80, true)]) {
+      for (final id in ['WbNq5Xu', 'one-arm-dumbbell-row']) {
+        final after = <(double, int)>[];
+        for (final says in [0, 1]) {
+          _begin(age: age);
+          final kg = _lift(id, 4, says: (_) => 0).last.kg;
+          _trained(id, [LoggedSet(8, kg)], fit.sessions.last.date.add(const Duration(minutes: 10)), felt: 0);
+          fit.sessions.last.felt = says;
+          fit.notifyListeners();
+          after.add(_next(id));
+        }
+        expect(after[0].$1 <= after[1].$1, isTrue, reason: '$age $id $after');
+        if (same) expect(after[1], after[0], reason: '$age $id');
+      }
+    }
+    for (final (age, up) in [(14, false), (30, true), (70, false)]) {
+      _begin(age: age);
+      final now = _lift('one-arm-dumbbell-row', 3, says: (_) => 0).last.kg;
+      for (var i = 0; i < 2; i++) {
+        _trained('one-arm-dumbbell-row', [LoggedSet(5, now)], fit.sessions.last.date.add(const Duration(minutes: 10)), felt: 1);
+      }
+      final (kg, reps) = _next('one-arm-dumbbell-row');
+      expect((kg > now, reps), up ? (true, 6) : (false, 7), reason: '$age');
+    }
+  });
+
+  test('QA-447 a lift not used for more than 28 days starts with its last weight, then goes on', () {
+    for (final id in ['WbNq5Xu', 'one-arm-dumbbell-row', 'kettlebell-goblet-squat']) {
+      for (final says in [0, 1]) {
+        for (final (days, rests) in [(5, false), (28, false), (29, true), (90, true)]) {
+          _begin();
+          final kg = fit.firstWeight(id), today = DateTime.now().subtract(const Duration(hours: 1));
+          DateTime ago(int n) => DateTime(today.year, today.month, today.day - n, today.hour, today.minute);
+          for (var n = days + 9; n > 0; n -= 3) {
+            if (n > days) _trained(id, [LoggedSet(10, kg), LoggedSet(10, kg)], ago(days + (n - days)), felt: 0);
+            if (n <= days) _trained('7zdxRTl', [LoggedSet(10, 40)], ago(n), felt: says);
+          }
+          fit.sessions
+            ..removeWhere((s) => s.exercises.first.id == id)
+            ..sort((a, b) => a.date.compareTo(b.date));
+          _trained(id, [LoggedSet(10, kg), LoggedSet(10, kg)], ago(days), felt: says);
+          fit.sessions.sort((a, b) => a.date.compareTo(b.date));
+          fit.notifyListeners();
+          final (now, reps) = _next(id);
+          if (rests) {
+            expect((now, reps), (kg, 10), reason: '$id $says $days');
+            _trained(id, [LoggedSet(reps, now)], today, felt: says);
+          }
+          final (after, more) = _next(id);
+          expect(after > kg || more > 10, isTrue, reason: '$id $says $days');
+        }
+      }
+    }
+  });
+
+  group('QA-448 one kettlebell or one pair of dumbbells', () {
+    const bell = 'kettlebell-goblet-squat', row = 'one-arm-dumbbell-row';
+
+    test('reps go up to the longest set, and the next weight is asked twice, not at every use', () {
+      for (final (id, has) in [(bell, 12.0), (bell, 8.0), (row, 5.0), (row, 10.0)]) {
+        for (final (age, says) in [(30, 0), (30, 1), (16, 1), (70, 0)]) {
+          _begin(age: age);
+          fit.course!.owned.clear();
+          _owner(id, 1, (_) => has);
+          final all = _owner(id, 30, (kg) => math.min(kg, has), says: says), why = '$id $has $age $says $all';
+          final asks = [for (final (i, x) in all.indexed) if (x.$1 > has + 0.01) i];
+          expect(asks.length, inInclusiveRange(1, 2), reason: why);
+          expect(all.last, (has, 15), reason: why);
+          expect([for (final x in all.skip(asks.last + 1)) x], everyElement((has, 15)), reason: why);
+          final own = [for (final x in all) if (x.$1 < has + 0.01) x.$2];
+          for (var i = 1; i < own.length; i++) {
+            expect(own[i] - own[i - 1], inInclusiveRange(0, 2), reason: why);
+          }
+        }
+      }
+    });
+
+    test('more weight ends it at once, in the course and in an own workout', () {
+      for (final own in [false, true]) {
+        _begin();
+        _owner(bell, 12, (kg) => math.min(kg, 12));
+        expect(_next(bell), (12, 15));
+        if (own) {
+          _trained(bell, [LoggedSet(8, 16)], DateTime.now().add(const Duration(seconds: 1)));
+          fit.sessions.last.course = null;
+          fit.notifyListeners();
+        } else {
+          _owner(bell, 1, (_) => 16);
+          expect(fit.course!.owned, isEmpty);
+        }
+        expect(_next(bell).$1, greaterThanOrEqualTo(16), reason: '$own');
+      }
+    });
+
+    test('other things at the same place end it, things of another place do not', () {
+      _begin(spot: 'home', items: {'mat', 'kettle'});
+      _owner(bell, 12, (kg) => math.min(kg, 12));
+      expect((_next(bell), fit.course!.owned[bell]?.spot), ((12.0, 15), 'home'));
+      fit
+        ..toggleSpot('outdoors')
+        ..toggleItem('outdoors', 'mat');
+      expect(_next(bell), (12, 15));
+      fit.toggleSpot('gym');
+      fit.setCourseSpot('gym');
+      expect(_next(bell).$1, greaterThan(12));
+      fit.setCourseSpot('home');
+      expect(_next(bell), (12, 15));
+      fit.toggleItem('home', 'dumb');
+      expect(fit.course!.owned, isEmpty);
+      expect(_next(bell).$1, greaterThan(12));
+    });
+
+    test('after twelve weeks it asks once more', () {
+      _begin();
+      _owner(bell, 12, (kg) => math.min(kg, 12));
+      final c = fit.course!, most = c.owned[bell]!;
+      for (final (days, asks) in [(84, false), (85, true)]) {
+        final today = todayDate();
+        c.owned[bell] = (kg: most.kg, reps: most.reps, at: DateTime(today.year, today.month, today.day - days, 12), spot: most.spot);
+        fit.notifyListeners();
+        expect(_next(bell).$1 > 12, asks, reason: '$days');
+      }
+      expect(_owner(bell, 6, (kg) => math.min(kg, 12)).skip(1), everyElement((12.0, 15)));
+    });
+
+    test('is not remembered for what was planned, missing reps, an easy day or a lighter day after a heavier one', () {
+      _begin();
+      _owner(bell, 6, (kg) => kg);
+      expect(fit.course!.owned, isEmpty);
+      final (kg, _) = _next(bell);
+      _owner(bell, 1, (_) => fit.steppedKg(bell, fit.steppedKg(bell, kg, -1), -1));
+      expect(fit.course!.owned, isEmpty);
+      _begin();
+      _owner(bell, 1, (_) => 4, part: 0.6);
+      expect(fit.course!.owned, isEmpty);
+      _begin();
+      _owner(bell, 1, (_) => 4, say: CourseSay.easy);
+      expect(fit.course!.owned, isEmpty);
+    });
+
+    test('a real workout: planned kg are kept, also after a restart, and changed for a swap', () {
+      _begin(spot: 'home', items: {'mat', 'kettle'});
+      fit.startCourse();
+      var s = fit.session!;
+      final weights = {for (final e in s.exercises) if (e.sets.first.counts && e.sets.first.weight > 0) e.id: e.sets.first.weight};
+      expect(weights, isNotEmpty);
+      expect(s.course!.kg, weights);
+      final id = weights.keys.first, at = s.exercises.indexWhere((e) => e.id == id);
+      s = WorkoutSession.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
+      expect(s.course!.kg, weights);
+      fit
+        ..session = s
+        ..setSessionWeight(at, 0, 2);
+      for (final e in s.exercises) {
+        for (final st in e.sets) {
+          st.done = true;
+        }
+      }
+      fit
+        ..finishSession()
+        ..courseAnswer(0);
+      final most = fit.course!.owned[id]!;
+      expect((most.kg, most.reps, most.spot), (2, s.exercises[at].sets.first.weakReps, 'home'));
+      expect(fit.course!.owned.keys, [id]);
+
+      _begin(spot: 'home', items: {'mat', 'dumb', 'kettle'});
+      fit.startCourse();
+      final run = fit.session!, from = run.exercises.indexWhere((e) => e.sets.first.counts && e.sets.first.weight > 0);
+      final to = run.exercises[from].id == bell ? row : bell;
+      fit.swapSessionExercise(from, to);
+      expect(run.course!.kg[to], run.exercises[from].sets.first.weight);
+    });
+
+    test('is saved, and old, damaged or too many values do no harm', () {
+      _begin();
+      _owner(bell, 12, (kg) => math.min(kg, 12));
+      final json = jsonDecode(jsonEncode(fit.course!.toJson())) as Map<String, dynamic>, at = json['made'];
+      expect(Course.fromJson(json)!.owned, fit.course!.owned);
+      Map<String, CourseOwned> read(Object? raw) => Course.fromJson({...json, 'owned': raw})!.owned;
+      expect(Course.fromJson({...json}..remove('owned'))!.owned, isEmpty);
+      for (final raw in [null, 7, 'x', [1], {'a': 1}, {'a': []}]) {
+        expect(read(raw), isEmpty, reason: '$raw');
+      }
+      expect(
+          read({
+            'none': [0, 5, at, 'gym'],
+            'below': [-4, 5, at, 'gym'],
+            'text': ['12', 5, at, 'gym'],
+            'endless': [double.infinity, 5, at, 'gym'],
+            'day': [12, 5, 'x', 'gym'],
+            'ahead': [12, 5, '2999-01-01T00:00:00.000', 'gym'],
+            'place': [12, 5, at, 3],
+            'large': [1e9, 1e9, at, 'gym'],
+          }),
+          {'large': (kg: 1000.0, reps: 30, at: DateTime.parse('$at'), spot: 'gym')});
+      expect(read({for (var i = 0; i < 500; i++) 'e$i': [12, 5, at, 'gym']}).length, 60);
+      final c = Course(made: _day);
+      for (var i = 0; i < 90; i++) {
+        c.owns('e$i', (kg: 5, reps: 8, at: _day, spot: 'gym'));
+      }
+      expect((c.owned.length, c.owned.keys.first, c.owned.keys.last), (60, 'e30', 'e89'));
+      c
+        ..owns('late', (kg: 5, reps: 8, at: _day.add(const Duration(days: 3)), spot: 'gym'))
+        ..setRight(_day);
+      expect(c.owned.keys, isNot(contains('late')));
     });
   });
 
