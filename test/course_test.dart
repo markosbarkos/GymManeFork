@@ -1409,4 +1409,27 @@ void main() {
       expect(jsonEncode(again.toJson()), jsonEncode(c.toJson()));
     }
   });
+
+  test('QA-445 a damaged line in the log never gives an impossible step', () {
+    for (final odd in [1e300, -1e300, 99999999999, -7]) {
+      for (var at = 0; at < 4; at++) {
+        final c = Course.fromJson(jsonDecode(jsonEncode({
+          'made': _noon.toIso8601String(),
+          'at': 5,
+          'log': [
+            [99999999999, 'missed', 30, ...[for (var i = 0; i < 4; i++) i == at ? odd : 7]],
+          ],
+        })))!
+          ..setRight(_noon);
+        expect(c.log, isEmpty);
+        expect(c.step, inInclusiveRange(1, 100000), reason: '$odd at $at');
+        expect([c.good, c.cut, c.quick], everyElement(inInclusiveRange(0, 100000)), reason: '$odd at $at');
+        final from = c.step;
+        for (var i = 0; i < 8; i++) {
+          c.finish(result(), pace: 1, now: _noon);
+        }
+        expect(c.step, greaterThan(from), reason: '$odd at $at');
+      }
+    }
+  });
 }

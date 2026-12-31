@@ -716,7 +716,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final one = isTimed(e.id) ? _moreHold / 2 : paceOf(e.id);
     final rises = !had.hard && !_stays && had.whole;
     if (_meetsNew) return rises ? had.done : math.min(want, had.done);
-    if (!rises) return math.min(want, had.hard ? had.done * _afterHard : had.done);
+    final less = math.min(had.done * _afterHard, had.done - (isTimed(e.id) ? 0 : one));
+    if (!rises) return math.min(want, had.hard ? less : had.done);
     final most = had.done + math.max(had.done * _moreShare, isTimed(e.id) ? _moreHold : 2 * one);
     final least = math.max(had.done, longer && had.before > 0 ? had.before + one : 0);
     return want.clamp(math.min(least, most), most).toDouble();
@@ -1175,13 +1176,13 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final again = owned != null && now.felt >= 0 && (now.kg - owned.kg).abs() < 0.01 && !now.at.isAfter(owned.at);
     final did = again ? math.max(now.reps, math.min(long, owned.reps)) : now.reps;
     if (rises && !isAssisted(id)) {
-      if (_sunkFrom(e, last) case final kg? when may(kg)) return (kg, _repsLeast);
+      if (_sunkFrom(e, last) case final kg? when may(kg)) return (kg, math.min(_repsLeast, long));
     }
     double able(num reps) => top * (1 + reps / 30) * left;
     final up = steppedKg(id, top, 1), step = up / top;
     if (rises && !isAssisted(id) && up > top && may(up) && up <= math.max(top, courseMostKg(e))) {
       final fits = _repsAt(up, able(now.reps + (easy ? _spareReps : _moreReps)));
-      final at = step <= _midStep ? _repsFew : _leastReps;
+      final at = math.min(step <= _midStep ? _repsFew : _leastReps, long);
       if (fits >= (_lightWeights ? _firstReps : _repsFew) ||
           easy && step <= _smallStep ||
           step <= _midStep && !now.own && _findsKg(id) ||
@@ -1191,9 +1192,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     }
     final had = did + (short ? math.min(0, now.felt) : 0);
     if (isAssisted(id)) {
-      final help = steppedKg(id, top, rises ? -1 : 1);
-      if (help > 0 && (rises ? now.reps >= _helpReps : had < _leastReps)) return (help, _firstReps);
-      return (top, (rises ? now.reps.round() + _moreReps : had.floor()).clamp(_leastReps, _helpReps));
+      final help = steppedKg(id, top, rises ? -1 : 1), many = math.min(_helpReps, long);
+      if (help > 0 && (rises ? now.reps >= many : had < least)) return (help, math.min(_firstReps, long));
+      return (top, (rises ? now.reps.round() + _moreReps : had.floor()).clamp(least, many));
     }
     var kg = math.max(top, _leastKg(e));
     final few = left < 1 ? _repsLeast : (short ? least : 0);

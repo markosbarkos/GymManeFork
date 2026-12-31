@@ -637,9 +637,9 @@ class Course {
     for (var i = log.length - 1; i >= 0 && _secondOf(log[i]) > most && !_workoutNotes.contains(log[i].elementAtOrNull(1)); i--) {
       if (log[i] case [_, 'missed', _, final num at, final num was, final num less, final num fast]) {
         step = at.toInt().clamp(1, _stepMost);
-        good = was.toInt();
-        cut = less.toInt();
-        quick = fast.toInt();
+        good = was.toInt().clamp(0, _stepMost);
+        cut = less.toInt().clamp(0, _stepMost);
+        quick = fast.toInt().clamp(0, _stepMost);
         lightUntil = null;
         log.removeAt(i);
       }
