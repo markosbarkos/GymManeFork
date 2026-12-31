@@ -32,6 +32,9 @@ void main() {
       final launcher = part.contains('android.intent.category.LAUNCHER');
       expect(aim, launcher ? '.MainActivity' : '.IncomingActivity', reason: of(part, 'name'));
     }
+    expect(File('android/app/src/main/kotlin/com/gymmane/app/MainActivity.kt').readAsStringSync(),
+        contains('shouldHandleDeeplinking(): Boolean = false'),
+        reason: 'Flutter would open the address of a sticker or file as a second home page');
     String kotlin(String file) =>
         File('android/app/src/main/kotlin/com/gymmane/app/$file.kt').readAsStringSync();
     for (final flag in ['NEW_TASK', 'CLEAR_TOP', 'SINGLE_TOP']) {

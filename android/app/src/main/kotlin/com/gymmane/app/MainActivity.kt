@@ -64,6 +64,8 @@ class MainActivity : FlutterActivity() {
 
     override fun shouldDestroyEngineWithHost(): Boolean = !keepEngine
 
+    override fun shouldHandleDeeplinking(): Boolean = false
+
     override fun getFlutterShellArgs(): FlutterShellArgs {
         val args = super.getFlutterShellArgs()
         GraphicsMode.starting(this)
