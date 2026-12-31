@@ -240,10 +240,11 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   bool _suits(Exercise e, CourseStep s) {
     final id = e.id, calm = _gentle > 0 || s.part < kFreeLifts, old = _gentle > 1, weighs = takesWeight(id);
+    final lifts = s.part >= kFreeLifts && _gentle <= (profile.age >= kCourseMid ? 1 : 0);
     if (isCustom(id)) return true;
-    if (kJumps.contains(id) || calm && kOverheadLifts.contains(id)) return false;
+    if (kJumps.contains(id) || !lifts && kOverheadLifts.contains(id)) return false;
     if (kSkillMoves.contains(id) && (calm || s.part < kSkillFrom)) return false;
-    if (e.equipment == 'Barbell' && (calm || !_barFits(e))) return false;
+    if (e.equipment == 'Barbell' && (!lifts || !_barFits(e))) return false;
     if (weighs && s.part < kFreeLifts && e.difficulty == 'Advanced') return false;
     if (exerciseById(kPlainOf[id] ?? '') case final plain?) {
       if (old || s.part < kFreeLifts || ownHardness(plain.id)! > _mainOwn(s, courseSlotOf(plain))) return false;
@@ -1730,7 +1731,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final today = todayDate();
     DateTime later(DateTime a, DateTime? b) => b == null || dayOf(b).isAfter(today) || dayOf(b).isBefore(a) ? a : dayOf(b);
     final from = _lastOf(sessions.where((s) => s.course != null && !s.dayKey.isAfter(today)));
-    final first = from?.dayKey ?? later(later(dayOf(c.made), c.due), c.up);
+    final noted = c.lastNoted ?? (c.count > 0 && (c.due?.isAfter(today) ?? false) ? today : null);
+    final first = from?.dayKey ?? later(later(later(dayOf(c.made), c.due), c.up), noted);
     final days = {
       for (final s in sessions)
         if (s.dayKey case final day when day.isAfter(first) && !day.isAfter(today) && _buildsMuscle(s)) day,

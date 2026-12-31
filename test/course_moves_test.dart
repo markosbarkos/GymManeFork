@@ -75,7 +75,7 @@ void main() {
                   expect(kPlainOf.keys, isNot(contains(e.id)), reason: why);
                   expect(e.equipment, isNot('Barbell'), reason: why);
                 }
-                if (age >= 40 || bmi >= 30) expect(e.equipment, isNot('Barbell'), reason: why);
+                if (age >= 65 || bmi >= 30) expect(e.equipment, isNot('Barbell'), reason: why);
               }
             }
           }
@@ -250,10 +250,12 @@ void main() {
       expect(bars(), contains('EIeI8Vf'), reason: 'a grown-up in the gym can choose it, later');
       _at(22);
       expect([for (final m in _today()) ...fit.courseSwaps(m.ex)].where((e) => e.equipment == 'Barbell'), isEmpty);
-      for (final (age, spot) in [(15, 'gym'), (70, 'gym'), (45, 'gym'), (30, 'home')]) {
-        _person(age: age, spot: spot, items: {...gym, 'chair'});
-        expect(bars(), isEmpty, reason: '$age years, $spot');
+      for (final (age, spot, bmi) in [(15, 'gym', 24.0), (70, 'gym', 24.0), (30, 'home', 24.0), (30, 'gym', 34.0), (45, 'gym', 34.0)]) {
+        _person(age: age, spot: spot, bmi: bmi, items: {...gym, 'chair'});
+        expect(bars(), isEmpty, reason: '$age years, $spot, $bmi');
       }
+      _person(age: 45, spot: 'gym', items: {...gym, 'chair'});
+      expect(bars(), contains('EIeI8Vf'), reason: 'being 45 alone is no reason to keep it from someone');
     });
 
     test('QA-272 a very heavy or very light teenager starts gently too', () {

@@ -41,6 +41,7 @@ const kCourseLongSide = 45;
 const kUnderweight = 18.5;
 const kUnderweightYoung = 15.0;
 const kObese = 30.0;
+const kCourseMid = 40;
 const kCourseOld = 65;
 const kNextMost = 9;
 const _logMost = 400;
@@ -167,7 +168,7 @@ CourseStep courseStep(int at) {
 
 int courseGentle({required int age, required double bmi}) => math.min(
     2,
-    (age >= kCourseOld ? 2 : (age >= 40 ? 1 : 0)) +
+    (age >= kCourseOld ? 2 : (age >= kCourseMid ? 1 : 0)) +
         (bmi >= kObese || bmi > 0 && bmi < (age < 18 ? kUnderweightYoung : kUnderweight) ? 1 : 0));
 
 int courseTop(int gentle) => const [kCourseRungs - 1, 3, 2][gentle];
@@ -534,6 +535,11 @@ class Course {
     }
     return _farGone(days) > _farGone(known);
   }
+
+  DateTime? get lastNoted => log.reversed
+      .where((l) => _workoutNotes.contains(l.elementAtOrNull(1)))
+      .map((l) => DateTime.fromMillisecondsSinceEpoch(_secondOf(l) * 1000))
+      .firstOrNull;
 
   static int _secondOf(List<Object?> line) => switch (line.firstOrNull) { final num n => n.toInt(), _ => 0 };
 

@@ -87,10 +87,11 @@ void _later(int days) {
     ..syncTrainReminder();
 }
 
-void _reopen() {
-  final json = jsonEncode(fit.toJson());
+void _reopen({DateTime? made}) {
+  final all = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
+  if (made != null) (all['course'] as Map)['made'] = made.toIso8601String();
   fit.resetAllData();
-  fit.loadFromStore(jsonDecode(json) as Map<String, dynamic>);
+  fit.loadFromStore(all);
 }
 
 LoggedSession _own(int ago, {List<String> ids = const ['I4hDWkc'], int minutes = 5, int? sec}) => LoggedSession(
@@ -105,6 +106,24 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('time without training', () {
+    test('QA-361 a course whose workouts are gone from the history goes on where it was', () {
+      for (final idle in [2, 12, 60]) {
+        _begin(step: 45);
+        _train();
+        _later(idle);
+        fit.sessions.clear();
+        _reopen(made: _back(DateTime.now(), 300));
+        expect(fit.course!.step, idle > 40 ? 25 : 45, reason: '$idle days');
+        expect(_notes().contains('missed'), idle > 7, reason: '$idle days');
+      }
+      _begin(step: 45);
+      _train();
+      fit.course!.log.clear();
+      fit.sessions.clear();
+      _reopen(made: _back(DateTime.now(), 300));
+      expect(fit.course!.step, 45, reason: 'an old course without notes');
+    });
+
     test('QA-286 a pause counts like any other break', () {
       for (final (days, step, light) in [(5, 85, false), (20, 85, true), (60, 65, true), (200, 1, true)]) {
         for (final paused in [true, false]) {

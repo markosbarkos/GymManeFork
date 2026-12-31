@@ -1143,7 +1143,7 @@ void main() {
         void same(String who) {
           final now = localSyncState();
           expect(now['course'], right['course'], reason: '$who, $idle days');
-          expect((now['profile'] as Map)['goal'], 4, reason: '$who, $idle days');
+          expect((now['profile'] as Map)['goal'], (right['profile'] as Map)['goal'], reason: '$who, $idle days');
         }
 
         same('the phone that was closed');
