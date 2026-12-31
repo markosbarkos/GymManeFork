@@ -57,7 +57,6 @@ flutter:
     - assets/img/
     - assets/figure/
     - assets/audio/
-    - assets/seasonal/
     - assets/data/
     - assets/food/
     - assets/icon/variants/

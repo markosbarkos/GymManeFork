@@ -3307,54 +3307,6 @@ abstract class AppLocalizations {
   /// **'It goes for good.'**
   String get deletePhotoBody;
 
-  /// No description provided for @festiveSetting.
-  ///
-  /// In en, this message translates to:
-  /// **'Christmas'**
-  String get festiveSetting;
-
-  /// No description provided for @festiveSettingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Until 6 January'**
-  String get festiveSettingHint;
-
-  /// No description provided for @festiveEve.
-  ///
-  /// In en, this message translates to:
-  /// **'Christmas Eve'**
-  String get festiveEve;
-
-  /// No description provided for @festiveChristmas.
-  ///
-  /// In en, this message translates to:
-  /// **'Christmas Day'**
-  String get festiveChristmas;
-
-  /// No description provided for @festiveNewYearsEve.
-  ///
-  /// In en, this message translates to:
-  /// **'New Year’s Eve'**
-  String get festiveNewYearsEve;
-
-  /// No description provided for @festiveNewYear.
-  ///
-  /// In en, this message translates to:
-  /// **'New Year’s Day'**
-  String get festiveNewYear;
-
-  /// No description provided for @festiveKings.
-  ///
-  /// In en, this message translates to:
-  /// **'Epiphany'**
-  String get festiveKings;
-
-  /// No description provided for @yearCardTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your {year}'**
-  String yearCardTitle(String year);
-
   /// No description provided for @badgeName.
   ///
   /// In en, this message translates to:

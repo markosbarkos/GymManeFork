@@ -293,7 +293,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 scale: 0.97,
                 onTap: () => showPictureSheet(context),
                 child: Stack(clipBehavior: Clip.none, children: [
-                  const ProfileAvatar(size: 132, hat: true),
+                  const ProfileAvatar(size: 132),
                   PositionedDirectional(
                     end: -2,
                     bottom: 0,

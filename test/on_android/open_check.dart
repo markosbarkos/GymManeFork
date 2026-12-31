@@ -165,7 +165,6 @@ Future<void> _timed() async {
 void _years(int workouts) {
   _stop();
   if (!fit.gear.containsKey('home')) fit.toggleSpot('home');
-  if (fit.festiveOn) fit.toggleFestive();
   fit
     ..setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 0, to: 1440)]]))
     ..makeCourse();

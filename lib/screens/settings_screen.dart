@@ -201,9 +201,6 @@ class SettingsScreen extends StatelessWidget {
               () => '${fit.weekStartDay}',
               (v) => fit.setWeekStart(int.parse(v)),
             ),
-            if (fit.festiveSeason)
-              _switchRow(gc, PhosphorIconsRegular.snowflake, t.festiveSetting, fit.festiveOn, fit.toggleFestive,
-                  hint: t.festiveSettingHint),
           ], more: {
             t.dayStartSetting: _choiceRow(
               context,
@@ -565,7 +562,6 @@ class SettingsScreen extends StatelessWidget {
         (t.dayStartSetting, PhosphorIconsRegular.moonStars),
         (t.streakByGoalSetting, PhosphorIconsRegular.flame),
         (t.heatRangeSetting, PhosphorIconsRegular.calendarDots),
-        if (fit.festiveSeason) (t.festiveSetting, PhosphorIconsRegular.snowflake),
         (t.heatmapLabelsSetting, PhosphorIconsRegular.gridNine),
         (t.perfSetting, PhosphorIconsRegular.lightning),
         (t.aiSetting, PhosphorIconsRegular.sparkle),
@@ -2533,7 +2529,7 @@ class _SettingsHomeState extends State<_SettingsHome> {
             padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 20, 14),
             decoration: BoxDecoration(color: Place.train.card, borderRadius: BorderRadius.circular(42)),
             child: Row(children: [
-              const ProfileAvatar(size: 70, hat: true),
+              const ProfileAvatar(size: 70),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

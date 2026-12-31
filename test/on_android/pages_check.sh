@@ -38,15 +38,7 @@ shell settings put system screen_off_timeout 1800000
 put "$now"
 open_app "first start" 50 || exit 1
 ask words
-case $(TZ=UTC date +%m-%d) in
-  12-24) day="Christmas Eve" ;;
-  12-25) day="Christmas Day" ;;
-  12-31) day="New Year’s Eve" ;;
-  01-01) day="New Year’s Day" ;;
-  01-06) day=Epiphany ;;
-  *) day=Today ;;
-esac
-says "Home shows today" "$day" "Your course" "My workouts" Home Exercises Health Food
+says "Home shows today" Today "Your course" "My workouts" Home Exercises Health Food
 
 say "Muscles"
 press Health 3

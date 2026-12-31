@@ -27,8 +27,6 @@ import '../widgets/tones.dart';
 import '../widgets/vital_sheet.dart' show vitalEmpty, vitalWhen;
 import '../widgets/svg_icon.dart';
 import '../widgets/ui_kit.dart';
-import '../widgets/snow.dart';
-import '../widgets/year_card.dart';
 import 'progress_screen.dart';
 import 'routines_screen.dart';
 import 'today_card.dart';
@@ -72,7 +70,7 @@ class HomeScreen extends StatelessWidget {
   Widget _middle(Widget child) =>
       Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: child));
 
-  Widget _main() => ScrollAway(radius: 42, child: _cap(TodayCard(), 9, radius: 42, from: 0.5, depth: 0.9));
+  Widget _main() => ScrollAway(radius: 42, child: TodayCard());
 
   static const _doorHeight = 62.0;
 
@@ -242,8 +240,7 @@ class HomeScreen extends StatelessWidget {
         dim: 0,
       );
 
-  Widget _topBar(GymColors gc) => TabHead(_todayLabel(), busy: fit.healthBusy, keys: [
-        if (yearPillYear() case final year?) ...[YearPill(year: year), const SizedBox(width: 10)],
+  Widget _topBar(GymColors gc) => TabHead(sentenceCase(t.today), busy: fit.healthBusy, keys: [
         Semantics(
           button: true,
           label: t.progressTitle,
@@ -269,19 +266,6 @@ class HomeScreen extends StatelessWidget {
         const SizedBox(width: 2),
         TopKey(PhosphorIconsRegular.gearSix, label: titleCase(t.settings), onTap: fit.goPreferences),
       ]);
-
-  String _todayLabel() {
-    if (!fit.festive) return sentenceCase(t.today);
-    final d = seasonNow();
-    return switch ((d.month, d.day)) {
-      (12, 24) => t.festiveEve,
-      (12, 25) => t.festiveChristmas,
-      (12, 31) => t.festiveNewYearsEve,
-      (1, 1) => t.festiveNewYear,
-      (1, 6) => t.festiveKings,
-      _ => sentenceCase(t.today),
-    };
-  }
 
   Widget _heading(GymColors gc, String title, {VoidCallback? onMore}) {
     return GestureDetector(
@@ -311,33 +295,30 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _weekGoal(BuildContext context, GymColors gc) => _cap(
-        SoftCard(
-          radius: 28,
-          borderColor: Colors.transparent,
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
-          child: Column(children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => showWeeklyGoalSheet(context),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(6, 2, 6, 14),
-                child: Row(children: [
-                  Expanded(
-                    child: Text(titleCase(t.thisWeek), style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
-                  ),
-                  Text(t.goalDaysShort(fit.daysDoneThisWeek, fit.weeklyTarget),
-                      style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.textSecondary)),
-                ]),
-              ),
+  Widget _weekGoal(BuildContext context, GymColors gc) => SoftCard(
+        radius: 28,
+        borderColor: Colors.transparent,
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+        child: Column(children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => showWeeklyGoalSheet(context),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 2, 6, 14),
+              child: Row(children: [
+                Expanded(
+                  child: Text(titleCase(t.thisWeek), style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
+                ),
+                Text(t.goalDaysShort(fit.daysDoneThisWeek, fit.weeklyTarget),
+                    style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.textSecondary)),
+              ]),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [for (int i = 0; i < 7; i++) _weekDay(context, gc, i)],
-            ),
-          ]),
-        ),
-        3,
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [for (int i = 0; i < 7; i++) _weekDay(context, gc, i)],
+          ),
+        ]),
       );
 
   List<Widget> _glance(BuildContext context, GymColors gc) {
@@ -543,9 +524,6 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _cap(Widget child, int seed, {double radius = 28, double from = 0, double to = 1, double depth = 1}) =>
-      fit.snows ? SnowCap(seed: seed, radius: radius, from: from, to: to, depth: depth, child: child) : child;
-
   Widget _weekDay(BuildContext context, GymColors gc, int i) {
     final done = fit.isDayDone(i) && !fit.isDayPartial(i);
     final isToday = i == fit.todayIndex;
@@ -599,7 +577,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _weekStats(BuildContext context, GymColors gc) {
-    return _cap(_weekStatsCard(context, gc), 5, to: 0.42, depth: 0.85);
+    return _weekStatsCard(context, gc);
   }
 
   Widget _weekStatsCard(BuildContext context, GymColors gc) {

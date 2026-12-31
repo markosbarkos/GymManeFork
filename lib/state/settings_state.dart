@@ -4,16 +4,6 @@ const String kBgPhotoId = 'bg';
 
 const List<String> kHomeBlocks = ['weekdays', 'ready', 'steps', 'week', 'routines', 'activity', 'recommended'];
 
-DateTime Function() seasonNow = DateTime.now;
-
-bool snowOn = false;
-
-int? festiveSeasonOf(DateTime d) => d.month == 12
-    ? d.year
-    : d.month == 1 && d.day <= 6
-        ? d.year - 1
-        : null;
-
 mixin SettingsState on FitCore, ToolsState, LibraryState {
   String themePref = 'dark';
 
@@ -49,7 +39,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   bool levelHints = true;
   bool toastSound = true;
   bool restGlow = false;
-  bool festiveOn = true;
   bool librePodsHrm = false;
   bool streakByGoal = false;
   String autoProgress = 'off';
@@ -468,18 +457,6 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
       await HealthMetrics.requestKeys(['workoutHr']);
     }
   }
-
-  void toggleFestive() {
-    festiveOn = !festiveOn;
-    _persist();
-    notifyListeners();
-  }
-
-  bool get festiveSeason => festiveSeasonOf(seasonNow()) != null;
-
-  bool get festive => festiveOn && festiveSeason;
-
-  bool get snows => snowOn && festive;
 
   static const textSizes = ['small', 'normal', 'large'];
 

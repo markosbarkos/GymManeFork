@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../state/fit_state.dart';
@@ -35,10 +33,9 @@ class DrawnFace extends StatelessWidget {
 }
 
 class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar({super.key, this.size = 52, this.hat = false});
+  const ProfileAvatar({super.key, this.size = 52});
 
   final double size;
-  final bool hat;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(listenable: fit, builder: (context, _) => _avatar(context));
@@ -46,7 +43,7 @@ class ProfileAvatar extends StatelessWidget {
   Widget _avatar(BuildContext context) {
     final gc = context.gc;
     final bytes = fit.profilePhoto;
-    final photo = Container(
+    return Container(
       width: size,
       height: size,
       clipBehavior: Clip.antiAlias,
@@ -58,30 +55,5 @@ class ProfileAvatar extends StatelessWidget {
           ? DrawnFace(fit.profile.art.isEmpty ? kFaces.first : fit.profile.art, size: size)
           : Image(image: MemoryImage(bytes), fit: BoxFit.cover, gaplessPlayback: true),
     );
-    if (!hat || !fit.festive) return photo;
-    final r = size / 2;
-    final s = r * 1.34;
-    const theta = 0.62;
-    const phi = theta + 0.22;
-    final d = r * 0.9;
-    final px = r + d * math.sin(theta);
-    final py = r - d * math.cos(theta);
-    const ox = 0.023, oy = 0.267;
-    final rx = (ox * math.cos(phi) - oy * math.sin(phi)) * s;
-    final ry = (ox * math.sin(phi) + oy * math.cos(phi)) * s;
-    return Stack(clipBehavior: Clip.none, children: [
-      photo,
-      Positioned(
-        left: px - rx - s / 2,
-        top: py - ry - s / 2,
-        child: IgnorePointer(
-          child: Transform.rotate(
-            angle: phi,
-            child: Image.asset('assets/seasonal/santa_hat.webp',
-                width: s, height: s, filterQuality: FilterQuality.medium, gaplessPlayback: true),
-          ),
-        ),
-      ),
-    ]);
   }
 }

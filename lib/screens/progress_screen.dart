@@ -16,7 +16,6 @@ import '../state/fit_state.dart';
 import '../widgets/detailed_muscle_breakdown.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
-import '../widgets/snow.dart';
 import '../widgets/body_map.dart';
 import '../widgets/check_in.dart';
 import '../widgets/charts.dart';

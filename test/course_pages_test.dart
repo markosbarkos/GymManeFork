@@ -197,10 +197,10 @@ void main() {
     work(() => fit.session!.complete);
     await show(tester);
     expect(find.text('How was it?'), findsOneWidget);
-    expect(find.byType(Confetti).evaluate().length + find.byType(Snowfall).evaluate().length, 1);
+    expect(find.byType(Confetti).evaluate().length, 1);
     await tap(tester, find.text('Just right'));
     expect(fit.route, 'home');
-    expect(find.byType(Confetti).evaluate().length + find.byType(Snowfall).evaluate().length, 0);
+    expect(find.byType(Confetti).evaluate().length, 0);
     await close(tester);
   });
 

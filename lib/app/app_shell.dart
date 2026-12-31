@@ -53,7 +53,6 @@ import '../theme/app_theme.dart';
 import '../widgets/nfc_sheet.dart';
 import '../widgets/app_background.dart';
 import '../widgets/band_sheet.dart' show showXiaomiArrived;
-import '../widgets/snow.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/rest_glow.dart';
 import '../widgets/steps_card.dart';
@@ -385,16 +384,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     super.dispose();
   }
 
-  bool _snowing(BuildContext context) => fit.snows && fit.showNav && MediaQuery.viewInsetsOf(context).bottom < 60;
-
-  bool _still(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-
-  Rect _snowBar(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final bottom = size.height - _navGap - MediaQuery.viewPaddingOf(context).bottom;
-    return Rect.fromLTRB(_navSide, bottom - _NavBarState.height, size.width - _navSide, bottom);
-  }
-
   @override
   void didChangePlatformBrightness() => fit.systemBrightnessChanged();
 
@@ -592,8 +581,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                     child: EdgeBlur(
                         top: false, height: 128 + MediaQuery.viewPaddingOf(context).bottom + (parked && fit.showNav ? _pillSpace : 0)),
                   ),
-                if (!wide) Positioned.fill(child: IgnorePointer(child: SnowLayer(active: _snowing(context), still: _still(context), bar: _snowBar(context), front: false))),
-                if (fit.showNav && !wide && !typing) ...[
+                if (fit.showNav && !wide && !typing)
                   Positioned(
                     left: _navSide,
                     right: _navSide,
@@ -605,8 +593,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                       ),
                     ),
                   ),
-                  Positioned.fill(child: SnowSweeper(child: IgnorePointer(child: SnowLayer(active: _snowing(context), still: _still(context), bar: _snowBar(context), front: true)))),
-                ],
                 if (!wide && !typing)
                   AnimatedPositioned(
                     duration: const Duration(milliseconds: 320),

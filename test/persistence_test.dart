@@ -330,6 +330,19 @@ void main() {
       expect(jsonEncode(saved), jsonEncode(s.toJson()), reason: what);
     }
   });
+
+  test('QA-475 the old switch for Christmas is forgotten, everything else of that data stays', () async {
+    fit.sessions.add(LoggedSession(DateTime(2026, 12, 24, 10), 900, [
+      LoggedExercise(kFirstId, 'x', 'chest', [LoggedSet(5, 50)]),
+    ]));
+    await fit.persistNow();
+    final old = {...Store.instance.load(), 'festiveOff': true};
+    fit.resetAllData();
+    fit.loadFromStore(old);
+    expect(fit.sessions.single.exercises.single.id, kFirstId);
+    await fit.persistNow();
+    expect(Store.instance.load().containsKey('festiveOff'), isFalse);
+  });
 }
 
 final kFirstId = fit.allExercises.first.id;

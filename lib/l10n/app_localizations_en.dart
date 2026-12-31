@@ -1811,32 +1811,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deletePhotoBody => 'It goes for good.';
 
   @override
-  String get festiveSetting => 'Christmas';
-
-  @override
-  String get festiveSettingHint => 'Until 6 January';
-
-  @override
-  String get festiveEve => 'Christmas Eve';
-
-  @override
-  String get festiveChristmas => 'Christmas Day';
-
-  @override
-  String get festiveNewYearsEve => 'New Year’s Eve';
-
-  @override
-  String get festiveNewYear => 'New Year’s Day';
-
-  @override
-  String get festiveKings => 'Epiphany';
-
-  @override
-  String yearCardTitle(String year) {
-    return 'Your $year';
-  }
-
-  @override
   String badgeName(String id) {
     String _temp0 = intl.Intl.selectLogic(id, {
       'gold': 'Gold',
