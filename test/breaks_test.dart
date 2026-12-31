@@ -1,17 +1,34 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/hardness.dart';
 import 'package:gymmane/catalog/items.dart';
+import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/free_week.dart';
 import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/workout.dart';
+import 'package:gymmane/screens/exercise_detail_screen.dart';
+import 'package:gymmane/screens/routine_edit_screen.dart';
 import 'package:gymmane/services/breaks.dart';
+import 'package:gymmane/services/plan_pdf.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/theme/app_theme.dart';
+import 'package:gymmane/widgets/ui_kit.dart' show StepperControl, titleCase;
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+
+import '../tool/robot/filled.dart' show loadFonts;
 
 const _press = 'SpYC0Kp';
+const _bench = 'EIeI8Vf';
+const _squat = 'qXTaZnJ';
+const _curl = '25GPyDY';
+const _fly = 'yz9nUhF';
+const _pushUp = 'I4hDWkc';
+const _pullUp = 'lBDjFxJ';
+const _run = 'outdoor-run';
 
 DateTime _at = DateTime(2026, 6, 15, 18);
 
@@ -101,6 +118,44 @@ void _until(bool Function() there) {
 bool _big(String id) => isBigLift(fit.exerciseById(id)!);
 
 double _own(String id) => ownHardness(id) ?? 99;
+
+List<PlannedSet> _sets(int n, int reps, double? kg, {int warm = 0}) => [
+      for (var i = 0; i < warm; i++) const PlannedSet(reps: 10, kind: SetKind.warmup),
+      for (var i = 0; i < n; i++) PlannedSet(reps: reps, weightKg: kg),
+    ];
+
+Routine _ownDay(Map<String, List<PlannedSet>> moves, {Set<String> chain = const {}, Set<String> jump = const {}}) {
+  final id = fit.createRoutine('Own');
+  for (final MapEntry(key: move, value: sets) in moves.entries) {
+    fit
+      ..addRoutineSlot(id, move)
+      ..setPlannedSets(id, move, sets);
+  }
+  for (final move in chain) {
+    fit.toggleChain(id, move);
+  }
+  for (final move in jump) {
+    fit.toggleJump(id, move);
+  }
+  return fit.routineById(id)!;
+}
+
+List<int> _breaksOf(Routine r, {void Function(WorkoutSession s)? change}) {
+  fit.startRoutine(r);
+  change?.call(fit.session!);
+  final out = <int>[];
+  for (var i = 0; i < 500 && !fit.session!.complete; i++) {
+    final g = fit.guide!;
+    if (g.phase == Phase.rest) out.add(g.seconds);
+    _at = _at.add(Duration(milliseconds: g.leftMs + 1));
+    g.counted ? fit.guideSkip() : fit.guideTick();
+  }
+  fit
+    ..discardSession()
+    ..sessions.clear()
+    ..notifyListeners();
+  return out;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -571,5 +626,183 @@ void main() {
     expect(rests(), [20, 20, 20, 45, 45, 60]);
     fit.profile.age = 68;
     expect(rests(), [30, 30, 30, 45, 60, 60]);
+  });
+
+  group('own workouts', () {
+    setUp(() {
+      fit
+        ..resetAllData()
+        ..onboarded = true;
+    });
+
+    List<int> alone(String id, int reps, double? kg, {int warm = 0}) =>
+        _breaksOf(_ownDay({id: _sets(3, reps, kg, warm: warm)}));
+
+    test('QA-620 a heavy lift gets a longer break: squat 5x100 kg gives 120 s', () {
+      expect(_breaksOf(_ownDay({_squat: _sets(5, 5, 100)})), [120, 120, 120, 120]);
+      expect(alone(_squat, 6, 60), [120, 120]);
+      expect(alone(_squat, 7, 60), [90, 90]);
+      expect(alone(_squat, 8, 100), [90, 90]);
+      expect(alone(_squat, 5, 40), [75, 75]);
+      expect(alone(_squat, 5, 20), [60, 60]);
+      expect(alone(_squat, 5, 10), [60, 60]);
+      expect(alone(_curl, 5, 60), [45, 45], reason: 'a small lift never waits longer');
+      final assisted = fit.allExercises.firstWhere((e) => fit.isAssisted(e.id) && isBigLift(e)).id;
+      expect(alone(assisted, 5, 120), [60, 60], reason: 'more help is not heavier');
+      final r = _ownDay({_squat: _sets(3, 5, 100)});
+      expect(_breaksOf(r, change: (s) => s.exercises.single.sets[1].weight = 40), [120, 75]);
+    });
+
+    test('QA-621 a very hard move without weight gets up to 75 s, the others stay at 45', () {
+      expect(alone(_pullUp, 6, null), [60, 60]);
+      expect(alone('72BC5Za', 12, null), [75, 75]);
+      expect(alone(_pushUp, 20, null), [45, 45]);
+      expect(alone('wall-push-up', 6, null), [20, 20]);
+      for (final e in fit.allExercises) {
+        final own = _own(e.id), rest = fit.restFor(e.id);
+        if (fit.takesWeight(e.id) || fit.isCardio(e.id)) continue;
+        expect(rest, lessThanOrEqualTo(own >= 7 && own < 99 ? 75 : 45), reason: '${e.name} $own');
+      }
+    });
+
+    test('QA-622 a warm-up set is followed by 20 s, and by 30 s before the first real set', () {
+      expect(alone(_bench, 8, 20, warm: 3), [20, 20, 30, 60, 60]);
+      expect(alone('wall-push-up', 8, null, warm: 1), [20, 20, 20], reason: 'never longer than after a real set');
+      expect(_breaksOf(_ownDay({_bench: _sets(2, 8, 20, warm: 1), _curl: _sets(1, 8, 10)})), [30, 60, 45]);
+    });
+
+    test('QA-623 the break is shorter before an exercise for other muscles', () {
+      List<int> pair(String a, String b) => _breaksOf(_ownDay({a: _sets(1, 8, null), b: _sets(1, 8, null)}));
+      expect(pair(_squat, _curl), [45]);
+      expect(pair(_curl, _squat), [30]);
+      expect(pair(_run, _curl), [30]);
+      expect(pair(_bench, _fly), [60], reason: 'the same muscles go on');
+      expect(pair(_bench, 'pike-push-up'), [60]);
+      expect(_breaksOf(_ownDay({_squat: _sets(1, 5, 100), _curl: _sets(1, 8, 10)})), [60]);
+      final [a, b, ...] = [for (final e in fit.allExercises) if (fit.autoRest(e.id) == 10) e.id];
+      expect(pair(a, b), [10]);
+      fit.profile.age = 70;
+      expect(pair(_squat, _curl), [45]);
+      expect(pair(_curl, _squat), [40]);
+      expect(pair(_run, _curl), [40]);
+    });
+
+    test('QA-624 after a round of a superset the longest break of its moves counts', () {
+      List<int> pair(String a, String b, {int more = 0, Set<String> jump = const {}}) => _breaksOf(
+          _ownDay({a: _sets(3, 8, 10), b: _sets(3 + more, 8, 10)}, chain: {a}, jump: jump));
+      expect(pair(_bench, _curl), [60, 60]);
+      expect(pair(_curl, _bench), [60, 60]);
+      expect(pair(_bench, _curl, more: 2), [60, 60, 60, 45], reason: 'the last rounds are curls only');
+      expect(pair(_bench, _curl, jump: {_bench}), [60, 45, 60, 45, 60], reason: 'a jump set rests after each move');
+
+      final r = _ownDay({_bench: _sets(2, 8, 10), _curl: _sets(2, 8, 10), _squat: _sets(1, 8, 10)}, chain: {_bench});
+      expect(_breaksOf(r), [60, 45], reason: 'then the squat, for other muscles');
+      fit.setRoutineRest(r.id, _curl, 30);
+      expect(_breaksOf(r), [30, 30], reason: 'what you set yourself stays');
+      fit
+        ..setRoutineRest(r.id, _curl, null)
+        ..setRoutineRest(r.id, _bench, 180);
+      expect(_breaksOf(r), [180, 180]);
+    });
+
+    test('QA-625 your own break wins over every new rule, after cardio too', () {
+      Routine day() => _ownDay({
+            _squat: _sets(2, 5, 100, warm: 1),
+            _curl: _sets(1, 8, 10),
+            _run: const [PlannedSet(sec: 300)],
+            _pullUp: _sets(2, 6, null),
+          });
+      final r = day();
+      expect(_breaksOf(r), [30, 120, 60, 30, 30, 60]);
+      fit.setRestSeconds(35);
+      expect(_breaksOf(r), List.filled(6, 35));
+      fit
+        ..setExerciseRest(_squat, 200)
+        ..setExerciseRest(_run, 50);
+      expect(_breaksOf(r), [200, 200, 200, 35, 50, 35]);
+      fit.setRoutineRest(r.id, _squat, 25);
+      expect(_breaksOf(r), [25, 25, 25, 35, 50, 35]);
+      expect(_breaksOf(r, change: (s) => s.exercises.first.sets[1].rest = 90), [25, 90, 25, 35, 50, 35]);
+      fit.setChangeRest(150);
+      expect(_breaksOf(r), [25, 25, 150, 150, 150, 35]);
+      fit
+        ..setChangeRest(0)
+        ..setRoutineRest(r.id, _squat, 0);
+      expect(_breaksOf(r), [35, 50, 35]);
+    });
+
+    test('QA-626 Home counts the same breaks as the workout', () {
+      final days = [
+        _ownDay({_squat: _sets(5, 5, 100, warm: 2), _curl: _sets(3, 8, 10)}),
+        _ownDay({_bench: _sets(3, 8, 60), _curl: _sets(4, 8, 10), _pullUp: _sets(3, 6, null)}, chain: {_bench}),
+        _ownDay({_run: const [PlannedSet(sec: 300)], _pushUp: _sets(3, 10, null), _squat: _sets(3, 6, 60)}),
+      ];
+      const minutes = [16, 12, 14], joins = [0, 3, 0];
+      for (final (i, r) in days.indexed) {
+        final plan = fit.routinePlan(r);
+        final work = plan.exercises.fold(0, (n, e) => n + e.sets.fold(0, (m, st) => m + fit.setSeconds(e.id, st)));
+        final breaks = _breaksOf(r).fold(kReadySeconds * (1 + joins[i]), (a, b) => a + b);
+        expect(fit.secondsFor(plan.exercises, routineId: r.id), work + breaks);
+        expect(fit.minutesOf(plan), minutes[i]);
+      }
+    });
+
+    Future<void> show(WidgetTester tester, Widget Function() page) async {
+      tester.view
+        ..devicePixelRatio = 2
+        ..physicalSize = const Size(824, 1784);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark,
+        home: AnimatedBuilder(animation: fit, builder: (_, _) => Scaffold(body: page())),
+      ));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Finder rowOf(String label, String value) => find.descendant(
+        of: find.ancestor(of: find.text(label), matching: find.byType(Row)).first,
+        matching: find.byWidgetPredicate((w) => w is Text && w.data == value || w is StepperControl && w.value == value));
+
+    testWidgets('QA-627 the exercise card and its settings say the break of the workout', (tester) async {
+      fit
+        ..setOwnReps(_squat, 5)
+        ..sessions.add(LoggedSession(DateTime(2026, 6, 1, 18), 600,
+            [LoggedExercise(_squat, 'Squat', 'quads', List.generate(3, (_) => LoggedSet(5, 100)))]))
+        ..openExercise(_squat);
+      await show(tester, () => const ExerciseDetailScreen());
+      await tester.tap(find.byIcon(PhosphorIconsBold.dotsThree));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(rowOf('Rest', '2:00'), findsOneWidget);
+      await tester.tap(find.text(titleCase(t.settings)));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.scrollUntilVisible(find.text(titleCase(t.restForExercise)), 200, scrollable: find.byType(Scrollable).last);
+      expect(rowOf(titleCase(t.restForExercise), '2:00'), findsOneWidget);
+    });
+
+    testWidgets('QA-628 the sheet of an exercise in a workout says the break of that workout', (tester) async {
+      final r = _ownDay({_squat: _sets(5, 5, 100)});
+      fit.openRoutine(r.id);
+      await show(tester, () => RoutineEditScreen());
+      await tester.tap(find.text('Barbell Full Squat').first);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.scrollUntilVisible(find.text(titleCase(t.restInRoutine)), 200, scrollable: find.byType(Scrollable).last);
+      expect(rowOf(titleCase(t.restInRoutine), '2:00'), findsOneWidget);
+    });
+
+    testWidgets('QA-629 the PDF of a plan shows the breaks of the workout', (tester) async {
+      await tester.runAsync(loadFonts);
+      final day = DateTime(2026, 6, 15);
+      Future<List<int>> pdf(Routine r) async => (await tester.runAsync(() => buildPlanPdf([r], now: day)))!;
+      final r = _ownDay({_squat: _sets(5, 5, 100)});
+      final auto = await pdf(r);
+      fit.setRoutineRest(r.id, _squat, 120);
+      expect(await pdf(r) as Object, equals(auto));
+      fit.setRoutineRest(r.id, _squat, 60);
+      expect(await pdf(r) as Object, isNot(equals(auto)));
+      await tester.pump(const Duration(seconds: 1));
+    });
   });
 }

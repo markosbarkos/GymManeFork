@@ -1264,7 +1264,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> with TapOnce {
 
   Widget _restRow(BuildContext sheet, GymColors gc, Routine routine, String slot, Exercise ex) {
     final own = fit.routineRest(routine.id, slot);
-    final seconds = own ?? fit.restFor(ex.id);
+    final seconds = own ?? fit.breakIn(routine, slot);
     String label(int s) => s == 0 ? t.restOff : clockLabel(s);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),

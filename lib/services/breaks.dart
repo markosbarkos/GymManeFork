@@ -6,11 +6,17 @@ import '../models/exercise.dart';
 import '../models/live_session.dart';
 
 const kBreakLeast = 10;
+const kBreakStretch = 10;
+const kBreakWarm = 20;
+const kBreakWarmLast = 30;
 const kBreakEasy = 20;
 const kBreakHard = 75;
 const kBreakSmallLift = 45;
 const kBreakLift = 60;
 const kBreakHeavy = 90;
+const kBreakHeaviest = 120;
+const kHeavyTimes = 3.0;
+const kHeavyReps = 6;
 const kBreakChange = 30;
 const kShortShare = 0.7;
 const _liftCut = 45;

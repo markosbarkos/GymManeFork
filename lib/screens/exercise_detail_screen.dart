@@ -1235,7 +1235,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
 
   Widget _restRow(GymColors gc, String id) {
     final custom = fit.hasCustomRest(id);
-    final seconds = fit.restFor(id);
+    final seconds = fit.usualBreak(id);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
