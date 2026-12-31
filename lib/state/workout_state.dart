@@ -2269,7 +2269,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     }
     s.summaryVolume = sessionVolumeKg.round();
     s.summarySets = working.length;
-    s.summaryDuration = s.manual ? _elapsedBefore : sessionElapsed;
+    final kept = s.fromHistory && !s.manual && !_wentOn(s) ? s.reopened : null;
+    s.summaryDuration = s.manual ? _elapsedBefore : kept?.durationSec ?? sessionElapsed;
     s.complete = true;
     s.clearRest();
 
@@ -2282,7 +2283,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
         }
       }
       final was = s.reopened, step = s.course?.step ?? was?.course;
-      final entry = LoggedSession(_wentOn(s) ? DateTime.now() : s.loggedAt ?? DateTime.now(), s.summaryDuration ?? 0, logged, routineId: s.routineId,
+      final entry = LoggedSession(kept?.date ?? (_wentOn(s) ? DateTime.now() : s.loggedAt ?? DateTime.now()), s.summaryDuration ?? 0, logged,
+          routineId: s.routineId,
           name: s.name,
           deload: s.deload,
           level: s.level ?? (guided && !s.manual && step == null ? level : null),
@@ -2314,7 +2316,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     } else {
       _filedAgain = s.fromHistory;
       _filed = s.fromHistory ? s.reopened : null;
-      if (_filed case final was?) _file(was);
+      if (_filed case final was?) _putBack(was);
       summaryPrs = 0;
       summaryRecords = const [];
       summaryVsLast = null;
@@ -2883,6 +2885,11 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     ..add(entry)
     ..sort((a, b) => a.date.compareTo(b.date));
 
+  void _putBack(LoggedSession was) {
+    _file(was);
+    healthSave(was);
+  }
+
   void _keepExtras(LoggedSession entry, LoggedSession? was, {required bool whole}) {
     _heartCarried = was?.liveHeart ?? false;
     if (was == null) return;
@@ -3123,7 +3130,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   void discardSession() {
     final s = session;
     if (s != null && !s.complete && s.fromHistory) {
-      if (s.reopened case final was?) _file(was);
+      if (s.reopened case final was?) _putBack(was);
     }
     saveAndExit();
   }
