@@ -299,15 +299,22 @@ class _BodyweightSheetState extends State<_BodyweightSheet> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('${_signed(pace.kgPerWeek)}/${t.weekShort}',
-                style: AppTheme.f(22, weight: FontWeight.w800, color: gc.text)),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 3),
-              child: Text(_pct(pace.pctPerWeek),
-                  style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.textSecondary)),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.bottomStart,
+                child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text('${_signed(pace.kgPerWeek)}/${t.weekShort}',
+                      style: AppTheme.f(22, weight: FontWeight.w800, color: gc.text)),
+                  const SizedBox(width: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Text(_pct(pace.pctPerWeek),
+                        style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.textSecondary)),
+                  ),
+                ]),
+              ),
             ),
-            const Spacer(),
             Icon(PhosphorIconsRegular.slidersHorizontal, size: 16, color: gc.textTertiary),
           ]),
           const SizedBox(height: 14),

@@ -393,6 +393,28 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('QA-169m the pace of the body weight fits on a narrow screen with large text', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.resetAllData();
+    fit.completeOnboarding();
+    fit.setUnits('lb');
+    for (var i = 20; i >= 0; i--) {
+      fit.bodyweight.add(BodyweightEntry(shiftDays(todayDate(), -i).add(const Duration(hours: 8)), 100 - i * 0.3));
+    }
+    tester.view.physicalSize = const Size(640, 1600);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    expect(fit.weightPace, isNotNull);
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Scaffold(body: SizedBox.expand())));
+    showBodyweightSheet(tester.element(find.byType(Scaffold)));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('/${t.weekShort}'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('QA-164c a double tap on the x of a saved set takes away one set', (tester) async {
     final s = log(sets: [for (var i = 0; i < 4; i++) LoggedSet(10 + i, 60)]);
     await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Scaffold(body: SizedBox.expand())));
