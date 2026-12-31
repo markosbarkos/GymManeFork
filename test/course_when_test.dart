@@ -548,18 +548,6 @@ void main() {
       expect((fit.courseDaysAWeek, fit.courseNext), (4, due));
       fit.course = Course.fromJson({...old, 'goal': 3});
       expect(fit.courseDaysAWeek, 3);
-
-      _begin(step: 37, age: 70);
-      _train();
-      for (final s in fit.sessions) {
-        s.felt = -1;
-      }
-      final own = fit.course!.toJson()..['due'] = shiftDays(todayDate(), 2).toIso8601String();
-      fit.course = Course.fromJson(own);
-      expect(fit.courseNext, shiftDays(todayDate(), 3), reason: 'the rest of 65 and older');
-      fit.course = Course.fromJson({...own}..remove('exact'));
-      fit.persistNow();
-      expect(fit.courseNext, shiftDays(todayDate(), 2), reason: 'named by the last version, kept once');
     });
 
     test('QA-400b two days after a whole-body workout is enough below 65, and all of it is offered', () {

@@ -356,12 +356,12 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   Map<String, double> courseTired({DateTime? now}) {
-    final at = now ?? DateTime.now();
+    final at = now ?? DateTime.now(), most = _restsLong ? kRestMost : kRestBase;
     final out = <String, double>{};
     List<RestNight>? nights;
     List<RestDay>? days;
     for (final s in sessions) {
-      if (s.date.isAfter(at) || at.difference(s.date).inHours >= (_restsLong ? kRestMost : kRestBase)) continue;
+      if (s.date.isAfter(at) || at.difference(s.date).inHours >= most) continue;
       final rests = _restsOf(s, nights ??= _restNights, days ??= _restDays(at));
       for (final e in s.exercises) {
         final felt = hardnessFelt(s, e);
@@ -458,7 +458,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   int _daysWanted(CourseStep step) {
     final free = _week.days.length, quick = profile.age < 18 || level == 2 && _gentle == 0;
     final steady = course?.brisk == false && step.part <= course!.now.part;
-    final want = math.min(courseDays(step, free), steady ? math.max(_splitDays - 1, course!.goal) : _courseMost);
+    final most = steady ? math.min(_courseMost, math.max(_splitDays - 1, course!.goal)) : _courseMost;
+    final want = math.min(courseDays(step, free), most);
     return !steady && quick && step.part == 0 && step.at >= _briskStep ? math.min(free, want + 1) : want;
   }
 
@@ -1191,8 +1192,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
         if (slot != CourseSlot.core)
           if (_mainOf(c.now, slot) case final e?) e,
     ];
-    final named = c.exact == null;
-    return mains.where((e) => !_fresh(e, tired)).length > (named ? mains.length - 1 : mains.length ~/ 2);
+    return mains.where((e) => !_fresh(e, tired)).length * 2 > mains.length;
   }
 
   CourseDay get courseDay {
