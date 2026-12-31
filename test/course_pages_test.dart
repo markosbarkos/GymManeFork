@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart' show RenderParagraph, RenderRepaintBound
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
+import 'package:gymmane/catalog/course_moves.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/free_week.dart';
 import 'package:gymmane/models/guide.dart';
@@ -744,4 +745,171 @@ void main() {
     fit.course!.step = 52;
     expect(identical(fit.courseStepMoves(51), moves), isFalse);
   });
+
+  group('QA-461 the main moves of a step', () {
+    String answers() {
+      final c = fit.course!;
+      return [
+        for (var n = 1; n < 200; n += 7)
+          '$n ${[for (final slot in CourseSlot.values) fit.courseMoveOf(c.stepAt(n), slot)?.id].join(' ')}',
+        [for (final m in fit.courseStepMoves(c.step)) '${m.ex.id} ${m.sets} ${m.seconds}'].join(' '),
+        [for (final m in fit.courseMoves(tired: const {})) '${m.ex.id} ${m.sets} ${m.seconds}'].join(' '),
+      ].join('\n');
+    }
+
+    String afresh() {
+      fit.persistNow();
+      return answers();
+    }
+
+    void gym() {
+      fit
+        ..toggleSpot('gym')
+        ..setCourseSpot('gym')
+        ..updateProfile(birthday: DateTime(todayDate().year - 30, 1, 1), heightDelta: 180 - fit.profile.heightCm);
+      step(90);
+    }
+
+    LoggedSession lift(String id, double kg, {int ago = 3}) =>
+        LoggedSession(DateTime.now().subtract(Duration(days: ago)), 900,
+            [LoggedExercise(id, id, fit.exerciseById(id)!.primary, [LoggedSet(5, kg)])]);
+
+    void sameAfter(String what, void Function() change, {bool moves = true}) {
+      final before = answers(), heard = <String>[];
+      void listen() => heard.add(answers());
+      fit.addListener(listen);
+      change();
+      fit.removeListener(listen);
+      final now = answers();
+      expect(now, afresh(), reason: '$what: the same with and without memory');
+      if (heard.isNotEmpty) expect(heard.last, now, reason: '$what: what the page was told');
+      if (moves) expect(now, isNot(before), reason: '$what: it does change something');
+    }
+
+    test('are the same with and without memory after every change', () {
+      gym();
+      final main = fit.courseMoveOf(fit.course!.now, CourseSlot.push)!.id;
+      sameAfter('age', () => fit.updateProfile(birthday: DateTime(todayDate().year - 70, 1, 1)));
+      sameAfter('age back', () => fit.updateProfile(birthday: DateTime(todayDate().year - 30, 1, 1)));
+      sameAfter('weight', () => fit.addBodyweight(150));
+      sameAfter('weight taken back', () => fit.deleteBodyweight(fit.bodyweight.last), moves: false);
+      sameAfter('normal weight', () => fit.addBodyweight(75));
+      sameAfter('height', () => fit.updateProfile(heightDelta: -60));
+      sameAfter('height back', () => fit.updateProfile(heightDelta: 60));
+      sameAfter('archived', () => fit.toggleArchived(main));
+      sameAfter('not archived', () => fit.toggleArchived(main));
+      sameAfter('place', () => fit.setCourseSpot('home'));
+      for (final item in ['bar', 'dumb', 'kettle', 'bigtable']) {
+        sameAfter(item, () => fit.toggleItem('home', item));
+      }
+      sameAfter('place back', () => fit.setCourseSpot('gym'));
+      sameAfter('place gone', () => fit.toggleSpot('gym'));
+      sameAfter('place there again', () => fit.toggleSpot('gym'));
+      sameAfter('start over', () => fit.restartCourse());
+    });
+
+    test('follow the bar, the pounds and the best lift', () {
+      gym();
+      final bars = [
+        for (final ids in kCourseWeights.values)
+          for (final id in ids) if (fit.exerciseById(id)!.equipment == 'Barbell') id,
+      ];
+      expect(bars, isNotEmpty);
+      bool lifts() => bars.any(answers().contains);
+      sameAfter('heavy bars', () {
+        for (final id in bars) {
+          fit.setExerciseBar(id, 30);
+        }
+      });
+      expect(lifts(), isFalse);
+      sameAfter('strong enough', () {
+        for (final id in bars) {
+          fit.sessions.insert(0, lift(id, 40));
+        }
+        fit.persistNow();
+      });
+      expect(lifts(), isTrue);
+      sameAfter('a set corrected', () {
+        for (final s in fit.sessions) {
+          fit.setLoggedWeight(s.exercises.single, 0, 10);
+        }
+      });
+      expect(lifts(), isFalse);
+      sameAfter('lifted again', () => fit
+        ..sessions.addAll([for (final id in bars) lift(id, 40, ago: 1)])
+        ..notifyListeners());
+      expect(lifts(), isTrue);
+      sameAfter('deleted', () {
+        for (final s in [...fit.sessions]) {
+          fit.deleteSession(s);
+        }
+      });
+      sameAfter('own bars gone', () {
+        for (final id in bars) {
+          fit.setExerciseBar(id, null);
+        }
+      });
+      sameAfter('pounds', () => fit.setUnits('lb'), moves: false);
+      sameAfter('kilos', () => fit.setUnits('kg'), moves: false);
+    });
+
+    test('follow a birthday, a weight and a place that nothing was saved for', () {
+      gym();
+      final body = fit.profile;
+      sameAfter('birthday at midnight', () => body.setBirthday(DateTime(todayDate().year - 65, 1, 1)));
+      sameAfter('young again', () => body.setBirthday(DateTime(todayDate().year - 30, 1, 1)));
+      sameAfter('weight', () => body.weightKg = 150);
+      sameAfter('height', () => body.heightCm = 230);
+      sameAfter('place', () => fit.course!.spot = 'home');
+      sameAfter('things', () => fit.gear['home'] = {'mat', 'chair', 'dumb'});
+    });
+
+    test('are the same after a restart, a restore and on another course', () {
+      gym();
+      final here = answers(), saved = fit.toJson();
+      fit
+        ..setCourseSpot('home')
+        ..updateProfile(birthday: DateTime(todayDate().year - 70, 1, 1));
+      sameAfter('restored', () => fit.loadFromStore(saved));
+      expect(answers(), here);
+      fit
+        ..setCourseSpot('home')
+        ..toggleItem('home', 'bar')
+        ..toggleItem('home', 'dumb');
+      final c = fit.course!, home = answers();
+      sameAfter('another course', () => fit.course = Course(made: DateTime.now())
+        ..step = 90
+        ..spot = 'home'
+        ..rowsFrom = 150);
+      sameAfter('the first one', () => fit.course = c);
+      expect(answers(), home);
+    });
+
+    test('are looked for once', () {
+      final all = _Counted()..step = 90..best = 90;
+      fit.course = all;
+      fit.persistNow();
+      answers();
+      final once = all.asked;
+      expect(once, greaterThan(0));
+      for (var i = 0; i < 5; i++) {
+        answers();
+      }
+      expect(all.asked, once);
+      afresh();
+      expect(all.asked, once * 2);
+    });
+  });
+}
+
+class _Counted extends Course {
+  _Counted() : super(made: DateTime.now());
+
+  int asked = 0;
+
+  @override
+  int get rowsFrom {
+    asked++;
+    return super.rowsFrom;
+  }
 }

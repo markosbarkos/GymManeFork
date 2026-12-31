@@ -944,6 +944,51 @@ void main() {
       expect(main(CourseSlot.push).id, 'incline-push-up', reason: 'not after it went badly');
     });
 
+    test('QA-459 a row that was chosen instead of rows under a table stays after the update', () {
+      Exercise after(Map<String, String> liked, Set<String> items, int step) {
+        _person(items: {'mat', 'chair', ...items}, step: step);
+        final all = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
+        (all['course'] as Map)
+          ..['liked'] = liked
+          ..remove('likedAt')
+          ..remove('row');
+        fit.loadFromStore(all);
+        final now = fit.courseMoveOf(fit.course!.now, CourseSlot.pull)!;
+        fit.loadFromStore(jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>);
+        expect(fit.courseMoveOf(fit.course!.now, CourseSlot.pull)!.id, now.id, reason: 'opened again');
+        return now;
+      }
+
+      for (final (item, row, step) in [('dumb', 'BJ0Hz5L', 36), ('kettle', 'kettlebell-single-arm-row', 48)]) {
+        expect(after(const {}, {item}, step).id, isNot(row));
+        expect(after({'mExgrF9': row}, {item}, step).id, row, reason: '$item, no heavy table');
+        expect(after({'wall-push-up': 'SpYC0Kp'}, {item}, step).id, after(const {}, {item}, step).id);
+      }
+      final table = after(const {}, {'dumb', 'bigtable'}, 36).id;
+      expect(after({'incline-row': 'BJ0Hz5L'}, {'dumb', 'bigtable'}, 36).id, table,
+          reason: 'a swap of long ago whose own move can still be done stays away');
+    });
+
+    test('QA-454 a course workout saved as an own one comes without the warm-up', () {
+      _person(step: 45);
+      fit.startCourse();
+      for (final e in fit.session!.exercises) {
+        for (final st in e.sets) {
+          st.done = true;
+        }
+      }
+      fit
+        ..finishSession()
+        ..courseAnswer(0);
+      final done = fit.sessions.single;
+      final warm = [for (final e in done.exercises) if (e.workingSets.isEmpty) e.id];
+      expect(warm, isNotEmpty);
+      final id = fit.routineFromLogged(done, 'Mine'), r = fit.routines.firstWhere((r) => r.id == id);
+      final work = [for (final e in done.exercises) if (e.workingSets.isNotEmpty) e];
+      expect(r.exerciseIds, [for (final e in work) e.id]);
+      expect([for (final slot in r.exerciseIds) fit.plannedSets(r, slot).length], [for (final e in work) e.sets.length]);
+    });
+
     test('QA-390 a warm-up teaches nothing and is never skipped for good', () {
       _person(step: 24);
       fit.startCourse();

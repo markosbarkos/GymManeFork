@@ -178,6 +178,20 @@ void main() {
       expect(plan[1].weightKg, 70);
     });
 
+    test('QA-454 only the warm-up of the course is left out, the one of an own workout stays', () {
+      List<int> saved({int? course}) {
+        final s = LoggedSession(DateTime.now(), 600, [
+          LoggedExercise(bench.id, bench.name, bench.primary, [LoggedSet(20, 0, kind: SetKind.warmup)]),
+          LoggedExercise(bench.id, bench.name, bench.primary, [LoggedSet(5, 40, kind: SetKind.warmup), LoggedSet(8, 70)]),
+        ], course: course);
+        final id = fit.routineFromLogged(s, 'Mine'), r = fit.routines.firstWhere((r) => r.id == id);
+        return [for (final slot in r.exerciseIds) fit.plannedSets(r, slot).length];
+      }
+
+      expect(saved(), [1, 2]);
+      expect(saved(course: 45), [2]);
+    });
+
     test('two workouts on the same day give one point with the best set', () {
       final now = DateTime.now();
       final day = DateTime(now.year, now.month, now.day, 9);

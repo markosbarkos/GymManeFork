@@ -319,7 +319,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   Object get _placeStamp {
     final spot = courseSpot;
-    return (identityHashCode(course), spot, identityHashCode(gear[spot]), profile.age);
+    return (identityHashCode(course), spot, identityHashCode(gear[spot]), profile.age, _courseBmi);
   }
 
   Exercise? _findMain(CourseStep s, CourseSlot slot) {
@@ -517,10 +517,10 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   FreeWeek get _week => freeWeek.isEmpty ? _anyDay : freeWeek;
 
-  int _daysWanted(CourseStep step) {
+  int _daysWanted(CourseStep step, {bool old = false}) {
     final free = _week.days.length, quick = profile.age < 18 || level == 2 && _gentle == 0;
-    final steady = course?.brisk == false && step.part <= course!.part;
-    final most = steady ? math.min(_courseMost, math.max(_splitDays - 1, course!.goal)) : _courseMost;
+    final steady = old || course?.brisk == false && step.part <= course!.part;
+    final most = steady ? math.min(_courseMost, math.max(_splitDays - 1, old ? 0 : course!.goal)) : _courseMost;
     final want = math.min(courseDays(step, free, gentle: _gentle), most);
     return !steady && quick && step.part == 0 && step.at >= _briskStep ? math.min(free, want + 1) : want;
   }
@@ -535,14 +535,14 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return [for (var i = 0; i < days.length; i++) at(i + apart) - at(i)].every((gap) => gap >= need);
   }
 
-  List<int> _daysFor(CourseStep step) =>
-      _remember(('courseDays', step.part, _daysWanted(step)), () => _restedDays(step),
+  List<int> _daysFor(CourseStep step, {bool old = false}) =>
+      _remember(('courseDays', step.part, _daysWanted(step, old: old)), () => _restedDays(step, _daysWanted(step, old: old)),
           (freeWeek, profile.age, level, bodyMass, course?.brisk, course?.part, course?.goal));
 
-  List<int> _restedDays(CourseStep step) {
+  List<int> _restedDays(CourseStep step, int most) {
     List<int> pick(int n) => _week.spread(n, fits: (days) => _restsBetween(days, halves: n >= _splitDays));
     final split = step.part > _splitPart || step.part == _splitPart && pick(_splitDays - 1).isNotEmpty;
-    for (var n = _daysWanted(step); n > 1; n--) {
+    for (var n = most; n > 1; n--) {
       if (n >= _splitDays && !split) continue;
       if (pick(n) case final days when days.isNotEmpty) return days;
     }
@@ -769,9 +769,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   Object get _planStamp {
-    final c = course!, spot = courseSpot;
-    return (identityHashCode(c), c.step, c.count, c.back, c.learned.length, c.eases.length, c.shifts.length, todayDate(),
-        spot, identityHashCode(gear[spot]), freeWeek);
+    final c = course!;
+    return (_placeStamp, c.step, c.count, c.back, c.learned.length, c.eases.length, c.shifts.length, todayDate(),
+        freeWeek);
   }
 
   List<CourseMove> courseStepMoves(int n) =>
@@ -1392,7 +1392,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   bool get _heldBack {
     final c = course!, due = c.due, today = todayDate();
     if (due == null || daysBetween(due, today) < _waitMost) return false;
-    return _remember('courseHeld', () => courseMoves(tired: _tiredBy(_startOn(today))).length >= _heldLeast, (today, due));
+    return _remember('courseHeld', () => courseMoves(tired: _tiredBy(_soonestOn(today))).length >= _heldLeast, (today, due));
   }
 
   bool get _easyToday => !_chosen && _readyForToday == ReadyCall.rest;
@@ -1405,10 +1405,15 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   DateTime _restedFrom(DateTime day) {
     var d = day;
     for (var i = 0; i < 5; i++) {
-      if (!_tiredAt(_startOn(d))) return d;
+      if (!_tiredAt(_soonestOn(d))) return d;
       d = _freeFrom(shiftDays(d, 1));
     }
     return d;
+  }
+
+  DateTime _soonestOn(DateTime day) {
+    final now = DateTime.now(), start = _startOn(day);
+    return start.isBefore(now) ? now : start;
   }
 
   DateTime _startOn(DateTime day) {
@@ -1461,8 +1466,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   bool get _namesLater {
-    final today = todayDate();
-    return _planned.isAfter(today) && sessions.any((s) => daysBetween(s.dayKey, today) <= _waitMost);
+    final made = dayOf(course!.made);
+    return _planned.isAfter(todayDate()) && sessions.any((s) => daysBetween(s.dayKey, made) <= _waitMost);
   }
 
   void courseYes(CourseSay how) {
@@ -1775,6 +1780,19 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     if (s.course != null) course?.open = s;
     super.finishSession();
     if (!again && s.course == null && _filed != null) _learnOwn(_filed!);
+    if (s.course == null) _forgetYes();
+  }
+
+  void _forgetYes() {
+    final c = course;
+    if (c == null || c.off || c.sick != null || c.saidOn == null && c.askAt == null) return;
+    if (courseDoneToday || !_tiredAt(DateTime.now())) return;
+    c
+      ..say = null
+      ..saidOn = null
+      ..askAt = null
+      ..wait = null;
+    _courseMoved();
   }
 
   List<DateTime> get _courseDates {
@@ -1806,22 +1824,17 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     var step = 1;
     for (final s in all) {
       step = s.course ?? step;
-      final plan = s.next == null ? before[step] ??= _breakBefore(step) : rooms[step] ??= _longestBreak(course!.stepAt(step));
+      final plan = _wasSteady(s, step)
+          ? before[step] ??= _longestBreak(course!.stepAt(step), old: true)
+          : rooms[step] ??= _longestBreak(course!.stepAt(step));
       final named = [for (var i = 1; i < (s.next ?? 1); i++) if (!_restsOn(shiftDays(s.dayKey, i))) i].length;
       out.add((day: s.dayKey, room: math.max(plan, named), own: s.course == null ? named : math.max(plan, named)));
     }
     return out;
   }
 
-  int _breakBefore(int step) {
-    final c = course!, brisk = c.brisk;
-    c.brisk = false;
-    try {
-      return _longestBreak(c.stepAt(step));
-    } finally {
-      c.brisk = brisk;
-    }
-  }
+  bool _wasSteady(LoggedSession s, int step) =>
+      s.next == null || course!.rowsFrom > 1 && course!.stepAt(step).part * kPartSteps < course!.rowsFrom - 1;
 
   @override
   int restRoom(DateTime day) {
@@ -1838,8 +1851,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return on ? all[from - 1].room : all[from - 1].own;
   }
 
-  int _longestBreak(CourseStep step) {
-    final days = _daysFor(step);
+  int _longestBreak(CourseStep step, {bool old = false}) {
+    final days = _daysFor(step, old: old);
     return [
       for (final (i, d) in days.indexed) i + 1 < days.length ? days[i + 1] - d : days.first + 7 - d,
     ].reduce(math.max);
@@ -1867,8 +1880,10 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   int targetIn(DateTime week) {
     final c = course;
     if (c == null || c.goal == 0 || c.goal != profile.weeklyGoal) return super.targetIn(week);
-    final steps = [for (var i = 0; i < 7; i++) for (final s in sessionsOn(shiftDays(week, i))) ?s.course];
-    return steps.isEmpty ? weeklyTarget : math.min(weeklyTarget, courseDaysIn(c.stepAt(steps.first)));
+    final all = [for (var i = 0; i < 7; i++) for (final s in sessionsOn(shiftDays(week, i))) if (s.course != null) s];
+    if (all.isEmpty) return weeklyTarget;
+    final old = all.any((s) => _wasSteady(s, s.course!));
+    return math.min(weeklyTarget, _daysFor(c.stepAt(all.first.course!), old: old).length);
   }
 
   @override
@@ -1902,16 +1917,6 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   void saveAndExit() {
     final s = session, settles = s != null && s.complete && s.course != null;
     if (settles) _settle(s);
-    final c = course;
-    if (c != null && !c.off && s != null && s.complete && s.course == null && c.sick == null) {
-      if ((c.saidOn != null || c.askAt != null) && !courseDoneToday && _tiredAt(DateTime.now())) {
-        c
-          ..say = null
-          ..saidOn = null
-          ..askAt = null
-          ..wait = null;
-      }
-    }
     course?.open = null;
     super.saveAndExit();
   }
