@@ -457,6 +457,7 @@ void main() {
     test('QA-268e the first exercise that goes badly is the first real one', () {
       _person(step: 27);
       fit.startCourse();
+      final sets = fit.session!.exercises.last.sets.length;
       for (var i = 0; i < 600; i++) {
         final s = fit.session!, g = fit.guide!, real = s.exercises[s.currentIndex].sets.first.counts;
         if (real && s.currentIndex > 3) break;
@@ -472,7 +473,7 @@ void main() {
         }
       }
       expect(fit.session!.course!.eased, isTrue);
-      expect(fit.session!.exercises.last.sets.length, 2);
+      expect(fit.session!.exercises.last.sets.length, sets - 1);
     });
   });
 
