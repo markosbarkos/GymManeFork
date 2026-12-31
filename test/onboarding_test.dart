@@ -183,6 +183,31 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('QA-135 the search for items stays above the keyboard, also sideways', (tester) async {
+    fit.resetAllData();
+    fit.completeOnboarding();
+    fit.toggleSpot('home');
+    for (final size in const [Size(832, 384), Size(384, 832)]) {
+      fit.resetRoute('home');
+      fit.pushRoute('setup/items');
+      await open(tester, size: size);
+      await tap(tester, find.byType(TextField));
+      tester.view.viewInsets = FakeViewPadding(bottom: size.height);
+      await tester.pumpAndSettle();
+      final field = tester.getRect(find.byType(TextField));
+      expect(tester.takeException(), isNull, reason: '$size');
+      expect(field.bottom, lessThan(size.height / 2), reason: '$size');
+      await tester.enterText(find.byType(TextField), 'dumb');
+      await tester.pumpAndSettle();
+      expect(find.text('dumb'), findsOneWidget);
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(find.text(t.itemsTitle), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+    await close(tester);
+  });
+
   group('hueco del teclado que se queda puesto', () {
     Widget host(ValueNotifier<double> seen) => MaterialApp(
           builder: (context, child) => KeyboardGuard(child: child!),

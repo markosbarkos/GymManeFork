@@ -11,6 +11,7 @@ import '../widgets/band_sheet.dart';
 import '../widgets/body_rulers.dart';
 import '../widgets/glass.dart';
 import '../widgets/guide_kit.dart';
+import '../widgets/keyboard_guard.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/paste_back.dart';
@@ -79,9 +80,11 @@ class SetupPaneState extends State<SetupPane> {
         animation: fit,
         builder: (context, _) {
           final gc = context.gc;
+          final keys = KeyboardSpace.of(context);
+          final low = keys > 60 && MediaQuery.sizeOf(context).height - keys < 320;
           return LookCard(
             child: Column(children: [
-              CardHead(setupTitle(widget.step), line: _line),
+              low ? const SizedBox.shrink() : CardHead(setupTitle(widget.step), line: _line),
               Expanded(
                 child: switch (widget.step) {
                   Setup.you => _you(gc),

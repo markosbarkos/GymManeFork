@@ -71,7 +71,18 @@ class _KeyboardGuardState extends State<KeyboardGuard> {
               padding: media.padding.copyWith(bottom: media.viewPadding.bottom),
             )
           : media,
-      child: widget.child,
+      child: KeyboardSpace(height: drop ? 0 : _inset, child: widget.child),
     );
   }
+}
+
+class KeyboardSpace extends InheritedWidget {
+  const KeyboardSpace({super.key, required this.height, required super.child});
+
+  final double height;
+
+  static double of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<KeyboardSpace>()?.height ?? 0;
+
+  @override
+  bool updateShouldNotify(KeyboardSpace old) => old.height != height;
 }

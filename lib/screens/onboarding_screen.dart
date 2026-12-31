@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_background.dart';
 import '../widgets/band_sheet.dart';
+import '../widgets/keyboard_guard.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/ui_kit.dart';
 import 'setup_panes.dart';
@@ -81,7 +82,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final typing = MediaQuery.viewInsetsOf(context).bottom > 60;
+    final typing = KeyboardSpace.of(context) > 60;
     final page = SetupFrame(
       top: _top(gc),
       child: AnimatedSwitcher(
@@ -229,7 +230,7 @@ class SetupScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typing = MediaQuery.viewInsetsOf(context).bottom > 60;
+    final typing = KeyboardSpace.of(context) > 60;
     return SetupFrame(
       top: Row(children: [
         TopKey(PhosphorIconsRegular.caretLeft,
