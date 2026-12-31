@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
@@ -13,22 +13,10 @@ import 'package:gymmane/models/nutrition.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/figure_view.dart';
-import 'package:gymmane/widgets/guide_art.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 DateTime now = DateTime.now();
 
-class Written extends InMemorySharedPreferencesStore {
-  Written() : super.empty();
-  int times = 0;
-
-  @override
-  Future<bool> setValue(String type, String key, Object value) {
-    if (key.endsWith('gymmane_v1')) times++;
-    return super.setValue(type, key, value);
-  }
-}
+int written = 0;
 
 void person({bool bySets = true}) {
   fit.resetAllData();
@@ -62,11 +50,18 @@ Future<void> leave(WidgetTester tester) async {
 }
 
 void main() {
-  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
 
-  setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+  setUpAll(() async {
+    messenger.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/shared_preferences'), (call) async {
+      if (call.method.startsWith('getAll')) return <String, Object>{};
+      if ((call.arguments as Map)['key'] == 'flutter.gymmane_v1') written++;
+      return true;
+    });
     await Store.instance.init();
+  });
+
+  setUp(() {
     now = DateTime.now();
     guideNow = () => now;
   });
@@ -221,16 +216,13 @@ void main() {
   });
 
   group('what a workout writes', () {
-    late Written phone;
-
     Future<void> open(WidgetTester tester) async {
       person(bySets: false);
       await Store.instance.save(fit.toJson());
-      SharedPreferencesStorePlatform.instance = phone = Written();
       await tester.pumpWidget(const GymManeApp());
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await pass(tester, 1000);
-      phone.times = 0;
+      written = 0;
     }
 
     Map<String, dynamic> saved() => Store.decodeState(Store.instance.saved);
@@ -240,14 +232,14 @@ void main() {
       fit.startCourse();
       await until(tester, (g) => g.phase == Phase.rest);
       await pass(tester, 1000);
-      final before = phone.times;
+      final before = written;
       expect(((saved()['live'] as Map)['gd'] as Map)['p'], Phase.rest.index);
       await until(tester, (g) => g.phase == Phase.work);
       await pass(tester, 1000);
-      expect(phone.times, before);
+      expect(written, before);
       fit.guideSkip();
       await pass(tester, 1000);
-      expect(phone.times, before + 1);
+      expect(written, before + 1);
       await leave(tester);
     });
 
@@ -257,12 +249,12 @@ void main() {
       await until(tester, (g) => g.phase == Phase.rest);
       await until(tester, (g) => g.phase == Phase.work);
       await pass(tester, 5000);
-      phone.times = 0;
+      written = 0;
       for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
         tester.binding.handleAppLifecycleStateChanged(s);
         await tester.pump();
       }
-      expect(phone.times, 1);
+      expect(written, 1);
       final clock = (saved()['live'] as Map)['gd'] as Map;
       expect((clock['p'], clock['l'] as int < (clock['s'] as int) * 1000 - 4000), (Phase.work.index, true));
       for (var i = 0; i < 200 && fit.guide!.phase == Phase.work; i++) {
@@ -297,18 +289,18 @@ void main() {
 
     test('QA-347 the same data is written only once, and again when an older save is still on its way', () async {
       person();
-      SharedPreferencesStorePlatform.instance = phone = Written();
       await fit.persistNow();
+      written = 0;
       await fit.saveChanges();
-      expect(phone.times, 1);
+      expect(written, 0);
       fit.units = 'lb';
       expect(await fit.saveChanges(), isTrue);
-      expect(phone.times, 2);
+      expect(written, 1);
       fit.units = 'kg';
       final first = fit.saveChanges();
       fit.units = 'lb';
       expect(await Future.wait([first, fit.saveChanges()]), [true, true]);
-      expect(phone.times, 4);
+      expect(written, 3);
       expect(Store.decodeState(Store.instance.saved)['units'], 'lb');
     });
   });

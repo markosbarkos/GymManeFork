@@ -10,6 +10,10 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:gymmane/figure/figure_data.dart' show FigureMode;
 import 'package:gymmane/main.dart' as app;
+import 'package:gymmane/models/free_week.dart';
+import 'package:gymmane/models/live_session.dart';
+import 'package:gymmane/models/nutrition.dart';
+import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/xiaomi_cloud.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -68,10 +72,136 @@ void _answer() {
           'play' => _play(),
           'played' => _played,
           'cover' => _cover(),
+          _ when what.startsWith('do ') => _do(what.substring(3).split(' ')),
           _ => _where(what),
         });
   });
 }
+
+String _do(List<String> what) {
+  final c = fit.course;
+  switch (what.first) {
+    case 'years':
+      _years(int.parse(what[1]));
+    case 'sets' || 'time':
+      fit.setBySets(what.first == 'sets');
+    case 'ready' || 'start':
+      fit.sessions.removeWhere((s) => s.dayKey == todayDate());
+      c!
+        ..due = todayDate()
+        ..saidOn = todayDate()
+        ..askAt = null
+        ..sick = null;
+      _stop();
+      what.first == 'start' ? fit.startCourse() : fit.setUnits(fit.units);
+    case 'plank':
+      _stop();
+      fit
+        ..setBySets(false)
+        ..startWithExercise('plank-hold');
+      return _do(const ['until', 'work']);
+    case 'skip':
+      fit.guideSkip();
+      return fit.session?.complete == false ? 'live' : 'over';
+    case 'until':
+      for (var i = 0; i < 400 && fit.guide != null && fit.guide!.phase.name != what[1]; i++) {
+        fit.guideSkip();
+      }
+    case 'over':
+      for (var i = 0; i < 400 && fit.session?.complete == false; i++) {
+        fit.guideSkip();
+      }
+    case 'answer':
+      if (fit.isSessionComplete) fit.courseAnswer(0);
+    case 'leave':
+      fit.endGuide(EndWhy.just);
+    case 'remind':
+      fit.setTrainReminder(18 * 60);
+    case 'off' || 'on':
+      fit.setCourseOff(what.first == 'off');
+    case 'sick':
+      fit.courseSick();
+    case 'better':
+      fit.courseBetter();
+    case 'later':
+      fit.courseWait(CourseWait.later);
+      c!.askAt = DateTime.now().add(Duration(seconds: int.parse(what[1])));
+      fit
+        ..syncTrainReminder()
+        ..notifyListeners();
+    case 'answered':
+      unawaited(_timed());
+    default:
+      return 'unknown';
+  }
+  return 'done';
+}
+
+void _stop() {
+  if (fit.isSessionComplete) fit.saveAndExit();
+  if (fit.session != null) fit.discardSession();
+}
+
+int _answered = -1;
+
+Future<void> _timed() async {
+  final clock = Stopwatch(), all = <int>[];
+  for (var i = 0; i < 9; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    clock
+      ..reset()
+      ..start();
+    fit.setUnits(fit.units);
+    await WidgetsBinding.instance.endOfFrame;
+    all.add(clock.elapsedMilliseconds);
+  }
+  _answered = (all..sort())[4];
+}
+
+void _years(int workouts) {
+  _stop();
+  if (!fit.gear.containsKey('home')) fit.toggleSpot('home');
+  fit
+    ..setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 0, to: 1440)]]))
+    ..makeCourse();
+  final from = DateTime.now().subtract(Duration(days: workouts * 2 + 3));
+  final c = Course(made: from)
+    ..step = 30
+    ..best = 30
+    ..count = workouts
+    ..due = todayDate();
+  fit.course = c;
+  final moves = fit.courseStepMoves(30);
+  c.learned.addAll([for (final m in moves) m.ex.id]);
+  final now = DateTime.now();
+  fit.sessions
+    ..clear()
+    ..addAll([
+      for (var n = workouts; n > 0; n--)
+        LoggedSession(DateTime(now.year, now.month, now.day - n * 2 - 1, 18), 1500, [
+          for (final m in moves)
+            LoggedExercise(m.ex.id, m.ex.name, m.ex.primary,
+                [for (var k = 0; k < 2; k++) LoggedSet(10 + n % 5, 0, sec: fit.modeOf(m.ex.id).isEmpty ? null : 30)]),
+        ], course: 30),
+    ]);
+  fit.foodLog
+    ..clear()
+    ..addAll([
+      for (var day = workouts * 2; day > 0; day--)
+        for (final (i, meal) in const [Meal.breakfast, Meal.lunch, Meal.dinner].indexed)
+          FoodEntry(
+              id: 'f$day-$i',
+              at: DateTime(now.year, now.month, now.day - day, 8 + i * 5),
+              meal: meal,
+              name: 'Made up meal ${day % 40}',
+              grams: 300,
+              per: const Macros(kcal: 640, protein: 35, carbs: 70, fat: 20)),
+    ]);
+  unawaited(fit.persistNow());
+  fit.notifyListeners();
+}
+
+int _frames = 0;
 
 final _born = DateTime.now().millisecondsSinceEpoch;
 
@@ -116,6 +246,8 @@ Map<String, Object?> _state() {
     'sets': sets.length,
     'elapsed': s == null ? null : fit.sessionElapsed,
     'clock': DateTime.now().millisecondsSinceEpoch,
+    'frames': _frames,
+    'answered': _answered,
     'sheets': _sheets,
     'by': fit.bySets ? 'sets' : 'time',
     'reps': g?.reps,
@@ -344,6 +476,7 @@ void _count() {
   final clock = Stopwatch()..start();
   SchedulerBinding.instance.addTimingsCallback((all) {
     frames += all.length;
+    _frames += all.length;
     slow += all.where((t) => t.totalSpan.inMilliseconds > 100).length;
   });
   fit.addListener(() => news++);

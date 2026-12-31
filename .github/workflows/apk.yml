@@ -8,7 +8,7 @@ on:
         type: boolean
         default: false
       before:
-        description: Older commit to install first, to check updating over it
+        description: Older commit to install first, to check updating over it, or to measure against it
         required: false
         default: ''
       built:
@@ -19,7 +19,7 @@ on:
         description: Which check to run on the phone
         type: choice
         default: everything
-        options: [everything, workout, pages, coach, drawings, ways]
+        options: [everything, workout, pages, coach, drawings, ways, measure]
       show:
         description: Also write the pictures into the log, for an agent that cannot download them
         type: boolean
@@ -157,6 +157,7 @@ jobs:
     timeout-minutes: 40
     env:
       BEFORE: ${{ inputs.before }}
+      ONLY: ${{ inputs.only }}
 
     steps:
       - name: Checkout
@@ -192,7 +193,12 @@ jobs:
           if [ -n "$BEFORE" ]; then
             git worktree add "$RUNNER_TEMP/older" "$BEFORE"
             mkdir -p "$RUNNER_TEMP/older/test/on_android"
-            git show 7781a5d:test/on_android/open_check.dart > "$RUNNER_TEMP/older/test/on_android/open_check.dart"
+            # Measuring asks both versions the same questions, so both need the same check.
+            if [ "$ONLY" = measure ]; then
+              cp test/on_android/open_check.dart "$RUNNER_TEMP/older/test/on_android/open_check.dart"
+            else
+              git show 7781a5d:test/on_android/open_check.dart > "$RUNNER_TEMP/older/test/on_android/open_check.dart"
+            fi
             (cd "$RUNNER_TEMP/older" && build 1 "$keep/before.apk")
           fi
 
