@@ -349,6 +349,8 @@ class Course {
 
   CourseStep get now => stepAt(step);
 
+  int get part => _stepAt(step).part;
+
   int get partsDone => math.max(parts, stepAt(best).part);
 
   int partStart(int part) {

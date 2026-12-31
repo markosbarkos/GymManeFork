@@ -1115,6 +1115,66 @@ void main() {
     }
   });
 
+  test('QA-437 a new day in the week comes with shorter days, so the week grows in small parts', () {
+    for (final (age, items, days) in [(28, null, [0, 2, 4]), (45, null, [0, 2, 4]), (28, null, [0, 1, 3, 4]), (28, {'mat'}, [0, 1, 2, 3, 4, 5, 6])]) {
+      _begin(spot: items == null ? 'gym' : 'home', age: age, items: items);
+      fit.setFreeWeek(FreeWeek([
+        for (var d = 0; d < 7; d++) days.contains(d) ? const [(from: 1080, to: 1200)] : const [],
+      ]));
+      final c = fit.course!, weeks = <int>[];
+      c.learned.addAll(fit.allExercises.map((e) => e.id));
+      for (var n = 12; n <= 80; n++) {
+        c.step = n;
+        var sets = 0;
+        for (final count in [100, 101]) {
+          c.count = count;
+          sets += fit.courseMoves(tired: {}).fold(0, (all, m) => all + m.sets);
+        }
+        weeks.add(sets * fit.courseDaysIn(c.now) ~/ 2);
+      }
+      for (var i = 5; i < weeks.length; i++) {
+        final most = weeks.sublist(i - 5, i).reduce(math.max);
+        expect(weeks[i], lessThanOrEqualTo(most * 1.35), reason: '$age $days step ${i + 12}: $weeks');
+      }
+    }
+  });
+
+  test('QA-438 with five free minutes the new move of a step is there on its first day', () {
+    for (final age in [30, 70]) {
+      for (final n in [4, 8, 12, 16, 20]) {
+        for (final count in [6, 7]) {
+          _begin(spot: 'home', age: age);
+          fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 600, to: 605)]]));
+          fit.course!
+            ..step = n
+            ..count = count;
+          final fresh = fit.courseNewMove(n);
+          if (fresh == null) continue;
+          expect(fit.courseToday().map((m) => m.ex.id), contains(fresh.id), reason: '$age step $n, $count');
+        }
+      }
+    }
+  });
+
+  test('QA-436 a lift in the running step never sends the course round in circles', () {
+    for (final items in [{'mat', 'chair', 'dumb'}, {'mat', 'kettle'}]) {
+      _begin(spot: 'home', items: items);
+      fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 1080, to: 1110)]]));
+      final c = fit.course!;
+      for (var n = 8; n < 30; n++) {
+        c
+          ..step = n
+          ..learned.addAll([for (final m in fit.courseMoves(tired: {})) m.ex.id]);
+        for (final m in fit.courseMoves(tired: {})) {
+          final sets = fit.courseExercise(m).sets;
+          _trained(m.ex.id, [for (final x in sets) LoggedSet(x.weakReps, x.weight, sec: x.sec)], DateTime.now(), felt: 0);
+        }
+        c.names.clear();
+        expect(() => [c.now, fit.courseStepMoves(n + 1)], returnsNormally, reason: '$n');
+      }
+    }
+  });
+
   test('QA-375 a stand-in that is a small move and a move never done have two sets at most', () {
     for (final spot in ['home', 'gym']) {
       for (var n = 40; n < 200; n += 3) {

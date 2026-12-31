@@ -508,7 +508,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   int _daysWanted(CourseStep step) {
     final free = _week.days.length, quick = profile.age < 18 || level == 2 && _gentle == 0;
-    final steady = course?.brisk == false && step.part <= course!.now.part;
+    final steady = course?.brisk == false && step.part <= course!.part;
     final most = steady ? math.min(_courseMost, math.max(_splitDays - 1, course!.goal)) : _courseMost;
     final want = math.min(courseDays(step, free, gentle: _gentle), most);
     return !steady && quick && step.part == 0 && step.at >= _briskStep ? math.min(free, want + 1) : want;
@@ -526,7 +526,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   List<int> _daysFor(CourseStep step) =>
       _remember(('courseDays', step.part, _daysWanted(step)), () => _restedDays(step),
-          (freeWeek, profile.age, level, bodyMass, course?.brisk, course?.now.part, course?.goal));
+          (freeWeek, profile.age, level, bodyMass, course?.brisk, course?.part, course?.goal));
 
   List<int> _restedDays(CourseStep step) {
     List<int> pick(int n) => _week.spread(n, fits: (days) => _restsBetween(days, halves: n >= _splitDays));
@@ -808,12 +808,16 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       () => _week.spread(_splitDays - 1, fits: (days) => _restsBetween(days, halves: false)).isEmpty,
       (freeWeek, profile.age, level, bodyMass));
 
-  static int _smallMoves(CourseStep s) => s.part == 0 ? (s.inPart < 12 ? 0 : 1) : math.min(2, s.part);
+  static const _dayIsNew = kPartSteps ~/ 2;
 
-  int _smallOf(CourseStep s) =>
-      _smallMoves(s) +
-      (profile.age >= kCourseOld ? 1 : 0) -
-      (_splitsSoftly(s) && s.inPart < kPartSteps ~/ 2 ? 1 : 0);
+  bool _gotDay(CourseStep s) => s.at > _dayIsNew && courseDaysIn(s) > courseDaysIn(courseStep(s.at - _dayIsNew));
+
+  int _smallMoves(CourseStep s) {
+    final all = s.part == 0 ? (s.inPart < 12 ? 0 : 1) : math.min(2, s.part);
+    return math.max(0, all - (_gotDay(s) ? 1 : 0));
+  }
+
+  int _smallOf(CourseStep s) => _smallMoves(s) + (profile.age >= kCourseOld ? 1 : 0);
 
   int _secondOf(CourseStep s) => s.part == 0 ? 0 : (courseSplits(s) && !_splitsSoftly(s) ? 2 : 1);
 
@@ -1025,7 +1029,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       final ids = [...?kCourseWeights[slot], ...kCourseSeconds[slot]!, if (slot == CourseSlot.pull) ...kCourseBackFloor];
       add(_turn(ids, s, taken), large, sets: math.min(3, s.sets));
     }
-    var more = _smallMoves(s) - (_splitsSoftly(s) && s.inPart < kPartSteps ~/ 2 ? 1 : 0);
+    var more = _smallMoves(s);
     for (final extra in _extrasNow(s, split, again)) {
       if (more == 0) break;
       if ([...large, ...small].any((m) => m.ex.primary == _smallMuscles[extra])) continue;
@@ -1103,7 +1107,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   double courseMostKg(Exercise e) => math.min(
         firstWeightKg(e) * (profile.age < 18 || _gentle > 0 ? 2.5 : 4),
-        _firstKg(e) * (1.5 + course!.now.part),
+        _firstKg(e) * (1.5 + course!.part),
       );
 
   double _leastKg(Exercise e) => e.equipment == 'Barbell' ? fromDisplayWeight(barFor(e.id)) : 0;
@@ -1305,10 +1309,11 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       return true;
     }
     if (moves.length <= _movesLeast) return false;
-    final turn = _turns[course!.count % _turns.length], seen = <CourseSlot?>{};
+    final turn = _turns[course!.count % _turns.length], fresh = course!.now.fresh, seen = <CourseSlot?>{};
     final ranks = [
       for (final m in moves)
-        if (steadies(m) ? null : m.slot case final slot) turn.indexOf(slot) + (seen.add(slot) ? 0 : turn.length),
+        if (steadies(m) ? null : m.slot case final slot)
+          (slot != null && slot == fresh ? -1 : turn.indexOf(slot)) + (seen.add(slot) ? 0 : turn.length),
     ];
     moves.removeAt(ranks.indexOf(ranks.reduce(math.max)));
     return true;
