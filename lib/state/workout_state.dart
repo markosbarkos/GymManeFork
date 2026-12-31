@@ -1106,8 +1106,10 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     _runningSince = null;
     if (session?.manual ?? false) return;
     _runningSince = from ?? DateTime.now();
-    _sessionTimer = Timer.periodic(const Duration(seconds: 1), (_) => clock.value++);
+    _sessionTimer = Timer.periodic(const Duration(seconds: 1), (_) => secondPassed());
   }
+
+  void secondPassed() => clock.value++;
 
   int get sessionElapsed => _runningSince == null
       ? _elapsedBefore

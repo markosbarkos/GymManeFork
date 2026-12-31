@@ -47,8 +47,18 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
     _fresh = Timer(_doubleTap, () {});
     _ticker = createTicker((_) => _beat.value++);
     fit.addListener(_follow);
-    if (fit.guide?.running ?? false) _ticker.start();
+    if (_moves) _ticker.start();
   }
+
+  bool get _moves {
+    final g = fit.guide, e = fit.currentExercise;
+    if (g == null || !g.running) return false;
+    if (!g.counted) return true;
+    final ex = e == null ? null : fit.exerciseById(e.id);
+    return ex != null && ex.art.isNotEmpty && !fit.calmMotion && !_systemCalm && !fit.hasCustomMedia(ex.id);
+  }
+
+  bool get _systemCalm => WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
 
   @override
   void dispose() {
@@ -71,7 +81,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
       _skipped?.cancel();
       _skipped = Timer(_quickTap, () {});
     }
-    final run = fit.guide?.running ?? false;
+    final run = _moves;
     if (run == _ticker.isActive) return;
     if (run) {
       _ticker.start();
@@ -95,15 +105,17 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
       child: Center(
         child: LayoutBuilder(builder: (context, room) {
           final flat = room.maxHeight < 520 && room.maxWidth > room.maxHeight * 1.2;
-          return ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: flat ? 900 : 560),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
-              child: Column(children: [
-                _top(context.gc),
-                const SizedBox(height: 10),
-                Expanded(child: _box(context, s, e, g, flat: flat)),
-              ]),
+          return RepaintBoundary(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: flat ? 900 : 560),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
+                child: Column(children: [
+                  _top(context.gc),
+                  const SizedBox(height: 10),
+                  Expanded(child: _box(context, s, e, g, flat: flat)),
+                ]),
+              ),
             ),
           );
         }),
@@ -133,26 +145,28 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
                 ]),
                 const SizedBox(height: 7),
                 ExcludeSemantics(
-                  child: Row(children: [
-                    for (final (i, full) in bars.indexed) ...[
-                      if (i > 0) SizedBox(width: bars.length > 9 ? 3 : 5),
-                      Expanded(
-                        child: Container(
-                          height: 5,
-                          clipBehavior: Clip.antiAlias,
-                          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(3)),
-                          child: AnimatedFractionallySizedBox(
-                            duration: const Duration(milliseconds: 500),
-                            alignment: AlignmentDirectional.centerStart,
-                            widthFactor: full,
-                            heightFactor: 1,
-                            child: DecoratedBox(
-                                decoration: BoxDecoration(color: gc.ember, borderRadius: BorderRadius.circular(3))),
+                  child: RepaintBoundary(
+                    child: Row(children: [
+                      for (final (i, full) in bars.indexed) ...[
+                        if (i > 0) SizedBox(width: bars.length > 9 ? 3 : 5),
+                        Expanded(
+                          child: Container(
+                            height: 5,
+                            clipBehavior: Clip.antiAlias,
+                            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(3)),
+                            child: AnimatedFractionallySizedBox(
+                              duration: const Duration(milliseconds: 500),
+                              alignment: AlignmentDirectional.centerStart,
+                              widthFactor: full,
+                              heightFactor: 1,
+                              child: DecoratedBox(
+                                  decoration: BoxDecoration(color: gc.ember, borderRadius: BorderRadius.circular(3))),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ]),
+                      ],
+                    ]),
+                  ),
                 ),
               ]);
             },

@@ -56,19 +56,19 @@ void main() {
       for (var n = 2; n <= 600; n++) {
         final was = courseStep(n - 1), now = courseStep(n);
         final moved = [for (final s in CourseSlot.values) if (was.rungOf(s) != now.rungOf(s)) s];
-        if (now.part < kCourseRungs) expect(moved.length, now.fresh == null ? 0 : 1, reason: 'step $n');
+        if (now.part < kCourseRungs) expect([for (final s in CourseSlot.values) if ((was.rungOf(s), was.lapOf(s)) != (now.rungOf(s), now.lapOf(s))) s].length, now.fresh == null ? 0 : 1, reason: 'step $n');
         for (final s in CourseSlot.values) {
           expect(now.secondsOf(s), inInclusiveRange(20, 60));
           expect(now.rungOf(s), inInclusiveRange(0, 4));
           if (moved.contains(s) && now.part < kCourseRungs) expect(now.secondsOf(s), 20, reason: 'a new move starts short');
         }
         expect(now.sets, inInclusiveRange(1, 4));
-        expect(now.rest, anyOf(60, 75));
+        expect(now.rest, inInclusiveRange(60, 75));
       }
     });
 
     test('days a week follow the part and the days you have', () {
-      expect([for (final n in [1, 21, 41, 51, 61, 81, 91]) courseDays(courseStep(n), 7)], [2, 3, 3, 4, 4, 4, 5]);
+      expect([for (final n in [1, 21, 41, 51, 61, 81, 91]) courseDays(courseStep(n), 7)], [2, 3, 3, 4, 4, 4, 4]);
       expect(courseDays(courseStep(81), 2), 2);
       expect(courseDays(courseStep(1), 0), 1);
     });
@@ -769,7 +769,7 @@ void main() {
         expect(fit.courseMoves(say: say).map((m) => m.sets), everyElement(inInclusiveRange(1, 3)), reason: say.name);
       }
       fit.profile.age = 30;
-      expect(fit.courseDaysAWeek, 5);
+      expect(fit.courseDaysAWeek, 4);
       expect(fit.courseMoves(say: CourseSay.hard).map((m) => m.sets), contains(greaterThan(3)));
       fit.profile.age = 15;
       expect((fit.courseDaysAWeek, fit.courseSplit), (3, CourseSplit.whole));

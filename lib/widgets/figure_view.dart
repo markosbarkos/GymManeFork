@@ -68,14 +68,14 @@ class FigureView {
   double _cost = 0;
   int _drawn = 0, _every = 1, _waited = 0;
 
-  bool turn(double refreshRate) {
+  bool turn(double refreshRate, {bool slow = false}) {
     final budget = 1000 / (refreshRate > 0 ? refreshRate : 60), need = _cost * 1.6;
     if (need > _every * budget && _every < 4) {
       _every++;
     } else if (_every > 1 && need < (_every - 1) * budget * 0.7) {
       _every--;
     }
-    if (++_waited < _every) return false;
+    if (++_waited < math.max(_every, slow ? refreshRate ~/ 30 : 1)) return false;
     _waited = 0;
     return true;
   }

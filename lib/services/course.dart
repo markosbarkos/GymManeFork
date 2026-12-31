@@ -18,6 +18,11 @@ const kEaseRest = 10;
 const kBackWorkouts = 4;
 const kLightDays = 7;
 const kStallDays = 21;
+const kEaseMost = 8.0;
+const kFarStep = 2;
+const kFarSets = 8;
+const kLastEasy = 7.0;
+const kCourseLongSide = 45;
 const kUnderweight = 18.5;
 const kObese = 30.0;
 const _logMost = 400;
@@ -29,12 +34,13 @@ enum CourseSay { easy, normal, hard }
 enum CourseWait { later, tired, busy }
 
 class CourseStep {
-  const CourseStep(this.at, this.part, this.kind, this.rungs, this.ages, this.sets, this.rest, this.fresh);
+  const CourseStep(this.at, this.part, this.kind, this.rungs, this.laps, this.ages, this.sets, this.rest, this.fresh);
 
   final int at;
   final int part;
   final CourseKind kind;
   final List<int> rungs;
+  final List<int> laps;
   final List<int> ages;
   final int sets;
   final int rest;
@@ -50,12 +56,16 @@ class CourseStep {
 
   int rungOf(CourseSlot slot) => rungs[slot.index];
 
-  int secondsOf(CourseSlot slot) => math.min(kCourseLongSet, 20 + 5 * (ages[slot.index] ~/ 4) + 5 * far);
+  int lapOf(CourseSlot slot) => laps[slot.index];
 
-  CourseStep get same => CourseStep(at, part, CourseKind.again, rungs, ages, sets, rest, null);
+  int secondsOf(CourseSlot slot) => math.min(kCourseLongSet, 20 + 5 * (ages[slot.index] ~/ 4) + kFarStep * far);
+
+  CourseStep get same => CourseStep(at, part, CourseKind.again, rungs, laps, ages, sets, rest, null);
 }
 
-int _rung(int level) => level < kCourseRungs ? level : (level.isOdd ? kCourseRungs - 2 : kCourseRungs - 1);
+int _rung(int level) => math.min(level, kCourseRungs - 1);
+
+int _lap(int level) => math.max(0, level - kCourseRungs + 1);
 
 CourseStep courseStep(int at) {
   final part = (at - 1) ~/ kPartSteps, s = (at - 1) % kPartSteps, turn = s % 4;
@@ -72,6 +82,7 @@ CourseStep courseStep(int at) {
     part,
     kind,
     [for (final slot in CourseSlot.values) _rung(slot.index < moved ? part + 1 : part)],
+    [for (final slot in CourseSlot.values) _lap(slot.index < moved ? part + 1 : part)],
     [
       for (final slot in CourseSlot.values)
         slot.index < moved
@@ -81,7 +92,7 @@ CourseStep courseStep(int at) {
                 : s + kPartSteps - (4 * slot.index + 3),
     ],
     (at < 3 ? 1 : (turn == 2 && at > 3 ? 3 : 2)) + (part >= kCourseRungs ? 1 : 0),
-    turn == 1 ? kCourseShortRest : kCourseRest,
+    turn == 1 ? kCourseShortRest : math.max(kCourseShortRest, kCourseRest - math.max(0, part - kCourseRungs + 1)),
     turn == 3 ? CourseSlot.values[moved - 1] : null,
   );
 }
@@ -93,8 +104,15 @@ int courseMost({required int age, required int gentle}) => age < 18 || gentle > 
 
 int courseDays(CourseStep step, int free) {
   final late = step.inPart >= kPartSteps ~/ 2;
-  final want = switch (step.part) { 0 => 2, 1 => 3, 2 => late ? 4 : 3, 3 => 4, _ => late ? 5 : 4 };
+  final want = switch (step.part) { 0 => 2, 1 => 3, 2 => late ? 4 : 3, _ => 4 };
   return math.min(want, math.max(1, free));
+}
+
+int longestSet(double? own, {required bool hold, required bool sided}) {
+  final long = sided ? kCourseLongSide : kCourseLongSet;
+  if (own == null || own <= kLastEasy) return long;
+  final most = kCourseLongSet * math.pow(kLastEasy / own, 2);
+  return math.min(long, (hold ? most / 2 : most).round());
 }
 
 double hardnessToday({required double own, required num seconds, required int sets, required int rest}) =>
@@ -279,11 +297,19 @@ class Course {
     if (turned) {
       once = by;
     } else {
+      if (same == 1) eases.removeWhere((e) => e.steps == kEaseReach && e.from == step);
       eases.add(CourseEase(step, by, steps: same > 1 ? null : kEaseReach));
+      _settleEases();
     }
     note(now, 'balance', by);
     if (same < 3) return;
     same = 0;
+    if (f < 0 && stepAt(step + 1).kind == CourseKind.again) {
+      step = math.max(1, step - 1);
+      good = cut = 0;
+      note(now, 'step back', step);
+      return;
+    }
     var after = step;
     if (f > 0) {
       while (stepAt(after + 1).fresh != null) {
@@ -292,6 +318,12 @@ class Course {
     }
     shifts.add(CourseShift(after, -f));
     note(now, f > 0 ? 'step out' : 'step in', after);
+  }
+
+  void _settleEases() {
+    final lasting = eases.where((e) => e.steps == null).fold(0.0, (a, e) => a + e.by);
+    eases.removeWhere((e) => e.steps == null || e.from + e.steps! <= step);
+    if (lasting != 0) eases.insert(0, CourseEase(1, _nine(lasting.clamp(-kEaseMost, kEaseMost).toDouble())));
   }
 
   void missed(int days, DateTime now) {
@@ -389,6 +421,7 @@ class Course {
             steps: e.length > 2 && e[2] is num ? (e[2] as num).toInt() : null));
       }
     }
+    course._settleEases();
     for (final s in list('shift')) {
       if (s is List && s.length == 2 && s[0] is num && s[1] is num && (s[1] as num).abs() == 1) {
         course.shifts.add(CourseShift(math.max(1, (s[0] as num).toInt()), (s[1] as num).toInt()));

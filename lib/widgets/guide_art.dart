@@ -73,6 +73,9 @@ class _GuideArtState extends State<GuideArt> {
     widget.beat.addListener(_move);
     _figures = Figures.ready;
     if (_figures == null) _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _still) _move();
+    });
   }
 
   @override
@@ -140,7 +143,7 @@ class _GuideArtState extends State<GuideArt> {
       _beat.move(gone, left: clock.counted ? own * _steady : clock.leftMs / 1000, own: own, holds: holds && motion.mode != FigureMode.loop);
       _seconds += gone;
     }
-    if (_view?.turn(View.of(context).display.refreshRate) != false) {
+    if (_view?.turn(View.of(context).display.refreshRate, slow: motion.mode == FigureMode.hold || holds && _beat.settled >= 1) != false) {
       _phase.value = _beat.phase(motion.mode, holds: holds, lift: motion.lift);
     }
   }

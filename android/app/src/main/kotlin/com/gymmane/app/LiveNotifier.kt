@@ -286,7 +286,7 @@ class LiveNotifier private constructor(
         if (this === workout) LiveService.stayAwake(ctx, if (resting && !paused && a["awake"] == true) restEnd else 0L)
 
         var wait = Long.MAX_VALUE
-        if (Build.VERSION.SDK_INT >= 36 && !paused) {
+        if (Build.VERSION.SDK_INT >= 36 && !paused && !appInFront) {
             if (resting && left > 0) {
                 wait = ((restEnd - now) % 1000L).let { if (it <= 0L) 1000L else it } + 15L
             } else if (!resting && startedAt > 0) {
@@ -447,6 +447,14 @@ class LiveNotifier private constructor(
         val all = listOf(workout, recovery)
 
         val anyActive: Boolean get() = all.any { it.active }
+
+        private var appInFront = false
+
+        fun front(on: Boolean) {
+            if (appInFront == on) return
+            appInFront = on
+            all.filter { it.active }.forEach { it.repost() }
+        }
 
         fun of(key: String?): LiveNotifier = all.firstOrNull { it.key == key } ?: workout
     }

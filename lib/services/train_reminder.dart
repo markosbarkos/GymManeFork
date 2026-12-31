@@ -40,7 +40,11 @@ class TrainReminder {
         presentSound: true,
       );
 
-  Future<void> cancel() => _serial(_cancel);
+  Future<void> cancel() => _serial(() async {
+        if (!enabled || _planned == '') return;
+        await _cancel();
+        _planned = '';
+      });
 
   String? _planned;
 

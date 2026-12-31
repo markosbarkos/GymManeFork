@@ -188,7 +188,7 @@ class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStat
     if (loops != null && now >= loops * cycle) {
       now = loops * cycle;
       _stop();
-    } else if (!_view!.turn(View.of(context).display.refreshRate)) {
+    } else if (!_view!.turn(View.of(context).display.refreshRate, slow: _motion?.mode == FigureMode.hold)) {
       return;
     }
     _seconds.value = now;
