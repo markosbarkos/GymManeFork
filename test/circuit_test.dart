@@ -52,6 +52,19 @@ void main() {
     expect(fit.circuits, isEmpty);
   });
 
+  test('QA-069s an exercise of your own that is deleted leaves its circuits too', () {
+    final own = fit.addCustomExercise(name: 'Rope climb', primary: 'back', equipment: 'Other');
+    final c = navySeal()..steps.insert(1, CircuitStep(own));
+    fit.saveCircuit(c);
+    fit.saveCircuit(fit.newCircuit()..steps.add(CircuitStep(own)));
+    fit.deleteCustomExercise(own);
+    fit.persistNow();
+    fit.loadFromStore();
+    expect(fit.circuits.first.steps.map((s) => s.exerciseId),
+        ['plank-hold', 'kettlebell-russian-twist', 'side-plank-hold', 'side-plank-hold']);
+    expect([for (final c in fit.circuits) ...c.steps].where((s) => fit.exerciseById(s.exerciseId) == null), isEmpty);
+  });
+
   test('sin nombre se llama Circuito y los valores raros se recortan', () {
     final c = fit.newCircuit()
       ..rounds = 900
