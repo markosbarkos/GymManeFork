@@ -2,7 +2,7 @@
 
 > The owner's wishes, written down by Claude. Put in a new order on 2026-12-31, together with the owner's board: **same numbers as there.** Older documents use older numbers, see the table at the end.
 
-**Do not start on your own.** The owner says when. When something is done, take it out here and add it to `CHANGELOG.md` and `TIMELINE.md`. New wishes are added here.
+**Do not start on your own.** The owner wants to test 1.2.0 first and then says when. When something is done, take it out here and add it to `CHANGELOG.md` and `TIMELINE.md`. New wishes are added here.
 
 **The rule for everything** (the owner on 2026-12-31): the app is a guide next to the person's own training. It shows, the person decides. It never limits, never says that someone trains too much, and does not do things nobody needs. Simple, modern, short words. Text that does not help goes away.
 
@@ -10,7 +10,7 @@
 |---|---|
 | Now | 1 |
 | Approved, right after 1.2.0 | 2, 3 |
-| Then the small things | 4 to 11 |
+| Then the small things | 4 to 11, 19 |
 | Then the big ones, in this order | 12 to 18 |
 | Only ideas | the last section |
 
@@ -46,9 +46,8 @@ Now: "Ready to train" judges with a number and conditions. Wanted, approved as a
 Now: a few items, the rest only by searching. Wanted: scroll down and see them all. `lib/screens/setup_panes.dart`.
 *Open: probably the list with Mat, Chair, Backpack.*
 
-### 5. Settings
-Now: bland and unfinished. Workout voice, kg or lb, and sets or time are there twice. Wanted: as polished as the workout page, every setting only once. `lib/screens/settings_screen.dart`. A new look needs a picture first.
-*Open: which page looks worst?*
+### 5. Settings: a new look for every page
+Now: plain long lists; Workout voice, kg or lb, and sets or time are there twice. Wanted: all pages (General, Training, Alerts, Home, Data, About), not only the first one, modern and as polished as the workout page, every setting only once. `lib/screens/settings_screen.dart`. A demo first, then building.
 
 ### 6. After a workout: a clear button to go on
 "Done for today" has only a small dumbbell without words (it means "Train again"). Wanted: a button that says so in words.
@@ -70,6 +69,9 @@ Names without "shake" at the end ("Peanut butter banana"), and many more than to
 
 ### 11. Food: shake builder and water are there twice
 Both leave the three-dots menu, only the cards on the page stay. **Careful:** the full pages behind the cards open only by holding the card, because a tap can log right away. Each card needs a visible button for its page first. `lib/screens/nutrition/day.dart`.
+
+### 19. Profile picture: more and cooler poses
+Now: six drawings (`kFaces` in `lib/widgets/profile_avatar.dart`), picked in `lib/widgets/profile_facts.dart`. Wanted: many more, with cool and strong poses. Only in the white line style of the app. A demo first.
 
 ## Then the big ones, in this order
 
