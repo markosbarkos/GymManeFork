@@ -1,0 +1,260 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/sleep_night.dart';
+import 'package:gymmane/models/workout.dart';
+import 'package:gymmane/services/auto_backup.dart';
+import 'package:gymmane/services/backup_zip.dart';
+import 'package:gymmane/services/health_metrics.dart';
+import 'package:gymmane/services/xiaomi_cloud.dart';
+import 'package:gymmane/state/fit_state.dart';
+import 'package:sync/sync.dart';
+
+import 'storage_rig.dart';
+import 'xiaomi_test.dart' show FakeXiaomi;
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final rig = StorageRig();
+  setUp(rig.open);
+  tearDown(rig.close);
+
+  DateTime day(int back) => shiftDays(todayDate(), -back);
+  String key(int back) => HealthMetrics.dayKey(day(back));
+  LoggedSession workout(int back, {double kg = 60}) =>
+      LoggedSession(day(back).add(const Duration(hours: 10)), 1800, [
+        LoggedExercise('bench', 'Bench press', 'chest', [LoggedSet(8, kg)]),
+      ]);
+
+  group('Xiaomi and backups', () {
+    final noon = day(1).add(const Duration(hours: 12));
+
+    Future<void> signIn() async {
+      final x = FakeXiaomi(DateTime.now());
+      XiaomiCloud.web = x.send;
+      rig.keys = jsonEncode(x.keys.toJson());
+      x.put('steps', noon, {'steps': 1234, 'time': noon.millisecondsSinceEpoch ~/ 1000});
+      await fit.startXiaomi();
+      expect(fit.xiaomi.steps[key(1)], 1234);
+    }
+
+    test('QA-103 a backup of another account never mixes with the one that is signed in', () async {
+      await signIn();
+      final data = localSyncState();
+      data['health'] = {
+        'xiaomi': {
+          'on': true,
+          'again': true,
+          'owner': XiaomiCloud.ownerOf('77'),
+          'steps': {key(1): 9999, key(20): 777},
+        },
+      };
+      expect(await restoreBackupJson(jsonEncode(data)), isTrue);
+      expect(fit.xiaomiOn, isTrue);
+      expect(fit.xiaomiAgain, isFalse, reason: 'the keys on this phone still work');
+      expect(fit.xiaomi.owner, XiaomiCloud.ownerOf('42'));
+      await fit.refreshXiaomi(force: true);
+      expect(fit.xiaomi.steps, {key(1): 1234});
+      await fit.persistNow();
+      expect(rig.saved['health']['xiaomi']['steps'], {key(1): 1234});
+    });
+
+    test('QA-103 a backup from before the sign-in leaves the band switched on', () async {
+      final before = await buildBackupZip();
+      await signIn();
+      expect(await restoreBackupZip(before), isTrue);
+      expect(fit.xiaomiOn, isTrue);
+      expect(fit.stepsOn, isTrue);
+      expect(fit.healthShown, containsAll(HealthMetric.listed));
+      await fit.refreshXiaomi(force: true);
+      expect(fit.stepsOnDay(day(1)), 1234);
+    });
+  });
+
+  for (final gate in ['readMetric', 'readSteps', 'metricsGranted']) {
+    test('QA-104 health data on its way ($gate) stays out after Delete everything', () async {
+      rig.granted.addAll(['spo2', 'steps', 'weight']);
+      final at = day(1).add(const Duration(hours: 12)).millisecondsSinceEpoch.toDouble();
+      rig.health['spo2'] = (_) => [[at, 97.0]];
+      rig.health['weight'] = (_) => [[at, 80.0]];
+      rig.health['steps'] = (args) => [for (final _ in args['ranges'] as List) 5000];
+      fit.healthShown.add(HealthMetric.spo2);
+      fit.hcWeights = fit.stepsOn = true;
+      final hold = Completer<void>(), reached = Completer<void>();
+      rig.slow = (method, _) async {
+        if (method != gate) return;
+        if (!reached.isCompleted) reached.complete();
+        await hold.future;
+      };
+      final running = Future.wait([fit.refreshHealth(), fit.refreshSteps()]);
+      await reached.future;
+      fit.resetAllData();
+      hold.complete();
+      await running;
+      await rig.settle();
+      await fit.persistNow();
+      expect([fit.healthByDay, fit.healthReadings, fit.stepsByDay, fit.bodyweight], everyElement(isEmpty));
+      expect([for (final k in ['health', 'steps', 'bodyweight']) rig.saved[k]], everyElement(isEmpty));
+    });
+  }
+
+  test('QA-105 a restored history survives the first look into a new Health Connect', () async {
+    rig.granted.addAll(['spo2', 'sleep', 'distance']);
+    fit.healthShown.addAll([HealthMetric.spo2, HealthMetric.sleep, HealthMetric.distance]);
+    for (var i = 1; i <= 60; i++) {
+      (fit.healthByDay[HealthMetric.spo2] ??= {})[key(i)] = [97, 95, 99];
+      (fit.healthByDay[HealthMetric.distance] ??= {})[key(i)] = [4000];
+      final end = day(i).add(const Duration(hours: 7)), start = end.subtract(const Duration(hours: 8));
+      fit.healthNights[key(i)] =
+          SleepNight(start: start, end: end, parts: [(start: start, end: end, stage: SleepStage.asleep)]);
+      (fit.healthByDay[HealthMetric.sleep] ??= {})[key(i)] = [480];
+    }
+    final wake = day(0).add(const Duration(hours: 7)).millisecondsSinceEpoch.toDouble();
+    rig.health['spo2'] = (_) => [[wake, 98.0]];
+    await fit.refreshHealth();
+    rig.health['sleepStages'] = (_) => [[wake - 7 * 3600000, wake, wake - 7 * 3600000, wake, 2.0]];
+    await fit.refreshHealth();
+    expect(fit.healthByDay[HealthMetric.spo2], hasLength(61));
+    expect(fit.healthByDay[HealthMetric.distance], hasLength(60));
+    expect(fit.healthNights, hasLength(61));
+    expect(fit.healthByDay[HealthMetric.sleep], hasLength(61));
+
+    rig.health['spo2'] = (_) => [
+          for (final i in [0, 1, 3]) [day(i).add(const Duration(hours: 7)).millisecondsSinceEpoch.toDouble(), 98.0],
+        ];
+    fit.healthFailed.clear();
+    await fit.persistNow();
+    rig.restart();
+    await fit.refreshHealth();
+    expect(fit.healthByDay[HealthMetric.spo2], isNot(contains(key(2))), reason: 'taken out in Health Connect');
+    expect(fit.healthByDay[HealthMetric.spo2], hasLength(60));
+  });
+
+  group('Workouts in Health Connect', () {
+    setUp(() {
+      rig.granted.add('writeWorkouts');
+      fit.hcWrite = true;
+    });
+
+    test('QA-106 a workout deleted while Health Connect refused goes on the next refresh, also after a restart', () async {
+      final s = workout(1);
+      fit.sessions.add(s);
+      fit.healthSave(s);
+      await rig.settle();
+      expect(rig.workouts, hasLength(1));
+      rig.refuseHealth = true;
+      fit.sessions.remove(s);
+      fit.healthForget(s);
+      await rig.settle();
+      await fit.persistNow();
+      expect(rig.workouts, hasLength(1));
+      rig.refuseHealth = false;
+      rig.restart();
+      await fit.refreshHealth();
+      expect(rig.workouts, isEmpty);
+      await fit.refreshHealth();
+      expect(fit.exportJson(), isNot(contains('goneWorkouts')));
+      expect(rig.disk['flutter.gm_goneWorkouts'], '');
+    });
+
+    test('QA-106 deleting and undoing while a write is slow ends right', () async {
+      final s = workout(1);
+      fit.sessions.add(s);
+      var hold = Completer<void>();
+      rig.slow = (method, _) => method == 'writeWorkout' ? hold.future : Future.value();
+      fit.healthSave(s);
+      await rig.settle();
+      fit.sessions.remove(s);
+      fit.healthForget(s);
+      await rig.settle();
+      hold.complete();
+      await rig.settle();
+      expect(rig.workouts, isEmpty, reason: 'the late write is taken back');
+
+      fit.sessions.add(s);
+      rig.slow = null;
+      fit.healthSave(s);
+      await rig.settle();
+      hold = Completer<void>();
+      rig.slow = (method, _) => method == 'deleteWorkout' ? hold.future : Future.value();
+      fit.sessions.remove(s);
+      fit.healthForget(s);
+      await rig.settle();
+      fit.sessions.add(s);
+      fit.healthSave(s);
+      await rig.settle();
+      hold.complete();
+      await rig.settle();
+      expect(rig.workouts, hasLength(1), reason: 'undone, so it is there again');
+    });
+  });
+
+  group('Auto backup', () {
+    final b = AutoBackup.instance;
+    void put(String device, DateTime at, List<int> zip) =>
+        File('${rig.folder.path}/${syncName(device, at)}').writeAsBytesSync(zip);
+
+    setUp(() async {
+      b.device = 'phonea';
+      await b.pickFolder();
+      b.forgetHistory();
+    });
+
+    tearDown(() => b.setMode(AutoBackupMode.off));
+
+    test('QA-107 Delete everything is not undone by an older copy in the backup folder', () async {
+      fit.completeOnboarding();
+      fit.sessions.add(workout(1));
+      put('oldone', DateTime.now().subtract(const Duration(days: 3)), await buildBackupZip());
+      fit.resetAllData();
+      await fit.persistNow();
+      b.forgetHistory();
+      expect(await b.pull(), 0);
+      expect(fit.sessions, isEmpty);
+      fit.sessions.add(workout(2));
+      fit.completeOnboarding();
+      final later = await buildBackupZip();
+      fit.sessions.clear();
+      put('tablet', DateTime.now().add(const Duration(minutes: 5)), later);
+      expect(await b.pull(), 1, reason: 'what another device saves from now on still arrives');
+      expect(fit.sessions, hasLength(1));
+    });
+
+    test('QA-108 the weekly backup goes on after the clock was ahead', () {
+      b.setMode(AutoBackupMode.weekly);
+      b.lastAt = DateTime.now().add(const Duration(days: 300));
+      expect(b.due, isTrue);
+      b.lastAt = DateTime.now().subtract(const Duration(days: 6));
+      expect(b.due, isFalse);
+    });
+
+    test('QA-109 a workout that is open stays connected when another device brings changes', () async {
+      fit.completeOnboarding();
+      fit.sessions.add(workout(1));
+      final here = await buildBackupZip();
+      fit.sessions.add(workout(2, kg: 70));
+      final more = await buildBackupZip();
+      expect(await restoreBackupZip(here), isTrue);
+      fit.viewedSession = fit.sessions.single;
+      put('tablet', DateTime.now().add(const Duration(minutes: 9)), more);
+      expect(await b.pull(), 1);
+      expect(fit.sessions, hasLength(2));
+      expect(fit.sessions, contains(fit.viewedSession));
+      fit.renameSession(fit.viewedSession!, 'Morning');
+      await fit.persistNow();
+      expect([for (final s in rig.saved['sessions'] as List) s['n']], contains('Morning'));
+    });
+  });
+
+  test('QA-109b a restore takes the automatic height unit and the first day over', () async {
+    fit.sessions.add(workout(40));
+    final data = localSyncState()..remove('lengthUnits');
+    (data['profile'] as Map).remove('since');
+    fit.setLengthUnits('in');
+    expect(await restoreBackupJson(jsonEncode(data)), isTrue);
+    expect(fit.lengthUnits, '');
+    expect(dayOf(fit.memberSince), day(40));
+  });
+}

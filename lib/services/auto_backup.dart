@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../state/fit_state.dart';
 import 'backup_zip.dart';
+import 'host.dart';
 import 'local_store.dart';
 
 enum AutoBackupMode { off, workout, daily, weekly, sync }
@@ -27,7 +28,7 @@ class AutoBackup extends ChangeNotifier {
   static const prefix = syncPrefix;
   static const keepOptions = [1, 3, 5, 10, 20];
 
-  bool get supported => !kIsWeb && Platform.isAndroid;
+  bool get supported => onAndroid;
 
   AutoBackupMode mode = AutoBackupMode.off;
   String folderUri = '';
@@ -35,6 +36,7 @@ class AutoBackup extends ChangeNotifier {
   int keep = 5;
   DateTime? lastAt;
   int _lastCrc = 0;
+  int _emptiedAt = 0;
   bool failed = false;
   bool running = false;
   int _seenSessions = -1;
@@ -100,6 +102,7 @@ class AutoBackup extends ChangeNotifier {
   }
 
   void forgetHistory() {
+    if (!fit.onboarded) _emptiedAt = DateTime.now().millisecondsSinceEpoch;
     ledger.forget();
     _saveLedger();
     _pulled.clear();
@@ -159,6 +162,7 @@ class AutoBackup extends ChangeNotifier {
       final at = (j['at'] as num?)?.toInt();
       lastAt = at == null ? null : DateTime.fromMillisecondsSinceEpoch(at);
       _lastCrc = (j['crc'] as num?)?.toInt() ?? 0;
+      _emptiedAt = (j['emptied'] as num?)?.toInt() ?? 0;
       failed = j['failed'] as bool? ?? false;
       device = j['device'] as String? ?? '';
       ((j['pulled'] as Map?) ?? const {}).forEach((k, v) {
@@ -186,6 +190,7 @@ class AutoBackup extends ChangeNotifier {
           'keep': keep,
           if (lastAt != null) 'at': lastAt!.millisecondsSinceEpoch,
           'crc': _lastCrc,
+          if (_emptiedAt > 0) 'emptied': _emptiedAt,
           if (failed) 'failed': true,
           'device': device,
           'pulled': _pulled,
@@ -264,7 +269,7 @@ class AutoBackup extends ChangeNotifier {
     return switch (mode) {
       AutoBackupMode.off || AutoBackupMode.workout || AutoBackupMode.sync => false,
       AutoBackupMode.daily => last == null || DateTime(last.year, last.month, last.day) != DateTime(now.year, now.month, now.day),
-      AutoBackupMode.weekly => last == null || now.difference(last) >= const Duration(days: 7),
+      AutoBackupMode.weekly => last == null || last.isAfter(now) || now.difference(last) >= const Duration(days: 7),
     };
   }
 
@@ -349,7 +354,7 @@ class AutoBackup extends ChangeNotifier {
         final tmp = File('${(await getTemporaryDirectory()).path}/pull-${f.name}');
         try {
           final ok = await _channel.invokeMethod<bool>('read', {'uri': folderUri, 'name': f.name, 'path': tmp.path}) ?? false;
-          if (!ok) continue;
+          if (!ok || f.at.millisecondsSinceEpoch <= _emptiedAt) continue;
           final last = lastAt;
           final result = await mergeBackupZip(await tmp.readAsBytes(),
               incomingNewer: last == null || f.at.isAfter(last), ledger: ledger, fromWatch: f.device.startsWith('watch'));

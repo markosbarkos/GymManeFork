@@ -145,7 +145,7 @@ object BackupBridge {
             }
             return false
         }
-        if (prefix.isNotEmpty()) prune(context, tree, parentId, prefix, keep.coerceAtLeast(1))
+        if (prefix.isNotEmpty()) prune(context, tree, parentId, prefix, name, keep.coerceAtLeast(1))
         return true
     }
 
@@ -186,7 +186,7 @@ object BackupBridge {
         }
     }
 
-    private fun prune(context: Context, tree: Uri, parentId: String, prefix: String, keep: Int) {
+    private fun prune(context: Context, tree: Uri, parentId: String, prefix: String, newest: String, keep: Int) {
         val resolver = context.contentResolver
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
         val found = mutableListOf<Pair<String, String>>()
@@ -205,7 +205,7 @@ object BackupBridge {
         } catch (e: Exception) {
             return
         }
-        for ((id, _) in found.sortedByDescending { it.second }.drop(keep)) {
+        for ((id, _) in found.sortedByDescending { if (it.second > newest) "" else it.second }.drop(keep)) {
             try {
                 DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id))
             } catch (e: Exception) {

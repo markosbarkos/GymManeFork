@@ -66,6 +66,7 @@ void main() {
     }
 
     fit.updateProfile(name: 'Prueba', sex: 'female', ageDelta: 2, weeklyGoalDelta: 1);
+    fit.profile.since = DateTime(2026, 2, 1);
     fit.setProfileHandle('prueba');
     fit.setProfilePhoto(png);
     fit.setUnits('lb');

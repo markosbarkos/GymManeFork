@@ -1167,7 +1167,7 @@ class FitState extends FitCore
     profile = Profile.fromJson((map['profile'] as Map?)?.cast<String, dynamic>() ?? {});
     themePref = _themeFrom(map, fallback: themePref);
     units = map['units'] as String? ?? units;
-    lengthUnits = map.containsKey('lengthUnits') ? FitCore._lengthFrom(map['lengthUnits']) : lengthUnits;
+    lengthUnits = FitCore._lengthFrom(map['lengthUnits']);
     if (map['rest'] is num) restSeconds = _restFrom(map);
     miniRestSeconds = (map['miniRest'] as num?)?.toInt() ?? miniRestSeconds;
     changeRestSeconds = (map['changeRest'] as num?)?.toInt() ?? changeRestSeconds;
@@ -1228,6 +1228,13 @@ class FitState extends FitCore
     loadCoach(map['coach']);
     loadCourse(map['course']);
     loadFeats(map['feats']);
+    if (_xiaomiSync != null && ((map['health'] as Map?)?['xiaomi'] as Map?)?['on'] != true) xiaomiJoined();
+    LoggedSession? again(LoggedSession? was) => was == null
+        ? null
+        : sessions.firstWhere((s) => s.date.isAtSameMomentAs(was.date), orElse: () => was);
+    viewedSession = again(viewedSession);
+    _filed = again(_filed);
+    _stampMemberSince();
     _seedCalculatorsFromProfile();
     _loading = false;
     if (!publish) return;
