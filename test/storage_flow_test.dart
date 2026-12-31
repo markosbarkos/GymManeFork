@@ -851,6 +851,34 @@ void main() {
       expect(fit.sessions, hasLength(2));
     });
 
+    test('QA-185e looking at a band that has nothing new makes no new copy in the folder', () async {
+      b.setKeep(20);
+      addTearDown(() => b.setKeep(5));
+      fit.completeOnboarding();
+      final x = FakeXiaomi(DateTime.now()), noon = day(1).add(const Duration(hours: 12));
+      XiaomiCloud.web = x.send;
+      rig.keys = jsonEncode(x.keys.toJson());
+      void walked(int hour, int n) {
+        final at = noon.add(Duration(hours: hour));
+        x.put('steps', at, {'steps': n, 'time': at.millisecondsSinceEpoch ~/ 1000});
+      }
+
+      walked(0, 1234);
+      await fit.startXiaomi();
+      for (var i = 0; i < 4; i++) {
+        expect(await b.run(), isTrue);
+        await rig.settle();
+        final before = fit.xiaomi.at;
+        await fit.refreshXiaomi(force: true);
+        expect(fit.xiaomi.at, isNot(before));
+      }
+      expect(rig.folder.listSync(), hasLength(1));
+      walked(1, 500);
+      await fit.refreshXiaomi(force: true);
+      expect(await b.run(), isTrue);
+      expect(rig.folder.listSync(), hasLength(2), reason: 'new steps are saved');
+    });
+
     test('QA-108 the weekly backup goes on after the clock was ahead', () {
       b.setMode(AutoBackupMode.weekly);
       b.lastAt = DateTime.now().add(const Duration(days: 300));

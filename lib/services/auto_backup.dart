@@ -314,13 +314,24 @@ class AutoBackup extends ChangeNotifier {
     return ok;
   }
 
+  static Object? _withoutLooks(Object? health) => switch (health) {
+        {'xiaomi': final Map<dynamic, dynamic> band} => {
+            ...health as Map,
+            'xiaomi': {
+              for (final e in band.entries)
+                if (e.key != 'at' && e.key != 'done') e.key: e.value,
+            },
+          },
+        _ => health,
+      };
+
   Future<bool> _write(bool force) async {
     fit.persistNow();
     final state = localSyncState();
     _moved = false;
     final crc = getCrc32(utf8.encode(jsonEncode({
       for (final e in state.entries)
-        if (!syncLocalOnly(e.key)) e.key: e.value,
+        if (!syncLocalOnly(e.key)) e.key: e.key == 'health' ? _withoutLooks(e.value) : e.value,
     })));
     if (!force && crc == _lastCrc && lastAt != null) {
       lastAt = DateTime.now();
