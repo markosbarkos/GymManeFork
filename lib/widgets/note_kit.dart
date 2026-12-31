@@ -9,6 +9,7 @@ import '../services/media_store.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'file_thumb.dart';
+import 'glass.dart';
 import 'local_image.dart';
 
 String noteHeroTag(String scope, String name) => 'nm:$scope:$name';
@@ -119,7 +120,7 @@ class NoteThumb extends StatelessWidget {
 }
 
 Future<void> showNoteMedia(BuildContext context, List<String> media, int index, {String? scope}) =>
-    Navigator.of(context).push(PageRouteBuilder<void>(
+    Navigator.of(context).push(StillPageRoute<void>(
       opaque: false,
       barrierDismissible: true,
       barrierColor: const Color(0xF2000000),

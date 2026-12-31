@@ -195,6 +195,21 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('on Back, even before the next picture, goes back one page', (tester) async {
+      await start(tester, 'preferences');
+      fit.goAbout();
+      await settle(tester);
+      final back = tester.getCenter(find.byType(RoundBtn).first);
+      await tester.tapAt(back);
+      await tester.tapAt(back);
+      await settle(tester);
+      expect(fit.route, 'preferences');
+      await tester.tap(find.text(t.sectionGeneral));
+      await settle(tester);
+      expect(fit.route, 'preferences/general', reason: 'taps work again');
+      await close(tester);
+    });
+
     testWidgets('on a gym pass and on a photo opens it once, and closes it once', (tester) async {
       fit.gymPasses.add(const GymPass(id: 'p', name: 'City gym', code: '123456789012', format: PassFormat.qr));
       final folder = Directory.systemTemp.createTempSync('double');

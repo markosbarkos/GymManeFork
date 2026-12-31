@@ -49,7 +49,9 @@ class StillPageRoute<T> extends PageRouteBuilder<T> with _StillRoute<T> {
     super.transitionDuration,
     super.reverseTransitionDuration,
     super.opaque,
+    super.barrierDismissible,
     super.barrierColor,
+    super.barrierLabel,
   });
 }
 

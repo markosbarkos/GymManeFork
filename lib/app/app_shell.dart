@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/rendering.dart' show RenderAbsorbPointer, RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
@@ -99,6 +99,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   bool _collapsed = false;
   final _snap = SnapshotController();
   final _appKey = GlobalKey();
+  final _pageKey = GlobalKey();
   ui.Image? _blurred;
   bool _blurQueued = false;
   bool _changedUnder = false;
@@ -266,6 +267,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       identical(PageStorage.maybeOf(n.context), fit.pagePlaces) && _onScroll(n.asScrollUpdate());
 
   void _fitChanged() {
+    final page = _pageKey.currentContext?.findRenderObject();
+    if (page is RenderAbsorbPointer && (fit.route != _lastRoute || fit.routeDepth != _lastDepth)) page.absorbing = true;
     if (_snap.allowSnapshotting) _changedUnder = true;
     _syncSnap();
     if (_blurred != null) {
@@ -527,7 +530,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                               onNotification: _onMetrics,
                               child: NotificationListener<ScrollNotification>(
                                 onNotification: _onScroll,
-                                child: RepaintBoundary(child: _animatedScreen()),
+                                child: RepaintBoundary(
+                                  child: AbsorbPointer(key: _pageKey, absorbing: false, child: _animatedScreen()),
+                                ),
                               ),
                             ),
                           ),
