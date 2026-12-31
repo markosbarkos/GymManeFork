@@ -159,7 +159,7 @@ void main() {
     const press = 'WbNq5Xu', raise = 'DsgkuIt';
 
     test('stay when done, one more rep at a time, then the next weight', () {
-      expect(kg(press, const []), closeTo(20.10, 1e-9));
+      expect(kg(press, const []), closeTo(20.08, 1e-9));
       expect(kg(press, const [(20, 10), (20, 10), (20, 10)]), closeTo(20.11, 1e-9));
       expect(kg(press, const [(20, 12), (20, 12), (20, 12)]), closeTo(22.58, 1e-9));
       expect(kg(press, const [(20, 10), (20, 10)], felt: 1), closeTo(20.12, 1e-9));

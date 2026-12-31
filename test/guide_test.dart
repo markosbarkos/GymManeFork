@@ -275,10 +275,10 @@ void main() {
     tick(5 + 40 + 5);
     fit.guideWeigh(1);
     final sets = fit.session!.exercises.first.sets;
-    expect([for (final st in sets) st.weight], [6, 7.5, 7.5]);
+    expect([for (final st in sets) st.weight], [6, 7, 7]);
     fit.guideWeigh(-1);
     fit.guideWeigh(-1);
-    expect([for (final st in sets) st.weight], [6, 2.5, 2.5]);
+    expect([for (final st in sets) st.weight], [6, 5, 5]);
   });
 
   test('next time starts from the last weight', () {
@@ -288,7 +288,7 @@ void main() {
     expect(fit.session!.complete, isTrue);
     fit.saveAndExit();
     begin([fly]);
-    expect(fit.session!.exercises.first.sets.first.weight, 7.5);
+    expect(fit.session!.exercises.first.sets.first.weight, 7);
   });
 
   test('cardio is one block of minutes that can be made longer', () {

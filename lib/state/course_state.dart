@@ -5,7 +5,8 @@ enum CourseDay { ask, ready, later, tired, moved, sick, rest, done, easy }
 enum CourseSplit { whole, upper, lower }
 
 class CourseMove {
-  const CourseMove(this.ex, this.base, this.slot, {required this.sets, required this.seconds, required this.rest});
+  const CourseMove(this.ex, this.base, this.slot,
+      {required this.sets, required this.seconds, required this.rest, this.share = 1});
 
   final Exercise ex;
   final String base;
@@ -13,13 +14,32 @@ class CourseMove {
   final int sets;
   final int seconds;
   final int rest;
+  final double share;
+
+  CourseMove withSets(int sets) =>
+      CourseMove(ex, base, slot, sets: sets, seconds: seconds, rest: rest, share: share);
 }
+
+typedef _Lift = ({DateTime at, double kg, double reps, int felt, bool soft});
+
+typedef _Had = ({double done, double before, bool whole, bool hard, bool soft});
 
 mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState {
   Course? course;
 
   static const _laterHours = 3;
   static const _extraSeconds = 40;
+  static const _firstSeconds = 20.0;
+  static const _firstReps = 8;
+  static const _leastReps = 5;
+  static const _less = 0.75;
+  static const _moreShare = 0.15;
+  static const _moreHold = 5.0;
+  static const _holdFactor = 1.14;
+  static const _lastWorkouts = 3;
+  static const _longBreak = 28;
+  static const _movesLeast = 3;
+  static const _hardSets = 4;
   static const _steadyWeeks = 5;
   static const _swapsShown = 8;
   static const _noStrength = {'cardio', 'stretch', 'sport'};
@@ -391,7 +411,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   int courseDaysIn(CourseStep step) =>
       math.min(_courseMost, courseDays(step, freeWeek.isEmpty ? 7 : freeWeek.days.length));
 
-  int courseSetsIn(CourseStep step) => math.min(_courseMost, step.sets);
+  int courseSetsIn(CourseStep step) => math.min(math.max(1, _courseMost - 1), step.sets);
 
   int get courseDaysAWeek => courseDaysIn(course!.now);
 
@@ -414,7 +434,15 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
         final slept => slept < ReadyScore.need(profile.age).low,
       };
 
-  bool? _light;
+  bool? _light, _meets;
+
+  bool get _meetsNew => _meets ?? _meetsNow;
+
+  bool get _meetsNow {
+    final step = course!.now, slot = step.fresh;
+    final e = slot == null ? null : courseMoveOf(step, slot);
+    return e != null && !course!.learned.contains(e.id);
+  }
 
   bool get courseLight => _light ?? _lightNow;
 
@@ -425,29 +453,125 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return switch (readyToday?.score?.call) { null || ReadyCall.hard => false, _ => true };
   }
 
-  int _setsNow(int sets, {CourseSay? say}) {
-    final c = course!;
-    if (c.back > kBackWorkouts ~/ 2) return math.max(1, (sets / 2).ceil());
-    final change = switch (say ?? c.say) {
-      CourseSay.hard => 1,
-      CourseSay.easy => -sets,
-      _ => courseLight || c.back > 0 ? -1 : 0,
+  bool get _held => courseLight || course!.back > 0;
+
+  bool get _stays => _held || sessions.reversed.where((s) => s.course != null).firstOrNull?.felt == -1;
+
+  bool get _half => course!.back > kBackWorkouts ~/ 2;
+
+  int _mostSets(Exercise e) => (hardnessOf(e) ?? 0) > kLastEasy ? math.min(_courseMost, _hardSets) : _courseMost;
+
+  int _setsNow(int sets, {CourseSay? say, int? most}) {
+    final now = math.max(1, _half ? (sets / 2).ceil() : (_held ? sets - 1 : sets));
+    return switch (say ?? course!.say) {
+      CourseSay.easy => 1,
+      CourseSay.hard => math.min(now + 1, _held ? sets : most ?? _courseMost),
+      _ => now,
     };
-    return (sets + change).clamp(1, _courseMost);
+  }
+
+  double _shareNow(int sets, {CourseSay? say}) {
+    final easy = (say ?? course!.say) == CourseSay.easy && _setsNow(sets, say: CourseSay.normal) == 1;
+    return (_half ? _less : 1) * (easy ? _less : 1);
   }
 
   CourseMove _dose(Exercise e, String base, int n, {int? sets, int? seconds, int? rest, CourseSay? say, bool plain = false}) {
     final c = course!, s = c.stepAt(n), slot = courseSlotOf(e);
-    final own = hardnessOf(e);
-    var length = own == null
-        ? _extraSeconds.toDouble()
-        : math.min(_longest(e).toDouble(),
-            c.secondsAt(n, slot, own: own, mainOwn: _mainOwn(s, slot), id: e.id, base: seconds));
-    if (!plain && c.back > kBackWorkouts ~/ 2) length = math.max(kCourseShortSet.toDouble(), length * 0.75);
-    final many = math.min(_courseMost,
-        sets ?? s.sets + (s.part >= 3 && slot == s.focus ? 1 : 0) + (s.far >= kFarSets && slot != CourseSlot.core ? 1 : 0));
+    final most = _mostSets(e), many = math.min(sets ?? s.setsOf(slot, _courseMost), most);
+    final share = plain ? 1.0 : _shareNow(many, say: say);
+    final length = _workSeconds(e, slot, n, base: seconds) * share;
     return CourseMove(e, base, slot,
-        sets: plain ? many : _setsNow(many, say: say), seconds: length.round(), rest: rest ?? c.restAt(n));
+        sets: plain ? many : _setsNow(many, say: say, most: most),
+        seconds: _inPairs(e, length).round(),
+        rest: rest ?? c.restAt(n),
+        share: share);
+  }
+
+  double _workSeconds(Exercise e, CourseSlot slot, int n, {int? base}) {
+    final c = course!, s = c.stepAt(n), own = hardnessOf(e), today = n == c.step;
+    final known = today ? c.learned.contains(e.id) : s.fresh != slot;
+    final first = isTimed(e.id) ? _firstSeconds : _firstReps * paceOf(e.id);
+    if (own == null) return known ? _extraSeconds.toDouble() : first;
+    final main = _mainOwn(s, slot);
+    final want = math.max(
+        c.secondsAt(n, slot,
+            own: own,
+            mainOwn: isTimed(e.id) ? math.min(main, own * _holdFactor) : main,
+            id: e.id,
+            base: base,
+            known: known),
+        _leastFor(e, slot, own));
+    final long = _longest(e).toDouble();
+    if (!today) return math.min(long, known ? want : math.min(want, first));
+    final had = known ? _had(e.id) : null;
+    return math.min(long, had == null ? math.min(want, first) : _nearLast(e, want, had, longer: s.kind == CourseKind.longer));
+  }
+
+  double _leastFor(Exercise e, CourseSlot slot, double own) {
+    if (own > ownHardness(kCourseLadder[slot]!.first.first)! * 1.1) return kCourseShortSet.toDouble();
+    return isTimed(e.id) ? kCourseEasySet.toDouble() : math.max(kCourseEasySet.toDouble(), _leastReps * paceOf(e.id));
+  }
+
+  double _nearLast(Exercise e, double want, _Had had, {required bool longer}) {
+    final one = isTimed(e.id) ? _moreHold / 2 : paceOf(e.id);
+    final rises = !had.hard && !_stays;
+    if (_meetsNew) return rises && had.whole ? had.done : math.min(want, had.done);
+    final most = had.done + (rises ? math.max(had.done * _moreShare, isTimed(e.id) ? _moreHold : 2 * one) : 0);
+    if (!rises || !had.whole) return math.min(want, most);
+    final least = math.max(had.done, longer && had.before > 0 ? had.before + one : 0);
+    return want.clamp(math.min(least, most), most).toDouble();
+  }
+
+  double _inPairs(Exercise e, double length) {
+    if (!kInTurns.contains(e.id) || modeOf(e.id).isNotEmpty) return length;
+    final pace = paceOf(e.id);
+    return math.max(2, repsIn(e.id, length.round()) ~/ 2 * 2) * pace;
+  }
+
+  LoggedSession? _sessionWith(({DateTime date, LoggedExercise ex}) h) =>
+      _sessionsOnDay(h.date).where((s) => s.exercises.any((e) => identical(e, h.ex))).firstOrNull;
+
+  DateTime get _trainedSince => _remember('trainedSince', () {
+        var since = DateTime.now();
+        for (final s in sessions.reversed) {
+          if (isWatchImport(s) || FitCore.isStretching(s)) continue;
+          if (since.difference(s.date).inDays > _longBreak) break;
+          since = s.date;
+        }
+        return dayOf(since);
+      }, todayDate());
+
+  bool _beforeBreak(DateTime day) => daysBetween(day, todayDate()) > _longBreak && day.isBefore(_trainedSince);
+
+  double _doneSeconds(LoggedExercise e) {
+    final work = [for (final x in e.workingSets) if ((x.sec ?? 0) > 0 || x.reps > 0) x];
+    return work.isEmpty ? 0 : work.fold(0.0, (n, x) => n + (x.sec ?? x.reps * paceOf(e.id))) / work.length;
+  }
+
+  Object _courseStamp(String id) =>
+      (identityHashCode(course), course!.step, course!.count, course!.short[id]?.$1, todayDate());
+
+  _Had? _had(String id) => _remember(('had', id), () => _hadOf(id), _courseStamp(id));
+
+  _Had? _hadOf(String id) {
+    final c = course!;
+    _Had? out;
+    var seen = 0;
+    for (final h in exerciseHistory(id)) {
+      final s = _sessionWith(h), done = _doneSeconds(h.ex);
+      if (s == null || s.course == null || done <= 0) continue;
+      if (_beforeBreak(s.dayKey) || seen == _lastWorkouts) break;
+      final short = _shortOn(id, s.date), had = out;
+      if (had == null || had.soft) {
+        out = (done: done, before: 0, whole: !short, hard: s.felt == -1, soft: !short && c.wasSoft(s.date));
+      }
+      if (out != null && s.course! < c.step) {
+        out = (done: out.done, before: math.max(out.before, done), whole: out.whole, hard: out.hard, soft: out.soft);
+      }
+      if (short) break;
+      seen++;
+    }
+    return out;
   }
 
   List<CourseMove> courseStepMoves(int n) {
@@ -502,12 +626,14 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return null;
   }
 
-  List<CourseMove> courseMoves({CourseSay? say, Map<String, double>? tired}) {
+  T _withLight<T>(T Function() build) {
+    if (_light != null) return build();
     _light = _lightNow;
+    _meets = _meetsNow;
     try {
-      return _movesOf(say: say, tired: tired);
+      return build();
     } finally {
-      _light = null;
+      _light = _meets = null;
     }
   }
 
@@ -557,6 +683,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       sets: _setsNow(s.part == 0 ? 1 : 2, say: say),
       seconds: math.min(30, 20 + 5 * s.part),
       rest: kCourseShortRest);
+
+  List<CourseMove> courseMoves({CourseSay? say, Map<String, double>? tired}) =>
+      _withLight(() => _movesOf(say: say, tired: tired));
 
   List<CourseMove> _movesOf({CourseSay? say, Map<String, double>? tired}) {
     final c = course!, s = c.now, split = courseSplit;
@@ -673,49 +802,118 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     ..course = CourseRun(course!.step, moves.fold(0, (n, m) => n + m.sets), todayDate(),
         bases: {for (final m in moves) m.ex.id: m.base});
 
-  static const _awayDays = 56;
   static const _repsLeast = 8;
+  static const _sunkReach = 40;
   static const _repsMost = 20;
+  static const _repsFew = 6;
+  static const _bigStep = 1.35;
+  static const _bigStepReps = (6, 25);
+
+  bool get _lightWeights => profile.age < 16 || profile.age >= 65;
 
   double courseMostKg(Exercise e) => firstWeightKg(e) * (profile.age < 18 || _gentle > 0 ? 2.5 : 4);
 
-  double _nextKg(Exercise e, double kg, int dir) {
-    final small = const {'Dumbbell', 'Kettlebell'}.contains(e.equipment);
-    if (!small || stackFor(e.id) != null || isLbFor(e.id) || kg + dir > 20) return steppedKg(e.id, kg, dir);
-    if (kg + dir <= 10) return math.max(1, dir > 0 ? kg.floorToDouble() + 1 : kg.ceilToDouble() - 1);
-    return dir > 0 ? (kg / 2).floorToDouble() * 2 + 2 : (kg / 2).ceilToDouble() * 2 - 2;
+  double _leastKg(Exercise e) => e.equipment == 'Barbell' ? fromDisplayWeight(barFor(e.id)) : 0;
+
+  double _firstKg(Exercise e) {
+    final kg = firstWeight(e.id);
+    final own = !_lightWeights || isAssisted(e.id)
+        ? kg
+        : stackFor(e.id) != null
+            ? floorToStack(e.id, kg / 2)
+            : steppedKg(e.id, steppedKg(e.id, kg / 2, 1), -1);
+    return math.max(own, _leastKg(e));
   }
 
-  (double, int) _courseKg(Exercise e, int reps) {
-    final id = e.id;
-    if (nextKg[id] case final kg?) return (kg, reps);
-    final last = [for (final l in lastSetsFor(id)) if (l.counts && l.reps > 0 && l.weight > 0) l];
-    if (last.isEmpty) return (firstWeight(id), reps);
-    if (isAssisted(id)) return (last.last.weight, reps);
-    final top = last.map((l) => l.weight).reduce(math.max);
-    final heavy = [for (final l in last) if (l.weight == top) l.reps];
-    final did = heavy.reduce((a, b) => a + b) / heavy.length;
-    final s = sessions.reversed.where((s) => s.exercises.any((x) => x.id == id)).firstOrNull;
-    final away = s == null ? 0 : daysBetween(s.dayKey, todayDate());
-    final more = away > _awayDays ? 0 : switch (s?.felt) { 1 => 2, -1 => -1, _ => 1 };
-    final back = away > kLightDays * 4 && (course!.lightUntil?.isAfter(DateTime.now()) ?? false) ? 0.8 : 1.0;
-    final most = top * (1 + (did + more) / 30) * back;
-    int at(double kg) => (30 * (most / kg - 1) + 1e-6).floor();
-    final up = _nextKg(e, top, 1);
-    if (up > top && up <= math.max(top, courseMostKg(e)) && at(up) >= _repsLeast) return (up, math.min(at(up), _repsMost));
-    var kg = top;
-    while (at(kg) < _repsLeast) {
-      final down = _nextKg(e, kg, -1);
-      if (down <= 0 || down >= kg) break;
+  (double, int) _courseKg(Exercise e, int asked) {
+    final id = e.id, last = _lifted(id);
+    if (nextKg[id] case final kg?) {
+      final fits = last.isEmpty ? asked : _repsAt(kg, last.first.kg * (1 + last.first.reps / 30));
+      return (kg, math.min(asked, math.max(_leastReps, fits)));
+    }
+    if (last.isEmpty) return (_firstKg(e), math.min(asked, _firstReps));
+    if (isAssisted(id)) return (last.first.kg, math.min(asked, last.first.reps.round() + 2));
+    final now = last.first, top = now.kg, left = _afterBreak(now.at);
+    final short = _shortOn(id, now.at), rises = !short && now.felt >= 0 && !_stays && !_meetsNew && left == 1;
+    if (rises) {
+      if (_sunkFrom(e, last) case final kg?) return (kg, _repsLeast);
+    }
+    final reps = now.reps + (rises ? 1 + math.max(0, now.felt) : math.min(0, now.felt));
+    final able = top * (1 + reps / 30) * left, up = steppedKg(id, top, 1);
+    final (least, long) = up / top > _bigStep ? _bigStepReps : (_repsLeast, _repsMost);
+    if (rises && up > top && up <= math.max(top, courseMostKg(e)) && _repsAt(up, able) >= least) {
+      return (up, math.min(_repsAt(up, able), _repsMost));
+    }
+    var kg = math.max(top, _leastKg(e));
+    final few = left < 1 ? _repsLeast : _repsFew;
+    while (_repsAt(kg, able) < few) {
+      final down = steppedKg(id, kg, -1);
+      if (down <= 0 || down >= kg || down < _leastKg(e) - 0.01) break;
       kg = down;
     }
-    return (kg, at(kg).clamp(1, _repsMost));
+    return (kg, _repsAt(kg, able).clamp(1, long));
+  }
+
+  int _repsAt(double kg, double most) => (30 * (most / kg - 1) + 1e-6).floor();
+
+  bool _shortOn(String id, DateTime at) => switch (course!.short[id]?.$1) {
+        null => false,
+        final missed => !at.isAfter(missed),
+      };
+
+  double _afterBreak(DateTime at) {
+    if (!_beforeBreak(dayOf(at))) return 1;
+    return daysBetween(dayOf(at), _trainedSince) > 90 ? 0.6 : 0.8;
+  }
+
+  List<_Lift> _lifted(String id) => _remember(('lifted', id), () => _liftedOf(id), _courseStamp(id));
+
+  List<_Lift> _liftedOf(String id) {
+    final light = _lightExercises, out = <_Lift>[], reach = _maySink ? _sunkReach : 1;
+    for (final h in exerciseHistory(id)) {
+      final work = [for (final x in h.ex.workingSets) if (x.reps > 0 && x.weight > 0) x];
+      if (work.isEmpty || light.contains(h.ex)) continue;
+      final s = _sessionWith(h), at = s?.date ?? h.date;
+      if (out.isNotEmpty && _beforeBreak(dayOf(at))) break;
+      final top = work.map((x) => x.weight).reduce(math.max);
+      final heavy = [for (final x in work) if (x.weight == top) x.reps];
+      if (out.length == 1 && out.first.soft && (out.first.kg - top).abs() < 0.01) out.clear();
+      final soft = !_shortOn(id, at) && course!.wasSoft(at);
+      out.add((at: at, kg: top, soft: soft, reps: heavy.reduce((a, b) => a + b) / heavy.length, felt: s?.felt ?? 0));
+      if (out.length == reach && !out.first.soft) break;
+    }
+    return out;
+  }
+
+  bool get _maySink => course!.exact != course!.made;
+
+  double? _sunkFrom(Exercise e, List<_Lift> last) {
+    final exact = course!.exact ?? DateTime.now(), top = last.first.kg;
+    var kg = top, proven = top, old = false;
+    for (final l in last.skip(1)) {
+      final before = !l.at.isAfter(exact);
+      if (!before && l.kg > kg + 0.01 || l.kg > steppedKg(e.id, steppedKg(e.id, kg, 1), 1) + 0.01) break;
+      kg = l.kg;
+      old = old || before;
+      if (before && l.reps >= _repsLeast) proven = math.max(proven, kg);
+    }
+    final up = steppedKg(e.id, top, 1);
+    return old && up > top && up <= proven + 0.01 ? up : null;
+  }
+
+  (double, int) _amountOf(CourseMove m, bool timed) {
+    final id = m.ex.id, asked = repsIn(id, m.seconds);
+    if (timed || !takesWeight(id)) return (0, asked);
+    final (kg, reps) = _courseKg(m.ex, (asked / m.share).round());
+    final many = m.share == 1 ? reps : math.max(math.min(reps, _leastReps), (reps * m.share).round());
+    if (!kInTurns.contains(id)) return (kg, many);
+    return (kg, math.max(2, (many / 2).ceil() * 2));
   }
 
   List<SessionSet> _courseSets(CourseMove m) {
     final id = m.ex.id, timed = modeOf(id).isNotEmpty, counted = goesBySets(id);
     final sets = _openingSets(id, count: m.sets, live: true, warm: false);
-    final (kg, reps) = !timed && takesWeight(id) ? _courseKg(m.ex, repsIn(id, m.seconds)) : (0.0, repsIn(id, m.seconds));
+    final (kg, reps) = _amountOf(m, timed);
     for (final st in sets) {
       st
         ..rest = m.rest
@@ -749,26 +947,39 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return out;
   }
 
-  WorkoutSession coursePlan({CourseSay? say}) => _courseSession(courseToday(say: say));
+  WorkoutSession coursePlan({CourseSay? say}) => _withLight(() => _courseSession(courseToday(say: say)));
 
-  List<CourseMove> courseToday({CourseSay? say}) {
-    final moves = courseMoves(say: say);
-    var plan = _courseSession(moves);
-    final room = freeWeek.best(todayDate().weekday - 1);
-    final most = room == null ? null : math.max(600, (room.to - room.from) * 60);
-    while (most != null && secondsFor(plan.exercises) > most) {
-      final at = moves.lastIndexWhere((m) => m.sets > 1);
-      if (moves.length > 5) {
-        moves.removeAt(moves.length - 2);
-      } else if (at >= 0) {
-        final m = moves[at];
-        moves[at] = CourseMove(m.ex, m.base, m.slot, sets: m.sets - 1, seconds: m.seconds, rest: m.rest);
-      } else {
-        break;
-      }
-      plan = _courseSession(moves);
+  List<CourseMove> courseToday({CourseSay? say}) => _withLight(() => _todayOf(say));
+
+  List<CourseMove> _todayOf(CourseSay? say) {
+    final moves = courseMoves(say: say), room = freeWeek.best(todayDate().weekday - 1);
+    if (room == null) return moves;
+    while (courseSecondsOf(_courseSession(moves)) > (room.to - room.from) * 60) {
+      if (!_shorten(moves)) break;
     }
     return moves;
+  }
+
+  bool _shorten(List<CourseMove> moves) {
+    if (moves.length > CourseSlot.values.length) {
+      moves.removeAt(moves.length - 2);
+      return true;
+    }
+    final most = moves.fold(1, (n, m) => math.max(n, m.sets));
+    if (most > 1) {
+      final at = moves.lastIndexWhere((m) => m.sets == most);
+      moves[at] = moves[at].withSets(most - 1);
+      return true;
+    }
+    if (moves.length <= _movesLeast) return false;
+    moves.removeAt(moves.length - 1 - (moves.length > _movesLeast + 1 && course!.count.isOdd ? 1 : 0));
+    return true;
+  }
+
+  int courseSecondsOf(WorkoutSession plan) {
+    final ids = [for (final e in plan.exercises) if (e.sets.any((st) => st.counts)) e.id];
+    final fresh = ids.where((id) => !course!.learned.contains(id)).length;
+    return secondsFor(plan.exercises) + fresh * kLearnSeconds + math.max(0, ids.length - 1) * kAgainSeconds;
   }
 
   bool _freeOn(DateTime day) => freeWeek.isEmpty || freeWeek[day.weekday - 1].isNotEmpty;

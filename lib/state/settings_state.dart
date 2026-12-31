@@ -834,4 +834,23 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
 
   Future<void> openNotificationSettings() =>
       AppSettings.openAppSettings(type: AppSettingsType.notification);
+
+  double steppedKg(String id, double kg, int dir) {
+    if (stackFor(id) != null) return snapToStack(id, kg, dir: dir);
+    return _round3(fromShownFor(id, math.max(0, _onGrid(toShownFor(id, kg), (at) => _gearStep(id, at), dir))));
+  }
+
+  double _onGrid(double shown, double Function(double) stepAt, int dir) {
+    final at = shown + dir * 0.02, step = stepAt(at);
+    return (dir > 0 ? (at / step).floor() + 1 : (at / step).ceil() - 1) * step;
+  }
+
+  double _gearStep(String id, double shown) {
+    final lb = isLbFor(id), step = weightStepFor(id);
+    return switch (exerciseById(id)?.equipment) {
+      'Dumbbell' => math.min(step, lb ? (shown < 25 ? 2.5 : 5) : (shown < 10 ? 1 : shown < 20 ? 2 : step)),
+      'Kettlebell' => math.min(step, lb ? 5 : 2),
+      _ => step,
+    };
+  }
 }

@@ -647,9 +647,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   }
 
   void bumpLoggedWeight(LoggedExercise e, int i, int dir) {
-    final step = weightStepFor(e.id);
-    final next = _roundTo(toShownFor(e.id, e.sets[i].weight), step) + dir * step;
-    setLoggedWeight(e, i, fromShownFor(e.id, math.max(0, next)));
+    setLoggedWeight(e, i, steppedKg(e.id, e.sets[i].weight, dir));
   }
 
   void addLoggedSet(LoggedExercise e) {

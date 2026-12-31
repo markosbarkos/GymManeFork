@@ -59,7 +59,8 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
     if (!_backToParked()) _begin(stretchPlan);
   }
 
-  int minutesOf(WorkoutSession s) => math.max(1, (secondsFor(s.exercises) / 60).round());
+  int minutesOf(WorkoutSession s) =>
+      math.max(1, ((s.course == null ? secondsFor(s.exercises) : courseSecondsOf(s)) / 60).round());
 
   String minutesLabel(WorkoutSession s) {
     final minutes = minutesOf(s);

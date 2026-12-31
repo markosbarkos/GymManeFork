@@ -39,7 +39,8 @@ void main() {
         CourseKind.sets,
         CourseKind.move,
       ]);
-      expect([for (var n = 1; n <= 8; n++) courseStep(n).sets], [1, 1, 2, 2, 2, 2, 3, 2]);
+      expect([for (var n = 1; n <= 8; n++) courseStep(n).sets], [1, 1, 2, 2, 2, 2, 2, 2]);
+      expect([for (final slot in CourseSlot.values) courseStep(7).setsOf(slot, 5)], [2, 3, 2, 3, 2]);
       expect([for (var n = 4; n <= 20; n += 4) courseStep(n).fresh], CourseSlot.values);
       expect(courseStep(20).rungs, [1, 1, 1, 1, 1]);
       expect((courseStep(21).kind, courseStep(21).part), (CourseKind.all, 1));
@@ -117,7 +118,7 @@ void main() {
   group('your answer', () {
     test('once changes the next few steps', () {
       final c = fresh()..finish(result(answer: 1), pace: 0, now: _noon);
-      expect([for (var n = 1; n <= 6; n++) c.easeAt(n)], [1, 1, 1, 1, 0, 0]);
+      expect([for (var n = 1; n <= 6; n++) c.easeAt(n)], [1, 0.75, 0.5, 0.25, 0, 0]);
       expect(c.restAt(1), 65);
       expect(c.secondsAt(1, CourseSlot.push), closeTo(21.9, 0.05));
     });
@@ -126,8 +127,9 @@ void main() {
       final c = fresh()
         ..finish(result(answer: -1), pace: 0, now: _noon)
         ..finish(result(answer: -1), pace: 0, now: _noon);
-      expect([for (final n in [1, 4, 5, 300]) c.easeAt(n)], [-2.5, -2.5, -1.5, -1.5]);
-      expect(c.restAt(1), 100);
+      expect([for (final n in [1, 4, 5, 300]) c.easeAt(n)], [-2.5, -1.75, -1.5, -1.5]);
+      expect(c.restAt(1), 90, reason: 'the first part has no longer breaks');
+      expect(c.restAt(45), 90);
     });
 
     test('the other way counts half, and only for the next workout', () {
@@ -135,7 +137,7 @@ void main() {
         ..finish(result(answer: 1), pace: 0, now: _noon)
         ..finish(result(answer: -1), pace: 0, now: _noon);
       expect(c.easeAt(c.step), 0.5);
-      expect(c.easeAt(c.step + 1), 1);
+      expect(c.easeAt(c.step + 1), 0.75);
       c.finish(result(), pace: 0, now: _noon);
       expect(c.easeAt(c.step), 1);
     });
@@ -191,22 +193,24 @@ void main() {
           [5, 4, 3, 3]);
       final slow = fresh()..startSlow(2), plain = fresh()..startSlow(0);
       expect(plain.eases, isEmpty);
-      expect((slow.restAt(1), plain.restAt(1)), (95, 75));
+      expect((slow.restAt(1), plain.restAt(1)), (90, 75));
       expect(slow.secondsAt(1, CourseSlot.push), closeTo(20 * math.pow(1.046, -4), 0.001));
-      expect((slow.easeAt(20), slow.easeAt(21)), (-2, 0));
-      expect(slow.secondsAt(21, CourseSlot.push), plain.secondsAt(21, CourseSlot.push));
+      expect([for (final n in [20, 21, 31, 41, 51]) slow.easeAt(n)], [-2, -1.5, -1, -0.5, 0]);
+      expect(slow.secondsAt(51, CourseSlot.push), plain.secondsAt(51, CourseSlot.push));
     });
 
-    test('takes 6, 4 or 3 good workouts', () {
-      for (final (pace, need) in [(0, 6), (1, 4), (2, 3)]) {
-        final c = fresh();
+    test('takes 4, 3 or 2 good workouts in the first part, 6, 4 or 3 later', () {
+      for (final (from, pace, need) in [(1, 0, 4), (1, 1, 3), (1, 2, 2), (25, 0, 6), (25, 1, 4), (25, 2, 3)]) {
+        final c = fresh()..step = from;
         for (var i = 1; i < need; i++) {
           c.finish(result(), pace: pace, now: _noon);
-          expect((c.step, c.good), (1, i));
+          expect((c.step, c.good), (from, i));
         }
         c.finish(result(), pace: pace, now: _noon);
-        expect((c.step, c.good, c.best), (2, 0, 2));
+        expect((c.step, c.good, c.best), (from + 1, 0, from + 1));
       }
+      final c = fresh()..quick = 10;
+      expect([for (final n in [5, 15, 25]) c.neededAt(n, 1)], [1, 3, 4]);
     });
 
     test('too hard, ended early or half done does not count, too easy needs fewer', () {
@@ -216,14 +220,14 @@ void main() {
         ..finish(result(share: 0.7), pace: 1, now: _noon);
       expect((c.step, c.good), (1, 0));
       c.finish(result(answer: 1), pace: 1, now: _noon);
-      expect((c.good, c.needed(1)), (1, 3));
+      expect((c.good, c.needed(1)), (1, 2));
       c.finish(result(answer: 1), pace: 1, now: _noon);
       expect(c.step, 2);
     });
 
     test('a week with too little food moves up slower', () {
       final c = fresh();
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 3; i++) {
         c.finish(result(hungry: true), pace: 1, now: _noon);
       }
       expect(c.step, 1);
@@ -460,12 +464,12 @@ void main() {
         ..step = 7
         ..learned.addAll([for (final m in fit.courseStepMoves(7)) m.ex.id]);
       fit.startCourse();
-      expect([for (final e in fit.session!.exercises) e.sets.length], everyElement(3));
+      expect([for (final e in fit.session!.exercises) e.sets.length], [2, 3, 2, 3, 2]);
       while (fit.guide!.phase != Phase.again) {
         fit.guide!.phase == Phase.work && fit.guide!.counted ? fit.guideSkip() : tick(5);
       }
       fit.courseEasier();
-      expect([for (final e in fit.session!.exercises) e.sets.length], [3, 1, 1, 1, 1]);
+      expect([for (final e in fit.session!.exercises) e.sets.length], [2, 1, 1, 1, 1]);
       fit.endGuide(EndWhy.hard);
       expect(fit.session!.complete, isTrue);
       fit.saveAndExit();
@@ -484,7 +488,7 @@ void main() {
         }
         fit.guideFewer(1);
       }
-      expect([for (final e in fit.session!.exercises) e.sets.length], [3, 2, 2, 2, 2]);
+      expect([for (final e in fit.session!.exercises) e.sets.length], [2, 2, 1, 2, 1]);
     });
 
     test('sick pauses, better starts at half and builds up', () {
@@ -509,7 +513,7 @@ void main() {
         later(4);
         fit.courseYes(CourseSay.normal);
       }
-      expect(sets, [2, 2, 2, 2, 3]);
+      expect(sets, [1, 1, 1, 1, 2]);
       expect(fit.course!.lightUntil, isNull, reason: 'being sick is not time off');
     });
 
@@ -553,9 +557,9 @@ void main() {
       fit.courseYes(CourseSay.easy);
       expect([for (final m in fit.courseToday()) m.sets], everyElement(1));
       fit.courseYes(CourseSay.hard);
-      expect([for (final m in fit.courseToday()) m.sets], everyElement(4));
+      expect([for (final m in fit.courseToday()) m.sets], [3, 4, 3, 4, 3]);
       fit.courseYes(CourseSay.normal);
-      expect([for (final m in fit.courseToday()) m.sets], everyElement(3));
+      expect([for (final m in fit.courseToday()) m.sets], [2, 3, 2, 3, 2]);
       fit.courseWait(CourseWait.later);
       if (DateTime.now().hour < 21) {
         expect((fit.courseDay, fit.today.kind), (CourseDay.later, TodayKind.wait));
@@ -762,9 +766,9 @@ void main() {
         ..heightCm = 175;
       fit.finishSetup();
       final c = fit.course!;
-      expect((c.eases.single.by, c.eases.single.steps), (-2, kPartSteps));
+      expect((c.easeAt(kPartSteps), c.easeAt(kPartSteps + 1)), (-2, -1.5));
       final first = fit.courseToday().first;
-      expect((first.sets, first.seconds, first.rest), (1, 17, 95));
+      expect((first.sets, first.seconds, first.rest), (1, 17, 90));
       c
         ..step = 95
         ..best = 95
@@ -1363,10 +1367,10 @@ void main() {
       sleep(i, 8);
     }
     expect((fit.readyToday!.score!.call, fit.courseDay), (ReadyCall.hard, CourseDay.ask));
-    expect(fit.courseMoves().map((m) => m.sets), everyElement(3));
+    expect(fit.courseMoves().map((m) => m.sets), [2, 3, 2, 3, 2]);
     sleep(0, 5.5);
     expect((fit.readyToday!.score!.call, fit.courseDay), (ReadyCall.easy, CourseDay.ask));
-    expect(fit.courseMoves().map((m) => m.sets), everyElement(2));
+    expect(fit.courseMoves().map((m) => m.sets), [1, 2, 1, 2, 1]);
     sleep(0, 3);
     expect((fit.readyToday!.score!.call, fit.courseDay), (ReadyCall.rest, CourseDay.easy));
     expect(fit.today.kind, TodayKind.easy);
@@ -1380,6 +1384,6 @@ void main() {
     fit.notifyListeners();
     fit.courseYes(CourseSay.normal);
     expect((fit.courseDay, fit.today.kind), (CourseDay.ready, TodayKind.course), reason: 'you decide');
-    expect(fit.courseMoves().map((m) => m.sets), everyElement(2));
+    expect(fit.courseMoves().map((m) => m.sets), [1, 2, 1, 2, 1]);
   });
 }
