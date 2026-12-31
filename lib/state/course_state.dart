@@ -1144,7 +1144,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     if (rises && !isAssisted(id) && up > top && up <= math.max(top, courseMostKg(e))) {
       final fits = _repsAt(up, able(now.reps + (easy ? _spareReps : _moreReps)));
       final at = step <= _midStep ? _repsFew : _leastReps;
-      if (fits >= _repsFew ||
+      if (fits >= (_lightWeights ? _firstReps : _repsFew) ||
           easy && step <= _smallStep ||
           step <= _midStep && !now.own && _findsKg(id) ||
           now.reps >= long && (easy || step <= _bigStep)) {

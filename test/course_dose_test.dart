@@ -806,6 +806,19 @@ void main() {
       expect(next(id).$1, greaterThan(kg));
     });
 
+    test('QA-439 under 16 and from 65 on the next weight waits until about 8 reps of it fit', () {
+      for (final (age, least) in [(14, 7), (30, 6), (72, 7)]) {
+        final asked = <int>{};
+        for (final id in [press, 'one-arm-dumbbell-row']) {
+          _begin(age: age);
+          final all = _lift(id, 16, says: (_) => 0);
+          expect(all.last.kg, greaterThan(all.first.kg), reason: '$age $id');
+          asked.addAll([for (var i = 4; i < all.length; i++) if (all[i].kg > all[i - 1].kg) all[i].asked]);
+        }
+        expect(asked.reduce(math.min), least, reason: '$age');
+      }
+    });
+
     test('no set is longer than 60 seconds', () {
       for (final id in _lifts.values) {
         for (final says in [0, -1]) {
