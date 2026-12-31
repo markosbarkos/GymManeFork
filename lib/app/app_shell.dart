@@ -657,6 +657,48 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         confirmLabel: t.discard,
       );
 
+  Widget _settled(Animation<double> animation, Widget page) {
+    final run = animation is CurvedAnimation ? animation.parent : animation;
+    return AnimatedBuilder(
+      animation: run,
+      child: page,
+      builder: (_, page) => AbsorbPointer(absorbing: run.value < 0.7, child: page),
+    );
+  }
+
+  Widget _moved(Widget child, Animation<double> animation, bool sideways, double dir) {
+    final incoming = (child.key as ValueKey?)?.value == fit.route;
+    if (_inPlace) {
+      if (!incoming) return child;
+      return FadeTransition(
+        opacity: CurveTween(curve: Curves.easeInOut)
+            .animate(animation is CurvedAnimation ? animation.parent : animation),
+        child: child,
+      );
+    }
+    return AnimatedBuilder(
+      animation: animation,
+      child: child,
+      builder: (_, inner) {
+        final v = animation.value.clamp(0.0, 1.0);
+        final away = 1 - v;
+        final shift = sideways
+            ? Offset((incoming ? 26 : -18) * dir * away, 0)
+            : Offset(0, incoming ? 22 * dir * away : -8 * dir * away);
+        return Opacity(
+          opacity: v,
+          child: Transform.translate(
+            offset: shift,
+            child: Transform.scale(
+              scale: incoming ? 1 + 0.03 * away : 1 - 0.04 * away,
+              child: RepaintBoundary(child: inner),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _animatedScreen() {
     final route = fit.route;
     if (route != _lastRoute) {
@@ -677,38 +719,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       duration: const Duration(milliseconds: 380),
       switchInCurve: const Interval(0.3, 1, curve: Curves.easeOutCubic),
       switchOutCurve: const Interval(0.7, 1, curve: Curves.easeInCubic),
-      transitionBuilder: (child, animation) {
-        final incoming = (child.key as ValueKey?)?.value == fit.route;
-        if (_inPlace) {
-          if (!incoming) return child;
-          return FadeTransition(
-            opacity: CurveTween(curve: Curves.easeInOut)
-                .animate(animation is CurvedAnimation ? animation.parent : animation),
-            child: child,
-          );
-        }
-        return AnimatedBuilder(
-          animation: animation,
-          child: child,
-          builder: (_, inner) {
-            final v = animation.value.clamp(0.0, 1.0);
-            final away = 1 - v;
-            final shift = sideways
-                ? Offset((incoming ? 26 : -18) * dir * away, 0)
-                : Offset(0, incoming ? 22 * dir * away : -8 * dir * away);
-            return Opacity(
-              opacity: v,
-              child: Transform.translate(
-                offset: shift,
-                child: Transform.scale(
-                  scale: incoming ? 1 + 0.03 * away : 1 - 0.04 * away,
-                  child: RepaintBoundary(child: inner),
-                ),
-              ),
-            );
-          },
-        );
-      },
+      transitionBuilder: (child, animation) => _settled(animation, _moved(child, animation, sideways, dir)),
       layoutBuilder: (currentChild, previousChildren) => Stack(
         children: <Widget>[
           for (final c in previousChildren) Positioned.fill(key: c.key, child: c),

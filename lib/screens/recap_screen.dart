@@ -18,6 +18,7 @@ import '../theme/app_theme.dart';
 import '../widgets/body_map.dart';
 import '../widgets/exercise_media.dart';
 import '../widgets/exercise_preview.dart';
+import '../widgets/glass.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/name_ticker.dart';
 import '../widgets/nutrition_art.dart';
@@ -32,7 +33,7 @@ double recapAvatarY(Size size) => size.height * 0.4;
 Future<void> openRecap(BuildContext context, {int? year}) async {
   if (fit.nutritionBeta && !FoodLibrary.ready) await FoodLibrary.load();
   if (!context.mounted) return;
-  await Navigator.of(context).push(PageRouteBuilder<void>(
+  await Navigator.of(context).push(StillPageRoute<void>(
       transitionDuration: const Duration(milliseconds: 380),
       reverseTransitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (_, _, _) => RecapScreen(year: year),

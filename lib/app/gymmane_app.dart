@@ -77,7 +77,7 @@ class _ShellRoute extends MaterialPageRoute<void> {
   _ShellRoute() : super(settings: const RouteSettings(name: '/'), builder: (_) => const AppShell());
 
   @override
-  bool didPop(void result) => false;
+  bool didPop(void result) => settings.name != '/' && super.didPop(result);
 }
 
 class _ButtonNavScrim extends StatelessWidget {

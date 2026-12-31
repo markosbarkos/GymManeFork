@@ -15,6 +15,44 @@ final sheetRecede = ValueNotifier<double>(0);
 final glassOpen = ValueNotifier<int>(0);
 final glassShown = ValueNotifier<int>(0);
 
+mixin _StillRoute<T> on ModalRoute<T> {
+  Widget _still(Widget child) => AnimatedBuilder(
+        animation: animation!,
+        child: child,
+        builder: (_, child) => AbsorbPointer(absorbing: !animation!.isCompleted, child: child),
+      );
+
+  @override
+  Iterable<OverlayEntry> createOverlayEntries() => [
+        OverlayEntry(
+          builder: (_) => AnimatedBuilder(
+            animation: animation!,
+            builder: (_, _) =>
+                IgnorePointer(ignoring: !animation!.isAnimating, child: const AbsorbPointer(child: SizedBox.expand())),
+          ),
+        ),
+        ...super.createOverlayEntries(),
+      ];
+
+  @override
+  Widget buildModalBarrier() => _still(super.buildModalBarrier());
+
+  @override
+  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) =>
+      _still(super.buildPage(context, animation, secondaryAnimation));
+}
+
+class StillPageRoute<T> extends PageRouteBuilder<T> with _StillRoute<T> {
+  StillPageRoute({
+    required super.pageBuilder,
+    super.transitionsBuilder,
+    super.transitionDuration,
+    super.reverseTransitionDuration,
+    super.opaque,
+    super.barrierColor,
+  });
+}
+
 mixin _GlassCount<T> on ModalRoute<T> {
   static final _live = <_GlassCount>{};
 
@@ -96,7 +134,7 @@ Future<T?> showAppSheet<T>({
   ));
 }
 
-class _GlassSheetRoute<T> extends ModalBottomSheetRoute<T> with _GlassCount<T> {
+class _GlassSheetRoute<T> extends ModalBottomSheetRoute<T> with _StillRoute<T>, _GlassCount<T> {
   _GlassSheetRoute({
     this.floating = false,
     required super.builder,
@@ -271,7 +309,7 @@ Future<T?> showAppDialog<T>({required BuildContext context, required WidgetBuild
   ));
 }
 
-class _GlassDialogRoute<T> extends DialogRoute<T> with _GlassCount<T> {
+class _GlassDialogRoute<T> extends DialogRoute<T> with _StillRoute<T>, _GlassCount<T> {
   _GlassDialogRoute({
     required super.context,
     required super.builder,

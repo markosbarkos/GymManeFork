@@ -78,7 +78,7 @@ Color bpLevelColor(GymColors gc, BpLevel l) => switch (l) {
 
 Future<void> openPressureScreen(BuildContext context) {
   HapticFeedback.selectionClick();
-  return Navigator.of(context).push(PageRouteBuilder<void>(
+  return Navigator.of(context).push(StillPageRoute<void>(
     transitionDuration: const Duration(milliseconds: 320),
     reverseTransitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (_, _, _) => const PressureScreen(),

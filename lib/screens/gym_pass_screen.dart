@@ -220,7 +220,7 @@ Future<void> showGymPass(BuildContext context, GymPass pass) async {
   HapticFeedback.lightImpact();
   ScreenAwake.bright(true);
   ScreenAwake.keepOn(true);
-  await Navigator.of(context).push(PageRouteBuilder<void>(
+  await Navigator.of(context).push(StillPageRoute<void>(
     opaque: false,
     barrierColor: Colors.transparent,
     transitionDuration: const Duration(milliseconds: 360),
@@ -362,7 +362,11 @@ Future<void> addGymPass(BuildContext context) async {
   if (how == null || !context.mounted) return;
   if (how == 'type') return editGymPass(context, typing: true);
   void openWith(String name) {
-    if (context.mounted) editGymPass(context, code: name, format: PassFormat.photo);
+    if (context.mounted) {
+      editGymPass(context, code: name, format: PassFormat.photo);
+    } else {
+      MediaStore.delete(name);
+    }
   }
 
   if (how == 'picture') {

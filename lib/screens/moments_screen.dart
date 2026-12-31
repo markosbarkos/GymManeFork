@@ -12,6 +12,7 @@ import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/entrance.dart';
+import '../widgets/glass.dart';
 import '../widgets/sheet_page.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/file_thumb.dart';
@@ -343,8 +344,8 @@ Future<void> openMoment(BuildContext context, Moment moment) async {
   try {
     await precacheImage(localImage(path), context);
   } catch (_) {}
-  if (!context.mounted) return;
-  await Navigator.of(context).push(PageRouteBuilder<void>(
+  if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+  await Navigator.of(context).push(StillPageRoute<void>(
     opaque: false,
     barrierColor: Colors.transparent,
     transitionDuration: const Duration(milliseconds: 280),
