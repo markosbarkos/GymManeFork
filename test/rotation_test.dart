@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
@@ -54,6 +56,28 @@ void main() {
       expect(fit.rotationNext?.id, c.id);
       fit.restartRotation();
       expect(fit.rotationNext?.id, a.id);
+    });
+
+    test('QA-063 a workout past midnight is followed by one rest day, not two', () {
+      final a = routine('A'), b = routine('B');
+      fit.setRotation(true);
+      fit.rotationIds
+        ..clear()
+        ..addAll([a.id, 'rest-1', b.id]);
+      fit.rotationNextId = a.id;
+      fit.startRoutine(a);
+      fit.guideSkip();
+      fit.parkSession();
+      final data = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
+      (data['live'] as Map)['at'] = atClock(todayDate(), 0, 20).toIso8601String();
+      data['liveSpent'] = 50 * 60;
+      fit.loadFromStore(data);
+      fit.finishSession();
+      fit.saveAndExit();
+      expect(fit.sessions.single.dayKey, shiftDays(todayDate(), -1));
+      expect(fit.daysSinceDone(a.id), 1);
+      expect((fit.restingToday, fit.restOn(shiftDays(todayDate(), 1))), (true, false));
+      expect(fit.routinesOn(shiftDays(todayDate(), 1)).single.id, b.id);
     });
 
     test('al terminar la última vuelve a la primera', () {

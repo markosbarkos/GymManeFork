@@ -121,7 +121,7 @@ mixin RoutinesState on FitCore, LibraryState {
   DateTime? lastDoneOf(String routineId) {
     DateTime? last;
     for (final s in sessions) {
-      if (s.routineId == routineId && (last == null || s.date.isAfter(last))) last = s.date;
+      if (s.routineId == routineId && (last == null || s.day.isAfter(last))) last = s.day;
     }
     return last;
   }

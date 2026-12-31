@@ -73,6 +73,12 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   void loadCourse(Object? raw) {
     course = Course.fromJson(raw);
+    if (course?.open case final s? when !readOnly && (session?.complete ?? true)) {
+      session = s;
+      _elapsedBefore = s.summaryDuration ?? 0;
+      _filed = sessions.where((x) => x.course == s.course!.step).lastOrNull;
+      _toSession();
+    }
     courseTidy();
   }
 
@@ -526,7 +532,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   DateTime _startOn(DateTime day) {
-    final now = DateTime.now(), at = day.add(Duration(minutes: courseMinute(day) ?? 12 * 60));
+    final now = DateTime.now(), minute = courseMinute(day) ?? 12 * 60, at = atClock(day, minute ~/ 60, minute % 60);
     return at.isAfter(now) ? at : now;
   }
 
@@ -824,8 +830,12 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   @override
   void finishSession() {
+    final s = session;
+    if (s == null || s.complete) return;
+    final again = s.reopened != null;
+    if (s.course != null) course?.open = s;
     super.finishSession();
-    if (session?.course == null && _filed != null) _learnOwn(_filed!);
+    if (!again && s.course == null && _filed != null) _learnOwn(_filed!);
   }
 
   List<DateTime> get _courseDates {
@@ -897,13 +907,14 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   void saveAndExit() {
     final s = session;
     if (s != null && s.complete && s.course != null) _settle(s);
+    course?.open = null;
     super.saveAndExit();
   }
 
   void _settle(WorkoutSession s) {
     final c = course, run = s.course;
     if (c == null || run == null) return;
-    final now = DateTime.now(), today = todayDate();
+    final now = DateTime.now(), day = _filed?.dayKey ?? run.day;
     final did = {for (final e in s.exercises) if (_didOf(e) case final part?) e.id: part};
     final sets = s.exercises.fold(0, (n, e) => n + e.sets.where((st) => st.counts && st.done).length);
     final share = run.sets <= 0 ? 0.0 : math.min(1.0, sets / run.sets);
@@ -940,8 +951,33 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       ..askAt = null
       ..wait = null
       ..sick = s.ended == EndWhy.sick ? now : c.sick
-      ..due = s.ended == EndWhy.time && share < 0.5 ? _freeFrom(shiftDays(today, 1)) : _nextCourseDay(today);
+      ..due = s.ended == EndWhy.time && share < 0.5 ? _freeFrom(shiftDays(day, 1)) : _nextCourseDay(day);
     _courseGoal();
+  }
+
+  static const _warm = Duration(hours: 1);
+
+  bool get _stillWarm {
+    final last = session?.lastDoneAt;
+    return last != null && DateTime.now().difference(last) < _warm;
+  }
+
+  @override
+  void finishStaleRecovery() {
+    super.finishStaleRecovery();
+    final run = session?.course;
+    if (run == null || !run.day.isBefore(todayDate()) || _stillWarm) return;
+    if (route == 'session') _stepBack();
+    courseTidy();
+  }
+
+  @override
+  void rollNutritionDay() {
+    super.rollNutritionDay();
+    if (_stillWarm) return;
+    final before = course?.log.lastOrNull;
+    courseTidy();
+    if (!identical(course?.log.lastOrNull, before)) _courseMoved();
   }
 
   @override
@@ -956,7 +992,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       } else if (guideDidWork) {
         s
           ..ended = EndWhy.time
-          ..loggedAt = s.lastDoneAt;
+          ..loggedAt = s.lastDoneAt ?? atClock(run.day, 12, 0);
         finishSession();
         saveAndExit();
       } else {

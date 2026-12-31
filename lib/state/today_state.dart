@@ -121,7 +121,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
     final day = courseNext, minute = courseMinute(day);
     return t.nextNamed([
       switch (daysBetween(todayDate(), day)) { 0 => t.noteToday, 1 => t.tomorrow, _ => t.weekday(day.weekday) },
-      if (minute != null) t.clockTime(day.add(Duration(minutes: minute))),
+      if (minute != null) t.clockTime(atClock(day, minute ~/ 60, minute % 60)),
     ].join(', '));
   }
 

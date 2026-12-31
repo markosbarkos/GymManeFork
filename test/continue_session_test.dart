@@ -288,4 +288,60 @@ void main() {
     expect(app.sent, hasLength(2));
     app.saveAndExit();
   });
+
+  test('QA-060 "Finish session" tapped twice saves one workout', () async {
+    final app = _Heard();
+    app.startPicking(on: todayDate());
+    app.togglePick(app.matchExerciseByName('Barbell Bench Press')!.id);
+    app.startSession();
+    app.toggleSet(0, 0);
+    app
+      ..finishSession()
+      ..finishSession();
+    expect((app.sessions.length, app.sent.length, app.isSessionComplete), (1, 1, true));
+    expect(app.totalSets, 1);
+    app
+      ..saveAndExit()
+      ..saveAndExit();
+    expect((app.sessions.length, app.route), (1, 'home'));
+    final back = FitState()..loadFromStore(jsonDecode(jsonEncode(app.toJson())) as Map<String, dynamic>);
+    expect((back.sessions.length, back.totalSets, back.session), (1, 1, null));
+  });
+
+  test('QA-064 changing an old workout keeps the weight picked for next time', () {
+    final old = logged(), bench = old.exercises.single.id;
+    fit.sessions.add(old);
+    fit.setNextKg(bench, 72.5);
+    fit.resumeLoggedSession(old);
+    fit.finishSession();
+    expect(fit.nextKg[bench], 72.5);
+    fit.saveAndExit();
+    fit.startWithExercise(bench);
+    expect(fit.session!.exercises.single.sets.first.weight, 72.5);
+    fit.session!.exercises.single.sets.first.done = true;
+    fit.finishSession();
+    expect(fit.nextKg, isEmpty);
+  });
+
+  test('QA-066 a workout written down for today is not dated in the future', () {
+    final now = DateTime.now();
+    fit.startPicking(on: todayDate());
+    fit.togglePick(fit.matchExerciseByName('Barbell Bench Press')!.id);
+    fit.startSession();
+    expect(fit.session!.loggedAt!.isAfter(DateTime.now()), isFalse);
+    fit.toggleSet(0, 0);
+    fit.setManualMinutes(5);
+    fit.finishSession();
+    final s = fit.sessions.single;
+    expect((s.durationSec, s.dayKey), (300, todayDate()));
+    if (now.hour > 0) {
+      expect(s.date.isAfter(DateTime.now()), isFalse);
+      expect(fit.muscleRests(), contains('chest'));
+    }
+    fit.saveAndExit();
+    fit.startPicking(on: shiftDays(todayDate(), -3));
+    fit.togglePick(fit.matchExerciseByName('Barbell Bench Press')!.id);
+    fit.startSession();
+    expect(fit.session!.loggedAt, atClock(shiftDays(todayDate(), -3), 12, 0));
+  });
 }
