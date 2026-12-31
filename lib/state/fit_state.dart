@@ -1341,15 +1341,23 @@ class FitState extends FitCore
     TrainReminder.instance.schedule(
       minuteOfDay: reminderMinute,
       minuteOn: courseOn ? (day) => isCourseDay(day) ? courseMinute(day) : null : null,
-      skipToday: midWorkout || (courseOn && isCourseDay(todayDate()) ? courseDoneToday : trainedToday),
+      skipToday: _busyToday || (courseOn && isCourseDay(todayDate()) ? courseDoneToday : trainedToday),
       againMinutes: trainAgainMin,
       restOn: (day) => _reminderRests(day, habit),
     );
   }
 
+  bool get _busyToday {
+    final s = session, last = s?.lastDoneAt;
+    if (s == null || !midWorkout) return false;
+    return s.course != null || !sessionPaused || last != null && dayOf(last) == todayDate();
+  }
+
   Set<int> get _reminderHabit => smartReminder ? usualWeekdays.toSet() : const {};
 
   bool _reminderRests(DateTime day, Set<int> habit) {
+    final asked = courseOn ? course!.askAt : null;
+    if (asked != null && dayOf(asked) == dayOf(day)) return false;
     if (daysOff.containsKey(dayIdOf(day)) || (rotating && rotationRestOn(day))) return true;
     if (courseOn) return !isCourseDay(day) && routinesOn(day).isEmpty;
     if (habit.isNotEmpty) return !habit.contains(day.weekday);

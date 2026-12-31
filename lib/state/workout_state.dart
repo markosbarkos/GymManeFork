@@ -2567,7 +2567,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   }
 
   String routineFromLogged(LoggedSession s, String name) {
-    final exs = [for (final e in s.exercises) if (exerciseById(e.id) != null) e];
+    final all = s.course == null ? s.exercises : s.moves;
+    final exs = [for (final e in all) if (exerciseById(e.id) != null) e];
     if (exs.isEmpty) return '';
     final id = createRoutine(name);
     for (final e in exs) {

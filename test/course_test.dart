@@ -1393,4 +1393,20 @@ void main() {
     expect((fit.courseDay, fit.today.kind), (CourseDay.ready, TodayKind.course), reason: 'you decide');
     expect(fit.courseMoves().map((m) => m.sets), [1, 2, 1, 2, 1]);
   });
+
+  test('QA-440 after a long break the repeated steps stay where they were, also when the app is opened again', () {
+    final c = fresh();
+    for (var i = 0; i < 160; i++) {
+      c.finish(result(answer: i % 12 < 3 ? -1 : 0), pace: 1, now: _noon);
+    }
+    final was = c.step, places = [for (var n = 1; n <= was; n++) c.stepAt(n).at];
+    expect(c.shifts.length, greaterThan(3));
+    expect(places.last, lessThan(was - 3));
+    for (final days in [40, 120]) {
+      c.missed(days, _noon);
+      final again = Course.fromJson(jsonDecode(jsonEncode(c.toJson())))!;
+      expect([for (var n = 1; n <= was; n++) again.stepAt(n).at], places, reason: '$days days');
+      expect(jsonEncode(again.toJson()), jsonEncode(c.toJson()));
+    }
+  });
 }

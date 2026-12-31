@@ -244,7 +244,7 @@ class _LiftHead extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
               child: Text.rich(
-                TextSpan(text: fmt(fit.toShownFor(id, lift.best)), children: [
+                TextSpan(text: fit.weightValueFor(id, lift.best), children: [
                   TextSpan(
                       text: ' ${fit.unitsFor(id)}',
                       style: AppTheme.f(17, weight: FontWeight.w800, color: gc.textSecondary)),

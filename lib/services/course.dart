@@ -407,9 +407,9 @@ class Course {
     if (back > 0) back--;
     _learn(r);
     _stumble(r.did, now, hard: (r.answer ?? 0) < 0);
+    if (r.answer != null || !r.early) felts.add(r.answer ?? 0);
+    if (felts.length > 3) felts.removeAt(0);
     if (r.answer case final f?) {
-      felts.add(f);
-      if (felts.length > 3) felts.removeAt(0);
       _balance(f, _halved(f, r.badNight), now, did: r.did);
     }
     if (r.early || (r.answer ?? 0) < 0) {
@@ -457,7 +457,8 @@ class Course {
     for (final MapEntry(key: id, value: part) in did.entries) {
       final weak = part < kDoneLittle || hard && _onlyFew(id);
       if (part >= kDoneWhole && !weak) {
-        short.remove(id);
+        final missed = soft.lastOrNull == now ? short.remove(id) : null;
+        missed == null ? short.remove(id) : short[id] = (missed.$1, 0);
         continue;
       }
       final times = weak ? (short[id]?.$2 ?? 0) + 1 : 0;
@@ -566,7 +567,8 @@ class Course {
   }
 
   void _settleShifts() {
-    final waits = [for (final s in shifts) if (s.by > 0 && s.after >= step) s];
+    final reached = math.max(step, quick);
+    final waits = [for (final s in shifts) if (s.by > 0 && s.after >= reached) s];
     if (waits.length < 2) return;
     final next = waits.reduce((a, b) => b.after <= a.after ? b : a);
     shifts.removeWhere((s) => !identical(s, next) && waits.contains(s));
@@ -582,6 +584,7 @@ class Course {
     quick = math.max(quick, step);
     step = _farGone(days) == 2 ? math.max(1, step - kPartSteps) : 1;
     good = cut = 0;
+    _settleEases();
   }
 
   bool missesMore(int days, DateTime since) {
@@ -619,7 +622,7 @@ class Course {
     final most = soon.millisecondsSinceEpoch ~/ 1000;
     for (var i = log.length - 1; i >= 0 && _secondOf(log[i]) > most && !_workoutNotes.contains(log[i].elementAtOrNull(1)); i--) {
       if (log[i] case [_, 'missed', _, final num at, final num was, final num less, final num fast]) {
-        step = math.max(1, at.toInt());
+        step = at.toInt().clamp(1, _stepMost);
         good = was.toInt();
         cut = less.toInt();
         quick = fast.toInt();

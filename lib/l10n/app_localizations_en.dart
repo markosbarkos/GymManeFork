@@ -9879,7 +9879,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepFresh => 'A fresh mix';
 
   @override
-  String get stepAll => 'All the new moves';
+  String get stepAll => 'All your moves';
 
   @override
   String get partStart => 'Start';

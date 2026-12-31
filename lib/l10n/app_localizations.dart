@@ -17488,7 +17488,7 @@ abstract class AppLocalizations {
   /// No description provided for @stepAll.
   ///
   /// In en, this message translates to:
-  /// **'All the new moves'**
+  /// **'All your moves'**
   String get stepAll;
 
   /// No description provided for @partStart.

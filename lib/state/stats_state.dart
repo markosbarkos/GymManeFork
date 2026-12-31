@@ -1817,8 +1817,8 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       final double value = switch (kind) {
         TrendKind.oneRm => _round1(h.ex.bestOneRm),
         TrendKind.top => assisted
-            ? _round1(sets.map((s) => s.weight).reduce(math.min))
-            : _round1(sets.map((s) => s.weight).reduce(math.max)),
+            ? _round3(sets.map((s) => s.weight).reduce(math.min))
+            : _round3(sets.map((s) => s.weight).reduce(math.max)),
         TrendKind.reps => sets.map(repsOf).reduce(math.max).toDouble(),
         TrendKind.volume => reps ? sets.fold(0, (a, s) => a + repsOf(s)).toDouble() : h.ex.volume.roundToDouble(),
         TrendKind.sets => sets.length.toDouble(),
