@@ -117,6 +117,12 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+        </activity>
+        <activity
+            android:name=".IncomingActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -318,7 +324,7 @@
             android:name=".NfcToday"
             android:enabled="false"
             android:exported="true"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".IncomingActivity">
             <intent-filter>
                 <action android:name="android.nfc.action.NDEF_DISCOVERED"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -327,7 +333,7 @@
         </activity-alias>
         <activity-alias
             android:name=".HealthPermissionsUsage"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".IncomingActivity"
             android:exported="true"
             android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
             <intent-filter>

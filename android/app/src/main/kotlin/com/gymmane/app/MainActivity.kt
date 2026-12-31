@@ -379,7 +379,13 @@ class MainActivity : FlutterActivity() {
         WatchLinkBridge.detach()
         HealthBridge.channel = null
         keepEngine = LiveNotifier.anyActive
-        if (keepEngine) kept = flutterEngine else LiveNotifier.all.forEach { it.dart = null }
+        if (keepEngine) {
+            kept = flutterEngine
+        } else {
+            LiveNotifier.all.forEach { it.dart = null }
+            ShakeBridge.detach(this)
+            StrapBridge.detach()
+        }
         if (isFinishing) WearOngoing.stop(this)
         super.cleanUpFlutterEngine(flutterEngine)
     }

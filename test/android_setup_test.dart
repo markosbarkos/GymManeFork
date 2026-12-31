@@ -20,4 +20,23 @@ void main() {
     expect(start, contains('Configuration.Provider'));
     expect(start, contains('setUncaughtExceptionHandler'));
   });
+
+  test('QA-111 other apps, stickers and links reach the one app that is open, never a second copy of it', () {
+    final parts = [
+      for (final m in RegExp(r'<(activity|activity-alias)\s[^>]*?>.*?</\1>', dotAll: true).allMatches(manifest)) m[0]!,
+    ];
+    String of(String part, String name) => RegExp('android:$name="([^"]+)"').firstMatch(part)?[1] ?? '';
+    expect(parts, hasLength(greaterThan(10)));
+    for (final part in parts.where((p) => p.contains('<intent-filter>'))) {
+      final aim = part.startsWith('<activity-alias') ? of(part, 'targetActivity') : of(part, 'name');
+      final launcher = part.contains('android.intent.category.LAUNCHER');
+      expect(aim, launcher ? '.MainActivity' : '.IncomingActivity', reason: of(part, 'name'));
+    }
+    String kotlin(String file) =>
+        File('android/app/src/main/kotlin/com/gymmane/app/$file.kt').readAsStringSync();
+    for (final flag in ['NEW_TASK', 'CLEAR_TOP', 'SINGLE_TOP']) {
+      expect(kotlin('IncomingActivity'), contains('FLAG_ACTIVITY_$flag'));
+      expect(kotlin('QuickTiles'), contains('FLAG_ACTIVITY_$flag'));
+    }
+  });
 }

@@ -872,11 +872,11 @@ object HealthBridge {
                                 if (next != -1L) page(next) else finish()
                             }
 
-                            override fun onError(error: HealthConnectException) = finish()
+                            override fun onError(error: HealthConnectException) = result.success(null)
                         },
                     )
                 } catch (e: Exception) {
-                    finish()
+                    result.success(null)
                 }
             }
             page(null)
@@ -952,13 +952,11 @@ object HealthBridge {
                                 if (next != -1L) page(next) else result.success(rows)
                             }
 
-                            override fun onError(error: HealthConnectException) {
-                                result.success(if (rows.isEmpty()) null else rows)
-                            }
+                            override fun onError(error: HealthConnectException) = result.success(null)
                         },
                     )
                 } catch (e: Exception) {
-                    result.success(if (rows.isEmpty()) null else rows)
+                    result.success(null)
                 }
             }
             page(null)

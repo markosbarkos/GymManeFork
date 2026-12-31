@@ -29,9 +29,11 @@ object ShakeBridge {
         }
     }
 
+    fun detach(activity: Activity) = stop(activity.getSystemService(Context.SENSOR_SERVICE) as? SensorManager)
+
     private fun start(sensors: SensorManager?, channel: MethodChannel): Boolean {
         if (sensors == null) return false
-        if (listener != null) return true
+        stop(sensors)
         val sensor = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return false
         val l = object : SensorEventListener {
             var peaks = 0
