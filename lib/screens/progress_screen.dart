@@ -1063,7 +1063,7 @@ class _DaySheet extends StatelessWidget {
       title: t.editDuration,
       value: now,
       min: 1,
-      max: math.max(300, now),
+      max: 24 * 60,
       step: 1,
       unit: 'min',
     );

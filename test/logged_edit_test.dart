@@ -12,7 +12,9 @@ import 'package:gymmane/services/report_content.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/entrance.dart' show RollIn;
-import 'package:gymmane/widgets/ui_kit.dart' show PrimaryButton, titleCase;
+import 'package:gymmane/widgets/rolling_text.dart' show RollingText;
+import 'package:gymmane/widgets/ui_kit.dart' show PrimaryButton, StepperControl, titleCase;
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../tool/robot/filled.dart' show loadFonts;
@@ -434,6 +436,57 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 3));
     }
+  });
+
+  testWidgets('QA-169o 120 reps and 330 minutes are taken as typed, 120 planned reps can become a range', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.resetAllData();
+    fit.completeOnboarding();
+    fit.setTypeNumbers(true);
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    Future<void> wait() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    fit.startPicking(on: shiftDays(todayDate(), -2));
+    fit.togglePick('I4hDWkc');
+    fit.startSession();
+    final st = fit.session!.exercises.single.sets.first..reps = 11;
+    await tester.pumpWidget(const GymManeApp());
+    await wait();
+    await tester.tap(find.byWidgetPredicate((w) => w is RollingText && w.text == '11').first, warnIfMissed: false);
+    await wait();
+    await tester.enterText(find.byType(TextField).last, '120');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await wait();
+    expect(st.reps, 120);
+    await tester.tap(find.text(t.manualDurationUnset));
+    await wait();
+    await tester.tap(find.byIcon(PhosphorIconsRegular.keyboard));
+    await wait();
+    await tester.enterText(find.byType(TextField).last, '330');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await wait();
+    expect(fit.manualMinutes, 330, reason: 'a long hike');
+    fit.discardSession();
+    final id = fit.createRoutine('A');
+    fit
+      ..toggleRoutineExercise(id, 'I4hDWkc')
+      ..setPlannedSets(id, 'I4hDWkc', const [PlannedSet(reps: 120)])
+      ..openRoutine(id);
+    await wait();
+    await tester.tap(find.byIcon(PhosphorIconsRegular.slidersHorizontal).first);
+    await wait();
+    await tester.longPress(find.byWidgetPredicate((w) => w is StepperControl && w.value == '120'));
+    await wait();
+    expect(tester.takeException(), isNull);
+    expect(find.text(t.repsMaxTitle), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('QA-164c a double tap on the x of a saved set takes away one set', (tester) async {

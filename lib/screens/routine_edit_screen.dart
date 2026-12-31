@@ -1409,7 +1409,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> with TapOnce {
             title: t.repsTitle,
             value: (p.reps ?? 10).toDouble(),
             min: 0,
-            max: 100,
+            max: 999,
             step: 1,
             majorEvery: 5,
             hint: t.repsRangeHint,
@@ -1425,7 +1425,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> with TapOnce {
             title: t.repsMaxTitle,
             value: (p.repsMax ?? low).toDouble(),
             min: low.toDouble(),
-            max: 100,
+            max: 999,
             step: 1,
             unit: '',
             majorEvery: 5,
@@ -1446,7 +1446,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> with TapOnce {
       () => edit(i, p.copyWith(sec: ((p.sec ?? (cardio ? 1200 : 30)) - step).clamp(step, 24 * 3600))),
       () => edit(i, p.copyWith(sec: ((p.sec ?? (cardio ? 1200 : 30)) + step).clamp(step, 24 * 3600))),
       () => cardio
-          ? ask(t.timeMinutesTitle, ((p.sec ?? 1200) / 60).roundToDouble(), 300, 1, 5, 'min',
+          ? ask(t.timeMinutesTitle, ((p.sec ?? 1200) / 60).roundToDouble(), 24 * 60, 1, 5, 'min',
               (v) => edit(i, p.copyWith(sec: (v * 60).round())))
           : ask(t.timeSecondsTitle, (p.sec ?? 30).toDouble(), 3600, 5, 6, '',
               (v) => edit(i, p.copyWith(sec: v.round())),
@@ -1456,7 +1456,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> with TapOnce {
       p.km == null ? auto : fit.distanceValueFor(exId, p.km!),
       () => edit(i, p.copyWith(km: fit.fromDisplayKmFor(exId, (fit.toDisplayKmFor(exId, p.km ?? 0) - 0.5).clamp(0, 1000)))),
       () => edit(i, p.copyWith(km: fit.fromDisplayKmFor(exId, fit.toDisplayKmFor(exId, p.km ?? 0) + 0.5))),
-      () => ask(t.distanceTitle(fit.distanceUnitFor(exId)), fit.toDisplayKmFor(exId, p.km ?? 5), 100, 0.1, 10,
+      () => ask(t.distanceTitle(fit.distanceUnitFor(exId)), fit.toDisplayKmFor(exId, p.km ?? 5), 500, 0.1, 10,
           fit.distanceUnitFor(exId), (v) => edit(i, p.copyWith(km: fit.fromDisplayKmFor(exId, v)))),
     );
     final cells = switch (mode) {
