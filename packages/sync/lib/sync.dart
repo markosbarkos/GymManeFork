@@ -306,7 +306,7 @@ SyncMerge mergeTracked(Map<String, dynamic> local, Map<String, dynamic> incoming
 const String _course = '.course$_sep';
 const String _weekGoal = '.profile$_sep.goal';
 
-const Set<String> _courseWishes = {'off', 'spot', 'liked', 'sick'};
+const Set<String> _courseWishes = {'off', 'spot', 'liked', 'likedAt', 'sick'};
 
 typedef _CourseFrom = ({bool incoming, bool goal, bool wishes, int more});
 
