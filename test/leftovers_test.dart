@@ -4,20 +4,93 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/services/media_store.dart';
 import 'package:gymmane/services/sticker_cutout.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/celebration.dart';
 import 'package:gymmane/widgets/cutout_editor.dart';
+import 'package:gymmane/widgets/exercise_media.dart';
+import 'package:gymmane/widgets/exercise_preview.dart';
 import 'package:gymmane/widgets/glass.dart';
 import 'package:gymmane/widgets/look_kit.dart';
+import 'package:gymmane/widgets/note_kit.dart';
 import 'package:gymmane/widgets/photo_crop.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 import '../tool/robot/filled.dart';
+
+class _Player extends VideoPlayerPlatform {
+  final open = <int>{}, playing = <int>{}, odd = <String>[];
+  final _events = <int, StreamController<VideoEvent>>{};
+  int made = 0;
+  bool broken = false;
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<int?> createWithOptions(VideoCreationOptions options) async {
+    final id = made++;
+    open.add(id);
+    final events = _events[id] = StreamController<VideoEvent>();
+    Timer(const Duration(milliseconds: 150), () {
+      broken
+          ? events.addError(PlatformException(code: 'broken', message: 'broken'))
+          : events.add(VideoEvent(
+              eventType: VideoEventType.initialized, size: const Size(100, 50), duration: const Duration(seconds: 3)));
+    });
+    return id;
+  }
+
+  @override
+  Stream<VideoEvent> videoEventsFor(int playerId) => _events[playerId]!.stream;
+
+  @override
+  Future<void> dispose(int playerId) async {
+    if (!open.remove(playerId)) odd.add('closed twice');
+    playing.remove(playerId);
+  }
+
+  @override
+  Future<void> play(int playerId) async {
+    if (!open.contains(playerId)) odd.add('played after the end');
+    playing.add(playerId);
+  }
+
+  @override
+  Future<void> pause(int playerId) async => playing.remove(playerId);
+
+  @override
+  Future<void> setLooping(int playerId, bool looping) async {}
+
+  @override
+  Future<void> setVolume(int playerId, double volume) async {}
+
+  @override
+  Future<void> setPlaybackSpeed(int playerId, double speed) async {}
+
+  @override
+  Future<void> seekTo(int playerId, Duration position) async {}
+
+  @override
+  Future<Duration> getPosition(int playerId) async => Duration.zero;
+
+  @override
+  Future<void> setMixWithOthers(bool mixWithOthers) async {}
+
+  @override
+  Widget buildView(int playerId) => const SizedBox();
+
+  @override
+  Widget buildViewWithOptions(VideoViewOptions options) => const SizedBox();
+}
 
 void main() {
   testWidgets('QA-042 pages, sheets and windows clean up after themselves', (tester) async {
@@ -162,6 +235,34 @@ void main() {
       expect(alive, isEmpty);
     });
 
+    testWidgets('QA-145b a line drawn while a tap is worked out stays visible', (tester) async {
+      final path = await photo(tester, 300, 260);
+      final below = await home(tester);
+      final draft = (await tester.runAsync(() => prepareCutout(File(path).readAsBytesSync())))!;
+      unawaited(showCutoutEditor(below, draft));
+      await settle(tester, real: true);
+      await settle(tester);
+      final board = find.byWidgetPredicate((w) => w is CustomPaint && '${w.painter.runtimeType}' == '_CutoutPainter');
+      int lines() => ((tester.widget<CustomPaint>(board).painter as dynamic).strokes as List).length;
+      final middle = tester.getCenter(board);
+      await tester.tapAt(middle);
+      await tester.pump();
+      final finger = await tester.startGesture(middle - const Offset(80, 60));
+      for (var i = 0; i < 5; i++) {
+        await finger.moveBy(const Offset(12, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(lines(), 1);
+      await settle(tester, real: true);
+      expect(lines(), 1);
+      await finger.up();
+      await settle(tester, real: true);
+      expect(lines(), 0);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(alive, isEmpty);
+    });
+
     testWidgets('QA-144 turning a photo keeps one picture, and closing keeps none', (tester) async {
       await crop(tester, 900, 600);
       for (var i = 0; i < 9; i++) {
@@ -195,6 +296,56 @@ void main() {
       expect(made, ['900x600']);
       expect(alive, isEmpty);
     });
+  });
+
+  testWidgets('QA-044 every video is closed once, also a broken one and one whose page goes too early', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('gymmane_video');
+    SharedPreferences.setMockInitialValues({});
+    await Store.instance.init();
+    fit.resetAllData();
+    final before = VideoPlayerPlatform.instance;
+    final player = _Player();
+    VideoPlayerPlatform.instance = player;
+    MediaStore.directory = dir.path;
+    addTearDown(() {
+      VideoPlayerPlatform.instance = before;
+      MediaStore.directory = null;
+      fit.resetAllData();
+      dir.deleteSync(recursive: true);
+    });
+    File('${dir.path}/clip.mp4').writeAsBytesSync([1]);
+    final ex = fit.allExercises.first;
+    fit.exerciseMedia[ex.id] = 'clip.mp4';
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Scaffold(body: Text('below'))));
+    final below = tester.element(find.text('below'));
+    Future<void> wait(int n) async {
+      for (var i = 0; i < n; i++) {
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    for (final broken in [false, true]) {
+      player.broken = broken;
+      for (final stay in [1, 12]) {
+        for (final show in <void Function()>[
+          () => showExercisePreview(below, ex),
+          () => showNoteMedia(below, ['clip.mp4'], 0),
+          for (final live in [true, false])
+            () => Navigator.of(below)
+                .push(MaterialPageRoute<void>(builder: (_) => ExerciseMedia(ex: ex, live: live))),
+        ]) {
+          show();
+          await wait(stay);
+          if (stay > 1) expect(player.playing.length <= 1 && (broken || player.open.length == 1), isTrue);
+          Navigator.of(below).pop();
+          await wait(8);
+          expect([...player.open, ...player.playing, ...player.odd], isEmpty);
+        }
+      }
+    }
+    expect(player.made, greaterThanOrEqualTo(16));
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('QA-146 the end of a workout leaves nothing on top of the app', (tester) async {

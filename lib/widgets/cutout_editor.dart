@@ -101,7 +101,7 @@ class _CutoutEditorState extends State<_CutoutEditor> {
       setState(() {
         _maskImage?.dispose();
         _maskImage = img;
-        _live.clear();
+        _live.removeWhere((s) => s != _current);
       });
     });
   }
