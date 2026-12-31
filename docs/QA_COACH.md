@@ -128,7 +128,7 @@ How to read it: part 1, 3 and 5 are what was found, part 2, 4 and 6 what was cha
 24. **The first push step is a big one: from the wall to a chair** · low · improvement. Seen: The step says 'Hands on a bench'. A table or kitchen counter is allowed by the item list but not named. Cause: No move between wall and bench.
 25. **With 10 minutes the workout can be longer than the free time, and 'Ready?' and new moves are not counted** · low · fault. Seen: The wheel only allows steps of 15 minutes, so shorter times come only from the pasted AI answer. Cause: courseToday uses math.max(600, ...) and stops at five moves with one set each. secondsFor does not know the learn and ready phases.
 26. **Someone who does push-ups and squats every day never gets a course workout again** · low · unclear. Seen: The next course day moves on by a day every day and the person is not told why. Cause: courseNext waits while more than half of the main moves are tired. At step 1 a normal push-up counts as twice the level.
-27. **No advice to stop when something hurts** · low · improvement. Seen: No harmful text found. Three taps to the warning. The pain wish (item 17) is on hold, so nothing big is suggested. Cause: Not planned.
+27. **No advice to stop when something hurts** · low · improvement. Seen: No harmful text found. Three taps to the warning. The pain wish (item 17 of NEXT_UPDATES.md) is on hold, so nothing big is suggested. Cause: Not planned.
 28. **The birthday wheel allows children from 10 years** · low · unclear. Seen: Read in the code, not tried on the page. Cause: Limit set lower than the course is made for.
 
 ### Processor, memory, battery (`inside`, 11 findings)

@@ -63,7 +63,7 @@ In a sandbox without Android, plugins or real files these fail or are skipped, o
 
 None of this is in the app. The order is the owner's to give.
 
-**The plan for the next updates is in [NEXT_UPDATES.md](NEXT_UPDATES.md)** (items 1 to 21, without the faults that are fixed). Below are the older wishes.
+**The plan for the next updates is in [NEXT_UPDATES.md](NEXT_UPDATES.md)**. Below are the older wishes.
 
 ### 6.1 Weekly recap, month next to month, automatic journal (on hold)
 
@@ -123,6 +123,6 @@ New functions there that might be wishes of the owner, ask first: fill in past d
 
 ## 9. Recommended next steps
 
-1. When the owner says so: update 1 of [NEXT_UPDATES.md](NEXT_UPDATES.md).
+1. When the owner says so: the next item of [NEXT_UPDATES.md](NEXT_UPDATES.md).
 2. When the owner is ready: talk about the weekly recap.
 3. In some weeks: look at `course.log` with the owner and check whether the course feels right. 1.1.3 changed its pace and its weights.

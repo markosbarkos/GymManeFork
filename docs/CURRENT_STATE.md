@@ -53,7 +53,7 @@ The maintenance changes build on `0c63586`, including the other agent's [NEXT_UP
 
 - **Builds:** GitHub Actions, workflow "Build my APK" (`apk.yml`). It needs the secret `APK_KEY` for the signature.
 - **The drawings** are made with the tool in `tool/figure/`. It was put into the repository with these documents and makes exactly the files that are in the app.
-- **The owner's ideas board** is outside the repository. All its open points are in `NEXT_UPDATES.md` and `KNOWN_ISSUES.md`, section 6, so you do not need it. On the board the finished updates still stand as open.
+- **The owner's ideas board** is outside the repository. All its open points are in `NEXT_UPDATES.md` and `KNOWN_ISSUES.md`, section 6, so you do not need it. Board and `NEXT_UPDATES.md` use the same numbers since 2026-12-31.
 - **Saved data:** version 1.1.3 opens data of every earlier version of the fork and backups of the original up to 2.9.0. Data and backups made since 1.1.0 hold new keys (`course`, `coach`, `feats`, …) which older versions ignore.
 
 ## 7. Known differences between documents and code
