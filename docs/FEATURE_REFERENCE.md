@@ -121,7 +121,8 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 
   Sets are 2, 3 and 4. Rest is 60 seconds after weights and cardio, 45 after other reps, 30 after holds, 10 between stretches, unless the person set their own.
 - **Very hard body-weight moves** (own hardness 7 or more, such as pull-ups and archer push-ups) by sets: the first time 4, 6 and 8 reps, the very hardest 3, 4 and 6. After that the best set of last time, one more when all sets were the same, never more than the table gives. The exercise page shows this number; a number picked there stays.
-- **"Add weight"** (and the open last set) goes up only when every written set was done with all its reps. Without written reps the amount of the level counts. Otherwise the weight stays, and "Next time" says the same.
+- **"Add weight"** (and the open last set) goes up when every written set was done with all its reps, also when one set had more. Without written reps the amount of the level counts. Otherwise the weight stays, the written reps are asked again, and "Next time" says the same.
+- **"Add reps"** in a workout with written reps starts from them, not from 8: 5 x 5 becomes 5 x 6, up to 12 (or the top of a written range such as 4-6), then heavier from 5. A missed set asks for the written reps again. A range picked at the exercise itself wins.
 - **Check when changing:** nearly everything reads the result. See section 14 of the code map. Tests: `guide`, `by_sets`, `guide_screen`, `workout_flow`, `continue_session`, `live_update`, `live_session`, `test/on_android/workout_check.sh`.
 
 ## 7. Entering a workout by hand (Works)
@@ -143,8 +144,8 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
   - Each text says who the plan is for. "No Kit" is the one to start with. Full Body, StrongLifts and Starting Strength use a barbell, the splits are for people who already train.
   - StrongLifts and Starting Strength have written reps (5 x 5, 3 x 5, one deadlift set) on Monday A, Wednesday B, Friday A. The Recommended Routine runs in pairs. The three progression plans have written reps and only three breaks of their own (90 seconds after one-arm push-ups, pull-ups and pistol squats); everything else takes the usual break, or the person's own.
   - **Where you train counts.** What the place does not have is replaced by a fitting move (`kStandIns`), never by a stretch, and no exercise gets lost. At a place from the course the ticked things count too: with a pull-up bar at home pull-ups stay, without a bench the bench press becomes a push-up. Plans that name their own bar (Recommended Routine, No Kit, progressions) keep the bar moves. Outdoors they always stay.
-  - A stand-in gets the reps of the level, not the written ones of the barbell lift.
-  - **They get heavier.** Adding a plan switches on "Add weight" for its big barbell lifts, but only when Auto progression is off and the lift was never done, set up or planned before.
+  - A stand-in gets the reps of the level, not the written ones of the barbell lift. Where slow pull-ups stand in for the assisted ones (everywhere but a gym), the pull-up plan asks for 3 x 1 on Level 3, 5 x 1 on Level 4 and 3 x 3 on Level 5.
+  - **They get heavier.** Adding a plan switches on "Add weight" for its big barbell lifts, but only when Auto progression is off and the lift was never done, set up or planned before. StrongLifts and Starting Strength promise it in their text, so there earlier sets and other workouts do not count; only a lift with a progress setting of its own stays as it is. With "Add reps" chosen, that setting wins: reps first, then weight.
   - When the week is already filled, the message says "Your week stays as it is." A plan that was added before never changes by itself.
 - **Push, Pull, Legs, Core** pick nothing harder than 5.5 at Easy and 7.5 at Medium, except favourites and moves done before.
 - **"Your week"** (`week-plan`) is its own page: fixed week or rotation, saved plans, share.

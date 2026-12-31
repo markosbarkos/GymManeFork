@@ -1,3 +1,5 @@
+const kSlowNote = '5–10s slow lowering';
+
 class ProgramExercise {
   const ProgramExercise(
     this.name,
@@ -8,6 +10,7 @@ class ProgramExercise {
     this.rest,
     this.superset = false,
     this.sides = false,
+    this.slow,
     this.note = '',
   });
 
@@ -19,6 +22,7 @@ class ProgramExercise {
   final int? rest;
   final bool superset;
   final bool sides;
+  final int? slow;
   final String note;
 
   bool get hasPlan => reps != null || repsMax != null || sec != null;
@@ -44,12 +48,13 @@ class ProgramDay {
 }
 
 class ProgramTemplate {
-  const ProgramTemplate(this.id, this.name, this.days, {this.ownBar = false});
+  const ProgramTemplate(this.id, this.name, this.days, {this.ownBar = false, this.grows = false});
 
   final String id;
   final String name;
   final List<ProgramDay> days;
   final bool ownBar;
+  final bool grows;
 
   bool get hasWeek => days.any((d) => d.weekday != null);
 }
@@ -325,12 +330,12 @@ const List<ProgramTemplate> kProgramTemplates = [
     ProgramDay('Workout A', [], details: _strongA, weekday: 1),
     ProgramDay('Workout B', [], details: _strongB, weekday: 3),
     ProgramDay('Workout A', [], details: _strongA, weekday: 5),
-  ]),
+  ], grows: true),
   ProgramTemplate('startingstrength', 'Starting Strength', [
     ProgramDay('Workout A', [], details: _startingA, weekday: 1),
     ProgramDay('Workout B', [], details: _startingB, weekday: 3),
     ProgramDay('Workout A', [], details: _startingA, weekday: 5),
-  ]),
+  ], grows: true),
   ProgramTemplate('rr', 'Recommended Routine', [
     ProgramDay('Recommended Routine', [], details: _recommended, weekday: 1),
     ProgramDay('Recommended Routine', [], details: _recommended, weekday: 3),
@@ -517,6 +522,7 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 4,
           repsMax: 6,
+          slow: 1,
           note: 'Less help each week, before Level 4',
         ),
         ProgramExercise(
@@ -560,7 +566,7 @@ const List<ProgramTemplate> kProgramTemplates = [
       [],
       details: [
         ProgramExercise('Pull-Ups', 5, reps: 2, rest: 90, note: 'Strict chin over bar · Build toward 5×3+'),
-        ProgramExercise('Band Assisted Pull-Ups', 3, reps: 8, repsMax: 10, note: 'Smooth controlled reps'),
+        ProgramExercise('Band Assisted Pull-Ups', 3, reps: 8, repsMax: 10, slow: 3, note: 'Smooth controlled reps'),
         ProgramExercise(
           'Australian Pull-Ups',
           3,

@@ -1396,9 +1396,10 @@ class FitState extends FitCore
         found;
   }
 
-  void _letGrow(Exercise e, Set<String> before) {
-    if (autoProgress != 'off' || e.equipment != 'Barbell' || !_isBigLift(e) || before.contains(e.id)) return;
-    if (progressStep.containsKey(e.id) || progressRules.containsKey(e.id) || lastSetsFor(e.id).isNotEmpty) return;
+  void _letGrow(Exercise e, Set<String> before, {required bool grows}) {
+    if (autoProgress != 'off' || e.equipment != 'Barbell' || !_isBigLift(e)) return;
+    if (progressStep.containsKey(e.id) || progressRules.containsKey(e.id)) return;
+    if (!grows && (before.contains(e.id) || lastSetsFor(e.id).isNotEmpty)) return;
     progressStep[e.id] = fromShownFor(e.id, weightStepFor(e.id));
   }
 
@@ -1430,6 +1431,7 @@ class FitState extends FitCore
       setRoutineGroup(id, template.name);
       for (final (ex, entry, own) in resolved) {
         toggleRoutineExercise(id, ex.id);
+        final slow = !own && ex.id == 'negative-pull-up' ? entry.slow : null;
         final written = own || template.ownBar && (ownHardness(ex.id) ?? 10) > kLightOwn;
         if (entry.hasPlan && written) {
           setPlannedSets(
@@ -1437,7 +1439,7 @@ class FitState extends FitCore
             ex.id,
             List.generate(
               entry.sets.clamp(1, 20),
-              (_) => PlannedSet(reps: entry.reps, repsMax: entry.repsMax, sec: entry.sec),
+              (_) => PlannedSet(reps: slow ?? entry.reps, repsMax: slow == null ? entry.repsMax : null, sec: entry.sec),
             ),
           );
         } else {
@@ -1446,8 +1448,9 @@ class FitState extends FitCore
         if (entry.rest != null) setRoutineRest(id, ex.id, entry.rest);
         if (entry.superset) toggleChain(id, ex.id);
         if (own && entry.sides && !sidesInRoutine(id, ex.id)) toggleRoutineSides(id, ex.id);
-        _letGrow(ex, before);
-        if (own && entry.note.isNotEmpty) setRoutineExerciseNote(id, ex.id, entry.note);
+        _letGrow(ex, before, grows: template.grows);
+        final note = own ? entry.note : slow == null ? '' : kSlowNote;
+        if (note.isNotEmpty) setRoutineExerciseNote(id, ex.id, note);
       }
       for (final ladder in day.ladders) {
         for (final stepId in ladder) {

@@ -7,6 +7,7 @@ import 'package:gymmane/catalog/program_templates.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/models/live_session.dart';
+import 'package:gymmane/models/progression.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -332,8 +333,8 @@ void main() {
     expect(line(fit.routinePlan(r).exercises.first), '3x9@22.5');
   });
 
-  test('QA-598 adding a plan changes no lift that you set up, did or planned before', () {
-    const squat = 'qXTaZnJ', bench = 'EIeI8Vf', row = 'eZyBC3j', dead = 'ila4NZS';
+  test('QA-598 the splits change no lift that you set up, did or planned before', () {
+    const squat = 'qXTaZnJ', bench = 'EIeI8Vf', row = 'eZyBC3j';
     fresh();
     fit
       ..toggleProgress(squat)
@@ -344,12 +345,12 @@ void main() {
     ]));
     final own = fit.createRoutine('Own');
     fit.addRoutineSlot(own, row);
-    fit.applyTemplate(plan('stronglifts'));
-    final press = fit.matchExerciseByName('Barbell Standing Wide Military Press')!.id;
-    expect(fit.progressStep.keys, unorderedEquals([squat, dead, press]));
+    fit.applyTemplate(plan('ppl'));
     expect(fit.progressStep[squat], step);
     expect(fit.hasProgress(bench), isFalse);
     expect(fit.hasProgress(row), isFalse);
+    expect(fit.progressStep.keys.map((id) => fit.exerciseById(id)!.equipment).toSet(), {'Barbell'});
+    expect(fit.hasProgress('25GPyDY'), isFalse);
     for (final mode in ['weight', 'reps']) {
       fresh();
       fit
@@ -357,10 +358,172 @@ void main() {
         ..applyTemplate(plan('stronglifts'));
       expect(fit.progressStep, isEmpty);
     }
+  });
+
+  test('QA-608 a plan that says it gets heavier does so for a lift you did or planned before too', () {
+    const squat = 'qXTaZnJ', row = 'eZyBC3j', dead = 'ila4NZS';
+    for (final (id, first) in [('stronglifts', 80.0), ('startingstrength', 82.5)]) {
+      fresh();
+      fit.sessions.add(LoggedSession(DateTime(2026, 6, 1, 18), 600, [
+        LoggedExercise(squat, 'Squat', 'quads', List.generate(3, (_) => LoggedSet(8, 80))),
+      ]));
+      fit
+        ..addRoutineSlot(fit.createRoutine('Workout A'), row)
+        ..applyTemplate(plan(id));
+      final [_, a, b] = fit.routines;
+      final kg = <double>[];
+      for (var i = 0; i < 4; i++) {
+        final r = i.isEven ? a : b;
+        kg.add(fit.routinePlan(r).exercises.first.sets.first.weight);
+        train(r, (_, asked) => asked);
+      }
+      expect(kg.skip(1), [for (final x in kg.take(3)) x + 2.5], reason: id);
+      expect(kg.first, first);
+      expect(fit.hasProgress(row), isTrue, reason: id);
+      expect(fit.nextTarget(squat)!.up, isTrue);
+    }
+
     fresh();
-    fit.applyTemplate(plan('ppl'));
-    expect(fit.progressStep.keys.map((id) => fit.exerciseById(id)!.equipment).toSet(), {'Barbell'});
-    expect(fit.hasProgress('25GPyDY'), isFalse);
+    fit
+      ..setProgressRule(squat, const ProgressRule(kind: ProgressKind.manual))
+      ..toggleProgress(dead)
+      ..bumpProgressStep(dead, 1);
+    final step = fit.progressStep[dead];
+    fit.applyTemplate(plan('stronglifts'));
+    expect(fit.hasProgress(squat), isFalse);
+    expect(fit.progressStep[dead], step);
+  });
+
+  test('QA-609 without the machine the slow pull-ups grow from level to level', () {
+    const slow = 'negative-pull-up';
+    for (final (name, spot, items) in [...spots, ('bar at home', 'home', ['bar'])]) {
+      atSpot(spot, items);
+      fit.applyTemplate(plan('calis-pull'));
+      final total = <int>[];
+      for (final level in [3, 4, 5]) {
+        final r = fit.routines.firstWhere((r) => r.name == 'Pull-ups · Level $level');
+        for (final e in fit.routinePlan(r).exercises.where((e) => e.id == slow)) {
+          total.add(e.sets.fold(0, (sum, st) => sum + st.aim!));
+          expect(fit.routineExerciseNote(r.id, slow), contains('slow lowering'), reason: '$name $level');
+        }
+      }
+      expect(total, spot == 'gym' ? [5] : [3, 5, 9], reason: name);
+    }
+  });
+
+  test('QA-610 add reps starts from the written five and stays there until every set is done', () {
+    const squat = 'qXTaZnJ';
+    List<String> run(int Function(int n, int asked) does, [int days = 4]) {
+      fresh();
+      fit
+        ..setAutoProgress('reps')
+        ..applyTemplate(plan('stronglifts'));
+      final out = <String>[];
+      for (var i = 0; i < days; i++) {
+        final r = fit.routines[i % 2];
+        final first = fit.routinePlan(r).exercises.first;
+        out.add(line(first));
+        if (i > 0) {
+          final next = fit.nextTarget(squat)!;
+          expect((next.reps, next.weightKg), (first.sets.first.aim, first.sets.first.weight), reason: 'day $i');
+        }
+        train(r, (_, asked) => does(i, asked));
+      }
+      return out;
+    }
+
+    expect(run((_, _) => 3), everyElement('5x5@20.0'));
+    expect(run((_, _) => 4, 2), ['5x5@20.0', '5x5@20.0']);
+    expect(run((n, asked) => n == 1 ? 5 : asked), ['5x5@20.0', '5x6@20.0', '5x6@20.0', '5x7@20.0']);
+    final all = run((_, asked) => asked, 10);
+    expect(all.take(3), ['5x5@20.0', '5x6@20.0', '5x7@20.0']);
+    expect(all.skip(7), ['5x12@20.0', '5x5@22.5', '5x6@22.5']);
+    var left = 0;
+    expect(run((n, asked) => n == 0 && left++ > 2 ? -1 : asked, 2), ['5x5@20.0', '5x5@20.0']);
+  });
+
+  test('QA-610 a written range is the range, and a range you picked yourself stays', () {
+    const bench = 'EIeI8Vf';
+    String after(int did, {ProgressRule? rule}) {
+      fresh();
+      fit.setAutoProgress('reps');
+      if (rule != null) fit.setProgressRule(bench, rule);
+      final id = fit.createRoutine('Own');
+      fit
+        ..addRoutineSlot(id, bench)
+        ..setPlannedSets(id, bench, List.filled(3, const PlannedSet(reps: 4, repsMax: 6)));
+      train(fit.routineById(id)!, (_, _) => did);
+      final next = fit.nextTarget(bench)!;
+      final plan = line(fit.routinePlan(fit.routineById(id)!).exercises.first);
+      expect(plan, '3x${next.reps}@${next.weightKg}');
+      return plan;
+    }
+
+    expect(after(3), '3x4@20.0');
+    expect(after(5), '3x6@20.0');
+    expect(after(6), '3x4@22.5');
+    expect(after(6, rule: const ProgressRule(kind: ProgressKind.double)), '3x8@20.0');
+  });
+
+  test('QA-611 with the open last set a missed five is asked again, and Next time says so', () {
+    const squat = 'qXTaZnJ';
+    List<String> run(List<int> Function(int day) does) {
+      fresh();
+      fit
+        ..applyTemplate(plan('stronglifts'))
+        ..setProgressRule(squat, const ProgressRule(kind: ProgressKind.amrap));
+      final out = <String>[];
+      for (var i = 0; i < 3; i++) {
+        final r = fit.routines[i % 2];
+        final first = fit.routinePlan(r).exercises.first;
+        out.add(line(first));
+        if (i > 0) {
+          final next = fit.nextTarget(squat)!;
+          expect((next.reps, next.weightKg), (first.sets.first.aim, first.sets.first.weight), reason: 'day $i');
+          expect(first.sets.map((st) => st.aim).toSet(), {next.reps});
+        }
+        var set = 0;
+        train(r, (id, asked) => id == squat ? does(i)[set++] : asked);
+      }
+      return out;
+    }
+
+    expect(run((day) => day == 0 ? [4, 4, 4, 4, 4] : [5, 5, 5, 5, 5]), ['5x5@20.0', '5x5@20.0', '5x5@22.5']);
+    expect(run((_) => [4, 4, 4, 4, 4]), ['5x5@20.0', '5x5@20.0', '5x5@20.0']);
+    expect(run((day) => [5, 5, 5, 5, day == 0 ? 10 : 5]), ['5x5@20.0', '5x5@25.0', '5x5@27.5']);
+    expect(run((_) => [6, 5, 5, 5, 5]), ['5x5@20.0', '5x5@22.5', '5x5@25.0']);
+  });
+
+  test('QA-612 a first set with more than asked does not hold the weight back', () {
+    const squat = 'qXTaZnJ';
+    fresh();
+    fit.applyTemplate(plan('stronglifts'));
+    var set = 0;
+    train(fit.routines.first, (id, asked) => id == squat && set++ == 0 ? 7 : asked);
+    expect(line(fit.routinePlan(fit.routines.last).exercises.first), '5x5@22.5');
+    expect((fit.nextTarget(squat)!.weightKg, fit.nextTarget(squat)!.reps), (22.5, 5));
+    set = 0;
+    train(fit.routines.last, (id, _) => id == squat ? [4, 4, 4, 3, 3][set++] : 5);
+    expect(line(fit.routinePlan(fit.routines.first).exercises.first), '5x5@22.5');
+    expect((fit.nextTarget(squat)!.weightKg, fit.nextTarget(squat)!.reps), (22.5, 5));
+  });
+
+  test('QA-612 a day that felt too hard repeats the written reps', () {
+    const squat = 'qXTaZnJ';
+    fresh();
+    fit
+      ..applyTemplate(plan('stronglifts'))
+      ..setProgressRule(squat, const ProgressRule(maxRpe: 8));
+    for (final (rpe, kg, move) in [(7.0, 42.5, NextMove.up), (9.0, 40.0, NextMove.tough)]) {
+      fit.sessions
+        ..clear()
+        ..add(LoggedSession(DateTime(2026, 6, 1, 18), 600, [
+          LoggedExercise(squat, 'Squat', 'quads', List.generate(5, (_) => LoggedSet(6, 40, rpe: rpe))),
+        ], routineId: fit.routines.first.id));
+      final next = fit.nextTarget(squat)!;
+      expect((next.weightKg, next.reps, next.move), (kg, 5, move));
+      expect(line(fit.routinePlan(fit.routines.last).exercises.first), '5x5@$kg');
+    }
   });
 
   test('QA-599 a plan that was added before keeps its long breaks after an update', () {
