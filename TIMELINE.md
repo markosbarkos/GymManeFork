@@ -7,6 +7,15 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ---
 
+## 2026-12-31 · version 1.2.0 in work, no APK yet · Claude (QA audit)
+
+The finished parts of 1.2.0, saved here before the version is complete. **Not released:** the number in the app is still 1.1.3+31, the new exercises of the course and the last checks are missing.
+
+- **Breaks** fit the exercise: 20 seconds after easy push-ups instead of 85, in the course, in own workouts and in ready-made plans.
+- **"Ready to train" is gone.** Only facts about the muscles stay. Sleep, heart rate and stress never change the course, and the whole workout can always be started.
+- **Ready-made plans** are repaired: right moves for the place, real five by five, they get heavier.
+- **Custom workouts** (before "My workouts") with two big tiles, several exercises at once by holding, quieter recovery pages, no Christmas features.
+
 ## 2026-12-31 · version 1.1.3+31, plans only · Claude (QA audit)
 
 Only documents, the app is unchanged. The list of the next updates in [`docs/NEXT_UPDATES.md`](docs/NEXT_UPDATES.md) has a new order and new numbers, the same as on the owner's board. The old numbers are in a table at its end.
