@@ -2910,6 +2910,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     if (!sessions.contains(s) || clean == s.name) return;
     s.name = clean;
     if (identical(s, _filed)) session?.name = clean;
+    healthSave(s);
     persistNow();
     notifyListeners();
   }

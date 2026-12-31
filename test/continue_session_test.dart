@@ -344,4 +344,26 @@ void main() {
     fit.startSession();
     expect(fit.session!.loggedAt, atClock(shiftDays(todayDate(), -3), 12, 0));
   });
+
+  test('QA-069n a changed name, set or rep count of a saved workout reaches Health Connect', () {
+    final app = _Heard();
+    final bench = app.matchExerciseByName('Barbell Bench Press')!, squat = app.matchExerciseByName('Barbell Squat')!;
+    final s = LoggedSession(DateTime.now().subtract(const Duration(days: 1)), 1800, [
+      LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 60), LoggedSet(8, 60)]),
+      LoggedExercise(squat.id, squat.name, 'quads', [LoggedSet(5, 80)]),
+    ]);
+    app.sessions.addAll([LoggedSession(DateTime.now().subtract(const Duration(days: 9)), 1800, []), s]);
+    final e = s.exercises.first;
+    int repsOf() => app.healthWorkoutSegments(s).first['reps'] as int;
+    expect(repsOf(), 16);
+    app
+      ..bumpLoggedReps(e, 0, 2)
+      ..addLoggedSet(e)
+      ..removeLoggedSet(s, e, 0)
+      ..renameSession(s, 'Legs');
+    expect((app.sent.length, app.sent.toSet().single, app.gone.length), (4, s, 0));
+    expect(repsOf(), 16);
+    app.deleteSession(s);
+    expect((app.sent.length, app.gone.single), (4, s));
+  });
 }

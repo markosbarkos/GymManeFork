@@ -485,6 +485,12 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       work: old.work,
       span: old.span,
     );
+    _exerciseEdited(e);
+  }
+
+  void _exerciseEdited(LoggedExercise e) {
+    final s = sessions.where((s) => s.exercises.any((x) => identical(x, e))).firstOrNull;
+    if (s != null) healthSave(s);
     persistNow();
     notifyListeners();
   }
@@ -639,8 +645,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   void addLoggedSet(LoggedExercise e) {
     final last = e.sets.isNotEmpty ? e.sets.last : LoggedSet(10, isRepsOnly(e.id) ? 0 : 20);
     e.sets.add(LoggedSet(last.reps, last.weight, sec: last.sec, km: last.km, left: last.left, right: last.right));
-    persistNow();
-    notifyListeners();
+    _exerciseEdited(e);
   }
 
   void removeLoggedSet(LoggedSession s, LoggedExercise e, int i) {
@@ -650,8 +655,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       deleteLoggedExercise(s, e);
       return;
     }
-    persistNow();
-    notifyListeners();
+    _exerciseEdited(e);
   }
 
   void deleteBodyweight(BodyweightEntry e) {
