@@ -14,6 +14,7 @@ import 'package:gymmane/services/auto_backup.dart';
 import 'package:gymmane/services/backup_zip.dart';
 import 'package:gymmane/services/band_job.dart';
 import 'package:gymmane/services/health_metrics.dart';
+import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/media_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/services/rest_alarm.dart';
@@ -415,6 +416,22 @@ void main() {
       expect(MediaStore.names(), named());
     });
   }
+
+  test('QA-100 a picture that two foods share stays until the last one is gone', () async {
+    final photo = (await MediaStore.importFor('food', await rig.file([7, 7])))!;
+    final one = fit.saveFood(name: 'One', photo: photo), two = fit.saveFood(name: 'Two', photo: photo);
+    await fit.persistNow();
+    fit.deleteFood(one.id);
+    await fit.persistNow();
+    await rig.settle();
+    expect(await MediaStore.readBytes(fit.foods.single.photo), [7, 7]);
+    expect(Store.instance.leaving, 0);
+    fit.deleteFood(two.id);
+    expect(Store.instance.leaving, 1);
+    await fit.persistNow();
+    await rig.settle();
+    expect((MediaStore.names().length, Store.instance.leaving), (0, 0));
+  });
 
   group('A full phone', () {
     Future<void> photos(int seed) async {

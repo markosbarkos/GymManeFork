@@ -74,6 +74,9 @@ class Store {
   Future<void>? _sweeping;
   int _readers = 0;
 
+  @visibleForTesting
+  int get leaving => _leaving.length;
+
   Future<T> keepFiles<T>(Future<T> Function() work) async {
     _readers++;
     try {
@@ -119,6 +122,7 @@ class Store {
 
   Future<bool> save(Map<String, dynamic> data, {Map<String, String> raw = const {}}) async {
     try {
+      final waiting = {..._leaving.keys};
       var text = encode(data);
       for (final e in raw.entries) {
         text = text.replaceFirst(jsonEncode(rawMark(e.key)), e.value);
@@ -134,6 +138,7 @@ class Store {
       if (saved) {
         _saved = text;
         unawaited(_sweep());
+        if (_readers == 0 && identical(_saved, _sent)) waiting.forEach(_leaving.remove);
       }
       return saved;
     } catch (e) {
