@@ -7,8 +7,7 @@ import '../models/gym_pass.dart';
 import '../services/media_store.dart';
 import '../state/fit_state.dart';
 import '../theme/app_theme.dart';
-import 'routine_folder.dart';
-
+import 'routine_folder.dart';
 import 'local_image.dart';
 
 const double kPassRatio = 1.586;
