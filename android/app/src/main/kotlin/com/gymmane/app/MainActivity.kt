@@ -32,6 +32,9 @@ class MainActivity : FlutterActivity() {
     private var screenChannel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (savedInstanceState != null || (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            setIntent(Intent.makeMainActivity(componentName))
+        }
         super.onCreate(savedInstanceState)
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)) return
         runCatching {
@@ -428,20 +431,17 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun takeOpen(intent: Intent?): String? {
-        if (NfcBridge.isToday(intent)) return "nfc/today"
         val route = intent?.getStringExtra(OPEN_EXTRA) ?: return null
         intent.removeExtra(OPEN_EXTRA)
         return route
     }
 
     private fun takeIncoming(intent: Intent?, done: (String?) -> Unit) {
-        if (intent == null || intent.action == Intent.ACTION_VIEW_PERMISSION_USAGE) return done(null)
-        if (intent.action == android.nfc.NfcAdapter.ACTION_NDEF_DISCOVERED) return done(null)
-        val sent = intent.action == Intent.ACTION_SEND
-        val file = if (sent) streamOf(intent) else intent.data.takeIf { intent.action == Intent.ACTION_VIEW }
-        val words = if (sent) intent.getStringExtra(Intent.EXTRA_TEXT) else null
-        intent.action = Intent.ACTION_MAIN
-        intent.data = null
+        if (intent == null) return done(null)
+        val words = intent.getStringExtra(Intent.EXTRA_TEXT)
+        val file = intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+        intent.removeExtra(Intent.EXTRA_TEXT)
+        intent.clipData = null
         if (file == null) return done(words)
         val resolver = applicationContext.contentResolver
         thread {
@@ -449,14 +449,6 @@ class MainActivity : FlutterActivity() {
             Handler(Looper.getMainLooper()).post { done(text) }
         }
     }
-
-    @Suppress("DEPRECATION")
-    private fun streamOf(intent: Intent): Uri? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-        } else {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM)
-        }
 
     private fun readText(resolver: ContentResolver, uri: Uri): String? = try {
         resolver.openInputStream(uri)?.use { stream ->

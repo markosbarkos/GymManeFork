@@ -490,8 +490,8 @@ object HealthBridge {
     }
 
     fun takeUsage(intent: Intent?): Boolean {
-        if (intent?.action != Intent.ACTION_VIEW_PERMISSION_USAGE) return false
-        intent.action = Intent.ACTION_MAIN
+        if (intent == null || !intent.getBooleanExtra(USAGE_EXTRA, false)) return false
+        intent.removeExtra(USAGE_EXTRA)
         return true
     }
 

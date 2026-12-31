@@ -155,7 +155,10 @@ Future<bool> _exclusiveRestore(Future<bool?> Function() action) async {
   _restoring = true;
   try {
     await _importing;
-    return await _exclusiveImport(action) ?? false;
+    final had = [...fit.sessions, ?fit.openedAgain];
+    final done = await _exclusiveImport(action) ?? false;
+    if (done) unawaited(fit.healthRestored(had));
+    return done;
   } finally {
     _restoring = false;
   }

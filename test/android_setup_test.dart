@@ -49,13 +49,41 @@ void main() {
     final door = RegExp(r'<activity\s[^>]*"\.IncomingActivity".*?</activity>', dotAll: true).firstMatch(manifest)![0]!;
     expect(door, contains('android.intent.category.INFO'), reason: 'the notification library asks for the start page');
     expect('android.intent.category.INFO'.allMatches(manifest), hasLength(1));
-    expect(kotlin('IncomingActivity'), contains('addCategory(Intent.CATEGORY_LAUNCHER)'));
     expect(File('android/app/src/main/res/xml/shortcuts.xml').readAsStringSync(),
         contains('<categories android:name="android.intent.category.LAUNCHER" />'));
-    for (final file in ['QuickTiles', 'LiveNotifier', 'GraphicsMode']) {
+    for (final file in ['QuickTiles', 'LiveNotifier', 'GraphicsMode', 'IncomingActivity', 'XiaomiBridge']) {
       expect(kotlin(file), contains('Intent.makeMainActivity('), reason: file);
       expect(kotlin(file), isNot(contains('getLaunchIntentForPackage')), reason: file);
     }
+  });
+
+  test('QA-210 a shared text, a file, a sticker and the Health Connect link start the app the way the icon does', () {
+    String kotlin(String file) =>
+        File('android/app/src/main/kotlin/com/gymmane/app/$file.kt').readAsStringSync();
+    final door = kotlin('IncomingActivity'), main = kotlin('MainActivity');
+    expect(door, isNot(contains('Intent(intent)')), reason: 'Android compares action, data, type and categories');
+    for (final own in ['main.setAction', 'main.action', 'main.data', 'main.type', 'main.setData', 'main.addCategory']) {
+      expect(door, isNot(contains(own)));
+    }
+    expect(kotlin('XiaomiBridge'), isNot(contains('Intent(activity, MainActivity')));
+    for (final (put, take) in [
+      ('main.putExtra(Intent.EXTRA_TEXT, ', 'getStringExtra(Intent.EXTRA_TEXT)'),
+      ('main.clipData = ', 'intent.clipData?.'),
+      ('main.putExtra(OPEN_EXTRA, "nfc/today")', 'getStringExtra(OPEN_EXTRA)'),
+    ]) {
+      expect(door, contains(put));
+      expect(main, contains(take));
+    }
+    expect(door, contains('main.putExtra(USAGE_EXTRA, true)'));
+    expect(kotlin('HealthBridge'), contains('getBooleanExtra(USAGE_EXTRA, false)'));
+  });
+
+  test('QA-211 back from the recent apps after Android closed the app, nothing is asked a second time', () {
+    final main = File('android/app/src/main/kotlin/com/gymmane/app/MainActivity.kt').readAsStringSync();
+    final start = main.substring(main.indexOf('override fun onCreate('), main.indexOf('super.onCreate('));
+    expect(start, contains('savedInstanceState != null'));
+    expect(start, contains('FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY'));
+    expect(start, contains('setIntent(Intent.makeMainActivity('));
   });
 
   test('QA-187 a page that closes late leaves the parts of the new page alone', () {

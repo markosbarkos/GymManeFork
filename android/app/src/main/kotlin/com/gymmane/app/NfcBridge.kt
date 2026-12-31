@@ -69,10 +69,7 @@ object NfcBridge {
     fun isToday(intent: Intent?): Boolean {
         if (intent?.action != NfcAdapter.ACTION_NDEF_DISCOVERED) return false
         val uri = intent.data ?: return false
-        if (uri.scheme != SCHEME || uri.host != HOST) return false
-        intent.action = Intent.ACTION_MAIN
-        intent.data = null
-        return true
+        return uri.scheme == SCHEME && uri.host == HOST
     }
 
     private fun listen(context: Context, on: Boolean) {

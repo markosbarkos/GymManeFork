@@ -341,6 +341,47 @@ void _syncTests() {
       expect(_ids(m.state, 'routines'), ['r1', 'r2']);
     });
 
+    test('QA-216 the course goes on where most workouts were done, not where the app only counted missed days', () {
+      Map<String, dynamic> phone(Map<String, dynamic> course, {int goal = 3}) => {
+            ..._base(),
+            'profile': {'goal': goal},
+            'course': {'made': '2026-01-01', 'at': 6, 'best': 6, 'n': 30, 'goal': 3, 'due': 'a', ...course},
+          };
+      const steps = [[1, 'step', 6]];
+      final start = phone({'log': steps});
+      final used = _Device(jsonDecode(jsonEncode(start)) as Map<String, dynamic>);
+      final late = _Device(jsonDecode(jsonEncode(start)) as Map<String, dynamic>);
+      for (final d in [used, late]) {
+        d.ledger.observe(d.state, 1000);
+      }
+      final right = phone({'at': 9, 'best': 9, 'n': 44, 'goal': 4, 'due': 'c', 'log': [...steps, [2, 'step', 9]]}, goal: 4);
+      used.state = right;
+      final missed = {'at': 1, 'quick': 6, 'light': 'x', 'goal': 2, 'due': 'b', 'log': [...steps, [3, 'missed', 40]]};
+      used.ledger.observe(used.state, 2000);
+      late.state = phone(missed, goal: 2);
+      _settle([late, used], 9000);
+      for (final d in [used, late]) {
+        expect(sameState(d.state, right), isTrue, reason: jsonEncode(d.state));
+      }
+
+      late.state = jsonDecode(jsonEncode(late.state)) as Map<String, dynamic>;
+      (late.state['course'] as Map)..['off'] = true..['due'] = 'd';
+      _settle([late, used], 90000);
+      expect((used.state['course'] as Map)['off'], isTrue, reason: 'a choice made on either phone still counts');
+      expect((used.state['course'] as Map)['due'], 'd');
+
+      final own = _Device(jsonDecode(jsonEncode(start)) as Map<String, dynamic>)..ledger.observe(start, 1000);
+      own.state = phone(missed, goal: 6);
+      own.pull(used.write(95000), 99000);
+      expect((own.state['profile'] as Map)['goal'], 6, reason: 'a weekly goal chosen by hand stays');
+      expect((own.state['course'] as Map)['at'], 9);
+
+      final fresh = _Device(phone({'made': '2026-12-01', 'at': 1, 'best': 1, 'n': 0, 'log': [[9, 'missed', 9]]}));
+      _settle([fresh, used], 200000);
+      expect((used.state['course'] as Map)['at'], 9, reason: 'a new phone never takes the course away');
+      expect((fresh.state['course'] as Map)['n'], 44);
+    });
+
     test('device settings stay on each device', () {
       final local = {'hz': true, 'textSize': 'large', 'units': 'kg'};
       final incoming = {'hz': false, 'calm': true, 'units': 'kg'};

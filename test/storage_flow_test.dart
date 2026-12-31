@@ -530,6 +530,94 @@ void main() {
       expect(rig.workouts, hasLength(1), reason: 'a run that was led by the app is still sent');
     });
 
+    test('QA-212 a strength workout of one exercise written down by hand is sent, also with a band workout inside it', () async {
+      final s = LoggedSession(DateTime.now().subtract(const Duration(hours: 1)), 3600, [
+        LoggedExercise('squat', 'Squat', 'quads', [LoggedSet(5, 100), LoggedSet(5, 100)]),
+      ]);
+      fit.hcSeenWorkouts.add(s.day.millisecondsSinceEpoch ~/ 60000 + 10);
+      fit.sessions.add(s);
+      fit.healthSave(s);
+      await rig.settle();
+      expect(rig.workouts, hasLength(1));
+      fit.renameSession(s, 'Legs');
+      await rig.settle();
+      expect(rig.workouts.values.single['title'], 'Legs');
+    });
+
+    test('QA-213 after a restore Health Connect holds the workouts of the last 30 days that the app has', () async {
+      final kept = workout(2), gone = workout(3), old = workout(50);
+      fit.sessions.addAll([old, gone, kept]);
+      [old, gone, kept].forEach(fit.healthSave);
+      await rig.settle();
+      final before = await buildBackupZip();
+      fit.deleteSession(gone);
+      fit.renameSession(kept, 'Later');
+      final late = workout(1);
+      fit.sessions.add(late);
+      fit.healthSave(late);
+      await rig.settle();
+      final after = await buildBackupZip();
+      Set<String> ids(List<LoggedSession> all) => {for (final s in all) HealthState.healthWorkoutId(s)};
+      expect(rig.workouts.keys.toSet(), ids([old, kept, late]));
+
+      expect(await restoreBackupZip(before), isTrue);
+      await rig.settle(700);
+      expect(rig.workouts.keys.toSet(), ids([old, gone, kept]));
+      expect([for (final w in rig.workouts.values) w['title']], isNot(contains('Later')));
+      expect(await restoreBackupZip(after), isTrue);
+      await rig.settle(700);
+      expect(rig.workouts.keys.toSet(), ids([old, kept, late]), reason: 'and back again');
+
+      final only = jsonEncode({...localSyncState(), 'sessions': [kept.toJson()]});
+      expect(await restoreBackupJson(only), isTrue);
+      await rig.settle(700);
+      expect(rig.workouts.keys.toSet(), ids([old, kept]), reason: 'what is older than 30 days could not be sent again');
+    });
+
+    test('QA-214 a backup restored on a new phone asks for the permissions of its switches and then sends', () async {
+      rig.granted.add('writeNutrition');
+      await fit.setHcFood(true);
+      fit.sessions.add(workout(1));
+      fit.logQuick('Soup', const Macros(kcal: 500));
+      final zip = await buildBackupZip();
+      Future<List<Object?>> onNewPhone({required bool allow}) async {
+        fit.resetAllData();
+        await fit.persistNow();
+        await rig.settle();
+        rig.granted.clear();
+        rig.workouts.clear();
+        rig.foods.clear();
+        rig.refuseHealth = !allow;
+        final asked = <Object?>[];
+        rig.slow = (method, args) async {
+          if (method == 'requestMetrics') asked.add(args['metrics']);
+        };
+        expect(await restoreBackupZip(zip), isTrue);
+        await rig.settle(700);
+        await fit.syncFoodToHealth();
+        return asked;
+      }
+
+      expect(await onNewPhone(allow: true), [
+        ['writeWorkouts', 'writeNutrition'],
+      ]);
+      expect((rig.workouts.length, rig.foods.length), (1, 1));
+      await onNewPhone(allow: false);
+      expect((rig.workouts.length, rig.foods.length), (0, 0));
+      rig.refuseHealth = false;
+      await fit.refreshHealth();
+      await fit.syncFoodToHealth();
+      expect((rig.workouts.length, rig.foods.length), (1, 1), reason: 'allowed later in the settings of Android');
+      rig.granted.addAll(['writeWorkouts', 'writeNutrition']);
+      final again = <Object?>[];
+      rig.slow = (method, args) async {
+        if (method == 'requestMetrics') again.add(method);
+      };
+      expect(await restoreBackupZip(zip), isTrue);
+      await rig.settle(700);
+      expect(again, isEmpty, reason: 'nothing is missing on this phone');
+    });
+
     test('QA-182 a workout that was refused is still sent after it was opened from the history and left again', () async {
       final s = workout(1);
       rig.refuseHealth = true;
@@ -988,6 +1076,119 @@ void main() {
       expect(rig.folder.listSync(), hasLength(2), reason: 'new steps are saved');
     });
 
+    test('QA-215 a copy after a workout that was refused or cut off is made at the next look', () async {
+      b.setMode(AutoBackupMode.workout);
+      b.init();
+      fit.completeOnboarding();
+      await rig.settle();
+      expect(b.due, isFalse);
+      var broken = true;
+      rig.slow = (method, _) async {
+        if (method == 'write' && broken) throw PlatformException(code: 'full');
+      };
+      fit.sessions.add(workout(5));
+      fit.setStepsGoal(9000);
+      expect(b.due, isTrue, reason: 'the app may be closed before the copy starts');
+      b.onLeave();
+      await rig.settle(100);
+      expect((rig.folder.listSync().length, b.failed, b.due), (0, true, true));
+      broken = false;
+      b.init();
+      expect(b.due, isTrue, reason: 'also after a restart');
+      b.onLeave();
+      await rig.settle(100);
+      expect((rig.folder.listSync().length, b.failed, b.due), (1, false, false));
+      fit.setStepsGoal(9500);
+      b.onLeave();
+      await rig.settle(100);
+      expect(rig.folder.listSync(), hasLength(1), reason: 'only a workout asks for a copy');
+    });
+
+    test('QA-216 a phone that was not opened for weeks does not throw the course of the other one back', () async {
+      fit.completeOnboarding();
+      final now = DateTime.now(), made = day(200);
+      Map<String, dynamic> withCourse(Map<String, dynamic> course, int goal) {
+        final state = localSyncState();
+        return {
+          ...state,
+          'profile': {...state['profile'] as Map, 'goal': goal},
+          'course': {
+            'v': 1,
+            'made': made.toIso8601String(),
+            'easy': fit.weekStartOf(todayDate()).toIso8601String(),
+            'spot': 'home',
+            ...course,
+          },
+        };
+      }
+
+      int log(int back) => day(back).millisecondsSinceEpoch ~/ 1000;
+      for (final (idle, step) in [(12, 9), (40, 9), (100, 9)]) {
+        final then = withCourse({
+          'at': step, 'best': step, 'n': 40, 'goal': 3, 'due': day(idle).toIso8601String(),
+          'log': [[log(idle + 9), 'step', step]],
+        }, 3);
+        final today = withCourse({
+          'at': 14, 'best': 14, 'n': 40 + idle ~/ 2, 'goal': 4, 'due': day(-1).toIso8601String(),
+          'log': [[log(idle + 9), 'step', step], [log(2), 'step', 14]],
+        }, 4);
+        final used = SyncLedger()
+          ..observe(jsonDecode(jsonEncode(then)) as Map<String, dynamic>, now.millisecondsSinceEpoch - idle * 86400000)
+          ..observe(jsonDecode(jsonEncode(today)) as Map<String, dynamic>, now.millisecondsSinceEpoch - 86400000);
+        fit.applyBackup(today, publish: false);
+        final right = localSyncState();
+        final inFolder = await buildBackupZip(ledger: used.exportJson());
+
+        b.ledger.forget();
+        b.ledger.observe(jsonDecode(jsonEncode(then)) as Map<String, dynamic>, now.millisecondsSinceEpoch - idle * 86400000);
+        fit.loadFromStore(then);
+        expect(fit.course!.log.last[1], 'missed', reason: '$idle days');
+        put('tablet', now.add(Duration(minutes: idle)), inFolder);
+        expect(await b.pull(), 1);
+        void same(String who) {
+          final now = localSyncState();
+          expect(now['course'], right['course'], reason: '$who, $idle days');
+          expect((now['profile'] as Map)['goal'], 4, reason: '$who, $idle days');
+        }
+
+        same('the phone that was closed');
+        b.ledger.observe(localSyncState(), now.millisecondsSinceEpoch + 1000);
+        final back = await buildBackupZip(ledger: b.ledger.exportJson());
+        fit.applyBackup(right, publish: false);
+        await mergeBackupZip(back, incomingNewer: true, ledger: used);
+        same('the phone in use');
+        await rig.settle();
+      }
+    });
+
+    test('QA-186c a workout of the history that is open while the folder is read is not deleted on the other phone', () async {
+      fit.completeOnboarding();
+      fit.sessions.addAll([workout(3), workout(2, kg: 70), workout(1)]);
+      final start = localSyncState();
+      final there = SyncLedger()..observe(start, 1);
+      b.ledger.observe(start, 1);
+      fit.resumeLoggedSession(fit.sessions[1]);
+      expect(fit.sessions, hasLength(2));
+      await b.run(force: true);
+      final file = rig.folder.listSync().whereType<File>().single.readAsBytesSync();
+      final open = localSyncState();
+      final live = fit.toJson();
+      fit.discardSession();
+      fit.applyBackup(start, publish: false);
+      await mergeBackupZip(file, incomingNewer: true, ledger: there);
+      expect(fit.sessions, hasLength(3), reason: 'the other phone keeps it');
+      fit.sessions.add(workout(0));
+      there.observe(localSyncState(), DateTime.now().millisecondsSinceEpoch);
+      put('tablet', DateTime.now().add(const Duration(minutes: 5)), await buildBackupZip(ledger: there.exportJson()));
+      fit.loadFromStore(jsonDecode(jsonEncode(live)) as Map<String, dynamic>);
+      expect(localSyncState()['sessions'], hasLength((open['sessions'] as List).length));
+      if (!fit.sessionPaused) fit.toggleSessionPause();
+      expect(await b.pull(), 1);
+      expect(fit.sessions, hasLength(3), reason: 'one is open');
+      fit.discardSession();
+      expect([for (final s in fit.sessions) s.dayKey], [day(3), day(2), day(1), day(0)]);
+    });
+
     test('QA-108 the weekly backup goes on after the clock was ahead', () {
       b.setMode(AutoBackupMode.weekly);
       b.lastAt = DateTime.now().add(const Duration(days: 300));
@@ -1347,11 +1548,16 @@ void main() {
     fill(const Duration(minutes: 2));
     fit.resetAllData();
     await rig.settle(50);
+    expect(left(), ['share_plus/gymmane-backup.zip', 'gm_tick2.wav', 'WebView/x'],
+        reason: 'QA-217 the backup that was shared just before may still be read');
+    fill(const Duration(minutes: 90));
+    fit.resetAllData();
+    await rig.settle(50);
     expect(left(), ['gm_tick2.wav', 'WebView/x'], reason: 'Delete everything takes them at once');
     fill(Duration.zero);
     fit.resetAllData();
     await rig.settle(50);
-    expect(left(), ['gymmane-backup-2026-12-01.zip', 'gm_tick2.wav', 'WebView/x'],
+    expect(left(), ['share_plus/gymmane-backup.zip', 'gymmane-backup-2026-12-01.zip', 'gm_tick2.wav', 'WebView/x'],
         reason: 'the folder sync may be writing right now');
     expect(Directory('${rig.dir.path}/exercise_media').existsSync(), isTrue);
   });
