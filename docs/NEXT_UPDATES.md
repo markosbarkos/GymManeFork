@@ -9,9 +9,11 @@
 | When | Items |
 |---|---|
 | Now | 1 |
-| Approved, right after 1.2.0 | 2, 3 |
+| Next, right after 1.2.0 | 20 |
+| Approved, after that | 2, 3 |
 | Then the small things | 4 to 11, 19 |
-| Then the big ones | 12 to 18, 20, 21 (21 best before the new pages) |
+| Then the big ones, in this order | 12 to 18 |
+| Very last, when the app is done | 21 |
 | Only ideas | the last section |
 
 ## Now
@@ -133,20 +135,21 @@ Only an example, the format is not decided:
 }
 ```
 
-### 20. Notifications: new pop-ups and a bell
+### 20. Notifications: new pop-ups and a bell (next, right after 1.2.0)
 Now: a black drop that grows out of the camera hole (`lib/widgets/liquid_notch.dart`, `showNotchToast`), and phone reminders without buttons. Wanted, approved as a demo:
 - pop-ups like on an iPhone: a small pill falls in, bounces and grows wide; a throw upwards closes it, a pull downwards opens it with buttons; a new message changes the open one instead of waiting
-- a bell on Home with a green dot, and a sheet with what the person may have missed (changes in the course, the day, problems, progress photo); small confirmations never go there
+- a pop-up that belongs behind the bell and was not touched shrinks and flies into the bell, which rings; every other one leaves upwards
+- a bell at the top right of Home between the progress key and Settings, with a green dot, and a sheet with what the person may have missed (changes in the course, the day, problems, progress photo); small confirmations never go there. A row can be swiped away, "Clear all" empties the list
 - the reminder on the phone gets "Start" and "Not today"
 - one switch for each kind. "Changes in your course" needs item 15, "Your day" item 3
 
-### 21. The animation update (big)
-Everything moves with real physics. **Build it before 2, 3, 5 and 20,** so that all new pages use it.
+### 21. The animation update (big, very last)
+Everything moves with real physics. **The owner wants it at the very end, when the app is done,** so that nothing has to be animated twice. Item 20 already brings the springs for its own pop-ups and sheet; reuse them here.
 - One small file with three named springs (Soft, Snappy, Bouncy) on top of Flutter's own `SpringSimulation`. No own physics engine, no new package.
 - Everything that can be dragged follows the finger, keeps its speed when it is let go, and can be caught again in the middle of a movement.
-- Six named vibrations (Tick, Tap, Landing, Set done, Finish, Problem) with Android's `VibrationEffect`; plain ones where the phone cannot do more. Today the app only uses Flutter's simple `HapticFeedback`.
+- Six named vibrations (Tick, Tap, Landing, Set done, Finish, Problem) with Android's `VibrationEffect`; plain ones where the phone cannot do more. Today the app only uses Flutter's simple `HapticFeedback`. **In Settings only one switch, on or off** (the owner): nobody chooses or adjusts vibrations in the app.
 - No frames while nothing moves. No movement when the phone reduces motion. Measure on the test phone before and after.
-*Open: does the owner want it before the new pages? A vibration has to be felt on a real phone, a demo cannot show it for sure.*
+*A vibration has to be felt on a real phone, a demo cannot show it for sure.*
 
 ## Ideas from the long coach test (by Claude, not asked for)
 
