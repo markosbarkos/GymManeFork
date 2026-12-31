@@ -6124,6 +6124,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get helpRecoveryQ => 'Is sauna, cold and breath holding safe for me?';
+
+  @override
+  String get helpRecoveryA =>
+      'Drink water, get out if you feel dizzy and never do intense cold alone. Hold your breath only sitting or lying down, never in water or while driving. If you have a heart or blood pressure condition, ask your doctor first.';
+
+  @override
   String get helpGo => 'Show me';
 
   @override
@@ -6347,18 +6354,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recoveryKindBreath => 'Breathing';
 
   @override
-  String get recoveryDescSauna => 'Time, heat and rounds';
-
-  @override
-  String get recoveryDescCold => 'Ice bath or cold shower';
-
-  @override
-  String get recoveryDescContrast => 'Hot and cold rounds';
-
-  @override
-  String get recoveryDescBreath => 'Guided breaths';
-
-  @override
   String get recoveryHeat => 'Heat';
 
   @override
@@ -6378,9 +6373,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoveryAdd => 'Add';
-
-  @override
-  String get recoveryNoteHint => 'How did it feel? (optional)';
 
   @override
   String get recoveryDeleteTitle => 'Delete this entry?';
@@ -6505,25 +6497,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recoveryTipTitle => 'Before you start';
-
-  @override
-  String get recoveryTipBody =>
-      'Drink water, get out if you feel dizzy and never do intense cold alone. If you have a heart or blood pressure condition, ask your doctor first.';
-
-  @override
-  String get recoveryTipOk => 'Got it';
-
-  @override
   String get breathRetention => 'Retention';
 
   @override
   String breathRetentionHow(int breaths, int rounds) {
-    return '$breaths deep breaths, then breathe out and hold as long as is comfortable. $rounds rounds.';
+    return 'Sit or lie down. $breaths deep breaths, then breathe out and hold as long as is comfortable. $rounds rounds.';
   }
-
-  @override
-  String get breathRetentionSafe => 'Sit or lie down, never in water or while driving.';
 
   @override
   String get breathFast => 'Breathe deep';

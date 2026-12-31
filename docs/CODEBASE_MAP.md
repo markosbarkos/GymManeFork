@@ -166,7 +166,7 @@ Attention: the route `settings` is the **profile**, and `preferences` is **Setti
 | **Drawings and maps** | `figure_view.dart`, `exercise_art.dart`, `guide_art.dart`, `exercise_media.dart`, `exercise_preview.dart`, `body_map.dart` |
 | **Workout** | `guide_kit.dart`, `guide_sheets.dart`, `do_row.dart`, `set_kind.dart`, `timer_panel.dart`, `stopwatch_card.dart`, `workout_notes.dart`, `workout_heart.dart`, `progression_sheet.dart`, `weight_stack_sheet.dart`, `exercise_history_sheet.dart`, `check_in.dart` (how a workout felt) |
 | **Course and achievements** | `course_sheets.dart`, `feats_sheet.dart` |
-| **Health** | `band_sheet.dart`, `health_cards.dart`, `vital_sheet.dart`, `vital_zones.dart`, `day_graph.dart`, `sleep_graph.dart`, `sleep_sheet.dart`, `steps_card.dart`, `ready_card.dart`, `muscle_rest_card.dart`, `recovery_art.dart` |
+| **Health** | `band_sheet.dart`, `health_cards.dart`, `vital_sheet.dart`, `vital_zones.dart`, `day_graph.dart`, `sleep_graph.dart`, `sleep_sheet.dart`, `steps_card.dart`, `ready_card.dart`, `muscle_rest_card.dart`, `recovery_kit.dart` |
 | **Food** | `nutrition_art.dart`, `cutout_editor.dart`, `home_folder.dart` (picture folder of a meal plan) |
 | **Charts** | `charts.dart`, `year_card.dart` |
 | **Profile and photos** | `profile_avatar.dart`, `profile_facts.dart`, `photo_crop.dart`, `photo_source_sheet.dart`, `file_thumb.dart`, `local_image.dart`, `note_kit.dart` |
@@ -188,7 +188,7 @@ The list of Kotlin files with their channels is in [ARCHITECTURE.md](ARCHITECTUR
 | `assets/data/foods.tsv` | 561 foods, tab separated, first line names the columns |
 | `assets/data/dishes.tsv` | 59 ready meals and shakes |
 | `assets/food/*.webp` | one cut-out photo per food |
-| `assets/img/` | plates, vessels, shaker, recovery pictures and others |
+| `assets/img/` | plates, vessels, shaker and others |
 | `assets/fonts/` | Nunito |
 | `assets/audio/` | default sounds |
 | `assets/icon/` | app icons and variants |

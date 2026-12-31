@@ -17,7 +17,7 @@ import '../widgets/glass.dart';
 import '../widgets/line_tile.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/muscle_rest_card.dart';
-import '../widgets/recovery_art.dart';
+import '../widgets/recovery_kit.dart';
 import '../widgets/rolling_text.dart';
 import '../widgets/ruler_picker.dart';
 import '../widgets/tones.dart';
@@ -27,13 +27,6 @@ import 'progress_screen.dart' show showBodyMapHelp, showMuscleTime;
 import 'recovery_player.dart';
 
 export 'recovery_player.dart' show showBreathSheet;
-
-String recoveryKindDesc(String kind) => switch (kind) {
-      'sauna' => t.recoveryDescSauna,
-      'cold' => t.recoveryDescCold,
-      'contrast' => t.recoveryDescContrast,
-      _ => t.recoveryDescBreath,
-    };
 
 String _minutes(int sec) => sec < 60 ? clockOf(sec) : '${(sec / 60).round()} min';
 
@@ -238,36 +231,38 @@ class _KindRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
+    String name(String kind) => kind == 'cold' ? t.recoveryCold : recoveryKindName(kind);
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 14, 8, 10),
       decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(32)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (final kind in kRecoveryKinds)
-          Expanded(
-            child: Semantics(
-              button: true,
-              label: recoveryKindName(kind),
-              child: Pressable(
-                scale: 0.94,
-                onTap: () => kind == 'breath' ? showBreathSheet(context) : showRecoverySheet(context, kind),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
-                  child: ExcludeSemantics(
-                    child: Column(children: [
-                      SizedBox(height: 52, width: double.infinity, child: FittedBox(child: RecoveryArt(kind, size: 52))),
-                      const SizedBox(height: 8),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(kind == 'cold' ? t.recoveryCold : recoveryKindName(kind),
-                            maxLines: 1, style: AppTheme.f(13.5, weight: FontWeight.w700, color: softInk(gc))),
-                      ),
-                    ]),
+      child: LayoutBuilder(builder: (context, box) {
+        final size = evenSize(context, kRecoveryKinds.map(name), 13.5, box.maxWidth / kRecoveryKinds.length - 6,
+            weight: FontWeight.w700);
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final kind in kRecoveryKinds)
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: recoveryKindName(kind),
+                child: Pressable(
+                  scale: 0.94,
+                  onTap: () => kind == 'breath' ? showBreathSheet(context) : showRecoverySheet(context, kind),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+                    child: ExcludeSemantics(
+                      child: Column(children: [
+                        RecoveryIcon(kind),
+                        const SizedBox(height: 8),
+                        Text(name(kind),
+                            maxLines: 1, style: AppTheme.f(size, weight: FontWeight.w700, color: softInk(gc))),
+                      ]),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-      ]),
+        ]);
+      }),
     );
   }
 }
@@ -443,8 +438,8 @@ class _RecentRow extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(children: [
-            SizedBox(width: 46, height: 38, child: FittedBox(child: RecoveryArt(e.kind, size: 36))),
-            const SizedBox(width: 12),
+            RecoveryIcon(e.kind),
+            const SizedBox(width: 13),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(recoveryKindName(e.kind),
@@ -603,7 +598,8 @@ class _RecoverySheetState extends State<_RecoverySheet> {
   bool _inClock(_Field f) =>
       f.step < 1 || (f.id == 'min' || f.id == 'rest') && (f.value * 60).round() % 60 != 0;
 
-  String _show(_Field f) => _inClock(f) ? clockOf((f.value * 60).round()) : '${f.value.round()}';
+  String _show(_Field f, [double? v]) =>
+      _inClock(f) ? clockOf(((v ?? f.value) * 60).round()) : '${(v ?? f.value).round()}';
 
   String _unit(_Field f) => switch (f.id) {
         'temp' => fit.isLb ? '°F' : '°C',
@@ -642,10 +638,9 @@ class _RecoverySheetState extends State<_RecoverySheet> {
   }
 
   void _startTimer() {
-    fit.seeRecoveryTip();
     FocusScope.of(context).unfocus();
     HapticFeedback.mediumImpact();
-    fit.startRecoveryLive(_kind, _plan, tempC: _tempC, note: _note.text);
+    fit.startRecoveryLive(_kind, _plan, tempC: _tempC);
     setState(() => _mode = _Mode.running);
   }
 
@@ -662,15 +657,35 @@ class _RecoverySheetState extends State<_RecoverySheet> {
     });
   }
 
-  Widget _tile(GymColors gc, int i) {
+  String _value(_Field f, [double? v]) {
+    final unit = _unit(f), text = _show(f, v);
+    return unit.isEmpty ? text : '$text $unit';
+  }
+
+  Widget _tiles(GymColors gc) => LayoutBuilder(builder: (context, box) {
+        const gap = 6.0, side = 4.0;
+        final room = (box.maxWidth - gap * (_fields.length - 1)) / _fields.length - 2 * side - 2;
+        final name = evenSize(context, _fields.map(_label), 12.5, room, weight: FontWeight.w700);
+        final value = evenSize(
+            context, [t.recoveryAdd, for (final f in _fields) ...[_value(f), _value(f, f.hi)]], 20, room);
+        return Row(children: [
+          for (var i = 0; i < _fields.length; i++) ...[
+            if (i > 0) const SizedBox(width: gap),
+            Expanded(child: _tile(gc, i, side, name, value)),
+          ],
+        ]);
+      });
+
+  Widget _tile(GymColors gc, int i, double side, double name, double size) {
     final f = _fields[i];
     final on = i == _active;
-    final unit = _unit(f);
-    final value = unit.isEmpty ? _show(f) : '${_show(f)} $unit';
+    final ink = !f.on ? gc.accent : (on ? gc.text : gc.textSecondary);
     return Semantics(
       button: true,
       selected: on,
       label: _label(f),
+      value: f.on ? _value(f) : t.recoveryAdd,
+      excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
@@ -682,23 +697,19 @@ class _RecoverySheetState extends State<_RecoverySheet> {
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          padding: EdgeInsets.symmetric(vertical: 13, horizontal: side),
           decoration: BoxDecoration(
             color: on ? gc.bgRaised2 : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(22),
             border: Border.all(color: on ? gc.accent.withValues(alpha: 0.5) : gc.border.withValues(alpha: 0.6)),
           ),
           child: Column(children: [
-            FitText(_label(f).toUpperCase(),
-                style: AppTheme.f(10, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1)),
-            const SizedBox(height: 4),
-            SizedBox(
-              height: 28,
-              child: Center(
-                child: f.on
-                    ? Ltr(child: FitText(value, style: AppTheme.f(20, weight: FontWeight.w800, color: on ? gc.text : gc.textSecondary)))
-                    : Text(t.recoveryAdd, style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.accent)),
-              ),
+            Text(_label(f),
+                maxLines: 1, softWrap: false, style: AppTheme.f(name, weight: FontWeight.w700, color: gc.textSecondary)),
+            const SizedBox(height: 5),
+            Ltr(
+              child: Text(f.on ? _value(f) : t.recoveryAdd,
+                  maxLines: 1, softWrap: false, style: AppTheme.f(size, weight: FontWeight.w800, color: ink)),
             ),
           ]),
         ),
@@ -708,7 +719,6 @@ class _RecoverySheetState extends State<_RecoverySheet> {
 
   Widget _setup(GymColors gc) {
     final f = _fields.isEmpty ? null : _fields[_active];
-    final best = fit.bestColdSec;
     final future = _form && fit.recoveryInFuture(_at);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (_form) ...[
@@ -732,17 +742,8 @@ class _RecoverySheetState extends State<_RecoverySheet> {
         ],
         const SizedBox(height: 14),
       ],
-      if (!fit.recoveryTipSeen && !_form && widget.kind != 'breath') ...[
-        const RecoveryTip(),
-        const SizedBox(height: 14),
-      ],
       if (f != null) ...[
-        Row(children: [
-          for (var i = 0; i < _fields.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            Expanded(child: _tile(gc, i)),
-          ],
-        ]),
+        _tiles(gc),
         const SizedBox(height: 14),
         RulerPicker(
           key: ValueKey('$_active'),
@@ -751,39 +752,33 @@ class _RecoverySheetState extends State<_RecoverySheet> {
           max: f.hi,
           step: f.step,
           majorEvery: f.major,
-          label: (v) => f.step < 1 ? '${v.round()}' : '${v.round()}',
+          height: 66,
+          label: (v) => '${v.round()}',
           onChanged: (v) => setState(() {
             f.value = v;
             f.on = true;
           }),
         ),
       ],
-      if (_kind == 'cold' && best > 0 && !_form) ...[
-        const SizedBox(height: 6),
-        Center(
-          child: Text(t.recoveryBestCold(clockOf(best)),
-              style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textTertiary)),
-        ),
-      ],
-      const SizedBox(height: 14),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
-        child: TextField(
-          controller: _note,
-          maxLength: 200,
-          textCapitalization: TextCapitalization.sentences,
-          cursorColor: gc.accent,
-          style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text),
-          decoration: InputDecoration(
-            border: InputBorder.none,
-            hintText: _form ? t.recoveryNoteHint : t.recoveryNoteStart,
-            hintStyle: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.textTertiary),
-            counterText: '',
+      if (_form) ...[
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(22)),
+          child: TextField(
+            controller: _note,
+            maxLength: 200,
+            textCapitalization: TextCapitalization.sentences,
+            cursorColor: gc.accent,
+            style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text),
+            decoration: InputDecoration(
+              border: InputBorder.none,
+              hintText: t.recoveryNoteStart,
+              hintStyle: AppTheme.f(14.5, weight: FontWeight.w500, color: gc.textTertiary),
+              counterText: '',
+            ),
           ),
         ),
-      ),
-      if (_form) ...[
         const SizedBox(height: 18),
         FeelPicker(value: _feel, onChanged: (v) => setState(() => _feel = v)),
       ],
@@ -809,9 +804,7 @@ class _RecoverySheetState extends State<_RecoverySheet> {
 
   Widget _summary(GymColors gc) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SizedBox(height: 10),
-      Center(child: SizedBox(height: 86, child: RecoveryArt(_kind, size: 86))),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
       Center(child: Text(t.breathDone, style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text))),
       const SizedBox(height: 6),
       Center(
@@ -859,22 +852,7 @@ class _RecoverySheetState extends State<_RecoverySheet> {
               child: SheetScroll(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Row(children: [
-                    SizedBox(width: 60, height: 44, child: FittedBox(child: RecoveryArt(_kind, size: 42))),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(recoveryKindName(_kind),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.f(19, weight: FontWeight.w800, color: gc.text)),
-                        Text(recoveryKindDesc(_kind),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),
-                      ]),
-                    ),
-                  ]),
+                  RecoveryHead(_kind),
                   const SizedBox(height: 16),
                   AnimatedSize(
                     duration: const Duration(milliseconds: 260),

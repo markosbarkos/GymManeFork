@@ -10699,6 +10699,18 @@ abstract class AppLocalizations {
   /// **'End it and tap “{adjust}” on the notice, or tap the fast in the fasting sheet to change its times.'**
   String helpFastA(String adjust);
 
+  /// No description provided for @helpRecoveryQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Is sauna, cold and breath holding safe for me?'**
+  String get helpRecoveryQ;
+
+  /// No description provided for @helpRecoveryA.
+  ///
+  /// In en, this message translates to:
+  /// **'Drink water, get out if you feel dizzy and never do intense cold alone. Hold your breath only sitting or lying down, never in water or while driving. If you have a heart or blood pressure condition, ask your doctor first.'**
+  String get helpRecoveryA;
+
   /// No description provided for @helpGo.
   ///
   /// In en, this message translates to:
@@ -11107,30 +11119,6 @@ abstract class AppLocalizations {
   /// **'Breathing'**
   String get recoveryKindBreath;
 
-  /// No description provided for @recoveryDescSauna.
-  ///
-  /// In en, this message translates to:
-  /// **'Time, heat and rounds'**
-  String get recoveryDescSauna;
-
-  /// No description provided for @recoveryDescCold.
-  ///
-  /// In en, this message translates to:
-  /// **'Ice bath or cold shower'**
-  String get recoveryDescCold;
-
-  /// No description provided for @recoveryDescContrast.
-  ///
-  /// In en, this message translates to:
-  /// **'Hot and cold rounds'**
-  String get recoveryDescContrast;
-
-  /// No description provided for @recoveryDescBreath.
-  ///
-  /// In en, this message translates to:
-  /// **'Guided breaths'**
-  String get recoveryDescBreath;
-
   /// No description provided for @recoveryHeat.
   ///
   /// In en, this message translates to:
@@ -11172,12 +11160,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add'**
   String get recoveryAdd;
-
-  /// No description provided for @recoveryNoteHint.
-  ///
-  /// In en, this message translates to:
-  /// **'How did it feel? (optional)'**
-  String get recoveryNoteHint;
 
   /// No description provided for @recoveryDeleteTitle.
   ///
@@ -11401,24 +11383,6 @@ abstract class AppLocalizations {
   /// **'Longest hold: {time}'**
   String recoveryBestHold(String time);
 
-  /// No description provided for @recoveryTipTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Before you start'**
-  String get recoveryTipTitle;
-
-  /// No description provided for @recoveryTipBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Drink water, get out if you feel dizzy and never do intense cold alone. If you have a heart or blood pressure condition, ask your doctor first.'**
-  String get recoveryTipBody;
-
-  /// No description provided for @recoveryTipOk.
-  ///
-  /// In en, this message translates to:
-  /// **'Got it'**
-  String get recoveryTipOk;
-
   /// No description provided for @breathRetention.
   ///
   /// In en, this message translates to:
@@ -11428,14 +11392,8 @@ abstract class AppLocalizations {
   /// No description provided for @breathRetentionHow.
   ///
   /// In en, this message translates to:
-  /// **'{breaths} deep breaths, then breathe out and hold as long as is comfortable. {rounds} rounds.'**
+  /// **'Sit or lie down. {breaths} deep breaths, then breathe out and hold as long as is comfortable. {rounds} rounds.'**
   String breathRetentionHow(int breaths, int rounds);
-
-  /// No description provided for @breathRetentionSafe.
-  ///
-  /// In en, this message translates to:
-  /// **'Sit or lie down, never in water or while driving.'**
-  String get breathRetentionSafe;
 
   /// No description provided for @breathFast.
   ///

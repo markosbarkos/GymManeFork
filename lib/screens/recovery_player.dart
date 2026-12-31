@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
 import '../models/recovery.dart';
@@ -16,42 +15,10 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/look_kit.dart';
+import '../widgets/recovery_kit.dart';
 import '../widgets/ui_kit.dart';
 
 bool get _sound => fit.alarmStyle != 'vibrate';
-
-class RecoveryTip extends StatelessWidget {
-  const RecoveryTip({super.key, this.extra});
-
-  final String? extra;
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-      decoration: BoxDecoration(
-        color: gc.bgRaised2,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: gc.warn.withValues(alpha: 0.5)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(PhosphorIconsRegular.info, size: 16, color: gc.warn),
-          const SizedBox(width: 8),
-          Expanded(child: Text(t.recoveryTipTitle, style: AppTheme.f(14, weight: FontWeight.w800, color: gc.text))),
-        ]),
-        const SizedBox(height: 6),
-        Text(extra == null ? t.recoveryTipBody : '$extra ${t.recoveryTipBody}',
-            style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.45)),
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: LinkButton(t.recoveryTipOk, onTap: fit.seeRecoveryTip, color: gc.text, size: 13.5),
-        ),
-      ]),
-    );
-  }
-}
 
 class FeelPicker extends StatelessWidget {
   const FeelPicker({super.key, required this.value, required this.onChanged});
@@ -432,7 +399,7 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   }
 
   double _scale(String phase, double p) {
-    const lo = 0.56, hi = 1.0;
+    const lo = _least, hi = 1.0;
     final e = Curves.easeInOut.transform(p.clamp(0.0, 1.0));
     return switch (phase) {
       'in' => lo + (hi - lo) * e,
@@ -444,7 +411,6 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
 
   void _start() {
     if (_ticker.isActive) return;
-    if (_retention) fit.seeRecoveryTip();
     ScreenAwake.hold(this, true);
     setState(() {
       _elapsed = _raw = _gone = Duration.zero;
@@ -491,75 +457,79 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
 
   String _numbers(BreathPattern p) => [p.inhale, if (p.hold > 0) p.hold, p.exhale, if (p.rest > 0) p.rest].join('-');
 
-  Widget _circle(GymColors gc, double scale, String title, String sub) => SizedBox(
-        height: 250,
-        child: Stack(alignment: Alignment.center, children: [
-          Container(
-            width: 230,
-            height: 230,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: gc.text.withValues(alpha: 0.12), width: 1.5),
-            ),
-          ),
-          Transform.scale(
-            scale: scale,
-            child: Container(
-              width: 230,
-              height: 230,
+  static const _ring = 230.0;
+  static const _least = 0.56;
+
+  Widget _circle(GymColors gc, double scale, String title, String sub) => MediaQuery.withNoTextScaling(
+        child: SizedBox(
+          height: 250,
+          child: Stack(alignment: Alignment.center, children: [
+            Container(
+              width: _ring,
+              height: _ring,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: gc.text.withValues(alpha: 0.07),
-                border: Border.all(color: gc.text.withValues(alpha: 0.55), width: 2),
+                border: Border.all(color: gc.text.withValues(alpha: 0.12), width: 1.5),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 40),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                child: Text(title,
-                    key: ValueKey(title),
-                    textAlign: TextAlign.center,
-                    style: AppTheme.f(21, weight: FontWeight.w800, color: gc.text, height: 1.15)),
+            Transform.scale(
+              scale: scale,
+              child: Container(
+                width: _ring,
+                height: _ring,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: gc.text.withValues(alpha: 0.07),
+                  border: Border.all(color: gc.text.withValues(alpha: 0.55), width: 2),
+                ),
               ),
-              if (sub.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Ltr(child: Text(sub, style: AppTheme.f(15, weight: FontWeight.w700, color: gc.textSecondary))),
-              ],
-            ]),
-          ),
-        ]),
+            ),
+            SizedBox(
+              width: _ring * _least * 0.86,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: SizedBox(
+                    key: ValueKey(title),
+                    width: double.infinity,
+                    child: Text(title,
+                        textAlign: TextAlign.center,
+                        style: AppTheme.f(18, weight: FontWeight.w800, color: gc.text, height: 1.15)),
+                  ),
+                ),
+                if (sub.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Ltr(child: Text(sub, style: AppTheme.f(15, weight: FontWeight.w700, color: gc.textSecondary))),
+                ],
+              ]),
+            ),
+          ]),
+        ),
       );
 
-  Widget _setup(GymColors gc) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SegToggle([
-              for (final p in kBreathPatterns) SegOption(breathName(p.id), p.id == _mode, () => setState(() => _mode = p.id)),
-              SegOption(t.breathRetention, _retention, () => setState(() => _mode = 'retention')),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 10),
-        if (!_retention)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: SegToggle([
-              for (final m in _lengths) SegOption('$m min', m == _minutes, () => setState(() => _minutes = m)),
-            ]),
-          )
-        else
-          Text(t.breathRetentionHow(_breaths, _rounds),
-              style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
-        if (_retention && !fit.recoveryTipSeen) ...[
-          const SizedBox(height: 12),
-          RecoveryTip(extra: t.breathRetentionSafe),
-        ],
-      ]);
+  Widget _under(GymColors gc, String text) => Center(
+      child: Text(text, style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.textSecondary)));
+
+  Widget _setup(GymColors gc) => LayoutBuilder(builder: (context, box) {
+        final patterns = [
+          for (final p in kBreathPatterns) (p.id, breathName(p.id)),
+          ('retention', t.breathRetention),
+        ];
+        final size = evenSize(context, patterns.map((p) => p.$2), 15.5, (box.maxWidth - 8) / patterns.length - 13);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          LookSeg(patterns, value: _mode, onPick: (v) => setState(() => _mode = v), height: 48, size: size),
+          const SizedBox(height: 8),
+          if (!_retention)
+            LookSeg([for (final m in _lengths) (m, '$m min')],
+                value: _minutes, onPick: (v) => setState(() => _minutes = v), height: 48, size: size)
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+              child: Text(t.breathRetentionHow(_breaths, _rounds),
+                  style: AppTheme.f(14, weight: FontWeight.w600, color: gc.textSecondary, height: 1.35)),
+            ),
+        ]);
+      });
 
   Widget _moving(GymColors gc) {
     final best = fit.bestHoldSec;
@@ -569,7 +539,7 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
         final remaining = Duration(minutes: _minutes) - _elapsed;
         return Column(children: [
           _circle(gc, _scale(phase, progress), _phaseLabel(phase), '$left'),
-          Ltr(child: Text(clockOf(remaining.inSeconds + 1), style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textTertiary))),
+          Ltr(child: _under(gc, clockOf(remaining.inSeconds + 1))),
         ]);
       case _Step.fast:
         final ms = _inStep.inMilliseconds;
@@ -577,18 +547,17 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
         final scale = p < 0.5 ? _scale('in', p * 2) : _scale('out', (p - 0.5) * 2);
         return Column(children: [
           _circle(gc, scale, t.breathFast, '${math.min(_breaths, ms ~/ _breathMs + 1)} / $_breaths'),
-          Text(t.recoveryRoundOf(_round + 1, _rounds), style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textTertiary)),
+          _under(gc, t.recoveryRoundOf(_round + 1, _rounds)),
         ]);
       case _Step.hold:
         return Column(children: [
-          _circle(gc, 0.56, t.breathHoldOut, clockOf(_inStep.inSeconds)),
-          Text(best > 0 ? t.recoveryBestHold(clockOf(best)) : t.recoveryRoundOf(_round + 1, _rounds),
-              style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textTertiary)),
+          _circle(gc, _least, t.breathHoldOut, clockOf(_inStep.inSeconds)),
+          _under(gc, best > 0 ? t.recoveryBestHold(clockOf(best)) : t.recoveryRoundOf(_round + 1, _rounds)),
         ]);
       case _Step.recover:
         return Column(children: [
           _circle(gc, 1.0, t.breathRecover, '${_recoverSec - _inStep.inSeconds}'),
-          Text(t.recoveryRoundOf(_round + 1, _rounds), style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textTertiary)),
+          _under(gc, t.recoveryRoundOf(_round + 1, _rounds)),
         ]);
       default:
         return const SizedBox.shrink();
@@ -603,8 +572,10 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
     switch (_step) {
       case _Step.done:
         body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _circle(gc, 0.56, t.breathDone, _holds.isEmpty ? clockOf(_elapsed.inSeconds) : t.recoveryBestHold(clockOf(_holds.fold(0, math.max)))),
-          if (!widget.minute)
+          _circle(gc, _least, t.breathDone, clockOf(_elapsed.inSeconds)),
+          if (_holds.isNotEmpty) _under(gc, t.recoveryBestHold(clockOf(_holds.fold(0, math.max)))),
+          if (!widget.minute) ...[
+            const SizedBox(height: 18),
             FeelPicker(
               value: _feel,
               onChanged: (v) {
@@ -612,20 +583,20 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
                 if (_savedId != null) fit.setRecoveryFeel(_savedId!, v);
               },
             ),
+          ],
         ]);
       case _Step.idle:
         body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _setup(gc),
           const SizedBox(height: 10),
-          _circle(gc, 0.56, _retention ? t.breathRetention : _numbers(_pattern), ''),
+          _circle(gc, _least, _retention ? t.breathRetention : _numbers(_pattern), ''),
         ]);
       default:
         body = RepaintBoundary(child: ValueListenableBuilder(valueListenable: _frame, builder: (_, _, _) => _moving(gc)));
     }
     return AppSheet(children: [
-      SheetTitle(widget.minute ? t.breathRelease : t.recoveryKindBreath,
-          subtitle: widget.minute ? null : t.recoveryDescBreath),
-      const SizedBox(height: 14),
+      const RecoveryHead('breath'),
+      const SizedBox(height: 16),
       AnimatedSize(
         duration: const Duration(milliseconds: 260),
         curve: Curves.easeOutCubic,

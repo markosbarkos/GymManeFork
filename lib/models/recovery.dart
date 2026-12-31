@@ -26,10 +26,6 @@ String recoverySummary(({int heat, int cold, int rest, int rounds}) d) => [
       if (d.rounds > 1) t.recoveryRoundsCount(d.rounds),
     ].join(' · ');
 
-const List<String> kHeatKinds = ['sauna', 'contrast'];
-
-const List<String> kColdKinds = ['cold', 'contrast'];
-
 class BreathPattern {
   const BreathPattern(this.id, this.inhale, this.hold, this.exhale, this.rest);
 

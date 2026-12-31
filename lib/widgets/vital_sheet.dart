@@ -288,7 +288,7 @@ class _VitalSheetState extends State<_VitalSheet> {
               StressHelp.workout => PhosphorIconsFill.barbell,
               StressHelp.sleep => PhosphorIconsFill.moon,
               StressHelp.breathing => PhosphorIconsFill.wind,
-              StressHelp.sauna => PhosphorIconsFill.fire,
+              StressHelp.sauna => PhosphorIconsFill.thermometerHot,
               StressHelp.cold => PhosphorIconsFill.snowflake,
             },
             color: switch (f.help) {

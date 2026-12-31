@@ -158,11 +158,14 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 ## 11. Muscles, recovery and Ready to train (Works)
 
 - **Muscles:** a body map. "Resting" shows red to yellow while a muscle rests and green when it is ready; "Trained" shows the week. A tap on a muscle tells when it is ready and lists every reason with its hours ("Basic rest 48 h, Hard workout +24 h"), and which data was missing.
-- **Tools on the same page:** sauna, cold, contrast, breathing (box, relax, even, guided breaths) and stretches, each with a timer, a goal per week for heat and cold, and past sessions.
+- **Tools on the same page:** sauna, cold, contrast, breathing (box, relax, even, retention) and stretches, each with a timer, a goal per week for heat and cold, and past sessions. All five have the same quiet icon square.
+- **Sauna, cold, contrast:** the sheet opens with the values, a ruler for the picked value, "Start timer" and "Log without the timer". Nothing to read or to close first. A note and "How did it feel?" are there when you log without the timer and when you tap a past session. The longest cold and the longest hold stand under "Past sessions".
+- **Breathing:** two pills over the whole width, the pattern and the minutes. Retention has one sentence instead of the minutes. The words in the ring always stay inside its smallest circle.
+- **Safety** (water, dizziness, never alone, breath holding, heart and blood pressure) is a topic of Help in Settings, found by "sauna", "cold" or "dizzy". Retention itself says "Sit or lie down".
 - **Ready to train:** a number from 0 to 100 with "Train hard", "Go easy" or "Rest today", one or two sentences why, and where today sits in the person's usual range for sleep, resting heart rate, HRV and stress. It needs about 14 nights first and says how many it has.
 - **The rules** with all numbers are in [ARCHITECTURE.md](ARCHITECTURE.md), section 9. The sources are in `CREDITS.md`.
-- **Inside:** `recovery_screen.dart`, `recovery_player.dart`, `muscle_rest_card.dart`, `ready_screen.dart`, `ready_card.dart`, `muscle_rest.dart`, `rest_state.dart`, `ready_score.dart`, `stress_help.dart`.
-- **Tests:** `muscle_rest`, `muscles`, `readiness`, `ready_score`, `recovery`, `live_recovery`, `stress_help`.
+- **Inside:** `recovery_screen.dart`, `recovery_player.dart`, `recovery_kit.dart`, `muscle_rest_card.dart`, `ready_screen.dart`, `ready_card.dart`, `muscle_rest.dart`, `rest_state.dart`, `ready_score.dart`, `stress_help.dart`.
+- **Tests:** `muscle_rest`, `muscles`, `readiness`, `ready_score`, `recovery`, `recovery_look`, `live_recovery`, `stress_help`.
 
 ## 12. Food (Works)
 

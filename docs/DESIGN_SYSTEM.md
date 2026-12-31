@@ -228,6 +228,7 @@ Density: one main thing per screen. If a page needs scrolling before the main bu
 - **Phosphor icons** (`phosphoricons_flutter`). `Regular` for navigation and actions, `Fill` for picked states, coloured icons in rows and the play, pause and skip keys, `Bold` for small marks (carets, plus, minus, dots, question mark).
 - Sizes: 24 to 25 in top bars and docks, 19 to 23 in rows, 14 to 17 for carets and small marks, 38 in big tiles.
 - A few drawn icons live in `lib/widgets/svg_icon.dart` (`Ic`). Do not add more if Phosphor has one.
+- Recovery: `thermometerHot` sauna, `snowflake` cold, `circleHalf` contrast, `wind` breathing. `Bold` in the tint of the place, never coloured pictures (the owner, 2026-12-31).
 - One icon, one meaning. The caret points the way a tap goes. A question mark explains. Three dots hold everything that is not needed at first.
 
 ## 9. Pictures and drawings
@@ -271,6 +272,8 @@ Use these before you write a new one. New screens use the first table. The secon
 | `AppSheet` with `SheetTitle` | the body of every sheet, opened with `showAppSheet` |
 | `OptionGroup` with `OptionItem` | a list of actions or options |
 | `LineTile`, `NavTile` | a row with a coloured icon, value and optional caret |
+| `IconSquare` | the 46 square with a 25 icon of `NavTile`, also alone. `RecoveryIcon` and `RecoveryHead` (`recovery_kit.dart`) put it on the recovery page and at the top of its sheets |
+| `evenSize` (`recovery_kit.dart`) | one letter size for labels side by side, so that a long one never shrinks alone |
 | `ToolRow`, `ToolGroup`, `StepperControl`, `SegToggle`, `TinySwitch` | settings |
 | `PrimaryButton`, `GhostButton`, `LinkButton`, `Pill` | buttons |
 | `SearchField` | search |

@@ -77,6 +77,21 @@ class LineTile extends StatelessWidget {
   }
 }
 
+class IconSquare extends StatelessWidget {
+  const IconSquare(this.icon, {super.key, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 46,
+        height: 46,
+        decoration: BoxDecoration(color: context.gc.bgRaised2, borderRadius: BorderRadius.circular(15)),
+        child: Icon(icon, size: 25, color: color),
+      );
+}
+
 class NavTile extends StatelessWidget {
   const NavTile({super.key, required this.icon, required this.color, required this.label, this.note, required this.onTap});
 
@@ -99,12 +114,7 @@ class NavTile extends StatelessWidget {
           padding: const EdgeInsetsDirectional.fromSTEB(12, 11, 18, 11),
           decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(28)),
           child: Row(children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(15)),
-              child: Icon(icon, size: 25, color: color),
-            ),
+            IconSquare(icon, color: color),
             const SizedBox(width: 13),
             Expanded(
               child: FitText(label, style: AppTheme.f(16, weight: FontWeight.w700, color: gc.text)),

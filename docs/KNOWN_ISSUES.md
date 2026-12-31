@@ -51,7 +51,7 @@ Still true: body temperature, floors and elevation are in the code but cannot be
 | GitHub warns about old building steps (`checkout@v4`, `setup-java@v4` and others use Node 20) | `.github/workflows/apk.yml` | Raise the numbers when a build fails because of it, and make a test build |
 | No releases | GitHub | APKs are only build artifacts and disappear after 90 days |
 | Guides for the watch, server and AI access describe the original | `WEAR.md`, `SELFHOST.md`, `MCP.md` | Leave them |
-| Unused code | `lib/widgets/tool_art.dart`; `kHeatKinds` and `kColdKinds` in `lib/models/recovery.dart`; `reportHasNutrition` in `lib/services/report_content.dart`; `askLink` and `openNoteLink` in `lib/widgets/dialogs.dart` | Delete with the next change in that area |
+| Unused code | `lib/widgets/tool_art.dart`; `reportHasNutrition` in `lib/services/report_content.dart`; `askLink` and `openNoteLink` in `lib/widgets/dialogs.dart` | Delete with the next change in that area |
 | 8 style hints of the analyzer | `figure_engine.dart` (4), `course_state.dart` (2), `nutrition_state.dart` (1), `profile_facts.dart` (1) | Harmless. Must not become more |
 | Two generations of design | listed in section 17 of `docs/DESIGN_SYSTEM.md` | Page by page, when one is rebuilt anyway |
 

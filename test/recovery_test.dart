@@ -127,7 +127,6 @@ void main() {
     fit.addRecovery(kind: 'breath', sec: 600, pattern: 'retention', holds: [62, 95, 80]);
     fit.addRecovery(kind: 'sauna', sec: 1800, restSec: 600, rounds: 3);
     fit.setRecoveryFeel(e.id, 4);
-    fit.seeRecoveryTip();
     expect(fit.bestColdSec, 190);
     expect(fit.bestHoldSec, 95);
     final saved = fit.toJson();
@@ -135,7 +134,6 @@ void main() {
     fit.applyBackup(saved);
     expect(fit.heatGoalMin, 45);
     expect(fit.coldGoalMin, 15);
-    expect(fit.recoveryTipSeen, isTrue);
     expect(fit.recovery.firstWhere((x) => x.kind == 'cold').feel, 4);
     expect(fit.recovery.firstWhere((x) => x.kind == 'breath').holds, [62, 95, 80]);
     expect(fit.recovery.firstWhere((x) => x.kind == 'sauna').restSec, 600);
@@ -839,7 +837,7 @@ void main() {
 
     testWidgets('cambiar solo las rondas cuenta con el tiempo exacto de cada una', (tester) async {
       await openSheet(tester, 'sauna', entry: log('sauna', 990, restSec: 400, rounds: 3));
-      await tester.tap(find.text(t.recoveryRounds.toUpperCase()));
+      await tester.tap(find.text(t.recoveryRounds));
       await settle(tester, 4);
       await slide(tester, 1);
       await save(tester);

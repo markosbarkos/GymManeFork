@@ -5,7 +5,6 @@ mixin RecoveryState on FitCore, StatsState {
   static const defaultColdGoal = 11;
 
   bool recoveryOn = true;
-  bool recoveryTipSeen = false;
   int heatGoalMin = defaultHeatGoal;
   int coldGoalMin = defaultColdGoal;
   final List<RecoveryEntry> recovery = [];
@@ -25,7 +24,6 @@ mixin RecoveryState on FitCore, StatsState {
 
   void loadRecovery(Map<String, dynamic>? j) {
     recoveryOn = !(j?['off'] as bool? ?? false);
-    recoveryTipSeen = j?['tip'] as bool? ?? false;
     heatGoalMin = ((j?['hg'] as num?)?.toInt() ?? defaultHeatGoal).clamp(0, 1000);
     coldGoalMin = ((j?['cg'] as num?)?.toInt() ?? defaultColdGoal).clamp(0, 1000);
     recovery
@@ -39,7 +37,6 @@ mixin RecoveryState on FitCore, StatsState {
 
   Map<String, dynamic> recoveryJson() => {
         if (!recoveryOn) 'off': true,
-        if (recoveryTipSeen) 'tip': true,
         if (heatGoalMin != defaultHeatGoal) 'hg': heatGoalMin,
         if (coldGoalMin != defaultColdGoal) 'cg': coldGoalMin,
         if (recovery.isNotEmpty) 'log': recovery.map((e) => e.toJson()).toList(),
@@ -171,13 +168,6 @@ mixin RecoveryState on FitCore, StatsState {
   void setRecoveryGoals({int? heat, int? cold}) {
     if (heat != null) heatGoalMin = heat.clamp(0, 1000);
     if (cold != null) coldGoalMin = cold.clamp(0, 1000);
-    _persist();
-    notifyListeners();
-  }
-
-  void seeRecoveryTip() {
-    if (recoveryTipSeen) return;
-    recoveryTipSeen = true;
     _persist();
     notifyListeners();
   }

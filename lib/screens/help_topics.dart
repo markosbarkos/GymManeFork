@@ -65,6 +65,7 @@ List<HelpTopic> helpTopics() {
     HelpTopic('custom', t.helpCustomQ, t.helpCustomA(titleCase(t.newExercise)), go: fit.goExercises),
     HelpTopic('warmup', t.helpWarmupQ, t.helpWarmupA(own, t.autoWarmup),
         go: fit.goExercises),
+    if (fit.recoveryOn) HelpTopic('recovery', t.helpRecoveryQ, t.helpRecoveryA, go: fit.goRecovery),
     HelpTopic('pass', t.helpPassQ, t.helpPassA(t.gymPass, s('home')), section: 'home', row: t.gymPass),
     if (!kIsWeb && Platform.isAndroid)
       HelpTopic('steps', t.helpStepsQ, t.helpStepsA(health(t.stepsSetting), s('home')),
