@@ -208,6 +208,28 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('QA-220 a double tap on the bin of a free time takes away one time', (tester) async {
+    fit.resetAllData();
+    fit.completeOnboarding();
+    const times = [(from: 420, to: 480), (from: 700, to: 760), (from: 1000, to: 1100)];
+    for (final gap in const [40, 120, 250]) {
+      fit.setFreeWeek(times.fold(const FreeWeek(), (week, time) => week.put(0, time)));
+      fit.resetRoute('home');
+      fit.pushRoute('setup/free');
+      await open(tester, size: const Size(384, 832));
+      final bin = tester.getCenter(find.byIcon(PhosphorIconsRegular.trash).first);
+      await tester.tapAt(bin);
+      await tester.pump(Duration(milliseconds: gap));
+      await tester.tapAt(bin);
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      expect(fit.freeWeek[0], times.sublist(1), reason: '$gap ms');
+      await tap(tester, find.byIcon(PhosphorIconsRegular.trash).first);
+      expect(fit.freeWeek[0], times.sublist(2), reason: 'a later tap still works');
+      await tester.pumpWidget(const SizedBox());
+    }
+    await close(tester);
+  });
+
   group('hueco del teclado que se queda puesto', () {
     Widget host(ValueNotifier<double> seen) => MaterialApp(
           builder: (context, child) => KeyboardGuard(child: child!),

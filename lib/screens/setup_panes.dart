@@ -15,6 +15,7 @@ import '../widgets/keyboard_guard.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/paste_back.dart';
+import '../widgets/tap_once.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/wheels.dart';
 
@@ -53,7 +54,7 @@ class SetupPane extends StatefulWidget {
   State<SetupPane> createState() => SetupPaneState();
 }
 
-class SetupPaneState extends State<SetupPane> {
+class SetupPaneState extends State<SetupPane> with TapOnce {
   final _find = TextEditingController();
   int _day = 0;
   int _shake = 0;
@@ -385,7 +386,7 @@ class SetupPaneState extends State<SetupPane> {
             size: 21,
             color: gc.textSecondary,
             label: t.removeTime('$from ${t.timeBetween} $to'),
-            onTap: () => fit.setFreeWeek(fit.freeWeek.drop(_day, time))),
+            onTap: () => once(() => fit.setFreeWeek(fit.freeWeek.drop(_day, time)))),
         const SizedBox(width: 6),
       ]),
     );
