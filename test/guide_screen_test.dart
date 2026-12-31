@@ -159,6 +159,40 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('QA-069e two quick taps on Continue or back count as one', (tester) async {
+    await open(tester, sets: true);
+    final id = fit.createRoutine('Pair');
+    for (final ex in [push, fly]) {
+      fit.toggleRoutineExercise(id, ex);
+    }
+    fit.toggleChain(id, push);
+    fit.startRoutine(fit.routineById(id)!);
+    await show(tester);
+    int done() => fit.session!.exercises.expand((e) => e.sets).where((st) => st.done).length;
+    Future<void> twice(Finder what) async {
+      await tester.tap(what);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tap(what);
+      await wait(tester, 0.6);
+    }
+
+    await twice(find.text('Continue'));
+    expect((done(), fit.currentExercise!.id, fit.guide!.phase), (1, fly, Phase.work), reason: 'nobody did the second one');
+    await twice(find.text('Continue'));
+    expect((done(), fit.guide!.phase), (2, Phase.rest), reason: 'the break is not skipped');
+    await tap(tester, find.text('Continue'));
+    expect((done(), fit.currentExercise!.id, fit.guide!.phase), (2, push, Phase.work));
+    await twice(find.byIcon(PhosphorIconsFill.skipBack));
+    expect((done(), fit.currentExercise!.id), (1, fly));
+    await tap(tester, find.text('Continue'));
+    expect(fit.guide!.phase, Phase.rest);
+    await wait(tester, fit.guide!.leftMs / 1000 + 0.1);
+    expect((done(), fit.guide!.phase), (2, Phase.work));
+    await tap(tester, find.text('Continue'), 0.1);
+    expect((done(), fit.guide!.phase), (2, Phase.work), reason: 'the break ended just before the tap that should end it');
+    await close(tester);
+  });
+
   testWidgets('with weights there is a button for doing fewer', (tester) async {
     await open(tester, sets: true);
     run([bench]);

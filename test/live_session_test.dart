@@ -166,6 +166,20 @@ void main() {
       expect(fit.sessionPaused, false);
     });
 
+    test('QA-069e two quick taps on Continue in the notification log one set', () async {
+      fit.discardSession();
+      fit.setBySets(true);
+      fit.startPicking();
+      fit.togglePick('I4hDWkc');
+      fit.startSession();
+      LiveWorkout.tapped('skip');
+      LiveWorkout.tapped('skip');
+      expect((fit.guide!.phase, fit.sessionSetCount.done), (Phase.rest, 1));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      LiveWorkout.tapped('skip');
+      expect((fit.guide!.phase, fit.guide!.set), (Phase.work, 1));
+    });
+
     test('skip counts when the app was killed before it could act', () {
       killAndReopen();
       final g = fit.guide!;
