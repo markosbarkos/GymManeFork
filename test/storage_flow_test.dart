@@ -16,6 +16,7 @@ import 'package:gymmane/services/band_job.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/media_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
+import 'package:gymmane/services/rest_alarm.dart';
 import 'package:gymmane/services/xiaomi_cloud.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:sync/sync.dart';
@@ -138,6 +139,44 @@ void main() {
     x.offline = false;
     await fit.refreshXiaomi(force: true);
     expect(fit.stepsOnDay(day(1)), 1500);
+  });
+
+  test('QA-115 a fast or a photo reminder that is taken back at once leaves no alert', () async {
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final shown = <int>{};
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final args = call.arguments;
+      switch (call.method) {
+        case 'initialize':
+          return true;
+        case 'cancel':
+          shown.remove((args as Map)['id']);
+        case 'show' || 'zonedSchedule':
+          shown.add((args as Map)['id'] as int);
+      }
+      return Future<Object?>.delayed(const Duration(milliseconds: 2), () => null);
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await RestAlarm.instance.init();
+    final alerts = ProgressReminder.instance..enabled = true;
+    addTearDown(() => alerts.enabled = false);
+    final now = DateTime.now();
+    for (var wait = 0; wait < 16; wait++) {
+      final showing = alerts.showFast(now, now.add(const Duration(hours: 16)));
+      final planning = alerts.scheduleFor(shiftDays(now, 30), 30);
+      await Future<void>.delayed(Duration(milliseconds: wait));
+      await Future.wait([alerts.cancelFast(), alerts.cancel(), showing, planning]);
+      expect(shown, isEmpty, reason: 'taken back after $wait ms');
+    }
+    await Future.wait([
+      for (var i = 0; i < 2; i++) ...[
+        alerts.showFast(now, now.add(const Duration(hours: 16))),
+        alerts.scheduleFor(shiftDays(now, 30), 30),
+      ],
+    ]);
+    expect(shown, {1002, 1004, 1005});
   });
 
   for (final gate in ['readMetric', 'readSteps', 'metricsGranted']) {
