@@ -13,13 +13,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
-  const audio = MethodChannel('xyz.luan/audioplayers'), all = MethodChannel('xyz.luan/audioplayers.global');
+  const audio = MethodChannel('xyz.luan/audioplayers'), all = MethodChannel('xyz.luan/audioplayers.global'),
+      allEvents = MethodChannel('xyz.luan/audioplayers.global/events');
   final ringing = <String>{};
 
   setUp(() async {
     ringing.clear();
     messenger
       ..setMockMethodCallHandler(all, (_) async => null)
+      ..setMockMethodCallHandler(allEvents, (_) async => null)
       ..setMockMethodCallHandler(audio, (call) async {
         final id = (call.arguments as Map)['playerId'] as String;
         final channel = 'xyz.luan/audioplayers/events/$id';
@@ -50,7 +52,8 @@ void main() {
     RestAlarm.instance.customSoundPath = null;
     messenger
       ..setMockMethodCallHandler(audio, null)
-      ..setMockMethodCallHandler(all, null);
+      ..setMockMethodCallHandler(all, null)
+      ..setMockMethodCallHandler(allEvents, null);
   });
 
   test('QA-149d an own alarm sound stops ringing when the workout is paused, finished or thrown away', () async {
