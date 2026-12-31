@@ -35,11 +35,10 @@ class DrawnFace extends StatelessWidget {
 }
 
 class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar({super.key, this.size = 52, this.hat = false, this.hatGone = 0});
+  const ProfileAvatar({super.key, this.size = 52, this.hat = false});
 
   final double size;
   final bool hat;
-  final double hatGone;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(listenable: fit, builder: (context, _) => _avatar(context));
@@ -59,7 +58,7 @@ class ProfileAvatar extends StatelessWidget {
           ? DrawnFace(fit.profile.art.isEmpty ? kFaces.first : fit.profile.art, size: size)
           : Image(image: MemoryImage(bytes), fit: BoxFit.cover, gaplessPlayback: true),
     );
-    if (!hat || !fit.festive || hatGone >= 1) return photo;
+    if (!hat || !fit.festive) return photo;
     final r = size / 2;
     final s = r * 1.34;
     const theta = 0.62;
@@ -70,23 +69,16 @@ class ProfileAvatar extends StatelessWidget {
     const ox = 0.023, oy = 0.267;
     final rx = (ox * math.cos(phi) - oy * math.sin(phi)) * s;
     final ry = (ox * math.sin(phi) + oy * math.cos(phi)) * s;
-    final g = Curves.easeIn.transform(hatGone.clamp(0.0, 1.0));
     return Stack(clipBehavior: Clip.none, children: [
       photo,
       Positioned(
-        left: px - rx - s / 2 + g * s * 0.55,
-        top: py - ry - s / 2 - g * s * 0.9,
+        left: px - rx - s / 2,
+        top: py - ry - s / 2,
         child: IgnorePointer(
-          child: Opacity(
-            opacity: 1 - Curves.easeInQuad.transform(hatGone.clamp(0.0, 1.0)),
-            child: Transform.rotate(
-              angle: phi + g * 0.9,
-              child: Transform.scale(
-                scale: 1 - g * 0.15,
-                child: Image.asset('assets/seasonal/santa_hat.webp',
-                    width: s, height: s, filterQuality: FilterQuality.medium, gaplessPlayback: true),
-              ),
-            ),
+          child: Transform.rotate(
+            angle: phi,
+            child: Image.asset('assets/seasonal/santa_hat.webp',
+                width: s, height: s, filterQuality: FilterQuality.medium, gaplessPlayback: true),
           ),
         ),
       ),

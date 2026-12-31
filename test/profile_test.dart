@@ -4,10 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/models/nutrition.dart';
 import 'package:gymmane/models/profile.dart';
 import 'package:gymmane/models/workout.dart';
+import 'package:gymmane/screens/profile_screen.dart';
 import 'package:gymmane/screens/recap_screen.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
+import 'package:gymmane/widgets/profile_avatar.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -189,5 +192,120 @@ void main() {
     leap.age = leap.age + 1;
     expect(leap.birthday, DateTime(1999, 2, 28));
     expect(Profile.fromJson({'born': 1990}).birthday, isNull);
+  });
+
+  group('QA-120 pulling the profile page down', () {
+    Future<Offset Function()> open(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(384, 832);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      fit.nutritionBeta = false;
+      await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Scaffold(body: ProfileScreen())));
+      await tester.pump(const Duration(seconds: 2));
+      final camera = find.byIcon(PhosphorIconsRegular.camera).first;
+      return () => tester.getCenter(find.byType(ProfileAvatar)) - tester.getCenter(camera);
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    }
+
+    testWidgets('the picture stays by its camera button in every frame', (tester) async {
+      final place = await open(tester);
+      final home = tester.getCenter(find.byType(ProfileAvatar));
+      final rest = place();
+      final g = await tester.startGesture(const Offset(192, 500));
+      final steps = [
+        for (var i = 0; i < 60; i++) const Offset(0, 4),
+        for (var i = 0; i < 12; i++) Offset(i.isEven ? 1 : -1, i.isEven ? 1 : -1),
+        for (var i = 0; i < 4; i++) Offset.zero,
+        for (var i = 0; i < 20; i++) const Offset(0, -4),
+        for (var i = 0; i < 10; i++) const Offset(3, 2),
+      ];
+      var last = home;
+      for (final step in steps) {
+        await g.moveBy(step);
+        await tester.pump(const Duration(milliseconds: 8));
+        expect(find.byType(ProfileAvatar), findsOneWidget);
+        final at = tester.getCenter(find.byType(ProfileAvatar));
+        expect((place() - rest).distance, lessThan(0.01));
+        expect(at.dx, moreOrLessEquals(home.dx, epsilon: 0.01));
+        expect((at - last).distance, lessThanOrEqualTo(step.dy.abs() + 0.01), reason: 'never faster than the finger');
+        last = at;
+      }
+      expect(last.dy, greaterThan(home.dy + 10), reason: 'the page follows the finger');
+      for (var i = 0; i < 40; i++) {
+        await g.moveBy(Offset(0, i.isEven ? 6 : -6));
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      expect(tester.getCenter(find.byType(ProfileAvatar)).dy, moreOrLessEquals(last.dy, epsilon: 0.01),
+          reason: 'a trembling finger does not make it creep');
+      await g.up();
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect((place() - rest).distance, lessThan(0.01));
+      }
+      expect(tester.getCenter(find.byType(ProfileAvatar)), home);
+      expect(find.byType(RecapScreen), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('pulling far and letting go still opens the month, and the page is back afterwards', (tester) async {
+      await open(tester);
+      final home = tester.getCenter(find.byType(ProfileAvatar));
+      final g = await tester.startGesture(const Offset(192, 100));
+      for (var i = 0; i < 70; i++) {
+        await g.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      await g.up();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(RecapScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(RecapScreen))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(RecapScreen), findsNothing);
+      expect(tester.getCenter(find.byType(ProfileAvatar)), home);
+      await close(tester);
+    });
+
+    testWidgets('a second finger, a sideways swipe or a taken away touch opens nothing', (tester) async {
+      await open(tester);
+      final home = tester.getCenter(find.byType(ProfileAvatar));
+      final side = await tester.startGesture(const Offset(60, 400));
+      for (var i = 0; i < 30; i++) {
+        await side.moveBy(const Offset(8, 3));
+        await tester.pump(const Duration(milliseconds: 8));
+        expect(tester.getCenter(find.byType(ProfileAvatar)), home);
+      }
+      await side.up();
+      await tester.pump(const Duration(seconds: 1));
+
+      final one = await tester.startGesture(const Offset(150, 100), pointer: 21);
+      final two = await tester.startGesture(const Offset(250, 100), pointer: 22);
+      for (var i = 0; i < 25; i++) {
+        await one.moveBy(const Offset(0, 4));
+        await two.moveBy(const Offset(0, 20));
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      final held = tester.getCenter(find.byType(ProfileAvatar));
+      expect(held.dy - home.dy, lessThan(40), reason: 'only the first finger pulls');
+      await two.up();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getCenter(find.byType(ProfileAvatar)), held);
+      for (var i = 0; i < 70; i++) {
+        await one.moveBy(const Offset(0, 9));
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      await one.cancel();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(RecapScreen), findsNothing);
+      expect(tester.getCenter(find.byType(ProfileAvatar)), home);
+      await close(tester);
+    });
   });
 }
