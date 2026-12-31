@@ -320,7 +320,7 @@ Sheets, dialogs and messages:
 - The keyboard lifts sheets by itself (`_KeyboardLift`), the bottom bar hides while typing.
 - **Small text needs 4.5 : 1 against its background.** `textSecondary` and `textTertiary` have that on pages and cards in every look (`test/theme_test.dart`). Do not put `textTertiary` on `bgRaised2` for anything that must be read.
 - Everything tappable is at least 24 × 24 with its room around it. Round icon keys are 36 × 36.
-- Everything tappable has a label for screen readers (`Semantics` with `button`, `label`, `selected` or `checked`). Icon-only buttons always need one. The phone checks also find buttons by these labels.
+- Everything tappable has a label for screen readers (`Semantics` with `button`, `label`, `selected` or `checked`). Icon-only buttons always need one. The phone checks also find buttons by these labels. With `excludeSemantics: true` the `Semantics` must get the same `onTap` as the detector below it, otherwise a screen reader or a switch has nothing to press.
 - Layouts use directional padding (`EdgeInsetsDirectional`, `AlignmentDirectional`).
 - Settings › General › More options › Performance offers Saver (no blur, calm motion, normal refresh rate), Balanced and Maximum. New effects must follow `blurEffects`, `fineEffects` and `calmMotion`.
 

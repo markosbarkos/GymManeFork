@@ -680,21 +680,24 @@ class _RecoverySheetState extends State<_RecoverySheet> {
     final f = _fields[i];
     final on = i == _active;
     final ink = !f.on ? gc.accent : (on ? gc.text : gc.textSecondary);
+    void pick() {
+      HapticFeedback.selectionClick();
+      setState(() {
+        _active = i;
+        f.on = true;
+      });
+    }
+
     return Semantics(
       button: true,
       selected: on,
       label: _label(f),
       value: f.on ? _value(f) : t.recoveryAdd,
       excludeSemantics: true,
+      onTap: pick,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () {
-          HapticFeedback.selectionClick();
-          setState(() {
-            _active = i;
-            f.on = true;
-          });
-        },
+        onTap: pick,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           padding: EdgeInsets.symmetric(vertical: 13, horizontal: side),

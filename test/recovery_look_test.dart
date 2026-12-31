@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -177,6 +178,37 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('QA-516 the value boxes can be pressed by a screen reader or a switch', (tester) async {
+    final handle = tester.ensureSemantics();
+    fit.addRecovery(kind: 'cold', sec: 150, date: DateTime(2026, 12, 1, 9));
+    final past = fit.recovery.single;
+    SemanticsNode box(String name) => tester.getSemantics(find.bySemanticsLabel(name));
+    for (final (kind, entry, names) in [
+      ('sauna', null, [t.recoveryMinutes, t.recoveryRest, t.recoveryTemp, t.recoveryRounds]),
+      ('cold', null, [t.recoveryGoal, t.recoveryTemp]),
+      ('contrast', null, [t.recoveryHeat, t.recoveryCold, t.recoveryRounds]),
+      ('cold', past, [t.recoveryMinutes, t.recoveryTemp]),
+    ]) {
+      await open(tester, (c) => showRecoverySheet(c, kind, entry: entry));
+      for (final name in names.reversed) {
+        final reason = '$kind ${entry == null ? 'new' : 'past'} $name';
+        final before = box(name);
+        expect(before.getSemanticsData().hasAction(SemanticsAction.tap), isTrue, reason: reason);
+        if (name == t.recoveryTemp) expect(before.value, t.recoveryAdd, reason: reason);
+        tester.semantics.tap(find.semantics.byLabel(name));
+        await settle(tester, 2);
+        final after = box(name);
+        expect(after.flagsCollection.isSelected, Tristate.isTrue, reason: reason);
+        for (final other in names.where((n) => n != name)) {
+          expect(box(other).flagsCollection.isSelected, Tristate.isFalse, reason: '$reason, $other');
+        }
+        if (name == t.recoveryTemp) expect(after.value, matches(RegExp(r'^\d+ °C$')), reason: reason);
+      }
+      await close(tester);
+    }
+    handle.dispose();
   });
 
   testWidgets('QA-513 the picked breathing pattern is whole at every width, text size and look', (tester) async {
