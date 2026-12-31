@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -191,6 +192,31 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 40));
       expect((tester.widget<CustomPaint>(inBig(drawn())).painter as dynamic).phase, isNot(phase));
+      await leave(tester);
+    });
+
+    testWidgets('QA-089r opening the shake page again and again leaves no pictures behind', (tester) async {
+      fit.fillShake(fit.shakeRecipes.first.items);
+      await open(tester, const Size(412, 892), null);
+      await real(tester);
+      var alive = 0;
+      ui.Image.onCreate = (_) => alive++;
+      ui.Image.onDispose = (_) => alive--;
+      addTearDown(() => ui.Image.onCreate = ui.Image.onDispose = null);
+      final page = tester.element(find.byType(NutritionScreen));
+      final after = <int>[];
+      for (var i = 0; i < 4; i++) {
+        showShakeBuilder(page);
+        await settle(tester);
+        await real(tester);
+        await tester.tap(find.text(t.shakeRecipes).last);
+        await settle(tester);
+        await real(tester);
+        Navigator.of(page).pop();
+        await settle(tester);
+        after.add(alive);
+      }
+      expect(after.last - after[1], lessThan(5), reason: '$after');
       await leave(tester);
     });
 

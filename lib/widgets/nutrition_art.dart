@@ -342,9 +342,11 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
   final _phase = ValueNotifier<double>(0);
   final _streams = <ImageStream>[];
   final _listeners = <ImageStreamListener>[];
-  ui.Image? _image;
-  ui.Image? _mask;
-  ui.Image? _texture;
+  final _loaded = <String, ImageInfo>{};
+  String get _maskAsset => widget.asset.replaceFirst('.webp', '-mask.webp');
+  ui.Image? get _image => _loaded[widget.asset]?.image;
+  ui.Image? get _mask => _loaded[_maskAsset]?.image;
+  ui.Image? get _texture => _loaded[widget.texture]?.image;
   ValueListenable<bool>? _scrolling;
   bool _front = true;
   Duration _last = Duration.zero;
@@ -471,9 +473,11 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
     _unlisten();
     final config = createLocalImageConfiguration(context);
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    void watch(String asset, void Function(ui.Image) set, {bool fit = true}) {
+    void watch(String asset, {bool fit = true}) {
       final l = ImageStreamListener((info, _) {
-        if (mounted) setState(() => set(info.image));
+        final old = _loaded[asset];
+        setState(() => _loaded[asset] = info);
+        if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
       });
       final provider = fit
           ? ResizeImage(AssetImage(asset), height: (widget.height * dpr).round(), policy: ResizeImagePolicy.fit)
@@ -482,10 +486,9 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
       _listeners.add(l);
     }
 
-    watch(widget.asset, (i) => _image = i);
-    watch(widget.asset.replaceFirst('.webp', '-mask.webp'), (i) => _mask = i);
-    final texture = widget.texture;
-    if (texture != null) watch(texture, (i) => _texture = i, fit: false);
+    watch(widget.asset);
+    watch(_maskAsset);
+    if (widget.texture case final texture?) watch(texture, fit: false);
   }
 
   @override
@@ -514,6 +517,9 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
     _scrolling?.removeListener(_sync);
     _entering?.removeStatusListener(_cameIn);
     _still?.dispose();
+    for (final info in _loaded.values) {
+      info.dispose();
+    }
     _spin.dispose();
     _phase.dispose();
     super.dispose();
