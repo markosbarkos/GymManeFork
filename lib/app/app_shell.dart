@@ -485,7 +485,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         final wide = DesktopScope.wideFor(MediaQuery.sizeOf(context).width);
         final cramped = MediaQuery.sizeOf(context).height < 480 &&
             (fit.route == 'make-course' || fit.route.startsWith('setup/'));
-        final parked = fit.sessionParked && !wide && fit.route != 'home' && !cramped;
+        final parked = fit.sessionParked && !wide && fit.route != 'home' && !cramped, pill = parked && !fit.choosing;
         final typing = MediaQuery.viewInsetsOf(context).bottom >= 60;
 
         return PopScope(
@@ -574,13 +574,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                       ? _CollapsedBar(progress: _collapse, title: _compactTitle())
                       : const SizedBox.shrink(),
                 ),
-                if (fit.showNav && !wide || parked && !typing)
+                if (fit.showNav && !wide || pill && !typing)
                   Positioned(
                     left: 0,
                     right: 0,
                     bottom: 0,
                     child: EdgeBlur(
-                        top: false, height: 128 + MediaQuery.viewPaddingOf(context).bottom + (parked && fit.showNav ? _pillSpace : 0)),
+                        top: false, height: 128 + MediaQuery.viewPaddingOf(context).bottom + (pill && fit.showNav ? _pillSpace : 0)),
                   ),
                 if (fit.showNav && !wide && !typing)
                   Positioned(
@@ -602,7 +602,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                     right: _navSide,
                     bottom: _navGap + (fit.showNav ? _NavBarState.height + 8 : 0) + MediaQuery.viewPaddingOf(context).bottom,
                     child: IgnorePointer(
-                      ignoring: !parked,
+                      ignoring: !pill,
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 320),
                         switchInCurve: Curves.easeOutCubic,
@@ -614,7 +614,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                             child: child,
                           ),
                         ),
-                        child: parked ? const _ParkedPill() : const SizedBox(width: double.infinity),
+                        child: pill ? const _ParkedPill() : const SizedBox(width: double.infinity),
                       ),
                     ),
                   ),

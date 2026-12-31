@@ -347,4 +347,98 @@ void main() {
     expect(find.text('2 picked'), findsOneWidget);
     await end(tester);
   });
+
+  testWidgets('QA-541 the bar of the paused workout waits while picking, so no tap there throws the picks away', (tester) async {
+    final ids = await open(tester);
+    fit.startWithExercises([ids[3]]);
+    fit.parkSession();
+    await tester.pumpAndSettle();
+    final paused = find.bySemanticsLabel(RegExp('^${t.resumeWorkout}'));
+    final place = tester.getCenter(find.text(t.paused.toUpperCase()));
+    expect(paused, findsOneWidget);
+
+    await hold(tester, ids[0]);
+    await tap(tester, ids[1]);
+    expect(find.text(t.paused.toUpperCase()), findsNothing);
+    await tester.tapAt(place);
+    await tester.pumpAndSettle();
+    expect((fit.route, fit.choosing), ('exercises', true));
+    expect(fit.sessionPicks, containsAll([ids[0], ids[1]]));
+
+    await press(tester, tab(t.cancel));
+    expect(find.text(t.paused.toUpperCase()), findsOneWidget, reason: 'X brings it back');
+    await hold(tester, ids[0]);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(t.paused.toUpperCase()), findsOneWidget, reason: 'back brings it back');
+    await away(tester, find.text(t.paused.toUpperCase()));
+    expect(fit.route, 'session');
+    fit.discardSession();
+    await end(tester);
+  });
+
+  for (final wide in [false, true]) {
+    testWidgets('QA-542 the bar keeps its number while it goes, and is not read any more${wide ? ', wide' : ''}', (tester) async {
+      DesktopScope.forceWide = wide;
+      addTearDown(() => DesktopScope.forceWide = false);
+      final reader = tester.ensureSemantics();
+      final ids = await open(tester, size: wide ? const Size(1280, 800) : const Size(412, 892));
+      final bar = find.byType(PickBar);
+      Finder key(String label) => find.descendant(of: bar, matching: find.bySemanticsLabel(label));
+      for (final (way, go) in [
+        ('X', () => tester.tap(key(t.cancel))),
+        ('back', () => tester.binding.handlePopRoute()),
+        ('Save', () async => fit.saveChosen('Garden')),
+      ]) {
+        await hold(tester, ids[0]);
+        await tap(tester, ids[1]);
+        expect(find.semantics.byLabel('2 picked'), findsOne, reason: way);
+        await go();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(fit.choosing, isFalse, reason: way);
+        expect(find.descendant(of: bar, matching: find.text('2 picked')), findsOneWidget, reason: way);
+        expect(find.text('0 picked'), findsNothing, reason: way);
+        expect(find.semantics.byLabel(RegExp(' picked')), findsNothing, reason: way);
+        await tester.pumpAndSettle();
+        expect(bar, findsNothing, reason: way);
+      }
+      await hold(tester, ids[2]);
+      expect(find.text('1 picked'), findsOneWidget, reason: 'the next time it counts from the start');
+      reader.dispose();
+      await end(tester);
+    });
+
+    testWidgets('QA-543 a screen reader reads the bar from left to right${wide ? ', wide' : ''}', (tester) async {
+      DesktopScope.forceWide = wide;
+      addTearDown(() => DesktopScope.forceWide = false);
+      final reader = tester.ensureSemantics();
+      final ids = await open(tester, size: wide ? const Size(1280, 800) : const Size(412, 892));
+      await hold(tester, ids[0]);
+      final read = [for (final n in tester.semantics.simulatedAccessibilityTraversal()) n.label];
+      final at = read.indexOf('1 picked');
+      expect(read.sublist(at, at + 4), ['1 picked', 'Save', t.startNow, t.cancel]);
+      expect(read.indexWhere((l) => l.contains(name(ids[1]))), lessThan(at), reason: 'the exercises come first');
+      reader.dispose();
+      await end(tester);
+    });
+  }
+
+  test('QA-544 cardio only is called Cardio, and beside other work it does not count for the name', () {
+    final run = [for (final e in fit.allExercises) if (fit.isCardio(e.id)) e.id];
+    final chest = fit.allExercises.firstWhere((e) => e.primary == 'chest' && !fit.isCardio(e.id)).id;
+    String named(List<String> ids) {
+      fit.stopChoosing();
+      ids.forEach(fit.startChoosing);
+      return fit.chosenName;
+    }
+
+    expect(run.length, greaterThan(2));
+    expect(named(run.take(1).toList()), 'Cardio');
+    expect(named(run), 'Cardio');
+    expect(named([run[0], chest, run[1]]), 'Chest');
+    named(run);
+    fit.saveChosen(fit.chosenName);
+    expect(named(run), 'Cardio 2');
+  });
 }

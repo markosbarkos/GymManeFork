@@ -269,7 +269,7 @@ Use these before you write a new one. New screens use the first table. The secon
 
 | Shared (`ui_kit.dart`, `line_tile.dart`, `sheet_page.dart`) | What it is |
 |---|---|
-| `PickBar` in `BarSwitch`, on `BarGlass` (`pick_bar.dart`) | what the bottom bar turns into while several things are picked: how many, Save, the main key, X at the end. `BarSwitch` changes what is in the bar and ignores taps until the change is over |
+| `PickBar` in `BarSwitch`, on `BarGlass` (`pick_bar.dart`) | what the bottom bar turns into while several things are picked: how many, Save, the main key, X at the end. `BarSwitch` changes what is in the bar and ignores taps until the change is over; what goes keeps its last words and is not read aloud any more. A screen reader reads it from left to right. The small bar of a paused workout is hidden meanwhile |
 | `AppSheet` with `SheetTitle` | the body of every sheet, opened with `showAppSheet` |
 | `OptionGroup` with `OptionItem` | a list of actions or options |
 | `LineTile`, `NavTile` | a row with a coloured icon, value and optional caret |

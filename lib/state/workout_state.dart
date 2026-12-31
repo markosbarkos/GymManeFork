@@ -334,16 +334,26 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
 
   String get chosenName {
     final count = <String, int>{};
+    var cardio = false;
     for (final id in sessionPicks) {
       final ex = exerciseById(id);
-      if (ex != null) count[ex.primary] = (count[ex.primary] ?? 0) + 1;
+      if (ex == null) continue;
+      if (isCardio(id)) {
+        cardio = true;
+      } else {
+        count[ex.primary] = (count[ex.primary] ?? 0) + 1;
+      }
     }
     final seat = {for (final (i, m) in count.keys.indexed) m: i};
     final muscles = count.keys.toList()
       ..sort((a, b) => count[a] == count[b] ? seat[a]!.compareTo(seat[b]!) : count[b]!.compareTo(count[a]!));
-    if (muscles.isEmpty) return t.newRoutineName;
+    if (muscles.isEmpty && !cardio) return t.newRoutineName;
     final family = {for (final m in muscles) muscleFamily(m)};
-    final name = muscles.length > 2 && family.length == 1 ? t.family(family.first) : musclesTitle(muscles);
+    final name = muscles.isEmpty
+        ? t.cardioFocus
+        : muscles.length > 2 && family.length == 1
+            ? t.family(family.first)
+            : musclesTitle(muscles);
     final taken = {for (final r in routines) r.name};
     if (!taken.contains(name)) return name;
     var n = 2;

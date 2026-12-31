@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
@@ -45,7 +46,10 @@ class BarSwitch extends StatelessWidget {
       layoutBuilder: (current, before) => Stack(fit: StackFit.expand, children: [...before, ?current]),
       transitionBuilder: (child, a) {
         final coming = child.key == now;
-        final page = SecondTap(anywhere: true, stops: () => !a.isCompleted, child: child);
+        final page = ExcludeSemantics(
+          excluding: !coming,
+          child: SecondTap(anywhere: true, stops: () => !a.isCompleted, child: child),
+        );
         if (calm) return Visibility(visible: coming, child: page);
         return FadeTransition(
           opacity: a.drive(CurveTween(curve: Interval(coming ? 0.3 : 0.6, 1, curve: Curves.easeOut))),
@@ -61,10 +65,17 @@ class BarSwitch extends StatelessWidget {
   }
 }
 
-class PickBar extends StatelessWidget {
+class PickBar extends StatefulWidget {
   const PickBar({super.key});
 
+  @override
+  State<PickBar> createState() => _PickBarState();
+}
+
+class _PickBarState extends State<PickBar> {
   static const _key = 54.0;
+
+  Widget? _last;
 
   Future<void> _save(BuildContext context) async {
     final accent = context.gc.sage;
@@ -75,7 +86,7 @@ class PickBar extends StatelessWidget {
     showNotchToast(context, name, subtitle: t.savedAsRoutine, icon: PhosphorIconsFill.listChecks, accent: accent);
   }
 
-  Widget _press(String label, VoidCallback onTap, Widget child) {
+  Widget _press(double order, String label, VoidCallback onTap, Widget child) {
     void press() {
       HapticFeedback.mediumImpact();
       onTap();
@@ -84,6 +95,7 @@ class PickBar extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      sortKey: OrdinalSortKey(order),
       label: label,
       excludeSemantics: true,
       onTap: press,
@@ -92,7 +104,10 @@ class PickBar extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(animation: fit, builder: (context, _) => _row(context));
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: fit,
+        builder: (context, _) => fit.choosing ? _last = _row(context) : _last ?? _row(context),
+      );
 
   Widget _row(BuildContext context) {
     final gc = context.gc;
@@ -106,6 +121,7 @@ class PickBar extends StatelessWidget {
           child: Semantics(
             container: true,
             liveRegion: true,
+            sortKey: const OrdinalSortKey(0),
             child: FitText(t.itemsPicked(fit.sessionPicks.length),
                 style: AppTheme.f(16.5, weight: FontWeight.w800, color: gc.text)
                     .copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
@@ -113,6 +129,7 @@ class PickBar extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         _press(
+          1,
           save,
           () => _save(context),
           Container(
@@ -125,6 +142,7 @@ class PickBar extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         _press(
+          2,
           add ? t.startAdd : (open ? t.resumeWorkout : t.startNow),
           fit.playChosen,
           Container(
@@ -136,6 +154,7 @@ class PickBar extends StatelessWidget {
         ),
         const SizedBox(width: 2),
         _press(
+          3,
           t.cancel,
           fit.stopChoosing,
           SizedBox.square(dimension: 48, child: Icon(PhosphorIconsBold.x, size: 20, color: gc.text)),
