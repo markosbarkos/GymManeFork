@@ -551,12 +551,14 @@ void main() {
       await leave(tester);
     });
 
-    testWidgets('QA-089q numbers with a comma and a point are read, in kcal and kJ', (tester) async {
+    testWidgets('QA-089q QA-179c numbers with a comma and a point are read, in kcal and kJ', (tester) async {
       for (final (kj, typed, kcal) in const [
         (false, '1,234.5', 1234.5),
         (false, '1.234,5', 1234.5),
         (false, '12,5', 12.5),
         (true, '418,4', 100.0),
+        (false, '1,200', 1200.0),
+        (false, '0,125', 0.125),
       ]) {
         fit.setUseKj(kj);
         await open(tester, phone, (c) => showQuickAddSheet(c, Meal.lunch));

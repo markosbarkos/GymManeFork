@@ -2087,6 +2087,7 @@ double _read(TextEditingController c) {
   var text = c.text.trim();
   final dot = text.lastIndexOf('.'), comma = text.lastIndexOf(',');
   if (dot >= 0 && comma >= 0) text = text.replaceAll(dot > comma ? ',' : '.', '');
+  if (RegExp(r'^[1-9]\d{0,2}(,\d{3})+$').hasMatch(text)) text = text.replaceAll(',', '');
   return double.tryParse(text.replaceAll(',', '.')) ?? 0;
 }
 
