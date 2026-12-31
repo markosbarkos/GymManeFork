@@ -1997,7 +1997,12 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   void _noteFoodLeft() {
     if (readOnly) return;
     final (:put, :gone) = hcFoodChanges(DateTime.now());
-    final left = [for (final e in put) e.id, ...gone].join(',');
+    final soon = DateTime.now().add(const Duration(minutes: 5));
+    final left = {
+      for (final e in put) e.id,
+      ...gone,
+      for (final e in foodLog) if (e.at.isAfter(soon) && _hcFoodCounts(e)) e.id,
+    }.join(',');
     if (left != (Store.instance.note(_foodNote) ?? '')) Store.instance.setNote(_foodNote, left);
   }
 
@@ -2145,7 +2150,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     final live = fastStart;
     if (live != null && end.isAfter(live)) return 'overlap';
     for (final r in fasts) {
-      if (identical(r, editing)) continue;
+      if (r == editing) continue;
       if (start.isBefore(r.end) && end.isAfter(r.start)) return 'overlap';
     }
     return null;
@@ -2294,8 +2299,9 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     _hcFoodSent = hcFood
         ? _hcFoodSent ??
             {
-              for (final e in foodLog)
-                if (_hcFoodCounts(e) && !e.at.isAfter(now)) e.id: e.at.isBefore(lately) ? _hcFoodSig(e) : 0,
+              if (restored == null)
+                for (final e in foodLog)
+                  if (_hcFoodCounts(e) && !e.at.isAfter(now)) e.id: e.at.isBefore(lately) ? _hcFoodSig(e) : 0,
             }
         : null;
     if (_hcFoodSent case final sent?) {
@@ -2398,8 +2404,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
           if (e is Map) FastRecord.fromJson(e.cast<String, dynamic>()),
       ].nonNulls)
       ..sort((a, b) => a.start.compareTo(b.start));
-    nutritionDay = todayDate();
-    _nutritionSetOn = nutritionDay;
+    if (j == null || nutritionDay == _nutritionSetOn) nutritionDay = todayDate();
+    _nutritionSetOn = todayDate();
     _syncFast();
     _microsAdded = false;
     FoodLibrary.loaded = () {

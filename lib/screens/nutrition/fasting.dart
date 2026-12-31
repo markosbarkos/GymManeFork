@@ -234,7 +234,7 @@ class _FastRunning extends StatelessWidget {
       accent: saved.reached ? Tone.green.color : Place.food.tone,
       action: t.fastAdjust,
       onTap: () {
-        final kept = fit.fasts.where((r) => identical(r, saved));
+        final kept = fit.fasts.where((r) => r == saved);
         if (kept.isNotEmpty) showFastEditor(host, record: kept.first);
       },
     );
