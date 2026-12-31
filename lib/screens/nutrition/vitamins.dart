@@ -80,7 +80,7 @@ Color _shareColor(GymColors gc, double share) => share >= 2 / 3
         ? gc.warn
         : gc.accent;
 
-String _share(double share, {bool more = false}) => '${(share * 100).round()}%${more ? '+' : ''}';
+String _share(double share, {bool more = false}) => '${(share * 100).round()}%${more ? '\u2060+' : ''}';
 
 List<(Nutrient, double)> _richIn(Macros m, {int count = 3}) {
   if (!m.hasMicros && !m.hasMinerals) return const [];

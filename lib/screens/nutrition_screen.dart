@@ -539,11 +539,11 @@ Widget _macroSummary(BuildContext context, Macros m) {
       ]),
       if (m.hasExtras) ...[
         const SizedBox(height: 10),
-        Text(_extrasLine(m), style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary)),
+        Text(_extrasLine(m), textAlign: TextAlign.center, style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textSecondary)),
       ],
       if (fit.trackerOn(Tracker.vitamins) && _richIn(m).isNotEmpty) ...[
         SizedBox(height: m.hasExtras ? 4 : 10),
-        Text(_richLine(m), style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.sage)),
+        Text(_richLine(m), textAlign: TextAlign.center, style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.sage)),
       ],
     ]),
   );

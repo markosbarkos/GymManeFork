@@ -275,7 +275,7 @@ class _BatchLogSheetState extends State<_BatchLogSheet> {
                   _grams = _take.roundToDouble();
                   _mode = 2;
                 })),
-          ]),
+          ], hPad: fit.textSize == 'large' ? 3 : 8),
         ),
         const SizedBox(height: 12),
         if (_mode == 0)

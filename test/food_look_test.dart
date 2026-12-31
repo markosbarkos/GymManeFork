@@ -462,6 +462,25 @@ void main() {
       }
     });
 
+    testWidgets('QA-089s nothing is cut on a phone 384 wide: batch, tiles', (tester) async {
+      void whole(String text) {
+        final line = tester.renderObject<RenderParagraph>(find.text(text).last);
+        expect(line.size.width, greaterThanOrEqualTo(line.getMaxIntrinsicWidth(double.infinity) - 0.5), reason: text);
+      }
+
+      for (final tracker in Tracker.values) {
+        fit.setTracker(tracker, true);
+      }
+      final b = fit.saveBatch(name: 'Chili', items: [fit.entryFor(food('rice'), servings: 10)])!;
+      for (final size in const ['normal', 'large']) {
+        fit.textSize = size;
+        await open(tester, const Size(384, 832), (c) => showBatchLogSheet(c, b, Meal.lunch));
+        whole(t.prepOfWhatsLeft);
+        whole(t.vitaminsTitle);
+        await leave(tester);
+      }
+    });
+
     testWidgets('QA-089c a portion for the last day that can be picked shows that day', (tester) async {
       final b = fit.saveBatch(name: 'Chili', items: [fit.entryFor(food('rice'), servings: 10)])!;
       final last = shiftDays(todayDate(), 7);
