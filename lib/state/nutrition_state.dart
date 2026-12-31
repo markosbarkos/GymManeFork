@@ -2202,7 +2202,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
         if (fastGoalHours != 16 || fastStart != null || fasts.isNotEmpty)
           'fast': {
             'h': fastGoalHours,
-            if (fastStart != null) 'on': fastStart!.toIso8601String(),
+            if (fastStart case final on?) ...{'on': on.toIso8601String(), 'ms': on.millisecondsSinceEpoch},
             if (fasts.isNotEmpty) 'log': fasts.map((r) => r.toJson()).toList(),
           },
       };
@@ -2331,7 +2331,10 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     final fast = j?['fast'];
     final fastMap = fast is Map ? fast.cast<String, dynamic>() : const <String, dynamic>{};
     fastGoalHours = ((fastMap['h'] as num?)?.toInt() ?? 16).clamp(fastLeast, fastMost);
-    final on = DateTime.tryParse(fastMap['on'] as String? ?? '');
+    final on = switch (fastMap['ms']) {
+      final num ms => DateTime.fromMillisecondsSinceEpoch(ms.toInt()),
+      _ => DateTime.tryParse(fastMap['on'] as String? ?? ''),
+    };
     fastStart = on != null && !on.isAfter(DateTime.now()) ? on : null;
     fasts
       ..clear()

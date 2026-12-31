@@ -1424,6 +1424,22 @@ void main() {
     });
   });
 
+  test('QA-089l a running fast stays as long as it is after a flight and a restart', () {
+    final start = DateTime.now().subtract(const Duration(hours: 2));
+    fit.startFast(at: start);
+    final saved = jsonDecode(jsonEncode(fit.nutritionJson())) as Map<String, dynamic>;
+    final abroad = start.add(const Duration(hours: 5));
+    (saved['fast'] as Map)['on'] = abroad.toIso8601String();
+    fit.loadNutrition(saved);
+    expect(fit.fastStart?.difference(start).inSeconds, 0);
+    (saved['fast'] as Map)
+      ..remove('ms')
+      ..['on'] = start.toIso8601String();
+    fit.loadNutrition(saved);
+    expect(fit.fastStart, start, reason: 'saved before this version');
+    fit.cancelFast();
+  });
+
   group('QA-089f fasts do not lie on top of each other', () {
     test('a fast that starts from the last meal cannot reach into the one before', () {
       final now = DateTime.now();
