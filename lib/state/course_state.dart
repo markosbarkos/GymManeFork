@@ -708,9 +708,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   bool get _heldBack {
-    final c = course!, due = c.due;
-    if (c.count == 0 || due == null || daysBetween(due, todayDate()) < _waitMost) return false;
-    return _remember('courseHeld', () => courseMoves().length >= _heldLeast, (todayDate(), DateTime.now().hour, due));
+    final c = course!, due = c.due, today = todayDate();
+    if (c.count == 0 || due == null || daysBetween(due, today) < _waitMost) return false;
+    return _remember('courseHeld', () => courseMoves(tired: _tiredBy(_startOn(today))).length >= _heldLeast, (today, due));
   }
 
   bool get _easyToday => !_chosen && _readyForToday == ReadyCall.rest;
