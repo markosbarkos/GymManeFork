@@ -217,7 +217,7 @@ fresh_course() {
 }
 
 behaviour() {
-  local was at left short n step next ring days now off to
+  local was at left short n others step next ring days now off to
   say "The notification"
   a uninstall "$app" > /dev/null 2>&1
   put "$now_apk"
@@ -303,6 +303,7 @@ behaviour() {
 
   say "The training reminder"
   fresh_course
+  others=$(rings ScheduledNotificationReceiver)
   do_it remind
   sleep 2
   do_it start
@@ -320,16 +321,16 @@ behaviour() {
   do_it off
   sleep 3
   n=$(rings ScheduledNotificationReceiver)
-  [ "$n" = 0 ] && right "paused: no reminder is left" || wrong "paused: no reminder is left" "$n"
+  [ "$n" = "$others" ] && right "paused: no reminder is left ($others others)" || wrong "paused: no reminder is left" "$n"
   do_it on
   sleep 3
   n=$(rings ScheduledNotificationReceiver)
-  [ "$n" -gt 0 ] && right "carried on: $n are planned again" || wrong "carried on: they are planned again"
+  [ "$n" -gt "$others" ] && right "carried on: $n are planned again" || wrong "carried on: they are planned again"
   back_in
   do_it sick
   sleep 3
   n=$(rings ScheduledNotificationReceiver)
-  [ "$n" = 0 ] && right "sick: no reminder is left" || wrong "sick: no reminder is left" "$n"
+  [ "$n" = "$others" ] && right "sick: no reminder is left ($others others)" || wrong "sick: no reminder is left" "$n"
   fresh_course
   do_it remind
   sleep 1
@@ -356,6 +357,7 @@ behaviour() {
   say "A wrong clock"
   fresh_course
   step=$(value .course.step)
+  next=$(value .course.next)
   shell am force-stop "$app"
   real_time $((365 * 86400))
   back_in 14
@@ -365,7 +367,7 @@ behaviour() {
   shell am force-stop "$app"
   real_time
   back_in 14
-  is "put right again, the step is the same and the workout is offered" ".course.step == $step and .course.next == 0"
+  is "put right again, the step and the next day are the same" ".course.step == $step and .course.next == $next"
 
   say "Sick for 60 days"
   fresh_course

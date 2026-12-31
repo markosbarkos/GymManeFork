@@ -153,6 +153,12 @@ class StorageRig {
 
   Future<void> settle([int ms = 20]) => Future<void>.delayed(Duration(milliseconds: ms));
 
+  Future<void> until(bool Function() done) async {
+    for (var i = 0; i < 200 && !done(); i++) {
+      await settle(25);
+    }
+  }
+
   Map<String, List<int>> get files => {
         for (final folder in ['exercise_media', 'alarm'])
           for (final f in Directory('${dir.path}/$folder').listSync().whereType<File>())

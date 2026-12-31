@@ -1085,13 +1085,13 @@ void main() {
       fit.setStepsGoal(9000);
       expect(b.due, isTrue, reason: 'the app may be closed before the copy starts');
       b.onLeave();
-      await rig.settle(100);
+      await rig.until(() => b.failed);
       expect((rig.folder.listSync().length, b.failed, b.due), (0, true, true));
       broken = false;
       b.init();
       expect(b.due, isTrue, reason: 'also after a restart');
       b.onLeave();
-      await rig.settle(100);
+      await rig.until(() => !b.due);
       expect((rig.folder.listSync().length, b.failed, b.due), (1, false, false));
       fit.setStepsGoal(9500);
       b.onLeave();
