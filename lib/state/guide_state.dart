@@ -58,6 +58,84 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
 
   int restToNext(int rest, SessionExercise from, SessionExercise to) => rest;
 
+  int? _ownBreak(SessionExercise e, String? routineId) =>
+      routineRest(routineId, e.routineSlot) ?? exerciseRest[e.id] ?? (restSeconds > 0 ? restSeconds : null);
+
+  int _autoBreak(SessionExercise e, int set, SessionSet? next, {required bool alone}) {
+    final st = e.sets[set];
+    var usual = autoRest(e.id, st);
+    if (!st.counts) return math.min(usual, _warmBreak(next));
+    for (var i = set; alone && i > 0 && e.sets[i].kind == SetKind.drop; i--) {
+      if (!e.sets[i - 1].passed) usual = math.max(usual, autoRest(e.id, e.sets[i - 1]));
+    }
+    return usual;
+  }
+
+  int _warmBreak(SessionSet? next) => next == null || next.counts ? kBreakWarmLast : kBreakWarm;
+
+  int _roundBreak(List<SessionExercise> exs, SetSpot done, String? routineId, {SetSpot? next}) {
+    final own = _ownBreak(exs[done.ex], routineId), last = exs[done.ex].sets.elementAtOrNull(done.set);
+    if (own != null) return last == null || last.counts ? own : math.min(own, _warmBreak(next == null ? null : exs[next.ex].sets[next.set]));
+    final chain = chainIn(exs, done.ex), to = next == null ? null : exs[next.ex];
+    final after = to == null || chain.contains(next!.ex) ? null : exerciseById(to.id);
+    var most = 0;
+    for (var i = done.ex; i >= chain.first; i--) {
+      if (i < done.ex && exs[i].jumpNext) break;
+      final e = exs[i], st = e.sets.elementAtOrNull(done.set), ex = exerciseById(e.id);
+      if (st == null || i < done.ex && st.passed) continue;
+      final set = st.rest ?? _ownBreak(e, routineId),
+          rest = set ?? _autoBreak(e, done.set, to?.sets[next!.set], alone: chain.length == 1);
+      most = math.max(
+          most,
+          set != null || ex == null || after == null
+              ? rest
+              : changeBreak(rest, ex, after, lifts: takesWeight(e.id), old: profile.age >= kCourseOld));
+    }
+    return most;
+  }
+
+  int usualBreak(String id) => !guided
+      ? restFor(id)
+      : exerciseRest[id] ?? (restSeconds > 0 ? restSeconds : autoRest(id, openingSets(id).firstOrNull));
+
+  List<String> roundOf(Routine r, String slot) {
+    final ids = r.exerciseIds, at = ids.indexOf(slot);
+    if (!guided || at < 0) return [slot];
+    bool goesOn(int i) => i >= 0 && chainsToNext(r, ids[i]) && !jumpsToNext(r, ids[i]);
+    var from = at, to = at;
+    while (goesOn(from - 1)) {
+      from--;
+    }
+    while (goesOn(to)) {
+      to++;
+    }
+    return ids.sublist(from, to + 1);
+  }
+
+  int breakIn(Routine r, String slot) {
+    final exs = guided ? routinePlan(r).exercises : const <SessionExercise>[];
+    final ex = exs.indexWhere((e) => e.routineSlot == slot);
+    if (ex < 0 || !exs[ex].sets.any((st) => st.counts)) {
+      return routineRest(r.id, slot) ?? usualBreak(slotExercise(slot));
+    }
+    final gone = <SetSpot>{};
+    var at = firstSpot(exs, 0, (_, _) => true)!, met = false;
+    while (true) {
+      gone.add(at);
+      met = met || at.ex == ex && exs[ex].sets[at.set].counts;
+      final next = nextSpot(exs, at.ex, (i, j) => !gone.contains((ex: i, set: j)));
+      if (next == null) return _roundBreak(exs, at, r.id);
+      if (met && !_sameRound(exs, at, next)) return _restBetween(exs, at, next, course: false, routineId: r.id);
+      at = next;
+    }
+  }
+
+  static const _joined = {SetKind.drop, SetKind.restPause, SetKind.cluster};
+
+  bool _sameRound(List<SessionExercise> exs, SetSpot done, SetSpot next) => next.ex == done.ex
+      ? _joined.contains(exs[next.ex].sets[next.set].kind)
+      : next.ex > done.ex && !exs[done.ex].jumpNext && chainIn(exs, done.ex).contains(next.ex);
+
   int _restBetween(List<SessionExercise> exs, SetSpot done, SetSpot next, {required bool course, String? routineId}) {
     final e = exs[done.ex], to = exs[next.ex].sets[next.set];
     final chain = chainIn(exs, done.ex);
@@ -73,8 +151,7 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     } else if (!linked && changeRestSeconds > 0) {
       return changeRestSeconds;
     }
-    return routineRest(routineId ?? session?.routineId, e.routineSlot) ??
-        (isCardio(e.id) && !hasCustomRest(e.id) ? autoRest(e.id) : restFor(e.id));
+    return _roundBreak(exs, done, routineId ?? session?.routineId, next: next);
   }
 
   bool newMove(SessionExercise e) => false;
@@ -89,7 +166,8 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
       final sides = sidesOf(e, routineId);
       final work = setSeconds(e.id, e.sets[spot.set]);
       final learn = course && gone.isEmpty && newMove(e) ? kLearnSeconds : 0;
-      out.add((own: spot.ex, seconds: learn + work * sides + turnSeconds * (sides - 1)));
+      final turn = course || sideRestSeconds > 0 || !goesBySets(e.id) ? turnSeconds : 0;
+      out.add((own: spot.ex, seconds: learn + work * sides + turn * (sides - 1)));
       gone.add(spot);
       at = nextSpot(exs, spot.ex, (i, j) => open(i, j) && !gone.contains((ex: i, set: j)));
       if (at == null) break;
@@ -99,7 +177,8 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
         continue;
       }
       final asks = course && to != spot.ex && rest > kReadySeconds;
-      out.add((own: spot.ex, seconds: math.max(kReadySeconds, rest) + (asks ? againSeconds(rest) : 0)));
+      final least = course || !goesBySets(exs[to].id) ? kReadySeconds : 0;
+      out.add((own: spot.ex, seconds: rest > kReadySeconds ? rest + (asks ? againSeconds(rest) : 0) : least));
     }
     return out;
   }

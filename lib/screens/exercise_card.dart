@@ -564,7 +564,7 @@ class _ChangeSheet extends StatelessWidget {
     final fixed = fit.planDecides(id);
     final sets = fit.openingSets(id);
     final seconds = timed ? fit.nextHoldSeconds(id) ?? fit.secondsOf(id) : fit.secondsOf(id);
-    final rest = fit.restFor(id);
+    final rest = fit.usualBreak(id);
     final kg = sets.isEmpty ? 0.0 : sets.first.weight;
     final even = sets.every((st) => st.weight == kg);
     return [

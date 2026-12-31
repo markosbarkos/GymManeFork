@@ -121,7 +121,21 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 | Moves without a count | 30, 40, 60 for all | | |
 | Cardio, minutes | 10, 20, 30 for all | | |
 
-  Sets are 2, 3 and 4. In own workouts the rest is 60 seconds after big lifts and cardio, 45 after small lifts, at most 45 after other reps and 30 after holds (20 after easy moves, 30 from 65 on; small lifts 60 from 65 on), 10 between stretches, unless the person set their own. The course has its own breaks (section 4).
+  Sets are 2, 3 and 4.
+- **Breaks in own workouts and ready-made plans** fit the set that was done, unless the person set their own (for a set, in a workout, for an exercise, or in Settings; that one always wins, after cardio too):
+
+| After | Break |
+|---|---|
+| an easy move without weight, such as wall push-ups | 20 seconds (30 from 65 on) |
+| other moves without weight | up to 45 after reps, up to 30 after holds |
+| a small lift, such as curls | 45 (60 from 65 on) |
+| a big lift, such as squats | 45 with a light weight, 60 from one and a half times the first weight on |
+| a big lift from three times the first weight on, with 6 reps or fewer | 90 (squat 5 x 100 kg), the only break that is longer than before 1.2.0 |
+| a warm-up set | 20, and 30 before the first real set, also when the person set a longer break for the exercise |
+| cardio | 60 |
+| a stretch | 10 |
+
+  Before an exercise for other muscles the break is two thirds of that, at most 30 (45 from 65 on), and 45 to 60 after a big lift. "Rest between exercises" in Settings wins over that. In a superset the break comes after the round and is the longest one of its moves; a break set at the last move wins. Every exercise of the superset shows that number, and changing it at one changes it for the round. After drop sets the break is that of the heavy set they started from. The exercise page, its settings, the sheet of an exercise in a workout and the PDF of a plan show the break after the first real set (with only one set: the break before the next exercise), and Home and the PDF count the same minutes as the workout. Without the guide and on the watch the simple break of the exercise counts, whatever the weight. The course has its own breaks (section 4).
 - **Very hard body-weight moves** (own hardness 7 or more, such as pull-ups and archer push-ups) by sets: the first time 4, 6 and 8 reps, the very hardest 3, 4 and 6. After that the best set of last time, one more when all sets were the same, never more than the table gives. The exercise page shows this number; a number picked there stays.
 - **"Add weight"** (and the open last set) goes up when every written set was done with all its reps, also when one set had more. Without written reps the amount of the level counts. Otherwise the weight stays, the written reps are asked again, and "Next time" says the same.
 - **"Add reps"** in a workout with written reps starts from them, not from 8: 5 x 5 becomes 5 x 6, up to 12 (or the top of a written range such as 4-6), then heavier from 5. A missed set asks for the written reps again. A range picked at the exercise itself wins.

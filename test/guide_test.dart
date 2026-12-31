@@ -151,7 +151,7 @@ void main() {
     expect((title(), line()), ('Rest', 'Next: set 2 of 3'));
     tick(45 + 40 + 45 + 40);
     expect((title(), line()), ('Rest', 'Next: Side Plank'));
-    tick(45);
+    tick(30);
     expect((title(), line()), ('Side Plank', 'Set 1 of 3 · Left side'));
     tick(30);
     expect((title(), line()), ('Switch sides', 'Right side next'));

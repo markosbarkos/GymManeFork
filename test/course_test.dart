@@ -640,11 +640,11 @@ void main() {
     test('a short free time gets a shorter workout', () {
       fit.finishSetup();
       fit.course!.step = 47;
-      final long = fit.secondsFor(fit.coursePlan().exercises);
-      expect(long, greaterThan(1200));
-      fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 600, to: 620)]]));
+      final long = fit.courseSecondsOf(fit.coursePlan());
+      expect(long, greaterThan(900));
+      fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 600, to: 615)]]));
       final short = fit.coursePlan();
-      expect(fit.secondsFor(short.exercises), lessThanOrEqualTo(1200));
+      expect(fit.courseSecondsOf(short), lessThanOrEqualTo(900));
       expect(short.exercises.length, greaterThanOrEqualTo(5));
     });
 
@@ -1253,7 +1253,7 @@ void main() {
         if (fit.courseDay != CourseDay.ready) fit.courseYes(CourseSay.values[dice.nextInt(3)]);
         final plan = fit.coursePlan();
         expect(plan.exercises.length, greaterThanOrEqualTo(3), reason: 'workout $w');
-        expect(fit.secondsFor(plan.exercises), lessThanOrEqualTo(7200));
+        expect(fit.courseSecondsOf(plan), lessThanOrEqualTo(7200));
         final now = DateTime.now().subtract(const Duration(hours: 1));
         final felt = dice.nextInt(10) < 6 ? 0 : (dice.nextInt(3) == 0 ? -1 : 1);
         final s = LoggedSession(now, 1800, [

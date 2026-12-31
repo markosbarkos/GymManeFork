@@ -212,7 +212,7 @@ class _PlanDoc {
     final trainDays = week
         ? _weekdays.where((d) => fit.planIdsOn(d).isNotEmpty).length
         : _weekdays.where((d) => fit.plannedOn(d, routines.first.id)).length;
-    final minutes = routines.isEmpty ? 0 : (routines.fold<int>(0, (n, r) => n + _minutesOf(r)) / routines.length / 5).round() * 5;
+    final minutes = routines.isEmpty ? 0 : (routines.fold<int>(0, (n, r) => n + _minutesOf(r)) / routines.length).round();
     final stats = <(String, String)>[
       if (trainDays > 0) ('$trainDays', t.pdfStatDays),
       if (week) ('${routines.length}', t.reportWorkouts),
@@ -234,19 +234,7 @@ class _PlanDoc {
 
   int _setsOf(Routine r) => r.exerciseIds.fold<int>(0, (m, id) => m + fit.routineSets(r, id));
 
-  int _minutesOf(Routine r) {
-    var sec = 0;
-    for (final id in r.exerciseIds) {
-      final sets = fit.routineSets(r, id);
-      final planned = fit.plannedSets(r, id).where((p) => p.kind != SetKind.warmup);
-      final work = planned.map((p) => p.sec ?? 0).fold<int>(0, math.max);
-      sec += sets * (work > 0 ? work : 40);
-      if (!fit.chainsToNext(r, id)) {
-        sec += math.max(0, sets - 1) * (fit.routineRest(r.id, id) ?? fit.restFor(slotExercise(id))) + 90;
-      }
-    }
-    return ((sec / 60) / 5).round() * 5;
-  }
+  int _minutesOf(Routine r) => r.exerciseIds.isEmpty ? 0 : fit.minutesOf(fit.routinePlan(r));
 
   List<int> get _weekdays => [for (var i = 0; i < 7; i++) (fit.weekStartDay - 1 + i) % 7 + 1];
 
@@ -480,7 +468,7 @@ class _PlanDoc {
     });
     final (reps, weight) = _amounts(r, ex, slot);
     final chained = fit.chainsToNext(r, slot);
-    final rest = fit.routineRest(r.id, slot) ?? fit.restFor(ex.id);
+    final rest = fit.breakIn(r, slot);
     final value = _st(11, weight: FontWeight.w800);
     final count = fit.routineSets(r, slot);
     _text('$count', _st(13, weight: FontWeight.w900), _margin + _cSets, mid - 13, _wSets, align: TextAlign.center);

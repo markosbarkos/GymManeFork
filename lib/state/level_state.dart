@@ -121,16 +121,26 @@ mixin LevelState on FitCore, ToolsState, LibraryState, SettingsState {
     return _round3(fromShownFor(id, math.max(step, (toShownFor(id, kg) / step).floor() * step)));
   }
 
-  int autoRest(String id) {
-    if (kStretchIds.contains(id)) return 10;
-    if (isCardio(id)) return 60;
+  int autoRest(String id, [SessionSet? st]) {
+    if (kStretchIds.contains(id)) return kBreakStretch;
+    if (isCardio(id)) return kBreakLift;
     final ex = exerciseById(id), own = ownHardness(id), reps = ownReps[id];
     int inAge(double rest, int most) =>
         math.min(most, inFives(rest + (profile.age >= kCourseOld ? breakForOld(rest) : 0)));
-    if (takesWeight(id)) return ex == null ? kBreakLift : inAge(liftBreak(ex), kBreakLift);
-    final usual = moveKind(id) == MoveKind.reps ? 45 : 30;
-    if (own == null) return usual;
-    return inAge(bodyBreak(own, reps == null ? secondsOf(id) : reps * paceOf(id)), usual);
+    if (takesWeight(id)) {
+      if (ex == null) return kBreakLift;
+      final rest = ownLiftBreak(ex, times: _timesFirstKg(ex, st), reps: st?.weakReps ?? 0);
+      return inAge(rest.toDouble(), math.max(kBreakLift, rest));
+    }
+    final most = moveKind(id) == MoveKind.reps ? 45 : 30;
+    if (own == null) return most;
+    final seconds = st != null ? setSeconds(id, st) : (reps == null ? secondsOf(id) : reps * paceOf(id));
+    return inAge(bodyBreak(own, seconds), most);
+  }
+
+  double _timesFirstKg(Exercise e, SessionSet? st) {
+    final first = firstWeightKg(e);
+    return st == null || first <= 0 || isAssisted(e.id) ? 1 : math.max(1, st.weight / first);
   }
 
   int restFor(String id) => exerciseRest[id] ?? (isCardio(id) ? 0 : (restSeconds > 0 ? restSeconds : autoRest(id)));

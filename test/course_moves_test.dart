@@ -417,7 +417,7 @@ void main() {
       fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 600, to: 620)]]));
       final plan = fit.coursePlan();
       expect(plan.exercises.where((e) => !e.sets.first.counts).length, 2);
-      expect(fit.secondsFor(plan.exercises), lessThanOrEqualTo(1200));
+      expect(fit.courseSecondsOf(plan), lessThanOrEqualTo(1200));
       expect(fit.today.line, contains(t.exerciseCount(fit.courseToday().length)));
       fit.startCourse();
       expect(fit.guide!.phase, isNot(Phase.learn));
