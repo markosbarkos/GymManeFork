@@ -1,5 +1,15 @@
 part of 'fit_state.dart';
 
+typedef NextTarget = ({
+  double weightKg,
+  int reps,
+  bool up,
+  bool deload,
+  NextMove move,
+  int sets,
+  List<int> perSet,
+});
+
 mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesState, StatsState, MomentsState, RoutinesState, LevelState {
   final List<String> selectedMuscles = [];
   final Set<String> sessionPicks = {};
@@ -414,7 +424,15 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   List<SessionSet> _fromPlan(String id, List<PlannedSet> planned, [int nth = 0]) {
     final working = planned.where((p) => p.kind != SetKind.warmup).length;
     final base = _workingOpeners(id, count: working == 0 ? 1 : working, nth: nth);
-    if (_drivesSets(id) && base.length != working) {
+    final last = lastSetsFor(id, nth).where((l) => l.counts).toList();
+    final drives = hasProgress(id) &&
+        (last.isEmpty ? _waving(id) && waveState(id) != null : _drivesReps(id) || _schemed(id));
+    if (_wouldRise(id, nth) && _missed(last, _writtenReps(planned))) {
+      for (final (i, st) in base.indexed) {
+        st.weight = last[math.min(i, last.length - 1)].weight;
+      }
+    }
+    if (drives && _drivesSets(id) && base.length != working) {
       planned = [
         ...planned.where((p) => p.kind == SetKind.warmup),
         for (var i = 0; i < base.length; i++) const PlannedSet(),
@@ -425,7 +443,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     final out = <SessionSet>[];
     var w = 0;
     final hold = nextHoldSeconds(id, nth);
-    final known = modeOf(id).isEmpty && !isRepsOnly(id) && lastSetsFor(id, nth).any((l) => l.counts);
+    final known = modeOf(id).isEmpty && !isRepsOnly(id) && last.isNotEmpty;
     double weightFor(PlannedSet p, SessionSet b, bool warm) {
       final set = p.weightKg;
       if (set == null) return warm ? warmWeight : b.weight;
@@ -437,7 +455,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     for (final p in planned) {
       final warm = p.kind == SetKind.warmup;
       final b = warm || base.isEmpty ? first : base[(w++).clamp(0, base.length - 1)];
-      final own = !warm && (_drivesReps(id) || (_schemed(id) && hasProgress(id)));
+      final own = !warm && drives;
       out.add(SessionSet(
         own ? b.reps : p.reps ?? (warm ? 10 : b.reps),
         own ? b.weight : weightFor(p, b, warm),
@@ -450,6 +468,20 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     }
     return out;
   }
+
+  List<int?> _writtenReps(List<PlannedSet> planned) =>
+      [for (final p in planned) if (p.kind != SetKind.warmup) p.reps];
+
+  bool _missed(List<LoggedSet> last, List<int?> goals) =>
+      goals.any((g) => g != null) &&
+      (last.length < goals.length ||
+          last.indexed.any((l) => l.$2.reps < (goals[math.min(l.$1, goals.length - 1)] ?? 0)));
+
+  bool _wouldRise(String id, int nth) =>
+      hasProgress(id) &&
+      const {ProgressKind.linear, ProgressKind.amrap}.contains(progressRule(id).kind) &&
+      !nextKg.containsKey(id) &&
+      _nextPlan(id, nth)?.move == NextMove.up;
 
   List<SessionSet> _openingSets(String id,
       {int? count, List<PlannedSet>? planned, int nth = 0, bool? live, bool warm = true}) {
@@ -471,22 +503,35 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     if (planDecides(id, nth)) return;
     final counted = goesBySets(id);
     final seconds = secondsOf(id);
-    final reps = counted ? repsOf(id) : repsIn(id, seconds);
-    final last = lastSetsFor(id, nth).where((l) => l.counts);
+    final reps = counted ? askedReps(id, nth) : repsIn(id, seconds);
+    final last = lastSetsFor(id, nth).where((l) => l.counts).toList();
     final own =
         last.isNotEmpty && last.every((l) => l.work == null) && !isAssisted(id) && !nextKg.containsKey(id);
     final most = last.fold(0, (m, l) => math.max(m, l.reps));
-    for (final st in sets) {
-      if (!st.counts) continue;
+    final working = [for (final st in sets) if (st.counts) st];
+    final kept = own && _wouldRise(id, nth) && _missed(last, List.filled(working.length, reps));
+    for (final (i, st) in working.indexed) {
       if (!counted) st.work = seconds;
       if (mode.isNotEmpty) {
         st.sec = seconds;
         continue;
       }
       final did = counted ? most : st.reps;
-      if (own && st.weight > 0 && reps - did > 1) st.weight = _forReps(id, st.weight, did, reps);
+      if (own && st.weight > 0 && reps - did > 1) {
+        st.weight = _forReps(id, st.weight, did, reps);
+      } else if (kept) {
+        st.weight = last[math.min(i, last.length - 1)].weight;
+      }
       st.reps = reps;
     }
+  }
+
+  int askedReps(String id, [int nth = 0]) {
+    if (!isHardMove(id) || ownReps.containsKey(id)) return repsOf(id);
+    final did = [for (final l in lastSetsFor(id, nth)) if (l.counts) l.reps];
+    if (did.isEmpty) return hardStart(id);
+    final most = did.reduce(math.max);
+    return (did.every((r) => r == most) ? most + 1 : most).clamp(1, repsOf(id));
   }
 
   bool planDecides(String id, [int nth = 0]) =>
@@ -979,9 +1024,34 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     }
   }
 
-  ({double weightKg, int reps, bool up, bool deload, NextMove move, int sets, List<int> perSet})? nextTarget(String id) {
+  NextTarget? _keptNext(String id) {
+    if (!_wouldRise(id, 0)) return null;
+    final ex = progressHistory(id).firstOrNull?.ex;
+    final from = sessions.where((s) => s.exercises.contains(ex)).firstOrNull;
+    if (from == null) return null;
+    final last = lastSetsFor(id).where((l) => l.counts).toList();
+    final r = from.routineId == null ? null : _routine(from.routineId!);
+    final slot = r?.exerciseIds.where((x) => slotExercise(x) == id && hasPlan(r, x)).firstOrNull;
+    final goals = slot == null ? const <int?>[] : _writtenReps(plannedSets(r!, slot));
+    NextTarget same(double kg, int reps) => (
+          weightKg: kg,
+          reps: reps,
+          up: false,
+          deload: false,
+          move: NextMove.hold,
+          sets: last.length,
+          perSet: List.filled(last.length, reps),
+        );
+    if (_missed(last, goals)) return same(last.first.weight, goals.first ?? last.first.reps);
+    if (goals.any((g) => g != null) || from.level == null || !guided || !goesBySets(id)) return null;
+    final open = openingSets(id).firstOrNull;
+    return open != null && last.any((l) => l.reps < repsOf(id)) ? same(open.weight, open.weakReps) : null;
+  }
+
+  NextTarget? nextTarget(String id) {
     final plan = _nextPlan(id);
     if (plan == null) return null;
+    if (_keptNext(id) case final kept?) return kept;
     final move = plan.move;
     return (
       weightKg: plan.weightKg,

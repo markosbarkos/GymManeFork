@@ -349,6 +349,46 @@ void main() {
     }
   });
 
+  test('QA-601 a pull-up starts low and follows what you manage', () {
+    const pullUp = 'lBDjFxJ';
+    final id = fit.createRoutine('Bar');
+    fit.addRoutineSlot(id, pullUp);
+    final r = fit.routineById(id)!;
+    int asked() => fit.routinePlan(r).exercises.single.sets.first.aim!;
+    void does(List<int> reps) {
+      fit.startRoutine(r);
+      for (final n in reps) {
+        fit.guideFewer(n);
+        if (fit.session?.complete == false) fit.guideSkip();
+      }
+      at = at.add(const Duration(days: 2));
+      fit.saveAndExit();
+    }
+
+    expect([
+      for (var level = 0; level < 3; level++) (fit..setLevel(level)).openingSets(pullUp).first.aim,
+    ], [4, 6, 8]);
+    fit.setLevel(1);
+    does([1, 1, 1]);
+    expect(asked(), 2);
+    does([3, 2, 2]);
+    expect(asked(), 3);
+    does([3, 3, 3]);
+    expect(asked(), 4);
+    does([12, 12, 12]);
+    expect(asked(), 12);
+    fit.setLevel(0);
+    expect(asked(), 8);
+    fit.setLevel(1);
+    does([5, 5, 5]);
+    fit.setOwnReps(pullUp, 12);
+    reload();
+    expect(fit.openingSets(pullUp).first.aim, 12);
+    expect(fit.openingSets('A9qxk2F').first.aim, 6);
+    expect(fit.openingSets('one-arm-push-up').first.aim, 4);
+    expect(fit.openingSets(push).first.aim, 12);
+  });
+
   test('the bars show the sets that are done', () {
     begin([push]);
     expect(fit.guideSetBars, [0, 0, 0]);
