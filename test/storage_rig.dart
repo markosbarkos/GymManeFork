@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,6 +11,56 @@ import 'package:gymmane/services/media_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
+
+class _FullDisk implements File {
+  _FullDisk(this.real, this.left);
+
+  final File real;
+  final List<int> left;
+
+  Future<File> _until(Future<File> Function() work, Future<Object?> Function() half) async {
+    if (left[0]-- > 0) return work();
+    await half();
+    throw const FileSystemException('No space left on device');
+  }
+
+  @override
+  String get path => real.path;
+
+  @override
+  Uri get uri => real.uri;
+
+  @override
+  bool existsSync() => real.existsSync();
+
+  @override
+  Future<bool> exists() => real.exists();
+
+  @override
+  Future<Uint8List> readAsBytes() => real.readAsBytes();
+
+  @override
+  Future<File> rename(String to) => real.rename(to);
+
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) => real.delete();
+
+  @override
+  Future<File> writeAsBytes(List<int> bytes, {FileMode mode = FileMode.write, bool flush = false}) =>
+      _until(() => real.writeAsBytes(bytes, mode: mode, flush: flush),
+          () => real.writeAsBytes(bytes.sublist(0, bytes.length ~/ 2)));
+
+  @override
+  Future<File> copy(String to) => _until(() => real.copy(to), () => File(to).writeAsBytes([0]));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
+}
+
+Future<T> onFullDisk<T>(int writes, Future<T> Function() work) {
+  final zone = Zone.current, left = [writes];
+  return IOOverrides.runZoned(work, createFile: (path) => _FullDisk(zone.run(() => File(path)), left));
+}
 
 class StorageRig {
   final disk = <String, Object>{};
@@ -99,6 +150,12 @@ class StorageRig {
   }
 
   Future<void> settle([int ms = 20]) => Future<void>.delayed(Duration(milliseconds: ms));
+
+  Map<String, List<int>> get files => {
+        for (final folder in ['exercise_media', 'alarm'])
+          for (final f in Directory('${dir.path}/$folder').listSync().whereType<File>())
+            '$folder/${f.uri.pathSegments.last}': f.readAsBytesSync(),
+      };
 
   Map<String, dynamic> get saved => jsonDecode(disk[_main] as String) as Map<String, dynamic>;
 

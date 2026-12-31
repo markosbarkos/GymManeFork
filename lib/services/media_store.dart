@@ -44,29 +44,32 @@ class MediaStore {
       final bytes = await ServerLink.instance.fetchBytes(srcPath);
       return bytes == null ? null : saveBytes(exerciseId, extOf(srcPath), bytes);
     }
+    return _keep(_newName(exerciseId, extOf(srcPath)), (to) => File(srcPath).copy(to.path));
+  }
+
+  static const _part = '.part';
+
+  static Future<String?> _keep(String base, Future<void> Function(File to) write) async {
     if (_dir == null) return null;
+    final part = File('$_dir/$base$_part');
     try {
-      final base = _newName(exerciseId, extOf(srcPath));
-      await File(srcPath).copy('$_dir/$base');
+      await write(part);
+      await part.rename('$_dir/$base');
       return base;
     } catch (_) {
+      await _erase(part);
       return null;
     }
   }
+
+  static Future<void> _erase(File f) => f.delete().then<void>((_) {}, onError: (_) {});
 
   static Future<String?> saveBytes(String exerciseId, String ext, Uint8List bytes) async {
     if (remote) {
       final base = _newName(exerciseId, ext);
       return await ServerLink.instance.putMedia(base, bytes) ? base : null;
     }
-    if (_dir == null) return null;
-    try {
-      final base = _newName(exerciseId, ext);
-      await File('$_dir/$base').writeAsBytes(bytes, flush: true);
-      return base;
-    } catch (_) {
-      return null;
-    }
+    return _keep(_newName(exerciseId, ext), (to) => to.writeAsBytes(bytes, flush: true));
   }
 
   static final RegExp _plainName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,160}$');
@@ -74,15 +77,8 @@ class MediaStore {
   static Future<String?> saveNamed(String base, Uint8List bytes) async {
     if (!_plainName.hasMatch(base) || base.contains('..')) return null;
     if (remote) return await ServerLink.instance.putMedia(base, bytes) ? base : null;
-    if (_dir == null) return null;
-    try {
-      final file = File('$_dir/$base');
-      if (await file.exists()) return null;
-      await file.writeAsBytes(bytes, flush: true);
-      return base;
-    } catch (_) {
-      return null;
-    }
+    if (_dir == null || File('$_dir/$base').existsSync()) return null;
+    return _keep(base, (to) => to.writeAsBytes(bytes, flush: true));
   }
 
   static Future<Uint8List?> readBytes(String basename) async {
@@ -101,10 +97,10 @@ class MediaStore {
     if (remote && basename.isNotEmpty) return ServerLink.instance.deleteMedia(basename);
     if (_dir == null || !_inside(basename)) return;
     final f = File('$_dir/$basename');
-    await Store.instance.release(basename, () => f.delete().then<void>((_) {}, onError: (_) {}));
+    await Store.instance.release(basename, () => _erase(f));
   }
 
-  static Set<String> names() {
+  static Set<String> _all() {
     if (_dir == null) return {};
     try {
       return {
@@ -116,8 +112,24 @@ class MediaStore {
     }
   }
 
+  static Set<String> names() => {
+        for (final name in _all())
+          if (!name.endsWith(_part)) name,
+      };
+
+  static Future<void> dropStray({Duration older = const Duration(days: 1)}) async {
+    if (Store.instance.blank) return;
+    final edge = DateTime.now().subtract(older);
+    for (final name in Store.instance.unnamed(_all())) {
+      final f = File('$_dir/$name');
+      try {
+        if ((await f.lastModified()).isBefore(edge)) await _erase(f);
+      } catch (_) {}
+    }
+  }
+
   static Future<void> clearAll() async {
-    await Future.wait([for (final name in names()) delete(name)]);
+    await Future.wait([for (final name in _all()) delete(name)]);
   }
 
   static int _seq = 0;

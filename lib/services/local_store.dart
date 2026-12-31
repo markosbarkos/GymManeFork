@@ -90,18 +90,18 @@ class Store {
 
   Future<void> _sweep() async {
     if (_leaving.isEmpty || _readers > 0) return;
-    final held = {
-      ..._namedIn(_saved, _leaving),
-      if (!identical(_saved, _sent)) ..._namedIn(_sent, _leaving),
-    };
-    await Future.wait([
-      for (final file in [..._leaving.keys])
-        if (!held.contains(file)) _leaving.remove(file)!(),
-    ]);
+    await Future.wait([for (final file in unnamed({..._leaving.keys})) _leaving.remove(file)!()]);
   }
 
-  static Set<String> _namedIn(String text, Map<String, Object> files) {
-    final lengths = {for (final f in files.keys) f.length};
+  bool get blank => _saved.isEmpty;
+
+  Set<String> unnamed(Set<String> files) => files
+      .difference(_namedIn(_saved, files))
+      .difference(identical(_saved, _sent) ? const {} : _namedIn(_sent, files))
+      .difference(_namedIn(aside ?? '', files));
+
+  static Set<String> _namedIn(String text, Set<String> files) {
+    final lengths = {for (final f in files) f.length};
     final out = <String>{};
     var at = text.indexOf('"');
     while (at >= 0) {
@@ -109,7 +109,7 @@ class Store {
       if (next < 0) break;
       if (lengths.contains(next - at - 1)) {
         final name = text.substring(at + 1, next);
-        if (files.containsKey(name)) out.add(name);
+        if (files.contains(name)) out.add(name);
       }
       at = next;
     }

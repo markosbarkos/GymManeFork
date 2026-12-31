@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/models/sleep_night.dart';
 import 'package:gymmane/models/workout.dart';
+import 'package:gymmane/services/alarm_store.dart';
 import 'package:gymmane/services/auto_backup.dart';
 import 'package:gymmane/services/backup_zip.dart';
 import 'package:gymmane/services/health_metrics.dart';
+import 'package:gymmane/services/media_store.dart';
 import 'package:gymmane/services/xiaomi_cloud.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:sync/sync.dart';
@@ -245,6 +248,81 @@ void main() {
       fit.renameSession(fit.viewedSession!, 'Morning');
       await fit.persistNow();
       expect([for (final s in rig.saved['sessions'] as List) s['n']], contains('Morning'));
+    });
+  });
+
+  group('A full phone', () {
+    Future<void> photos(int seed) async {
+      await fit.attachExerciseMedia('bench', await rig.file([seed, 1, 1, 1]));
+      await fit.addMoment(await rig.file([seed, 2, 2, 2]));
+      for (final pose in ['front', 'side']) {
+        await fit.attachShot(day(3), pose, await rig.file([seed, 3, 3, 3]));
+      }
+      fit.saveFood(name: 'Oats', photo: (await MediaStore.importFor('food', await rig.file([seed, 4, 4, 4])))!);
+      fit.setAlarmSound((await AlarmStore.importSound(await rig.file([seed, 5, 5, 5], 'tone.mp3')))!, 'Tone $seed');
+      fit.updateProfile(name: 'Person $seed');
+    }
+
+    test('QA-110 a restore or merge that stops at any file leaves nothing half written behind', () async {
+      await photos(1);
+      final zip = await buildBackupZip();
+      fit.resetAllData();
+      await photos(2);
+      await fit.persistNow();
+      final files = rig.files, saved = jsonEncode(rig.saved);
+      expect(files, hasLength(6));
+      Future<void> untouched() async {
+        await fit.persistNow();
+        expect(jsonEncode(rig.saved), saved);
+        expect(rig.files, files);
+      }
+
+      for (var n = 0; n < 6; n++) {
+        expect(await onFullDisk(n, () => restoreBackupZip(zip)), isFalse);
+        await untouched();
+      }
+      for (var n = 0; n < 4; n++) {
+        expect(await onFullDisk(n, () => mergeBackupZip(zip, incomingNewer: true)), isNull);
+        await untouched();
+      }
+      expect(await mergeBackupZip(zip, incomingNewer: true), isTrue);
+      expect(rig.files, hasLength(10));
+      expect(rig.files.values, everyElement(hasLength(4)));
+      expect(fit.moments, hasLength(2));
+      expect(await mergeBackupZip(zip, incomingNewer: true), isFalse, reason: 'nothing comes twice');
+      expect(await restoreBackupZip(zip), isTrue);
+      expect(rig.files, hasLength(6));
+      expect([for (final f in rig.files.values) f.first], everyElement(1));
+      expect(fit.profile.name, 'Person 1');
+    });
+
+    test('QA-110 a photo that does not fit leaves no half file', () async {
+      final path = await rig.file([1, 2, 3, 4]);
+      expect(await onFullDisk(0, () => fit.addMoment(path)), isFalse);
+      expect(await onFullDisk(0, () => MediaStore.saveBytes('x', 'png', Uint8List(8))), isNull);
+      expect(fit.moments, isEmpty);
+      expect(rig.files, isEmpty);
+    });
+
+    test('QA-110 files that nothing names are cleared a day later, the others stay', () async {
+      await photos(1);
+      await fit.persistNow();
+      final before = rig.files;
+      final old = DateTime.now().subtract(const Duration(days: 2));
+      for (final f in Directory('${rig.dir.path}/exercise_media').listSync().whereType<File>()) {
+        f.setLastModifiedSync(old);
+      }
+      final media = '${rig.dir.path}/exercise_media';
+      File('$media/lost-1.png')
+        ..writeAsBytesSync([9])
+        ..setLastModifiedSync(old);
+      File('$media/half-2.png.part')
+        ..writeAsBytesSync([9])
+        ..setLastModifiedSync(old);
+      File('$media/fresh-3.png').writeAsBytesSync([9]);
+      await MediaStore.dropStray();
+      expect(rig.files.keys.toSet().difference(before.keys.toSet()), {'exercise_media/fresh-3.png'});
+      expect(before.keys.toSet().difference(rig.files.keys.toSet()), isEmpty);
     });
   });
 
