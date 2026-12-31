@@ -434,7 +434,7 @@ class Course {
 
   void _goDown(String id, DateTime now) {
     final step = this.now;
-    final base = liked.entries.where((e) => e.value == id).firstOrNull?.key ?? id;
+    final base = open?.course?.bases[id] ?? liked.entries.where((e) => e.value == id).firstOrNull?.key ?? id;
     for (final slot in CourseSlot.values) {
       final rungs = kCourseLadder[slot]!, lap = step.lapOf(slot);
       final later = lap > 0 && {...?kCourseWeights[slot], ...kCourseLater[slot]!}.contains(base);

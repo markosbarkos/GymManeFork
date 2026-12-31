@@ -830,6 +830,83 @@ void main() {
       expect(_today().firstWhere((m) => m.slot == CourseSlot.push).ex.id, 'spiderman-push-up', reason: 'tried again');
     });
 
+    test('QA-388b a wish that came along from an easier rung goes down too when it goes badly', () {
+      _person(items: {..._things, 'bench'}, step: 3);
+      fit.swapCourse(_today().first, 'SpYC0Kp');
+      _at(30);
+      expect(_today().first.ex.id, 'SpYC0Kp');
+      for (var k = 0; k < 2; k++) {
+        fit.startCourse();
+        for (final e in fit.session!.exercises) {
+          for (final st in e.sets) {
+            if (e.id == 'SpYC0Kp') st.reps = 2;
+            st.done = true;
+          }
+        }
+        fit.finishSession();
+        fit.courseAnswer(0);
+        fit.sessions.clear();
+        fit.notifyListeners();
+      }
+      expect(fit.course!.down[CourseSlot.push]?.$2, 1);
+      expect(main(CourseSlot.push).id, 'incline-push-up');
+    });
+
+    test('QA-388c a row that went badly twice makes room for an easier one, not for itself', () {
+      for (final (things, id) in [(_home, 'towel-row'), ({..._home, 'dumb'}, 'one-arm-dumbbell-row')]) {
+        for (final step in [9, 30, 50]) {
+          _person(items: things, step: step);
+          expect(main(CourseSlot.pull).id, id);
+          for (var k = 0; k < 2; k++) {
+            fit.course!.count = 2;
+            fit.startCourse();
+            for (final e in fit.session!.exercises) {
+              for (final st in e.sets) {
+                if (e.id == id) st.reps = 1;
+                st.done = true;
+              }
+            }
+            fit.finishSession();
+            fit.courseAnswer(0);
+            fit.sessions.clear();
+            fit.notifyListeners();
+          }
+          expect(fit.course!.down.keys, contains(CourseSlot.pull));
+          final easier = step == 9 || id == 'towel-row' ? 'vertical-row' : 'towel-row';
+          expect(main(CourseSlot.pull).id, easier, reason: '$id at step $step');
+          fit.course!.count += 9;
+          expect(main(CourseSlot.pull).id, id, reason: 'then it is tried again');
+        }
+      }
+    });
+
+    test('QA-384b a swap inside the workout is there again next time', () {
+      for (final (spot, items) in [('gym', gym), ('home', _things)]) {
+        for (final step in [1, 9, 30, 90]) {
+          _person(spot: spot, items: items, step: step);
+          fit.startCourse();
+          final s = fit.session!, at = s.exercises.indexWhere((e) => e.sets.first.counts);
+          s.currentIndex = at;
+          final to = fit.guideSwapTo;
+          if (to == null) continue;
+          final from = s.exercises[at].id, base = s.course!.bases[from];
+          fit.swapSessionExercise(at, to.id);
+          for (final e in s.exercises) {
+            for (final st in e.sets) {
+              st.done = true;
+            }
+          }
+          fit.finishSession();
+          fit.courseAnswer(null);
+          fit.course!.count--;
+          final next = fit.courseMoves(tired: const {});
+          if (fit.course!.step == step) {
+            expect(next.where((m) => m.base == base).map((m) => m.ex.id), [to.id], reason: '$spot $step: $from to ${to.name}');
+          }
+        }
+      }
+    });
+
     test('QA-389 an old course does not bring back a swap of long ago, and keeps what is done now', () {
       _person(items: {..._things, 'bench'}, step: 30);
       final fresh = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;

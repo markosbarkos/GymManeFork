@@ -285,10 +285,12 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   Exercise? _mainOf(CourseStep s, CourseSlot slot) {
     final lap = _lapOf(s, slot);
+    final badly = s.down.contains(slot) ? _mainOf(courseStep(s.at), slot) : null;
     Exercise? last;
     for (var r = _rungOf(s, slot); r >= 0 && last == null; r--) {
-      last = _onRung(s, slot, r).firstOrNull;
+      last = _onRung(s, slot, r).where((e) => e.id != badly?.id).firstOrNull;
     }
+    last ??= badly;
     if (lap == 0) return last;
     final weights = _here(kCourseWeights[slot] ?? const [], s);
     final more = _gentle > 0 ? math.min(kMoveMost, 1 + lap / 100) : 1 + lap / 100;
