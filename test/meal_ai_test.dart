@@ -576,5 +576,15 @@ void main() {
       expect(one('"grams":100,"kcal":100,"sodium":"120 mg"').sodium, 120);
       expect(one('"amount":"1,200 g","kcal":100').grams, 1200);
     });
+
+    test('QA-089k three decimals are no thousands in a food, two times 150 g are 300 g', () {
+      final f = one('"grams":100,"kcal":100,"protein":"3.125 g","carbs":"1,125","fat":"2.250","iron":"1.125 mg"');
+      expect([f.protein, f.carbs, f.fat, f.iron], [3.125, 1.125, 2.25, 1.125]);
+      expect(one('"grams":100,"kcal":100,"sodium":"1.250 g"').sodium, 1250);
+      expect(one('"grams":100,"kcal":100,"sodium":"1,250 mg"').sodium, 1250);
+      expect(one('"grams":100,"kcal":100,"iron":"0.008 g"').iron, closeTo(8, 0.001));
+      expect(one('"amount":"2 x 150 g","kcal":600').grams, 300);
+      expect(one('"amount":"3 × 200 ml","kcal":600').grams, 600);
+    });
   });
 }
