@@ -61,6 +61,7 @@ const Set<String> kHeadLow = {
 
 const Set<String> kDips = {
   '9WTm7dq', 'negative-dip', 'X6C6i5Y', 'bZq4bwK', 'RrLske5', 'MU9HnE7', 'chair-dip', 'floor-triceps-dip', 'rNG1dip',
+  'PAgTVaK',
 };
 
 const Set<String> kUnsteady = {
@@ -68,7 +69,9 @@ const Set<String> kUnsteady = {
   'kettlebell-single-leg-deadlift', 'curtsy-lunge', 'dumbbell-curtsy-lunge', 'squat-side-leg-lift', 'skater-squat',
   'pistol-squat', 'eccentric-pistol-squat', 'shrimp-squat', 'beginner-shrimp-squat', 'intermediate-shrimp-squat',
   'weighted-shrimp-squat', 'single-leg-box-squat', 'deficit-reverse-lunge', 'front-foot-elevated-split-squat',
-  'QChZi3x',
+  'QChZi3x', 'reverse-lunge', 'kettlebell-reverse-lunge', 'qx4fgX7', 'RRWFUcw', 'dumbbell-lateral-lunge', 'ecl28tP',
+  'barbell-lunge', 'barbell-reverse-lunge', 'gGNQmVt', 'GWoKnIm', 'kettlebell-lunge-pass-through',
+  'bodyweight-walking-lunge',
 };
 
 const Map<String, String> kPlainOf = {
