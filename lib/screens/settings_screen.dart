@@ -1296,8 +1296,11 @@ class SettingsScreen extends StatelessWidget {
   String _clockLabel(BuildContext context, int minuteOfDay) =>
       TimeOfDay(hour: minuteOfDay ~/ 60, minute: minuteOfDay % 60).format(context);
 
+  bool get _courseReminds => fit.remindsAtFree && fit.weeklyPlan.isEmpty && !fit.rotating;
+
   String _reminderValue(BuildContext context) {
     if (fit.trainReminderMin == null) return t.photoEveryOff;
+    if (_courseReminds) return t.freeTimes;
     if (!fit.smartReminder) return _clockLabel(context, fit.trainReminderMin!);
     return _habitLabel(context) ?? t.reminderSmart;
   }
@@ -1332,7 +1335,7 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 Row(children: [
                   Expanded(child: SheetTitle(t.trainReminder)),
-                  if (smart)
+                  if (smart || _courseReminds)
                     const SizedBox(height: 36)
                   else
                     RoundAction(
@@ -1352,6 +1355,9 @@ class SettingsScreen extends StatelessWidget {
                     ),
                 ]),
                 const SizedBox(height: 16),
+                if (_courseReminds)
+                  Text(t.reminderFree, style: AppTheme.f(16, weight: FontWeight.w700, color: gc.text, height: 1.4))
+                else ...[
                 Center(
                   child: SegToggle([
                     SegOption(t.reminderFixed, !smart, () => setSheet(() => smart = false)),
@@ -1403,9 +1409,10 @@ class SettingsScreen extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.ember)),
                 const SizedBox(height: 14),
-                Text(t.trainReminderHint,
+                Text(fit.remindsAtFree ? t.reminderOwn : t.trainReminderHint,
                     textAlign: TextAlign.center,
                     style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary, height: 1.4)),
+                ],
                 ],
                 const SizedBox(height: 20),
                 Container(height: 1, color: gc.border),
