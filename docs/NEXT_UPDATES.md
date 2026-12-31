@@ -31,6 +31,9 @@ Now: a black drop that grows out of the camera hole (`lib/widgets/liquid_notch.d
 - a bell at the top right of Home between the progress key and Settings, with a green dot, and a sheet with what the person may have missed (changes in the course, the day, problems, progress photo); small confirmations never go there. A row can be swiped away, "Clear all" empties the list
 - the reminder on the phone gets "Start" and "Not today"
 - one switch for each kind. "Changes in your course" needs item 18, "Your day" item 13
+- **words** (the owner on 2026-12-31): the title is simple and says what it is, the line below says what matters, with the real numbers of the person: "Poor sleep" / "4 h 50 min, 2 h less than usual", "Okay sleep", "Good sleep", "New exercise" / "Push-up instead of Incline push-up", "Backup failed" / "Choose the folder again", "Workout saved" / "14 min, 2 more reps than last time". Every kind is made from what really happened, never one sentence for all. The limits of sleep follow `sleepNeed` of the age. It only tells, it never changes the course. "Sleep" takes the place of "Your day" as a pop-up
+- **short:** a pop-up leaves by itself after 3 seconds (4 with a button like Undo, 5 while it is pulled open, 2 after a touch)
+- **quiet in a workout:** no pop-up of the app while a workout, circuit or recovery timer is open. What belongs behind the bell waits there, the bell rings once after the workout; small messages are dropped, except answers to something the person just pressed (like Undo). The end of a break is shown by the workout page itself; outside the app the break timer on the phone stays, it is part of the workout. Reminders like "Time to train" do not come while a workout runs
 
 ### 3. The animation update (big)
 Everything moves with real physics, together with item 2 (the owner on 2026-12-31, after the demo).
