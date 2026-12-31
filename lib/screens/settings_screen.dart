@@ -1145,7 +1145,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _importFromApp(BuildContext context) async {
-    Uint8List? bytes;
+    final others = <Uint8List>[];
     final fits = <Uint8List>[];
     final gpxs = <String>[];
     try {
@@ -1159,21 +1159,34 @@ class SettingsScreen extends StatelessWidget {
         } else if (looksLikeGpx(read)) {
           gpxs.add(utf8.decode(read, allowMalformed: true));
         } else {
-          bytes ??= read;
+          others.add(read);
         }
       }
     } catch (_) {
-      bytes = null;
+      others.clear();
     }
-    if (!context.mounted) return;
+    final found = <ImportResult>[];
+    for (final (i, bytes) in [if (others.isEmpty || fits.isNotEmpty || gpxs.isNotEmpty) null, ...others].indexed) {
+      if (!context.mounted) return;
+      try {
+        await _readImport(context, bytes, i == 0 ? fits : [], i == 0 ? gpxs : [], found.add);
+      } catch (_) {
+        if (context.mounted) _snack(context, t.importReadFailed, ok: false);
+      }
+    }
+    if (found.isEmpty || !context.mounted) return;
     try {
-      await _readImport(context, bytes, fits, gpxs);
+      _applyImport(
+          context,
+          ImportResult(found.first.format, [for (final f in found) ...f.sessions],
+              weights: [for (final f in found) ...f.weights]));
     } catch (_) {
-      if (context.mounted) _snack(context, t.importReadFailed, ok: false);
+      _snack(context, t.importReadFailed, ok: false);
     }
   }
 
-  Future<void> _readImport(BuildContext context, Uint8List? bytes, List<Uint8List> fits, List<String> gpxs) async {
+  Future<void> _readImport(BuildContext context, Uint8List? bytes, List<Uint8List> fits, List<String> gpxs,
+      void Function(ImportResult) found) async {
     if (bytes != null && fits.isEmpty && gpxs.isEmpty && bytes.length > 2 && bytes[0] == 0x50 && bytes[1] == 0x4B) {
       fits.addAll(fitFilesFromZip(bytes));
       gpxs.addAll(gpxFilesFromZip(bytes));
@@ -1183,7 +1196,7 @@ class SettingsScreen extends StatelessWidget {
         ...parseFitFiles(fits, unknownName: t.recapCardLift).sessions,
         ...parseGpxFiles(gpxs).sessions,
       ];
-      _applyImport(context, ImportResult(ImportFormat.gpx, parsed));
+      found(ImportResult(ImportFormat.gpx, parsed));
       return;
     }
     if (bytes == null) {
@@ -1197,7 +1210,7 @@ class SettingsScreen extends StatelessWidget {
         _snack(context, t.importUnknownFormat, ok: false);
         return;
       }
-      _applyImport(context, parsed);
+      found(parsed);
       return;
     }
 
@@ -1207,7 +1220,7 @@ class SettingsScreen extends StatelessWidget {
         _snack(context, t.importUnknownFormat, ok: false);
         return;
       }
-      _applyImport(context, parsed);
+      found(parsed);
       return;
     }
 
@@ -1216,7 +1229,7 @@ class SettingsScreen extends StatelessWidget {
       if (bytes.length > 2 && bytes[0] == 0x50 && bytes[1] == 0x4B) {
         final flex = parseFlexZip(bytes) ?? parseGymKeeperZip(bytes);
         if (flex != null) {
-          _applyImport(context, flex);
+          found(flex);
           return;
         }
         raw = openGymBackupFromZip(bytes) ?? weightCsvFromZip(bytes);
@@ -1247,7 +1260,7 @@ class SettingsScreen extends StatelessWidget {
       isLb = choice;
     }
     if (!context.mounted) return;
-    _applyImport(context, parseImport(raw, isLb: isLb));
+    found(parseImport(raw, isLb: isLb));
   }
 
   void _applyImport(BuildContext context, ImportResult parsed) {

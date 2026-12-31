@@ -17,16 +17,17 @@ import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/body_rulers.dart';
 import 'package:gymmane/widgets/home_cards_panel.dart';
-import 'package:gymmane/widgets/ui_kit.dart' show Pressable, RoundAction, SheetTitle, measured;
+import 'package:gymmane/widgets/import_card.dart';
+import 'package:gymmane/widgets/ui_kit.dart' show Pressable, RoundAction, SheetTitle, measured, titleCase;
 import 'package:gymmane/widgets/when_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../tool/robot/filled.dart' show loadFonts;
 
 class _Picker extends FilePicker {
-  _Picker(this.path);
+  _Picker(this.paths);
 
-  final String path;
+  final List<String> paths;
 
   @override
   Future<FilePickerResult?> pickFiles({
@@ -43,7 +44,11 @@ class _Picker extends FilePicker {
     bool lockParentWindow = false,
     bool readSequential = false,
   }) async =>
-      FilePickerResult([PlatformFile(name: 'a.jpg', path: path, size: 1)]);
+      FilePickerResult([
+        for (final path in paths)
+          PlatformFile(
+              name: path.split('/').last, path: path, size: 1, bytes: withData ? File(path).readAsBytesSync() : null),
+      ]);
 }
 
 void main() {
@@ -217,7 +222,7 @@ void main() {
     File('${folder.path}/good.jpg').writeAsBytesSync(const [1, 2, 3]);
     await open(tester, 'preferences/general');
     for (final good in [false, true]) {
-      FilePicker.platform = _Picker('${folder.path}/${good ? 'good' : 'gone'}.jpg');
+      FilePicker.platform = _Picker(['${folder.path}/${good ? 'good' : 'gone'}.jpg']);
       await tester.tap(find.text(t.background));
       await tester.pumpAndSettle();
       await tester.tap(find.text(t.bgPhotoPick));
@@ -232,6 +237,34 @@ void main() {
       await tester.pumpAndSettle();
     }
     fit.clearBgPhoto();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(fit.persistNow);
+  });
+
+  testWidgets('QA-197b all chosen files are read, not only the first', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('import');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final files = [
+      for (final (i, text) in [
+        'Date,Exercise,Reps,Weight(kg)\n2024-03-04 18:00,Squat,5,100\n2024-03-06 18:00,Squat,5,105\n',
+        'nothing to read here',
+        'Date,Exercise,Reps,Weight(kg)\n2024-05-01 18:00,Bench Press,5,80\n',
+      ].indexed)
+        (File('${folder.path}/$i.csv')..writeAsStringSync(text)).path,
+    ];
+    FilePicker.platform = _Picker(files);
+    await open(tester, 'preferences/data', still: false);
+    await tester.tap(find.byType(ImportCard));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text(titleCase(t.chooseFile)));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect([for (final s in fit.sessions) s.date.month], [3, 3, 5]);
+    expect(find.text(t.importDone(3)), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
     await tester.runAsync(fit.persistNow);
