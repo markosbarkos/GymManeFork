@@ -586,13 +586,21 @@ List<String> cleanSteps(Iterable<Object?> raw) => [
 }
 
 class MealGuide {
-  const MealGuide({required this.day, required this.meal, required this.name, required this.steps, this.minutes = 0});
+  const MealGuide({
+    required this.day,
+    required this.meal,
+    required this.name,
+    required this.steps,
+    this.minutes = 0,
+    this.entries = const [],
+  });
 
   final String day;
   final Meal meal;
   final String name;
   final List<String> steps;
   final int minutes;
+  final List<String> entries;
 
   Map<String, dynamic> toJson() => {
         'd': day,
@@ -600,6 +608,7 @@ class MealGuide {
         if (name.isNotEmpty) 'n': name,
         'st': steps,
         if (minutes > 0) 'min': minutes,
+        if (entries.isNotEmpty) 'e': entries,
       };
 
   static MealGuide? fromJson(Map<String, dynamic> j) {
@@ -612,6 +621,7 @@ class MealGuide {
       name: j['n'] as String? ?? '',
       steps: steps,
       minutes: ((j['min'] as num?)?.toInt() ?? 0).clamp(0, 600),
+      entries: [for (final id in j['e'] is List ? j['e'] as List : const []) if (id is String) id],
     );
   }
 }

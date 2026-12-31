@@ -465,7 +465,7 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
   void _take(FoodEntry e) {
     if (_blend.isAnimating) return;
     HapticFeedback.selectionClick();
-    fit.takeFromShake(e.foodId);
+    fit.takeFromShake(e);
     setState(_settle);
   }
 

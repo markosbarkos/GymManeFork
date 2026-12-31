@@ -207,9 +207,9 @@ void main() {
     test('taking out removes one portion, then the food', () {
       fit.pourShake(part('banana'));
       fit.pourShake(part('banana'));
-      fit.takeFromShake(id('banana'));
+      fit.takeFromShake(fit.shakeMix.single);
       expect(fit.shakeMix.single.totalGrams, closeTo(120, 0.01));
-      fit.takeFromShake(id('banana'));
+      fit.takeFromShake(fit.shakeMix.single);
       expect(fit.shakeMix, isEmpty);
     });
 

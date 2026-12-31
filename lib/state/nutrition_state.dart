@@ -900,8 +900,10 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     final aim = _fitAim(meal);
     final today = _dk(nutritionDay);
     final lately = _dk(shiftDays(nutritionDay, -3));
-    final had = {for (final g in mealGuides) if (g.day == today) g.name};
-    final soon = {for (final g in mealGuides) if (g.day.compareTo(lately) >= 0) g.name};
+    final kept = {for (final d in [0, -1, -2, -3]) for (final e in entriesOn(shiftDays(nutritionDay, d))) e.id};
+    bool there(MealGuide g) => g.entries.isEmpty || g.entries.any(kept.contains);
+    final had = {for (final g in mealGuides) if (g.day == today && there(g)) g.name};
+    final soon = {for (final g in mealGuides) if (g.day.compareTo(lately) >= 0 && there(g)) g.name};
     final eaten = {for (final e in entriesOn(nutritionDay)) e.foodId};
     final scored = <(double, Recipe)>[];
     void weigh(Recipe r, double extra) {
@@ -1000,7 +1002,9 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     }
     if (guide.isNotEmpty && added.isNotEmpty) {
       final day = _dk(added.first.at);
-      mealGuides.removeWhere((g) => g.day == day && g.meal == added.first.meal && g.name == guide);
+      final left = {for (final e in entriesOn(added.first.at)) e.id};
+      mealGuides.removeWhere((g) =>
+          g.day == day && g.meal == added.first.meal && g.name == guide && !g.entries.any(left.contains));
     }
     _foodByDay = null;
     _persist();
@@ -1009,9 +1013,13 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   final List<FoodEntry> shakeMix = [];
 
+  static bool _samePour(FoodEntry a, FoodEntry b) =>
+      a.foodId == b.foodId &&
+      (a.foodId.isNotEmpty || a.name == b.name && a.grams == b.grams && a.per.kcal == b.per.kcal);
+
   bool pourShake(FoodEntry add) {
     if (ShakeMix.grams(shakeMix) + add.totalGrams > kShakeRoom) return false;
-    final i = shakeMix.indexWhere((e) => e.foodId == add.foodId);
+    final i = shakeMix.indexWhere((e) => _samePour(e, add));
     if (i < 0) {
       shakeMix.add(add);
     } else {
@@ -1035,8 +1043,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     notifyListeners();
   }
 
-  void takeFromShake(String foodId) {
-    final i = shakeMix.indexWhere((e) => e.foodId == foodId);
+  void takeFromShake(FoodEntry one) {
+    final i = shakeMix.indexWhere((e) => _samePour(e, one));
     if (i < 0) return;
     final e = shakeMix[i];
     final left = e.totalGrams - ShakeMix.step(e);
@@ -1294,6 +1302,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       for (final e in items)
         _takePortion(e.copyWith(id: _newId('e'), at: at, meal: meal, servings: e.servings * factor)),
     ];
+    _justLogged = added;
     if (added.isEmpty) return added;
     foodLog.addAll(added);
     _persist();
@@ -1529,21 +1538,32 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   static const _guideDays = 14;
 
+  List<FoodEntry> _justLogged = const [];
+
   void keepGuide(Meal meal, List<String> steps, {String name = '', int minutes = 0}) {
+    final added = [for (final e in _justLogged) if (e.meal == meal) e.id];
+    _justLogged = const [];
     final clean = cleanSteps(steps);
     if (clean.isEmpty) return;
     final day = _dk(nutritionDay);
     final oldest = _dk(shiftDays(todayDate(), -_guideDays));
+    bool same(MealGuide g) => g.day == day && g.meal == meal && g.name == name;
+    final before = [for (final g in mealGuides) if (same(g)) ...g.entries];
     mealGuides
-      ..removeWhere((g) => g.day.compareTo(oldest) < 0 || (g.day == day && g.meal == meal && g.name == name))
-      ..add(MealGuide(day: day, meal: meal, name: name, steps: clean, minutes: minutes));
+      ..removeWhere((g) => g.day.compareTo(oldest) < 0 || same(g))
+      ..add(MealGuide(
+          day: day, meal: meal, name: name, steps: clean, minutes: minutes, entries: [...before, ...added]));
     _persist();
     notifyListeners();
   }
 
   List<MealGuide> guidesFor(Meal meal) {
     final day = _dk(nutritionDay);
-    return [for (final g in mealGuides) if (g.day == day && g.meal == meal) g];
+    final here = {for (final e in entriesOn(nutritionDay)) if (e.meal == meal) e.id};
+    return [
+      for (final g in mealGuides)
+        if (g.entries.isEmpty ? g.day == day && g.meal == meal : g.entries.any(here.contains)) g,
+    ];
   }
 
   List<FoodEntry> logPlanMeal(MealPlan plan, Meal meal) {
@@ -1854,12 +1874,13 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   void deleteFood(String id) {
     final i = foods.indexWhere((f) => f.id == id);
     if (i < 0) return;
-    if (shakeFoodId == id) shakeFoodId = '';
     shakeFoods.remove(id);
     favoriteFoods.remove(id);
     exactFoods.remove(id);
     archivedFoods.remove(id);
     final gone = foods.removeAt(i);
+    _dropCaches();
+    if (shakeFoodId == id) shakeFoodId = shakeFoodItems.firstOrNull?.id ?? '';
     if (gone.photo.isNotEmpty && !isAssetPhoto(gone.photo)) MediaStore.delete(gone.photo);
     _persist();
     notifyListeners();
@@ -2030,6 +2051,9 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     if (start.isAfter(now)) start = now;
     final floor = now.subtract(const Duration(hours: 48));
     if (start.isBefore(floor)) start = floor;
+    for (final r in fasts) {
+      if (start.isBefore(r.end) && !r.end.isAfter(now)) start = r.end;
+    }
     fastStart = start;
     _syncFast();
     _persist();
