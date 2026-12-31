@@ -1203,5 +1203,18 @@ mixin RoutinesState on FitCore, LibraryState {
 
   String routineTitle(Routine r) => r.name.isEmpty ? t.newRoutineName : r.name;
 
-  void closeRoutineEdit() => popRoute(fallback: 'routines');
+  void closeRoutineEdit() {
+    final r = _routine(activeRoutineId ?? '');
+    popRoute(fallback: 'routines');
+    if (r != null && _untouched(r)) deleteRoutine(r.id);
+  }
+
+  bool _untouched(Routine r) =>
+      r.name.isEmpty &&
+      r.exerciseIds.isEmpty &&
+      r.group.isEmpty &&
+      r.color < 0 &&
+      ![...weeklyPlan.values, for (final ids in planExtras.values) ...ids, for (final s in rotationIds) routineOfStep(s)]
+          .contains(r.id) &&
+      !savedPlans.any((p) => p.uses(r.id));
 }
