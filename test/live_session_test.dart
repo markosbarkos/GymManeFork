@@ -70,6 +70,22 @@ void main() {
     expect(fit.sessionPaused, false);
   });
 
+  test('QA-069m a workout paused since yesterday waits on Home, one paused just now is opened', () {
+    fit.guided = true;
+    fit.startPicking();
+    fit.togglePick('I4hDWkc');
+    fit.startSession();
+    fit.guideSkip();
+    fit.parkSession();
+    killAndReopen();
+    expect((fit.route, fit.sessionPaused), ('session', true));
+    fit.session!.lastDoneAt = DateTime.now().subtract(const Duration(hours: 20));
+    killAndReopen();
+    expect((fit.route, fit.sessionParked, fit.today.kind), ('home', true, TodayKind.parked));
+    fit.resumeSession();
+    expect((fit.route, fit.sessionSetCount.done), ('session', 1));
+  });
+
   test('a paused workout comes back paused, not silently running', () {
     startAndLog();
     fit.toggleSessionPause();

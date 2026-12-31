@@ -965,10 +965,12 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   @override
   void finishStaleRecovery() {
     super.finishStaleRecovery();
-    final run = session?.course;
-    if (run == null || !run.day.isBefore(todayDate()) || _stillWarm) return;
-    if (route == 'session') _stepBack();
-    courseTidy();
+    final s = session, last = s?.lastDoneAt;
+    if (s == null || s.complete) return;
+    final overnight = s.course?.day.isBefore(todayDate()) ?? false;
+    final old = last == null ? overnight : DateTime.now().difference(last) > FitCore.liveStaleAfter;
+    if (old && route == 'session') _stepBack();
+    if (overnight) courseTidy();
   }
 
   @override
