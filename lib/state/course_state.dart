@@ -91,7 +91,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       _filedAgain = false;
       _toSession();
     }
-    if (!_stillWarm) courseTidy();
+    if (!isSessionComplete || !_stillWarm) courseTidy();
   }
 
   void makeCourse() {
