@@ -456,6 +456,19 @@ void main() {
       });
     }
 
+    testWidgets('QA-175 the link under Copy request is in sight on the small setting of the phone', (tester) async {
+      await open(tester, const Size(384, 832), (c) => showMealAiSheet(c, Meal.lunch));
+      final link = tester.getRect(find.text(t.mealAiShowText));
+      final sheet = tester.getRect(find.ancestor(of: find.text(t.mealAiTitle), matching: find.byType(SheetScroll)));
+      expect(link.bottom, lessThan(sheet.bottom));
+      expect(tester.state<ScrollableState>(find.ancestor(of: find.text(t.mealAiShowText), matching: find.byType(Scrollable)).first)
+          .position.maxScrollExtent, 0);
+      await tester.tapAt(link.center);
+      await settle(tester);
+      expect(find.text(t.mealAiHideText), findsOneWidget);
+      await leave(tester);
+    });
+
     testWidgets('QA-174 sharing a plan shares what the page shows, also before it is saved', (tester) async {
       final plan = fit.saveMealPlan(MealPlan(id: '', name: 'Old', items: [fit.entryFor(food('banana'))]), const {1});
       final dir = Directory.systemTemp.createTempSync('share');

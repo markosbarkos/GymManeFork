@@ -447,7 +447,7 @@ class _MealAiSheetState extends State<_MealAiSheet> with PasteBack {
         onTap: () => setState(() => _showText = !_showText),
         scale: 0.97,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Center(
             child: Text(_showText ? t.mealAiHideText : t.mealAiShowText,
                 style: AppTheme.f(12.5, weight: FontWeight.w700, color: gc.accent)),
@@ -782,7 +782,7 @@ class _MealAiSheetState extends State<_MealAiSheet> with PasteBack {
           ),
         ),
       ),
-    ]);
+    ], most: 0.92);
   }
 }
 
