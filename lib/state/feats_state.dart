@@ -4,13 +4,13 @@ mixin FeatsState on StatsState, StepsState, HealthState, NutritionState, Workout
   final Map<FeatLine, Set<String>> featDays = {for (final line in kFeatDayLines) line: {}};
   Set<String> _featsSeen = {};
 
-  FeatLog _featLog(Iterable<LoggedSession> of) => FeatLog(
+  FeatLog _featLog(Iterable<LoggedSession> of, {int? step}) => FeatLog(
         of.where((s) => !FitCore.isStretching(s)),
         weightOn: _weightOn,
         weekOf: weekStartOf,
         off: (day) => dayOffOn(day) != null,
         today: todayDate(),
-        courseStep: course?.best ?? 0,
+        courseStep: step ?? course?.best ?? 0,
       );
 
   FeatLog get feats => _remember('feats', () => _featLog(sessions),
@@ -42,7 +42,7 @@ mixin FeatsState on StatsState, StepsState, HealthState, NutritionState, Workout
     final now = filedSession;
     if (now == null) return const [];
     return _remember('featsJustNow', () {
-      final before = _featLog(sessions.where((s) => !identical(s, now))).keys;
+      final before = _featLog(sessions.where((s) => !identical(s, now)), step: now.course == null ? null : 0).keys;
       return [for (final key in feats.keys) if (!before.contains(key)) key];
     }, identityHashCode(now));
   }

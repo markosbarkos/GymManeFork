@@ -95,7 +95,7 @@ class _TimeCardState extends State<_TimeCard> {
     final off = heatRamp(gc, 'ember').first;
     final count = widget.span == TrainSpan.week
         ? t.trainDaysOf(fit.daysDoneThisWeek, fit.weeklyTarget)
-        : t.trainWorkouts(fit.sessionsFrom(slots.first.from, slots.last.to).length);
+        : t.trainWorkouts(fit.workoutsFrom(slots.first.from, slots.last.to));
 
     Widget bar(int i) {
       final seconds = times[i], slot = slots[i];
