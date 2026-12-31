@@ -3427,7 +3427,6 @@
   "lowerBody": "Lower body",
   "yes": "Yes",
   "trainToday": "Train today?",
-  "restOver": "Your rest is over",
   "laterToday": "Later today",
   "askAgainAt": "You get asked again at {time}",
   "@askAgainAt": {"placeholders": {"time": {"type": "String"}}},

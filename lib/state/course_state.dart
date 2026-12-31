@@ -55,7 +55,6 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   static const _tightRest = 45;
   static const _warmTime = 100;
   static const _hardSets = 4;
-  static const _steadyWeeks = 5;
   static const _swapsShown = 8;
   static const _noStrength = {'cardio', 'stretch', 'sport'};
   static const _twoDays = 48;
@@ -598,9 +597,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   bool get courseLight => _light ?? _lightWeek;
 
   bool _lightWeekOn(DateTime at) {
-    final c = course!, until = c.lightUntil, from = c.easyWeek;
-    if (until != null && until.isAfter(at) && !shiftDays(dayOf(until), -kLightDays).isAfter(at)) return true;
-    return from != null && !dayOf(at).isBefore(from) && daysBetween(from, dayOf(at)) < 7;
+    final until = course!.lightUntil;
+    return until != null && until.isAfter(at) && !shiftDays(dayOf(until), -kLightDays).isAfter(at);
   }
 
   bool get _lightWeek => _lightWeekOn(DateTime.now());
@@ -983,18 +981,18 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   List<CourseMove> _movesOf({CourseSay? say, Map<String, double>? tired}) {
     final c = course!, s = c.now, split = courseSplit;
     final left = tired ?? const <String, double>{};
-    final mostSets = tired == null && _anyway ? double.infinity : _weekMost;
     final taken = <String>{};
     final planned = <String, double>{};
     final large = <CourseMove>[], small = <CourseMove>[], core = <CourseMove>[];
+    final waiting = <bool Function()>[];
     late final week = muscleSetsOver(7);
 
     bool full(Exercise e) {
       final today = [...large, ...small, ...core].fold(0.0, (n, m) => n + m.sets * _countsFor(m.ex, e.primary));
-      return today + (week[e.primary] ?? 0) >= mostSets;
+      return today + (week[e.primary] ?? 0) >= _weekMost;
     }
 
-    bool add(Exercise? base, List<CourseMove> to, {int? sets, int? seconds, int? most, int? rest}) {
+    bool add(Exercise? base, List<CourseMove> to, {int? sets, int? seconds, int? most, int? rest, bool over = false}) {
       if (base == null) return false;
       var e = _wanted(base, s, taken), own = base.id, many = sets;
       if (taken.contains(e.id)) e = base;
@@ -1012,7 +1010,10 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
           if (to != large && !_mains[CourseSlot.core]!.contains(e.id)) many = math.min(many ?? s.sets, _newSets);
         }
       }
-      if (seconds == null && full(e)) return false;
+      if (seconds == null && !over && full(e)) {
+        waiting.add(() => add(base, to, sets: sets, most: most, rest: rest, over: true));
+        return false;
+      }
       taken.add(e.id);
       for (final MapEntry(key: m, value: share) in muscleShares(e).entries) {
         planned[m] = (planned[m] ?? 0) + share;
@@ -1049,12 +1050,15 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       final ids = [...?kCourseWeights[slot], ...kCourseSeconds[slot]!, if (slot == CourseSlot.pull) ...kCourseBackFloor];
       add(_turn(ids, s, taken), large, sets: math.min(3, s.sets));
     }
-    var more = _smallMoves(s);
+    var more = _smallMoves(s) + waiting.length;
     for (final extra in _extrasNow(s, split, again)) {
       if (more == 0) break;
       if ([...large, ...small].any((m) => m.ex.primary == _smallMuscles[extra])) continue;
       final e = _turn(kCourseExtras[extra]!, s, taken, most: kExtraMost);
       if (add(e, small, sets: math.min(2, s.sets), most: _extraSeconds, rest: kCourseShortRest)) more--;
+    }
+    for (final late in waiting) {
+      if (more > 0 && late()) more--;
     }
     if (profile.age >= kCourseOld) {
       final steady = _here(kCourseBalance, s);
@@ -1435,9 +1439,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return c.saidOn == today || at != null && dayOf(at) == today;
   }
 
-  DateTime get _planned => _chosen && !courseDoneToday ? todayDate() : _dayPlanned;
-
-  DateTime get _dayPlanned {
+  DateTime get _planned {
+    if (_chosen && !courseDoneToday) return todayDate();
     final from = _dueFrom;
     return _remember('coursePlanned', () => _heldBack ? _freeFrom(from) : _restedFrom(_freeFrom(from)),
         (from, todayDate(), course!.step, course!.spot, freeWeek));
@@ -1451,8 +1454,6 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return _remember('courseHeld', () => enough(start) && (!start.isBefore(now) || enough(now)),
         (today, due, start.isBefore(now)));
   }
-
-  bool get _anyway => _chosen && !courseDoneToday && _dayPlanned.isAfter(todayDate());
 
   DateTime get courseNext => _planned;
 
@@ -2139,7 +2140,6 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     _countAway(c, now);
     c.nameStep();
     _courseGoal();
-    _easyWeek(c, today, now);
   }
 
   static LoggedSession? _lastOf(Iterable<LoggedSession> all) =>
@@ -2179,25 +2179,5 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     } else if (c.lightUntil case final until? when last.isBefore(shiftDays(dayOf(until), -kLightDays))) {
       c.lightUntil = now.add(const Duration(days: kLightDays));
     }
-  }
-
-  void _easyWeek(Course c, DateTime today, DateTime now) {
-    if (c.now.part == 0) return;
-    final week = weekStartOf(today);
-    final since = c.easyWeek ?? weekStartOf(dayOf(c.made));
-    if (c.easyWeek == week) return;
-    final want = math.min(2, courseDaysAWeek);
-    int done(DateTime from, DateTime to) =>
-        sessions.where((s) => s.course != null && !s.dayKey.isBefore(from) && s.dayKey.isBefore(to)).length;
-    final steady = daysBetween(since, week) >= _steadyWeeks * 7 &&
-        [
-          for (var k = 1; k <= _steadyWeeks; k++) done(shiftDays(week, -7 * k), shiftDays(week, 7 - 7 * k)),
-        ].every((n) => n >= want);
-    final up = shiftDays(dayOf(c.up ?? c.made), 1);
-    final stuck = daysBetween(since, today) >= kStallDays && done(up, today) >= kCourseGoodWorkouts[level] * 2;
-    if (!steady && !stuck) return;
-    c
-      ..easyWeek = week
-      ..note(now, 'easy week');
   }
 }

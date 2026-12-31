@@ -202,12 +202,15 @@ class TodayCard extends StatelessWidget {
         ];
       case TodayKind.rest when fit.courseStarts:
         return [
-          DockKey(
-              icon: PhosphorIconsRegular.personSimpleTaiChi,
-              label: '${t.easyStretch}, ${t.doseMinutes(fit.minutesOf(fit.stretchPlan))}',
-              onTap: fit.startStretch),
+          _stretchKey(),
           DockKey(label: t.trainAnyway, flex: 19, onTap: fit.trainAnyway),
           _howKey(context),
+        ];
+      case TodayKind.rest when today.routine != null && fit.routineSlots(today.routine!).isNotEmpty:
+        return [
+          _stretchKey(),
+          DockKey(label: t.trainAnyway, flex: 19, onTap: () => fit.startRoutine(today.routine!)),
+          DockKey(icon: PhosphorIconsBold.dotsThree, label: t.startTitle, onTap: () => showStartSheet(context)),
         ];
       case TodayKind.rest || TodayKind.done:
         return [
@@ -225,6 +228,11 @@ class TodayCard extends StatelessWidget {
         ];
     }
   }
+
+  Widget _stretchKey() => DockKey(
+      icon: PhosphorIconsRegular.personSimpleTaiChi,
+      label: '${t.easyStretch}, ${t.doseMinutes(fit.minutesOf(fit.stretchPlan))}',
+      onTap: fit.startStretch);
 
   Widget _howKey(BuildContext context) =>
       DockKey(icon: PhosphorIconsBold.dotsThree, label: t.howToGo, onTap: () => showCourseYes(context));

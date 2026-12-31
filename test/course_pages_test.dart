@@ -569,10 +569,10 @@ void main() {
 
   testWidgets('QA-418 a light week says so on Home and in the sheet, a normal one does not', (tester) async {
     step(45);
-    fit.course!.easyWeek = shiftDays(todayDate(), -2);
+    fit.course!.lightUntil = DateTime.now().add(const Duration(days: 5));
     fit.notifyListeners();
     expect(fit.today.kind, TodayKind.ask);
-    expect(fit.today.line, 'Light week');
+    expect(fit.today.line, startsWith('Light week · '));
     await show(tester);
     await tap(tester, find.text('Yes'));
     expect(find.descendant(of: find.byType(AppSheet), matching: find.text('Light week')), findsOneWidget);
@@ -587,7 +587,7 @@ void main() {
     expect(fit.today.line, isNot(contains('Light week')), reason: 'with little time it is as long as ever');
     fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) evening]));
     expect(fit.today.line, contains('Light week'));
-    fit.course!.easyWeek = shiftDays(todayDate(), -7);
+    fit.course!.lightUntil = null;
     fit.courseYes(CourseSay.normal);
     expect(fit.today.line, isNot(contains('Light week')));
     await close(tester);

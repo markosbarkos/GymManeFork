@@ -58,16 +58,16 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 |---|---|---|
 | `parked` | a workout was paused and left | "Carry on" |
 | `course` | today's course workout is ready | "What's in it", **"Start workout"**, "Not today" |
-| `ask` | the rest is over: "Train today?" | "Not yet", **"Yes"** |
+| `ask` | a workout is planned for today: "Train today?" with its exercises and minutes | "Not yet", **"Yes"** |
 | `wait` | the person chose "A few more hours", or the free time of today is still ahead and the muscles need until then ("Later today") | "I'm ready now" starts the whole workout at once, three dots: how hard |
 | `sick` | the course is paused because of sickness | **"I'm better"** |
 | `plan` | the person's own routine is planned today | like `course` |
-| `rest` | rest day | easy stretch, **"Train anyway"** starts the whole workout at once, three dots: how hard. Without a course: easy stretch, and the sheet "Start workout" |
+| `rest` | rest day | easy stretch, **"Train anyway"** starts the whole workout at once, three dots: how hard. With an own plan or rotation "Train anyway" starts the workout named under "Next", three dots: the sheet "Start workout". With neither: easy stretch, and that sheet |
 | `done` | trained today | "Easy stretch, 3 min", "Train again" |
 | `free` | nothing planned and no course | **"Start workout"** |
 
 - "Yes" asks how hard: "Go easy", "Go normal", "A little harder". "Not yet" offers more hours, a rest day ("Still tired, rest until …"), another day, or "I'm sick, pause my course".
-- "Light week" stands on the card when today really has fewer sets than usual.
+- "Light week" stands on the card when today really has fewer sets than usual. That only happens in the first week after more than a week away.
 - The card's middle is the moving drawing of the first exercise, or the body map with resting muscles. The small body map lights what the workout trains. A tap opens the list.
 - **More blocks** (week with day marks, today at a glance, this week, custom workouts, activity, suggested exercises) exist and are **off by default**. They are turned on and sorted in Settings › Home › "Home cards". Keep them: the owner wants options kept.
 - **Inside:** `home_screen.dart`, `today_card.dart`, `today_state.dart`, `course_sheets.dart`. The order of priority is: parked, course, rest day, own plan, done, free.
@@ -80,7 +80,7 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 - **Variety and growth:** main moves, second moves and small moves keep changing after step 80 too, and weights go up. Up to 1.1.2 nothing new came after step 80.
 - **Warm-up:** from the second part on one to three easy moves come first. They are marked "Warm-up" and count nowhere.
 - **Today's list:** each move can be swapped for another one that trains the same muscles ("Same muscles, so your course stays on track"). Only moves that suit the person and the step are offered, the known ones first.
-- **The person decides, not the numbers** (the owner, 2026-12-31). Sleep, HRV, heart rate, stress and food never change a workout or a day. The course moves or gets shorter only through what the person says: "Not today", "I'm sick", a pause, "Go easy", "Too hard", free times. The rest between two workouts is the plan, not a limit: a start on a rest day or with tired muscles gives the whole workout of the plan, weights and reps go on, and the next day is counted from there.
+- **The person decides, not the numbers** (the owner, 2026-12-31). Sleep, HRV, heart rate, stress and food never change a workout or a day. The course moves or gets shorter only through what the person says: "Not today", "I'm sick", a pause, "Go easy", "Too hard", free times. There is no light week in the middle of training; only after more than a week away the first week has one set less. The rest between two workouts is the plan, not a limit: a start on a rest day or with tired muscles gives the whole workout of the plan, weights and reps go on, and the next day is counted from there.
 - **The day** on Home, the reminder and the summary always name the same day.
 - **Start over** keeps the parts that were already finished for the achievements.
 - **Own workouts count too:** if someone trained by themselves and did at least 60% of today's moves, the summary offers "Count for your course".

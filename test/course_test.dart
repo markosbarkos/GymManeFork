@@ -345,7 +345,6 @@ void main() {
         ..saidOn = back(c.saidOn)
         ..askAt = back(c.askAt)
         ..lightUntil = back(c.lightUntil)
-        ..easyWeek = back(c.easyWeek)
         ..sick = back(c.sick);
       fit.notifyListeners();
       fit.courseTidy();
@@ -778,54 +777,6 @@ void main() {
             LoggedExercise(id, id, fit.exerciseById(id)!.primary, [for (var i = 0; i < sets; i++) LoggedSet(8, 0)]),
         ])
           ..course = course;
-
-    test('five steady weeks bring an easy week, and so do many workouts without a step up', () {
-      fit.finishSetup();
-      final made = shiftDays(todayDate(), -70);
-      Course at(int step) => fit.course = Course(made: made)
-        ..step = step
-        ..best = step
-        ..count = 30
-        ..due = todayDate()
-        ..up = shiftDays(todayDate(), -2);
-      at(25);
-      final into = todayDate().difference(fit.weekStartOf(todayDate())).inDays;
-      for (var week = 1; week <= 5; week++) {
-        for (var i = 0; i < 3; i++) {
-          fit.sessions.add(done(into + week * 7 - i * 2, course: 25));
-        }
-      }
-      fit.notifyListeners();
-      final full = fit.courseMoves(tired: const {}).first.sets;
-      fit.courseTidy();
-      expect(fit.course!.easyWeek, fit.weekStartOf(todayDate()));
-      expect(fit.courseMoves(tired: const {}).first.sets, full - 1);
-      fit.sessions.removeAt(4);
-      fit.notifyListeners();
-      at(25);
-      fit.courseTidy();
-      expect(fit.course!.easyWeek, fit.weekStartOf(todayDate()), reason: 'two workouts a week are steady too');
-      fit.sessions.removeAt(4);
-      fit.notifyListeners();
-      at(25);
-      fit.courseTidy();
-      expect(fit.course!.easyWeek, isNull, reason: 'one week had only one workout');
-
-      fit.sessions.clear();
-      for (var i = 0; i < 7; i++) {
-        fit.sessions.add(done(2 + i * 3, course: 25));
-      }
-      at(25).up = shiftDays(todayDate(), -30);
-      fit.courseTidy();
-      expect(fit.course!.easyWeek, isNull);
-      fit.sessions.add(done(25, course: 25));
-      fit.notifyListeners();
-      fit.courseTidy();
-      expect(fit.course!.easyWeek, fit.weekStartOf(todayDate()), reason: '8 workouts and still the same step');
-      at(10).up = shiftDays(todayDate(), -30);
-      fit.courseTidy();
-      expect(fit.course!.easyWeek, isNull, reason: 'the start is easy anyway');
-    });
 
     test('the muscles that got the least come first, and a favourite wins', () {
       fit.finishSetup();

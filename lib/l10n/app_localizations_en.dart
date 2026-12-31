@@ -9605,9 +9605,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainToday => 'Train today?';
 
   @override
-  String get restOver => 'Your rest is over';
-
-  @override
   String get laterToday => 'Later today';
 
   @override

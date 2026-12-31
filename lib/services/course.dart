@@ -22,7 +22,6 @@ const kEaseReach = 4;
 const kEaseRest = 10;
 const kBackWorkouts = 4;
 const kLightDays = 7;
-const kStallDays = 21;
 const kEaseMost = 8.0;
 const kFarStep = 2;
 const kFarSets = 8;
@@ -272,7 +271,6 @@ class Course {
   String spot = '';
   DateTime? due;
   DateTime? lightUntil;
-  DateTime? easyWeek;
   DateTime? up;
   DateTime? sick;
   DateTime? askAt;
@@ -618,7 +616,6 @@ class Course {
     _undoAhead(soon);
     if (ahead(due, kNextMost)) due = today;
     if (ahead(lightUntil, kLightDays)) lightUntil = null;
-    if (ahead(easyWeek)) easyWeek = null;
     if (ahead(saidOn)) saidOn = null;
     if (ahead(askAt)) askAt = null;
     if (up?.isAfter(soon) ?? false) up = now;
@@ -679,7 +676,7 @@ class Course {
         if (soft.isNotEmpty) 'soft': [for (final t in soft) t.toIso8601String()],
         if (left.isNotEmpty) 'left': left,
         if (spot.isNotEmpty) 'spot': spot,
-        for (final (k, d) in [('due', due), ('light', lightUntil), ('easy', easyWeek), ('up', up), ('sick', sick), ('ask', askAt), ('said', saidOn), ('exact', exact)])
+        for (final (k, d) in [('due', due), ('light', lightUntil), ('up', up), ('sick', sick), ('ask', askAt), ('said', saidOn), ('exact', exact)])
           if (d != null) k: d.toIso8601String(),
         if (wait case final w?) 'wait': w.index,
         if (say case final s?) 'say': s.index,
@@ -746,7 +743,6 @@ class Course {
       ..spot = raw['spot'] is String ? raw['spot'] as String : ''
       ..due = near('due')
       ..lightUntil = near('light')
-      ..easyWeek = near('easy')
       ..up = near('up')
       ..sick = near('sick')
       ..askAt = near('ask')

@@ -16987,12 +16987,6 @@ abstract class AppLocalizations {
   /// **'Train today?'**
   String get trainToday;
 
-  /// No description provided for @restOver.
-  ///
-  /// In en, this message translates to:
-  /// **'Your rest is over'**
-  String get restOver;
-
   /// No description provided for @laterToday.
   ///
   /// In en, this message translates to:

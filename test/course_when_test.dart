@@ -70,7 +70,6 @@ void _later(int days) {
     ..saidOn = _back(c.saidOn, days)
     ..askAt = _back(c.askAt, days)
     ..lightUntil = _back(c.lightUntil, days)
-    ..easyWeek = _back(c.easyWeek, days)
     ..up = _back(c.up, days)
     ..sick = _back(c.sick, days);
   for (final (i, l) in c.log.indexed) {
@@ -252,7 +251,6 @@ void main() {
       _train();
       final j = jsonDecode(jsonEncode(fit.course!.toJson())) as Map<String, dynamic>, wrong = DateTime.now().add(Duration(days: ahead));
       final c = Course.fromJson(j)!..missed(ahead, wrong);
-      c.easyWeek = shiftDays(todayDate(), ahead);
       return jsonDecode(jsonEncode(c.toJson())) as Map<String, dynamic>;
     }
 
@@ -260,7 +258,7 @@ void main() {
       for (final ahead in [10, 40, 365]) {
         fit.loadCourse(state(ahead));
         final c = fit.course!;
-        expect((c.step, c.quick, c.good, c.lightUntil, c.easyWeek), (46, 0, 1, null, null), reason: '$ahead days');
+        expect((c.step, c.quick, c.good, c.lightUntil), (46, 0, 1, null), reason: '$ahead days');
         expect(daysBetween(todayDate(), fit.courseNext), lessThanOrEqualTo(4));
         expect(_notes(), isNot(contains('missed')));
       }
@@ -913,25 +911,6 @@ void main() {
       fit.persistNow();
       expect((fit.courseDay, fit.isCourseDay(todayDate())), (CourseDay.ask, true));
       expect(fit.courseNext, todayDate());
-    });
-
-    test('QA-298 a light week comes every five weeks with two workouts each', () {
-      _begin(step: 25, age: 45);
-      fit.course = Course(made: shiftDays(todayDate(), -80))
-        ..step = 25
-        ..best = 25
-        ..count = 20
-        ..up = shiftDays(todayDate(), -2)
-        ..due = todayDate();
-      final into = daysBetween(fit.weekStartOf(todayDate()), todayDate());
-      for (var week = 5; week > 0; week--) {
-        for (final day in [6, 2]) {
-          fit.sessions.add(_own(into + week * 7 - 6 + day)..course = 25);
-        }
-      }
-      fit.persistNow();
-      fit.courseTidy();
-      expect(fit.course!.easyWeek, fit.weekStartOf(todayDate()));
     });
   });
 

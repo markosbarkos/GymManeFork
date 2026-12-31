@@ -1000,7 +1000,7 @@ void main() {
       for (final n in [21, 18]) {
         _trained(id, [LoggedSet(12, kg), LoggedSet(12, kg)], ago(n), felt: 0);
       }
-      c.easyWeek = DateTime(today.year, today.month, today.day - 12);
+      c.lightUntil = DateTime(today.year, today.month, today.day - 5);
       _trained(id, [LoggedSet(12, kg)], ago(9), felt: felt);
       fit.sessions.add(LoggedSession.fromJson({...fit.sessions.removeLast().toJson(), 'dl': true}));
       _trained('7zdxRTl', [LoggedSet(10, 40)], ago(3), felt: 0);
@@ -1247,7 +1247,7 @@ void main() {
     final usual = sets(CourseSay.normal);
     for (final (light, felt) in [(true, -1), (true, 0), (false, -1)]) {
       fit.sessions.clear();
-      c.easyWeek = light ? DateTime(today.year, today.month, today.day - 7) : null;
+      c.lightUntil = light ? today : null;
       _trained('6YUfHPL', [LoggedSet(8, 0)], DateTime.now().subtract(const Duration(days: 3)), felt: felt);
       expect(fit.courseLight, isFalse);
       if (light && felt < 0) {
@@ -1574,11 +1574,10 @@ void main() {
     }
   });
 
-  test('QA-376 a second or small move stays away when its muscle had 20 sets in seven days', () {
-    var checked = 0;
+  test('QA-376 a second or small move goes to another muscle when its own had 20 sets in seven days', () {
     for (final n in [30, 50, 70, 90, 110]) {
       _begin();
-      final c = fit.course!..step = n;
+      final c = fit.course!..step = n, before = fit.courseMoves(tired: const {}).length;
       final mains = {for (final slot in CourseSlot.values) fit.courseMoveOf(c.now, slot)?.id};
       final more = [for (final m in fit.courseMoves(tired: const {})) if (!mains.contains(m.ex.id)) m.ex];
       expect(more, isNotEmpty);
@@ -1586,15 +1585,12 @@ void main() {
       for (final e in more) {
         _trained(e.id, [for (var i = 0; i < 20; i++) LoggedSet(8, 5)], at);
       }
-      final full = {for (final e in more) e.primary};
-      for (final m in fit.courseMoves(tired: const {})) {
-        if (mains.contains(m.ex.id)) continue;
-        expect(full, isNot(contains(m.ex.primary)), reason: '$n ${m.ex.name}');
-        checked++;
-      }
-      expect({for (final m in fit.courseMoves(tired: const {})) m.ex.id}.intersection(mains), isNotEmpty);
+      final full = {for (final e in more) e.primary}, now = fit.courseMoves(tired: const {});
+      final still = [for (final m in now) if (!mains.contains(m.ex.id) && full.contains(m.ex.primary)) m.ex.name];
+      expect(now, hasLength(before), reason: '$n: QA-582, never a move less');
+      expect(still.length, lessThan(more.length), reason: '$n $still');
+      expect({for (final m in now) m.ex.id}.intersection(mains), isNotEmpty);
     }
-    expect(checked, greaterThan(0));
   });
 
   test('QA-377 every move that says switch and has one count for both sides is known as such', () {
@@ -1767,7 +1763,7 @@ void main() {
     const press = 'WbNq5Xu';
     final today = todayDate();
     DateTime ago(int days) => DateTime(today.year, today.month, today.day - days, 12);
-    for (final light in ['easy week', 'time off', 'none']) {
+    for (final light in ['time off', 'none']) {
       _begin(spot: 'home');
       final c = fit.course!..step = 30;
       c.eases.add(const CourseEase(1, 6));
@@ -1788,7 +1784,6 @@ void main() {
         fit.notifyListeners();
       }
 
-      if (light == 'easy week') c.easyWeek = ago(9);
       if (light == 'time off') c.lightUntil = ago(2);
       both(4);
       expect(fit.courseLight, isFalse);

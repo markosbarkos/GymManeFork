@@ -168,7 +168,7 @@ class MuscleGlance extends StatelessWidget {
                     Icon(PhosphorIconsBold.caretRight, size: 14, color: Place.train.ink),
                   ]),
                   if (times.isNotEmpty)
-                    _line(gc, heatBlend(gc, 1), t.mostThisWeek, listOfMuscles(times.take(_most).map((e) => e.key))),
+                    _line(gc, null, t.mostThisWeek, listOfMuscles(times.take(_most).map((e) => e.key))),
                   if (resting.isNotEmpty) _line(gc, restColor(done), t.restingTab, muscleNames(resting, first: _most)),
                   if (fresh.isNotEmpty) _line(gc, readyMuscle, t.freshWord, muscleNames(fresh, first: _most)),
                 ]),
@@ -182,12 +182,14 @@ class MuscleGlance extends StatelessWidget {
     );
   }
 
-  Widget _line(GymColors gc, Color color, String label, String names) => Padding(
+  Widget _line(GymColors gc, Color? color, String label, String names) => Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-            const SizedBox(width: 7),
+            if (color != null) ...[
+              Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+              const SizedBox(width: 7),
+            ],
             Expanded(
               child: FitText(label, style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary)),
             ),

@@ -72,13 +72,12 @@ void _tomorrow() {
   fit.sessions
     ..clear()
     ..addAll(moved);
-  final c = fit.course!;
+  final c = fit.course = Course.fromJson({...fit.course!.toJson(), 'made': _back(fit.course!.made)!.toIso8601String()})!;
   c
     ..due = _back(c.due)
     ..saidOn = _back(c.saidOn)
     ..askAt = _back(c.askAt)
     ..lightUntil = _back(c.lightUntil)
-    ..easyWeek = _back(c.easyWeek)
     ..up = _back(c.up);
   fit
     ..persistNow()
@@ -295,22 +294,93 @@ void main() {
         if (spot == 'gym') expect(loads.last, greaterThan(0));
       });
     }
+  });
 
-    test('two weeks of daily training take no small or second move away, the plan of a normal day keeps its limit', () {
-      _begin(step: 50, spot: 'gym');
-      final usual = _sets(fit.coursePlan()).length;
-      final many = LoggedSession(DateTime.now().subtract(const Duration(days: 1)), 3600, [
-        for (final e in fit.allExercises.where((e) => fit.suggests(e.id) && !fit.isCardio(e.id)).take(300))
-          LoggedExercise(e.id, e.name, e.primary, [for (var i = 0; i < 4; i++) LoggedSet(12, 0)]),
-      ]);
+  group('QA-580 seven weeks of steady training never make a workout smaller', () {
+    for (final (spot, step, daily) in [('home', 30, false), ('gym', 50, false), ('home', 30, true), ('gym', 50, true)]) {
+      test('$spot, step $step, ${daily ? 'every day' : 'on the days of the plan'}', () {
+        _begin(step: step, spot: spot);
+        var done = 0;
+        for (var day = 0; day < 49; day++) {
+          if (!daily && !fit.isCourseDay(todayDate())) {
+            _tomorrow();
+            continue;
+          }
+          final kept = [...fit.sessions];
+          fit
+            ..sessions.clear()
+            ..notifyListeners();
+          final whole = _sets(fit.coursePlan()).length;
+          fit
+            ..sessions.addAll(kept)
+            ..notifyListeners()
+            ..trainAnyway();
+          final now = _sets(fit.session!);
+          expect(fit.courseLight, isFalse, reason: 'day $day');
+          expect(now.length, whole, reason: 'day $day $now');
+          expect(now.map((e) => e.$2), everyElement(greaterThan(1)), reason: 'day $day');
+          _finish();
+          done++;
+          _tomorrow();
+        }
+        expect(done, greaterThan(daily ? 48 : 16));
+      });
+    }
+
+    test('neither does a step that has not moved for weeks, nor a light week that an older version saved', () {
+      _begin(step: 30);
+      fit.course!
+        ..count = 20
+        ..up = shiftDays(todayDate(), -40);
+      final whole = _sets(fit.coursePlan());
+      for (var i = 10; i > 0; i--) {
+        fit.sessions.add(LoggedSession(DateTime.now().subtract(Duration(days: i * 3)), 900,
+            [LoggedExercise(_bench, _bench, 'chest', [LoggedSet(8, 40)])])
+          ..course = 30);
+      }
       fit
-        ..sessions.add(many)
-        ..notifyListeners();
-      fit.course!.due = shiftDays(todayDate(), 2);
-      expect(_sets(fit.coursePlan()).length, lessThan(usual));
-      fit.trainAnyway();
-      expect(_sets(fit.session!).length, usual);
+        ..notifyListeners()
+        ..courseTidy();
+      expect(_sets(fit.coursePlan()).map((e) => e.$2), whole.map((e) => e.$2));
+      final old = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
+      (old['course'] as Map)['easy'] = todayDate().toIso8601String();
+      fit.loadFromStore(old);
+      expect(fit.courseLight, isFalse);
+      expect(_sets(fit.coursePlan()).map((e) => e.$2), whole.map((e) => e.$2));
     });
+  });
+
+  for (final (spot, steps) in [('home', [30, 45, 85, 130]), ('gym', [50, 51, 56, 95, 150])]) {
+    test('QA-582 much training before a planned day takes no move out of the plan ($spot)', () {
+      for (final step in steps) {
+        _begin(step: step, spot: spot);
+        fit.course!
+          ..count = 6
+          ..learned.addAll([for (final m in fit.courseStepMoves(step)) m.ex.id]);
+        fit.courseYes(CourseSay.normal);
+        final usual = _sets(fit.coursePlan());
+        for (var i = 3; i < 6; i++) {
+          fit.sessions.add(LoggedSession(DateTime.now().subtract(Duration(days: i)), 3600, [
+            for (final e in fit.allExercises.where((e) => fit.suggests(e.id) && !fit.isCardio(e.id)))
+              LoggedExercise(e.id, e.name, e.primary, [for (var i = 0; i < 4; i++) LoggedSet(12, 0)]),
+          ]));
+        }
+        fit.notifyListeners();
+        expect((fit.courseDay, _sets(fit.coursePlan()).length), (CourseDay.ready, usual.length), reason: '$step $usual');
+      }
+    });
+  }
+
+  test('QA-581 the question for today names the workout, and claims nothing about the muscles', () {
+    _begin(step: 30, spot: 'gym');
+    fit.course!.count = 6;
+    fit
+      ..sessions.add(LoggedSession(DateTime.now().subtract(const Duration(hours: 49)), 3000,
+          [LoggedExercise(_bench, _bench, 'chest', [for (var i = 0; i < 9; i++) LoggedSet(8, 40)])]))
+      ..notifyListeners();
+    expect((fit.courseDay, fit.muscleRests().containsKey('chest')), (CourseDay.ask, true));
+    final plan = fit.coursePlan();
+    expect(fit.today.line, '${t.exerciseCount(_sets(plan).length)} · ${fit.minutesLabel(plan)}');
   });
 
   group('QA-574 one line after a night far below the own usual', () {
@@ -342,7 +412,7 @@ void main() {
     final texts = (jsonDecode(File('lib/l10n/app_en.arb').readAsStringSync()) as Map<String, dynamic>).entries;
     final banned = RegExp(
         'ready to train|train hard|rest today|needs? (more )?rest|overtrain|over-train|watch your recovery|'
-        'take it easy|you should|too much training|slow down|good to train|let your (body|muscles)',
+        '^your rest is over|take it easy|you should|too much training|slow down|good to train|let your (body|muscles)',
         caseSensitive: false);
     expect([
       for (final MapEntry(key: k, value: v) in texts)
@@ -392,6 +462,11 @@ void main() {
         expect(inside(word), findsOneWidget, reason: word);
       }
       expect(inside(t.muscle('chest')), findsWidgets);
+      final dots = find.descendant(
+          of: glance,
+          matching: find.byWidgetPredicate(
+              (w) => w is Container && w.decoration is BoxDecoration && (w.decoration! as BoxDecoration).shape == BoxShape.circle));
+      expect(dots, findsNWidgets(2), reason: 'QA-584 only what the map shows has a dot');
       expect(find.text('3 h less than usual'), findsOneWidget);
       expect(find.textContaining('Ready'), findsNothing);
       await tester.tap(find.text(t.yourUsual));
@@ -435,6 +510,39 @@ void main() {
       expect(fit.route, 'session');
       await close(tester);
     });
+
+    for (final rotates in [false, true]) {
+      testWidgets('QA-583 a rest day of an own plan starts the next workout with one tap (rotation $rotates)', (tester) async {
+        fit.resetAllData();
+        fit.completeOnboarding();
+        final r = fit.routineById(fit.createRoutine('Own legs'))!;
+        for (final id in [_bench, 'reverse-lunge']) {
+          fit.addRoutineSlot(r.id, id);
+        }
+        if (rotates) {
+          fit
+            ..setRotation(true)
+            ..rotationIds.addAll(['rest-1', r.id])
+            ..setRotationNext('rest-1');
+        } else {
+          fit.weeklyPlan[shiftDays(todayDate(), 2).weekday] = r.id;
+        }
+        final whole = _sets(fit.routinePlan(r));
+        fit.resetRoute('home');
+        await show(tester, size: const Size(360, 740), text: 1.3);
+        expect((fit.today.kind, fit.today.routine?.id), (TodayKind.rest, r.id));
+        await tester.tap(find.bySemanticsLabel(t.startTitle));
+        await settle(tester);
+        expect(find.byType(StartSheet), findsOneWidget);
+        Navigator.of(tester.element(find.byType(StartSheet))).pop();
+        await settle(tester);
+        await tester.tap(find.text(t.trainAnyway));
+        await settle(tester);
+        expect((fit.route, fit.session!.routineId), ('session', r.id));
+        expect(_sets(fit.session!), whole);
+        await close(tester);
+      });
+    }
 
     testWidgets('QA-579 the start sheet offers the workout of the course first', (tester) async {
       _begin(step: 30);
