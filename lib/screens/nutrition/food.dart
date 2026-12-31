@@ -2074,7 +2074,12 @@ class _NumberField extends StatelessWidget {
   }
 }
 
-double _read(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.')) ?? 0;
+double _read(TextEditingController c) {
+  var text = c.text.trim();
+  final dot = text.lastIndexOf('.'), comma = text.lastIndexOf(',');
+  if (dot >= 0 && comma >= 0) text = text.replaceAll(dot > comma ? ',' : '.', '');
+  return double.tryParse(text.replaceAll(',', '.')) ?? 0;
+}
 
 String _seed(double v) => v <= 0 ? '' : fmt((v * 10).round() / 10);
 

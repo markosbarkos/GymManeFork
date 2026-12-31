@@ -420,6 +420,22 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('QA-089q numbers with a comma and a point are read, in kcal and kJ', (tester) async {
+      for (final (kj, typed, kcal) in const [
+        (false, '1,234.5', 1234.5),
+        (false, '1.234,5', 1234.5),
+        (false, '12,5', 12.5),
+        (true, '418,4', 100.0),
+      ]) {
+        fit.setUseKj(kj);
+        await open(tester, phone, (c) => showQuickAddSheet(c, Meal.lunch));
+        await tester.enterText(find.byType(TextField).at(1), typed);
+        await press(tester, find.byType(PrimaryButton));
+        expect(fit.foodLog.isEmpty ? 0 : fit.foodLog.last.total.kcal, closeTo(kcal, 0.01), reason: typed);
+        await leave(tester);
+      }
+    });
+
     testWidgets('QA-089c a portion for the last day that can be picked shows that day', (tester) async {
       final b = fit.saveBatch(name: 'Chili', items: [fit.entryFor(food('rice'), servings: 10)])!;
       final last = shiftDays(todayDate(), 7);
