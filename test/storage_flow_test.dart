@@ -470,6 +470,31 @@ void main() {
       expect((b.failed, b.running), (false, false));
     });
 
+    test('QA-111 what changes while a backup is being written is in the next one, not forgotten', () async {
+      b.init();
+      fit.completeOnboarding();
+      fit.sessions.add(workout(5));
+      final hold = Completer<void>(), reached = Completer<void>();
+      rig.slow = (method, _) async {
+        if (method != 'write' || reached.isCompleted) return;
+        reached.complete();
+        await hold.future;
+      };
+      final first = b.run(force: true);
+      await reached.future;
+      fit.sessions.add(workout(2));
+      fit.setStepsGoal(9000);
+      final second = b.run(), third = b.run(force: true);
+      hold.complete();
+      expect(await Future.wait([first, second, third]), [true, true, true]);
+      final names = [for (final f in rig.folder.listSync()) f.uri.pathSegments.last]..sort();
+      expect(names, hasLength(2), reason: 'also within the same second');
+      expect(names.map(SyncFile.parse), everyElement(isNotNull));
+      fit.sessions.clear();
+      expect(await restoreBackupZip(File('${rig.folder.path}/${names.last}').readAsBytesSync()), isTrue);
+      expect(fit.sessions, hasLength(2));
+    });
+
     test('QA-108 the weekly backup goes on after the clock was ahead', () {
       b.setMode(AutoBackupMode.weekly);
       b.lastAt = DateTime.now().add(const Duration(days: 300));

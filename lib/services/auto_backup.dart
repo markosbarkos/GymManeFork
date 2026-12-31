@@ -248,6 +248,7 @@ class AutoBackup extends ChangeNotifier {
   }
 
   void _onFit() {
+    _moved = true;
     final count = fit.sessions.length;
     final grew = _seenSessions >= 0 && count > _seenSessions;
     _seenSessions = count;
@@ -286,10 +287,13 @@ class AutoBackup extends ChangeNotifier {
   }
 
   Future<bool>? _saving;
+  bool _moved = false;
 
   Future<bool> run({bool force = false}) {
     if (!supported || !hasFolder) return Future.value(false);
-    return _saving ??= _run(force).whenComplete(() => _saving = null);
+    final busy = _saving;
+    if (busy != null) return _moved ? busy.then((_) => run()) : busy;
+    return _saving = _run(force).whenComplete(() => _saving = null);
   }
 
   Future<bool> _run(bool force) async {
@@ -310,6 +314,7 @@ class AutoBackup extends ChangeNotifier {
   Future<bool> _write(bool force) async {
     fit.persistNow();
     final state = localSyncState();
+    _moved = false;
     final crc = getCrc32(utf8.encode(jsonEncode({
       for (final e in state.entries)
         if (!syncLocalOnly(e.key)) e.key: e.value,
@@ -322,7 +327,10 @@ class AutoBackup extends ChangeNotifier {
     _saveLedger();
     final zip = await buildBackupZip(ledger: ledger.exportJson());
     if (!isValidBackupZip(zip)) return false;
-    final now = DateTime.now();
+    var now = DateTime.now();
+    if (lastAt case final last? when syncName(device, last) == syncName(device, now)) {
+      now = now.add(const Duration(seconds: 1));
+    }
     final name = syncName(device, now);
     final tmp = File('${(await getTemporaryDirectory()).path}/$name');
     await tmp.writeAsBytes(zip, flush: true);
