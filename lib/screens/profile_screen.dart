@@ -136,8 +136,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     final source = await pickPhotoSource(context);
     if (source == null || !mounted) return;
     setState(() => _busy = true);
-    await addMomentsFrom(source);
-    if (mounted) setState(() => _busy = false);
+    final saved = await addMomentsFrom(source);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!saved) showSaveTrouble(context);
   }
 
   @override

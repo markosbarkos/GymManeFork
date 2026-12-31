@@ -183,6 +183,9 @@ Future<({double? value, bool switched})> askNumberOr(
   return (value: double.tryParse((raw ?? '').trim().replaceAll(',', '.')), switched: false);
 }
 
+void showSaveTrouble(BuildContext context) =>
+    showNotchToast(context, t.saveTrouble, icon: PhosphorIconsFill.warningCircle, accent: context.gc.warn);
+
 Future<NoteLink?> askLink(BuildContext context, {NoteLink? initial}) async {
   final gc = context.gc;
   final name = TextEditingController(text: initial?.name ?? '');

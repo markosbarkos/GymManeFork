@@ -14,6 +14,7 @@ import '../services/quick_tiles.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../widgets/dialogs.dart';
 import '../widgets/entrance.dart';
 import '../widgets/glass.dart';
 import '../widgets/gym_pass_card.dart';
@@ -396,7 +397,9 @@ Future<String?> pickPassPicture(BuildContext context, ImageSource source) async 
 Future<String?> _cropPassPicture(BuildContext context, String path) async {
   final png = await showPhotoCrop(context, path, title: t.cropTitle, hint: t.cropHint);
   if (png == null) return null;
-  return MediaStore.saveBytes('pass', 'png', png);
+  final name = await MediaStore.saveBytes('pass', 'png', png);
+  if (name == null && context.mounted) showSaveTrouble(context);
+  return name;
 }
 
 Future<String?> _readCode(BuildContext context, ImageSource source, {void Function(String name)? onPicture}) async {
@@ -422,6 +425,7 @@ Future<String?> _readCode(BuildContext context, ImageSource source, {void Functi
         onTap: onPicture == null
             ? null
             : () async {
+                if (!context.mounted) return;
                 final name = await _cropPassPicture(context, path);
                 if (name != null) onPicture(name);
               });
