@@ -7,14 +7,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/guide.dart';
+import 'package:gymmane/models/gym_pass.dart';
+import 'package:gymmane/screens/gym_pass_screen.dart';
 import 'package:gymmane/services/beeper.dart';
 import 'package:gymmane/services/heart_rate.dart';
 import 'package:gymmane/services/live_channel.dart';
+import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/exercise_art.dart';
 import 'package:gymmane/widgets/figure_view.dart';
 import 'package:gymmane/widgets/stopwatch_card.dart';
 import 'package:gymmane/widgets/ui_kit.dart' show titleCase;
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
@@ -205,6 +210,41 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     expect(calls, [true, false, true, false]);
+  });
+
+  testWidgets('QA-157 the gym pass stays bright when a second one above it closes', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await Store.instance.init();
+    fit.resetAllData();
+    final calls = <Object?>[];
+    const channel = MethodChannel('gymmane/screen');
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'bright') calls.add((call.arguments as Map)['on']);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Scaffold(body: Text('below'))));
+    final below = tester.element(find.text('below'));
+    Future<void> wait() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    const pass = GymPass(id: 'p', name: 'Gym', code: '123', format: PassFormat.qr);
+    unawaited(showGymPass(below, pass));
+    await wait();
+    unawaited(showGymPass(below, pass));
+    await wait();
+    Navigator.of(below).pop();
+    await wait();
+    expect(calls, [true], reason: 'the first pass is still there');
+    Navigator.of(below).pop();
+    await wait();
+    expect(calls, [true, false]);
+    fit.resetAllData();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('QA-153 with calm motion a big drawing shows its still pose, and moves again without it', (tester) async {
