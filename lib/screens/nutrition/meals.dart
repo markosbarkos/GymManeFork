@@ -418,8 +418,8 @@ class _RecipeSheetState extends State<_RecipeSheet> {
         label: t.servingsLabel,
         control: StepperControl(
           value: fmt(_factor),
-          onDec: () => setState(() => _factor = (_factor - 0.5).clamp(0.25, 10)),
-          onInc: () => setState(() => _factor = (_factor + 0.5).clamp(0.25, 10)),
+          onDec: () => setState(() => _factor = math.max(0.25, ((_factor * 2).ceil() - 1) / 2)),
+          onInc: () => setState(() => _factor = math.min(20, ((_factor * 2).floor() + 1) / 2)),
           onEdit: () async {
             final v = await askNumber(context, title: t.servingsLabel, initial: fmt(_factor), decimal: true);
             if (v != null && v > 0 && mounted) setState(() => _factor = v.clamp(0.1, 20).toDouble());
@@ -674,6 +674,14 @@ class _DishEditorState extends State<_DishEditor> {
   bool _dirty = false;
 
   bool get _own => widget.recipe != null && fit.isOwnRecipe(widget.recipe!.id);
+
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(() {
+      if (!_dirty && _name.text != (widget.recipe?.name ?? '')) setState(() => _dirty = true);
+    });
+  }
 
   @override
   void dispose() {

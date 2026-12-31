@@ -16,7 +16,10 @@ import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/nutrition_art.dart';
 import 'package:gymmane/widgets/rolling_text.dart';
 import 'package:gymmane/widgets/ui_kit.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../tool/robot/filled.dart' show loadFonts;
 
 const _plate = '''
 ```json
@@ -75,6 +78,8 @@ void main() {
 
   Future<void> press(WidgetTester tester, Finder found) async {
     expect(found, findsWidgets);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
     await Scrollable.ensureVisible(tester.element(found.last), alignment: 0.5);
     await settle(tester);
     await tester.tap(found.last);
@@ -213,6 +218,209 @@ void main() {
       await tester.tap(find.text('Extra ${59 - base.length}'));
       await settle(tester);
       expect(fit.shakeMix.length, base[(59 - base.length) % base.length].items.length);
+      await leave(tester);
+    });
+  });
+
+  group('food sheets, step by step', () {
+    const phone = Size(412, 892);
+
+    setUpAll(loadFonts);
+
+    Future<void> typeAmount(WidgetTester tester, String text) async {
+      await press(tester, find.byIcon(PhosphorIconsBold.pencilSimple).first);
+      await tester.enterText(find.byType(TextField).last, text);
+      await tester.tap(find.text(t.set));
+      await settle(tester);
+    }
+
+    testWidgets('QA-083 two quick taps log one shake, one planned meal, one dish', (tester) async {
+      fit.fillShake(fit.shakeRecipes.first.items);
+      fit.blendShake('Morning');
+      fit.saveMealPlan(
+          MealPlan(id: '', name: 'P', items: [fit.entryFor(food('banana'), meal: Meal.lunch)]), {1, 2, 3, 4, 5, 6, 7});
+      await open(tester, phone, null);
+      final shake = find.text(t.shakeTile);
+      await Scrollable.ensureVisible(tester.element(shake), alignment: 0.4);
+      await settle(tester);
+      for (final gap in const [0, 60]) {
+        fit.undoLogged([...fit.foodLog]);
+        await tester.pump();
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 900)));
+        await tester.tap(shake);
+        if (gap > 0) await tester.pump(Duration(milliseconds: gap));
+        await tester.tap(shake);
+        await settle(tester);
+        expect(fit.foodLog, hasLength(1), reason: '$gap ms');
+      }
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 900)));
+      await tester.tap(shake);
+      await settle(tester);
+      expect(fit.foodLog, hasLength(2));
+      fit.undoLogged([...fit.foodLog]);
+      await settle(tester);
+      await press(tester, find.text(t.mealLunch));
+      final log = find.text(t.logPlan);
+      await tester.tap(log);
+      await tester.tap(log);
+      await settle(tester);
+      expect(fit.foodLog, hasLength(1));
+      await leave(tester);
+    });
+
+    testWidgets('QA-084 the last few grams of a batch can still be taken', (tester) async {
+      final b = fit.saveBatch(name: 'Chili', items: [fit.entryFor(food('rice'), servings: 10)])!;
+      for (final (left, unit) in const [(3.0, 'kg'), (0.7, 'kg'), (3.0, 'lb')]) {
+        fit.setUnits(unit);
+        fit.setBatchLeft(b.id, left);
+        await open(tester, phone, (c) => showBatchLogSheet(c, b, Meal.lunch));
+        await press(tester, find.text(unit == 'lb' ? 'oz' : 'g'));
+        await press(tester, find.bySemanticsLabel(t.stepMore));
+        await press(tester, find.bySemanticsLabel(t.stepLess));
+        fine(tester, 'plus and minus with $left g left');
+        await press(tester, find.byType(PrimaryButton));
+        fine(tester, 'logging with $left g left');
+        expect(fit.foodLog.last.totalGrams, closeTo(left, 0.01));
+        expect(fit.batchById(b.id)!.leftGrams, closeTo(0, 0.01));
+        await leave(tester);
+      }
+    });
+
+    testWidgets('QA-085 a typed amount is taken as it is, also a small one', (tester) async {
+      await open(tester, phone, (c) => showLogFoodSheet(c, food('broccoli'), Meal.lunch));
+      await typeAmount(tester, '3');
+      await press(tester, find.byType(PrimaryButton));
+      expect(fit.foodLog.last.shownGrams, closeTo(3, 0.01));
+      await leave(tester);
+
+      await open(tester, phone, (c) => showLogFoodSheet(c, food('2-milk'), Meal.lunch));
+      await typeAmount(tester, '5');
+      await press(tester, find.byType(PrimaryButton));
+      expect(fit.foodLog.last.totalGrams, closeTo(5, 0.01));
+      await leave(tester);
+
+      final pie = fit.saveFood(name: 'Pie', serving: '1 pie', macros: const Macros(kcal: 1000));
+      await open(tester, phone, (c) => showLogFoodSheet(c, pie, Meal.lunch));
+      await typeAmount(tester, '0,25');
+      await press(tester, find.byType(PrimaryButton));
+      expect(fit.foodLog.last.servings, closeTo(0.25, 0.001));
+      expect(fit.foodLog.last.total.kcal, closeTo(250, 0.01));
+      final e = fit.foodLog.last;
+      await leave(tester);
+
+      await open(tester, phone, (c) => showEntrySheet(c, e));
+      await typeAmount(tester, '0.1');
+      await press(tester, find.byType(PrimaryButton));
+      expect(fit.foodLog.last.total.kcal, closeTo(100, 0.01));
+      await leave(tester);
+    });
+
+    testWidgets('QA-087 changing the name of a food leaves its numbers alone', (tester) async {
+      const values = Macros(
+          kcal: 123.45, protein: 6.66, carbs: 11.11, fat: 3.33, fiber: 0.04, sugar: 2.22, iron: 0.26, potassium: 101.24,
+          sat: 0.04, guess: true);
+      for (final unit in const ['kg', 'lb']) {
+        fit.setUnits(unit);
+        final f = fit.saveFood(name: 'Bun', grams: 100, macros: values);
+        await open(tester, phone, (c) async => showFoodEditor(c, food: f));
+        await tester.enterText(find.byType(TextField).first, 'Bun $unit');
+        await press(tester, find.byType(PrimaryButton));
+        final now = fit.foodById(f.id)!;
+        expect(now.name, 'Bun $unit');
+        expect(now.grams, 100);
+        expect(now.macros.toJson(), values.toJson());
+        await leave(tester);
+
+        final e = fit.logFood(now);
+        await open(tester, phone, (c) => showEntryValuesSheet(c, e));
+        await tester.enterText(find.byType(TextField).first, 'Roll');
+        await press(tester, find.byType(PrimaryButton));
+        expect(fit.foodLog.last.name, 'Roll');
+        expect(fit.foodLog.last.per.toJson(), values.toJson());
+        await leave(tester);
+
+        await open(tester, phone, (c) async => showFoodEditor(c, food: now));
+        await press(tester, find.text('100 g'));
+        await press(tester, find.text(t.perServingShort));
+        await press(tester, find.byType(PrimaryButton));
+        expect(fit.foodById(f.id)!.macros.toJson(), values.toJson());
+        await leave(tester);
+      }
+    });
+
+    testWidgets('QA-087 a changed number is taken, the others stay', (tester) async {
+      final f = fit.saveFood(
+          name: 'Bun', grams: 50, macros: const Macros(kcal: 123.45, protein: 6.66, carbs: 11.11, fat: 3.33, iron: 0.26));
+      await open(tester, phone, (c) async => showFoodEditor(c, food: f));
+      final kcal = find.widgetWithText(TextField, '123.5');
+      await tester.enterText(kcal.evaluate().isEmpty ? find.widgetWithText(TextField, '123') : kcal, '200');
+      await press(tester, find.byType(PrimaryButton));
+      final m = fit.foodById(f.id)!.macros;
+      expect([m.kcal, m.protein, m.carbs, m.fat, m.iron], [200, 6.66, 11.11, 3.33, 0.26]);
+      await leave(tester);
+    });
+
+    testWidgets('QA-087 a batch weighed in ounces keeps its weight when it is renamed', (tester) async {
+      fit.setUnits('lb');
+      final b = fit.saveBatch(name: 'Rice', items: [fit.entryFor(food('rice'), servings: 3)], cookedGrams: 1000)!;
+      fit.logFromBatch(b, 300);
+      await open(tester, phone, (c) => showBatchEditor(c, batch: fit.batchById(b.id)));
+      await tester.enterText(find.byType(TextField).first, 'Rice 2');
+      await press(tester, find.byType(PrimaryButton));
+      final now = fit.batchById(b.id)!;
+      expect((now.name, now.cookedGrams, now.leftGrams), ('Rice 2', 1000, 700));
+      await leave(tester);
+    });
+
+    for (final what in const ['plan', 'dish']) {
+      testWidgets('QA-089b Back after a new name asks first ($what)', (tester) async {
+        final plan = fit.createMealPlan(name: 'Old');
+        final dish = fit.saveRecipe('Old', [fit.entryFor(food('banana'))])!;
+        await open(tester, phone,
+            (c) => what == 'plan' ? showMealPlanEditor(c, plan: plan) : showDishEditor(c, recipe: dish));
+        await tester.enterText(find.widgetWithText(TextField, 'Old'), 'New name');
+        await tester.pump();
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+        expect(find.text(t.planDiscardBody), findsOneWidget);
+        await tester.tap(find.text(t.cancel).last);
+        await settle(tester);
+        await press(tester, find.byType(PrimaryButton));
+        expect(what == 'plan' ? fit.mealPlans.single.name : fit.recipes.single.name, 'New name');
+        await leave(tester);
+      });
+    }
+
+    testWidgets('QA-089c a portion for the last day that can be picked shows that day', (tester) async {
+      final b = fit.saveBatch(name: 'Chili', items: [fit.entryFor(food('rice'), servings: 10)])!;
+      final last = shiftDays(todayDate(), 7);
+      fit.setNutritionDay(last);
+      await open(tester, phone, (c) => showBatchLogSheet(c, b, Meal.lunch));
+      expect(find.descendant(of: find.byType(SingleChildScrollView), matching: find.text('${last.day}')), findsWidgets);
+      expect(find.text(t.weekdayShort(last.weekday)), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('QA-089d plus and minus for the servings of a dish go in halves', (tester) async {
+      final dish = fit.dishRecipe(FoodLibrary.dishes.first);
+      await open(tester, phone, (c) => showRecipeSheet(c, dish, Meal.dinner));
+      Finder value(String v) => find.byWidgetPredicate((w) => w is StepperControl && w.value == v);
+      Future<void> tap(String label) => press(tester, find.bySemanticsLabel(label));
+      await tap(t.stepLess);
+      expect(value('0.5'), findsOneWidget);
+      await tap(t.stepLess);
+      expect(value('0.25'), findsOneWidget);
+      await tap(t.stepMore);
+      expect(value('0.5'), findsOneWidget);
+      await tap(t.stepMore);
+      expect(value('1'), findsOneWidget);
+      await tester.tap(value('1'));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField).last, '15');
+      await tester.tap(find.text(t.set));
+      await settle(tester);
+      await tap(t.stepMore);
+      expect(value('15.5'), findsOneWidget);
       await leave(tester);
     });
   });

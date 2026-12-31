@@ -139,6 +139,14 @@ Future<void> _copyDay(BuildContext context) async {
   showNotchToast(context, t.copiedDone, subtitle: _dayName(day), icon: PhosphorIconsRegular.copy, accent: gc.accent);
 }
 
+final _tapped = <String, DateTime>{};
+
+bool _again(String what) {
+  final now = DateTime.now(), last = _tapped[what];
+  _tapped[what] = now;
+  return last != null && now.difference(last).inMilliseconds.abs() < 600;
+}
+
 String _dayName(DateTime day) {
   final today = todayDate();
   if (day == today) return t.nutritionToday;

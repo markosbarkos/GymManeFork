@@ -503,7 +503,7 @@ class _ShakeTile extends StatelessWidget {
       onTap: () {
         if (shake == null) {
           showShakeBuilder(context);
-        } else {
+        } else if (!_again('shake')) {
           _loggedToast(context, fit.logFood(shake, meal: fit.openMeal));
         }
       },

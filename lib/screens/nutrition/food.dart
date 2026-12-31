@@ -1126,17 +1126,21 @@ class _AmountDial extends StatelessWidget {
   Future<void> _type(BuildContext context) async {
     final k = _k;
     final v = await askNumber(context, title: t.amountIn(_unit), initial: fmt(_round(value / k)), decimal: true);
-    if (v != null && v > 0) onChanged((v * k).clamp(min <= 0 ? step : min, max * 4).toDouble());
+    if (v != null && v > 0) onChanged((v * k).clamp(math.max(min, liquid == null ? 0.01 : 0.1), max * 4).toDouble());
   }
 
-  double _round(double v) => _oz || decimals ? (v * 10).round() / 10 : v.roundToDouble();
+  double _round(double v) => decimals && !_oz
+      ? (v * 100).round() / 100
+      : _oz || v < 1
+          ? (v * 10).round() / 10
+          : v.roundToDouble();
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
     final k = _k;
     final dec = decimals || _oz;
-    final shown = dec ? fmt(_round(value / k)) : '${value.round()}';
+    final shown = fmt(_round(value / k));
     final lo = min / k, hi = max / k;
     return Column(children: [
       GestureDetector(
@@ -1949,10 +1953,11 @@ class _EntryValuesSheetState extends State<_EntryValuesSheet> {
   late final double _k = widget.entry.grams > 0 ? 100 / widget.entry.grams : 1;
   late final _shown = widget.entry.per * _k;
   late final _name = TextEditingController(text: widget.entry.name);
-  late final _kcal = TextEditingController(text: _seed(fit.energyOf(_shown.kcal).toDouble()));
-  late final _p = TextEditingController(text: _seed(_shown.protein));
-  late final _c = TextEditingController(text: _seed(_shown.carbs));
-  late final _f = TextEditingController(text: _seed(_shown.fat));
+  final _kept = _Kept();
+  late final _kcal = _kept.energy(_shown.kcal);
+  late final _p = _kept.field(_shown.protein);
+  late final _c = _kept.field(_shown.carbs);
+  late final _f = _kept.field(_shown.fat);
 
   @override
   void dispose() {
@@ -1978,12 +1983,13 @@ class _EntryValuesSheetState extends State<_EntryValuesSheet> {
       PrimaryButton(
         label: t.save,
         onTap: () {
-          final m = _macrosOf(_kcal, _p, _c, _f) * (1 / _k);
-          final next = Macros(
-            kcal: m.kcal,
-            protein: m.protein,
-            carbs: m.carbs,
-            fat: m.fat,
+          final m = _macrosOf(_kcal, _p, _c, _f, read: _kept.read) * (1 / _k);
+          final untouched = [_kcal, _p, _c, _f].every(_kept.same);
+          final next = untouched && !old.isEmpty ? old : Macros(
+            kcal: _kept.same(_kcal) && old.kcal > 0 ? old.kcal : m.kcal,
+            protein: _kept.same(_p) ? old.protein : m.protein,
+            carbs: _kept.same(_c) ? old.carbs : m.carbs,
+            fat: _kept.same(_f) ? old.fat : m.fat,
             fiber: old.fiber,
             sugar: old.sugar,
             sodium: old.sodium,
@@ -2059,6 +2065,36 @@ class _NumberField extends StatelessWidget {
 double _read(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.')) ?? 0;
 
 String _seed(double v) => v <= 0 ? '' : fmt((v * 10).round() / 10);
+
+double _round6(double v) => (v * 1e6).round() / 1e6;
+
+class _Kept {
+  final _values = <TextEditingController, (String, double)>{};
+
+  TextEditingController field(double v) {
+    final c = TextEditingController();
+    put(c, v);
+    return c;
+  }
+
+  TextEditingController energy(double kcal) {
+    final c = TextEditingController();
+    putEnergy(c, kcal);
+    return c;
+  }
+
+  void put(TextEditingController c, double v, [String? text]) {
+    c.text = text ?? _seed(v);
+    _values[c] = (c.text, v);
+  }
+
+  void putEnergy(TextEditingController c, double kcal) =>
+      put(c, fit.useKj ? kcal * 4.184 : kcal, _seed(fit.energyOf(kcal).toDouble()));
+
+  bool same(TextEditingController c) => _values[c]?.$1 == c.text;
+
+  double read(TextEditingController c) => same(c) ? _values[c]!.$2 : _read(c);
+}
 
 class _MacroInputs extends StatelessWidget {
   const _MacroInputs({required this.kcal, required this.protein, required this.carbs, required this.fat});
@@ -2138,25 +2174,26 @@ Macros _macrosOf(
   TextEditingController? poly,
   TextEditingController? iron,
   TextEditingController? potassium,
+  double Function(TextEditingController c) read = _read,
 }) {
-  final protein = _read(p), carbs = _read(c), fat = _read(f);
-  var kcal = fit.kcalFromShown(_read(k));
+  final protein = read(p), carbs = read(c), fat = read(f);
+  var kcal = fit.kcalFromShown(read(k));
   if (kcal <= 0) kcal = protein * 4 + carbs * 4 + fat * 9;
   return Macros(
     kcal: kcal,
     protein: protein,
     carbs: carbs,
     fat: fat,
-    fiber: fiber == null ? 0 : _read(fiber),
-    sugar: sugar == null ? 0 : _read(sugar),
-    sodium: sodium == null ? 0 : _read(sodium),
-    chol: chol == null ? 0 : _read(chol),
-    sat: sat == null ? 0 : _read(sat),
-    trans: trans == null ? 0 : _read(trans),
-    mono: mono == null ? 0 : _read(mono),
-    poly: poly == null ? 0 : _read(poly),
-    iron: iron == null ? 0 : _read(iron),
-    potassium: potassium == null ? 0 : _read(potassium),
+    fiber: fiber == null ? 0 : read(fiber),
+    sugar: sugar == null ? 0 : read(sugar),
+    sodium: sodium == null ? 0 : read(sodium),
+    chol: chol == null ? 0 : read(chol),
+    sat: sat == null ? 0 : read(sat),
+    trans: trans == null ? 0 : read(trans),
+    mono: mono == null ? 0 : read(mono),
+    poly: poly == null ? 0 : read(poly),
+    iron: iron == null ? 0 : read(iron),
+    potassium: potassium == null ? 0 : read(potassium),
   );
 }
 
@@ -2236,6 +2273,7 @@ class _QuickAddSheet extends StatefulWidget {
 
 class _QuickAddSheetState extends State<_QuickAddSheet> {
   final _name = TextEditingController();
+  final _kept = _Kept();
   final _kcal = TextEditingController();
   final _p = TextEditingController();
   final _c = TextEditingController();
@@ -2250,15 +2288,14 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
     super.initState();
     final f = widget.pick?.food;
     if (f == null) return;
-    String v(double? x) => _seed(x ?? 0);
     _name.text = f.name;
     final g = f.grams;
     _per100 = f.per100 || g == null;
-    _kcal.text = f.kcal == null ? '' : _seed(fit.energyOf(f.kcal!).toDouble());
-    _p.text = v(f.protein);
-    _c.text = v(f.carbs);
-    _f.text = v(f.fat);
-    if (_per100 && g != null && g > 0) _amount.text = _seed(g / (fit.isLb ? _ozOf(false) : 1));
+    _kept.putEnergy(_kcal, f.kcal ?? 0);
+    for (final (c, v) in [(_p, f.protein), (_c, f.carbs), (_f, f.fat)]) {
+      _kept.put(c, v ?? 0);
+    }
+    if (_per100 && g != null && g > 0) _kept.put(_amount, g / (fit.isLb ? _ozOf(false) : 1));
   }
 
   @override
@@ -2315,10 +2352,10 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
       PrimaryButton(
         label: t.logFood,
         onTap: () {
-          var macros = _macrosOf(_kcal, _p, _c, _f);
+          var macros = _macrosOf(_kcal, _p, _c, _f, read: _kept.read);
           var grams = widget.pick?.food.grams ?? 0;
           if (_per100) {
-            grams = _read(_amount) * (fit.isLb ? _ozOf(false) : 1);
+            grams = _kept.read(_amount) * (fit.isLb ? _ozOf(false) : 1);
             macros = grams > 0 ? macros * (grams / 100) : Macros.zero;
           }
           final ai = _ai;
@@ -2568,21 +2605,22 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
   late final FoodItem? _base = widget.food ?? widget.from;
   late final _name = TextEditingController(text: _base?.name ?? widget.name.trim());
   late final _serving = TextEditingController(text: _base?.serving ?? '');
-  late final _grams = TextEditingController(text: _seed((_base?.grams ?? 0) / _k));
+  final _kept = _Kept();
+  late final _grams = _kept.field((_base?.grams ?? 0) / _k);
   late bool _liquid = _base?.liquid ?? false;
 
   double get _k => fit.isLb ? _ozOf(_liquid) : 1;
-  late final _kcal = TextEditingController(text: _seed(fit.energyOf(_base?.macros.kcal ?? 0).toDouble()));
-  late final _fi = TextEditingController(text: _seed(_base?.macros.fiber ?? 0));
-  late final _su = TextEditingController(text: _seed(_base?.macros.sugar ?? 0));
-  late final _na = TextEditingController(text: _seed(_base?.macros.sodium ?? 0));
-  late final _chol = TextEditingController(text: _seed(_base?.macros.chol ?? 0));
-  late final _sat = TextEditingController(text: _seed(_base?.macros.sat ?? 0));
-  late final _trans = TextEditingController(text: _seed(_base?.macros.trans ?? 0));
-  late final _mono = TextEditingController(text: _seed(_base?.macros.mono ?? 0));
-  late final _poly = TextEditingController(text: _seed(_base?.macros.poly ?? 0));
-  late final _fe = TextEditingController(text: _seed(_base?.macros.iron ?? 0));
-  late final _ka = TextEditingController(text: _seed(_base?.macros.potassium ?? 0));
+  late final _kcal = _kept.energy(_base?.macros.kcal ?? 0);
+  late final _fi = _kept.field(_base?.macros.fiber ?? 0);
+  late final _su = _kept.field(_base?.macros.sugar ?? 0);
+  late final _na = _kept.field(_base?.macros.sodium ?? 0);
+  late final _chol = _kept.field(_base?.macros.chol ?? 0);
+  late final _sat = _kept.field(_base?.macros.sat ?? 0);
+  late final _trans = _kept.field(_base?.macros.trans ?? 0);
+  late final _mono = _kept.field(_base?.macros.mono ?? 0);
+  late final _poly = _kept.field(_base?.macros.poly ?? 0);
+  late final _fe = _kept.field(_base?.macros.iron ?? 0);
+  late final _ka = _kept.field(_base?.macros.potassium ?? 0);
   Macros? _aiValues;
   double _aiGrams = 0;
   late final bool _minerals = fit.trackerOn(Tracker.vitamins) || (_base?.macros.hasMinerals ?? false);
@@ -2595,9 +2633,9 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
   late FoodCat? _cat = _base?.cat;
   late String _group = widget.food?.group ?? '';
   bool _per100 = false;
-  late final _p = TextEditingController(text: _seed(_base?.macros.protein ?? 0));
-  late final _c = TextEditingController(text: _seed(_base?.macros.carbs ?? 0));
-  late final _f = TextEditingController(text: _seed(_base?.macros.fat ?? 0));
+  late final _p = _kept.field(_base?.macros.protein ?? 0);
+  late final _c = _kept.field(_base?.macros.carbs ?? 0);
+  late final _f = _kept.field(_base?.macros.fat ?? 0);
   @override
   late String _photo = _base?.photo ?? '';
 
@@ -2624,13 +2662,16 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
     super.dispose();
   }
 
+  List<TextEditingController> get _numbers =>
+      [_kcal, _p, _c, _f, _fi, _su, _na, _chol, _sat, _trans, _mono, _poly, _fe, _ka];
+
   void _save() {
     final name = _name.text.trim();
     if (name.isEmpty) {
       HapticFeedback.heavyImpact();
       return;
     }
-    var grams = (_read(_grams) * _k).clamp(0, 5000).toDouble();
+    var grams = _round6(_kept.read(_grams) * _k).clamp(0, 5000).toDouble();
     if (_per100 && grams <= 0) grams = 100;
     final typed = _macrosOf(_kcal, _p, _c, _f,
         fiber: _fi,
@@ -2642,7 +2683,8 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
         mono: _mono,
         poly: _poly,
         iron: _fe,
-        potassium: _ka);
+        potassium: _ka,
+        read: _kept.read);
     final base = _base;
     final amount = _per100 ? typed * (grams / 100) : typed;
     final ai = _aiValues;
@@ -2656,7 +2698,7 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
       grams: grams,
       liquid: _liquid,
       cookedYield: base?.cookedYield ?? 0,
-      macros: _withSource(detail),
+      macros: _withSource(detail).asGuess(ai == null && (base?.macros.guess ?? false) && _numbers.every(_kept.same)),
       cat: _cat,
       water: _water,
       group: _group,
@@ -2695,27 +2737,30 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
     final f = pick.food;
     _aiValues = aiFoodValues(f);
     _aiGrams = aiFoodGrams(f);
-    String v(double? x) => _seed(x ?? 0);
     _liquid = pick.liquid;
     if (f.name.isNotEmpty) _name.text = f.name;
     if (pick.serving.isNotEmpty) _serving.text = pick.serving;
     final g = f.grams;
-    _grams.text = g == null || g <= 0 ? '' : _seed(g / _k);
+    _kept.put(_grams, (g ?? 0) / _k);
     _per100 = f.per100 || g == null;
-    _kcal.text = f.kcal == null ? '' : _seed(fit.energyOf(f.kcal!).toDouble());
-    _p.text = v(f.protein);
-    _c.text = v(f.carbs);
-    _f.text = v(f.fat);
-    _fi.text = v(f.fiber);
-    _su.text = v(f.sugar);
-    _na.text = v(f.sodium);
-    _chol.text = v(f.chol);
-    _sat.text = v(f.sat);
-    _trans.text = v(f.trans);
-    _mono.text = v(f.mono);
-    _poly.text = v(f.poly);
-    _fe.text = v(f.iron);
-    _ka.text = v(f.potassium);
+    _kept.putEnergy(_kcal, f.kcal ?? 0);
+    for (final (c, v) in [
+      (_p, f.protein),
+      (_c, f.carbs),
+      (_f, f.fat),
+      (_fi, f.fiber),
+      (_su, f.sugar),
+      (_na, f.sodium),
+      (_chol, f.chol),
+      (_sat, f.sat),
+      (_trans, f.trans),
+      (_mono, f.mono),
+      (_poly, f.poly),
+      (_fe, f.iron),
+      (_ka, f.potassium),
+    ]) {
+      _kept.put(c, v ?? 0);
+    }
     final extra = [f.fiber, f.sugar, f.sodium, f.chol, f.sat, f.trans, f.mono, f.poly, f.iron, f.potassium];
     if (extra.any((x) => (x ?? 0) > 0)) _extras = true;
   }
@@ -2723,12 +2768,12 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
   void _setPer100(bool on) {
     if (on == _per100) return;
     HapticFeedback.selectionClick();
-    final grams = _read(_grams) * _k;
+    final grams = _kept.read(_grams) * _k;
     if (grams > 0) {
       final k = on ? 100 / grams : grams / 100;
-      for (final c in [_kcal, _p, _c, _f, _fi, _su, _na, _chol, _sat, _trans, _mono, _poly, _fe, _ka]) {
-        final v = _read(c);
-        if (v > 0) c.text = _seed(v * k);
+      for (final c in _numbers) {
+        final v = _kept.read(c);
+        if (v > 0) _kept.put(c, v * k);
       }
     }
     setState(() => _per100 = on);

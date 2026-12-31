@@ -460,7 +460,9 @@ class _PlanEditorState extends State<_PlanEditor> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             TextField(
               controller: _name,
-              onChanged: (_) => _dirty = true,
+              onChanged: (_) {
+                if (!_dirty) setState(() => _dirty = true);
+              },
               textCapitalization: TextCapitalization.sentences,
               style: AppTheme.f(21, weight: FontWeight.w800, color: gc.text),
               cursorColor: gc.accent,
@@ -783,6 +785,7 @@ class _PlannedMeal extends StatelessWidget {
         Pressable(
           scale: 0.94,
           onTap: () {
+            if (fit.entriesOn(fit.nutritionDay).any((e) => e.meal == meal)) return;
             HapticFeedback.lightImpact();
             fit.logPlanMeal(plan, meal);
           },
