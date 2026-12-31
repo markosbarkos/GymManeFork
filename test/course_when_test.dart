@@ -493,10 +493,11 @@ void main() {
 
       check(25, [0, 2, 4], 1, [0, 4]);
       check(25, [0, 2, 4], 21, [0, 2, 4]);
-      check(45, [0, 2, 4], 21, [0, 2, 4]);
-      check(64, [0, 2, 4], 21, [0, 2, 4]);
+      check(45, [0, 2, 4], 21, [0, 4]);
+      check(45, [0, 2, 4], 31, [0, 2, 4]);
+      check(64, [0, 2, 4], 31, [0, 2, 4]);
       check(30, [0, 2, 4], 21, [0, 2, 4], kg: 85);
-      check(45, [0, 2, 4], 21, [0, 4], kg: 95);
+      check(45, [0, 2, 4], 31, [0, 4], kg: 95);
       check(70, [0, 2, 4], 21, [0, 4]);
       check(25, [1, 5], 21, [1, 5]);
       check(70, [1, 5], 61, [1, 5]);
@@ -506,7 +507,7 @@ void main() {
         for (var step = 1; step < 130; step += 5) {
           _begin(step: step, age: age);
           final n = fit.courseDaysAWeek;
-          expect(n, age == 70 ? 2 : (step < 21 ? 2 : (step < 51 ? 3 : 4)), reason: '$age $step');
+          expect(n, age == 70 ? 2 : (step < (age == 45 ? 31 : 21) ? 2 : (step < 51 ? 3 : 4)), reason: '$age $step');
         }
       }
     });
@@ -519,7 +520,7 @@ void main() {
 
       expect([days(4, age: 15), days(5, age: 15), days(5, age: 25), days(5, age: 25, level: 2)], [2, 3, 2, 3]);
       expect(days(5, age: 45, level: 2), 2);
-      expect([for (final step in [15, 25, 65]) days(step, age: 45)], [2, 3, 4], reason: 'the week grows by one day');
+      expect([for (final step in [15, 25, 35, 65]) days(step, age: 45)], [2, 2, 3, 4], reason: 'the week grows by one day');
       days(5, age: 15);
       final old = fit.course!.toJson()..remove('brisk');
       fit.course = Course.fromJson(old);

@@ -176,9 +176,9 @@ int courseTop(int gentle) => const [kCourseRungs - 1, 3, 2][gentle];
 
 int courseMost({required int age, required int gentle}) => age < 18 || gentle > 1 ? 3 : 5 - gentle;
 
-int courseDays(CourseStep step, int free) {
+int courseDays(CourseStep step, int free, {int gentle = 0}) {
   final late = step.inPart >= kPartSteps ~/ 2;
-  final want = switch (step.part) { 0 => 2, 1 => 3, 2 => late ? 4 : 3, _ => 4 };
+  final want = switch (step.part) { 0 => 2, 1 => late || gentle < 1 ? 3 : 2, 2 => late ? 4 : 3, _ => 4 };
   return math.min(want, math.max(1, free));
 }
 

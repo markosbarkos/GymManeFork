@@ -459,7 +459,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final free = _week.days.length, quick = profile.age < 18 || level == 2 && _gentle == 0;
     final steady = course?.brisk == false && step.part <= course!.now.part;
     final most = steady ? math.min(_courseMost, math.max(_splitDays - 1, course!.goal)) : _courseMost;
-    final want = math.min(courseDays(step, free), most);
+    final want = math.min(courseDays(step, free, gentle: _gentle), most);
     return !steady && quick && step.part == 0 && step.at >= _briskStep ? math.min(free, want + 1) : want;
   }
 
