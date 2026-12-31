@@ -1396,7 +1396,8 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
         if (n == 0) continue;
         setsOf[e.id] = (setsOf[e.id] ?? 0) + n;
         timesOf[e.id] = (timesOf[e.id] ?? 0) + 1;
-        if (e.topWeight > (bestOf[e.id] ?? 0)) bestOf[e.id] = e.topWeight;
+        final had = bestOf[e.id], top = headlineWeight(e);
+        if (had == null || (isAssisted(e.id) ? top < had : top > had)) bestOf[e.id] = top;
       }
     }
     String? topExercise;
@@ -1643,7 +1644,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
         for (final s in sessions) {
           final ratios = <double>[];
           for (final e in s.exercises) {
-            final rm = e.bestOneRm;
+            final rm = isAssisted(e.id) ? 0.0 : e.bestOneRm;
             if (rm <= 0) continue;
             final past = best[e.id] ??= [];
             final since = s.date.subtract(const Duration(days: 90));
