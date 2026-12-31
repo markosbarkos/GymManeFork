@@ -1,6 +1,6 @@
 # Known issues and open work
 
-> Updated by Claude (QA audit), 2026-12-31, version 1.1.2+30.
+> Updated by Claude (QA audit), 2026-12-31, version 1.1.3+31.
 
 What is broken, unproven, unfinished or outdated, and what to do about it. Remove an entry when it is fixed and add the fix to `CHANGELOG.md`.
 
@@ -17,6 +17,8 @@ Small ones that were found and left on purpose, because a fix would be risky:
 - **After a flight:** the id of a workout in Health Connect depends on the time zone. Correcting an older workout in another zone makes a second copy there, deleting it leaves one behind.
 - **Breathing closed in the middle** saves nothing, only "Finish" does.
 - **Lamb in the food list** has 3.2 g of fat, but its own kinds of fat add up to 4.2 g. The right number has to come from the Canadian Nutrient File.
+- **A forgotten own workout** stands on Home before the course until it is finished or thrown away. Closing it by itself would need its start day, which is not saved.
+- **The course:** what was left on purpose stands in section 8 of [QA_COACH.md](QA_COACH.md).
 - Rare cases that were only suspected are listed in section 11 of the quality report.
 
 Still true: body temperature, floors and elevation are in the code but cannot be switched on, because the list only offers what a Mi Band can fill (`HealthMetric.offered`).
@@ -25,10 +27,10 @@ Still true: body temperature, floors and elevation are in the code but cannot be
 
 | What | Detail | What to do |
 |---|---|---|
-| **1.1.2 on the owner's phone** | It runs on the Android 16 test phone without a crash, also as an update over 1.1.1. The list of things to try is at the end of [QA_FAULTS.md](QA_FAULTS.md). That is an emulator: no real band, no real Mi Fitness, no real camera | Listen to the owner first. If something is odd, run `apk.yml` with `phones=true` |
+| **1.1.3 on the owner's phone** | It runs on the Android 16 test phone without a crash, also as an update over 1.1.2. The list of things to try is at the end of [QA_FAULTS.md](QA_FAULTS.md) and in section 9 of [QA_COACH.md](QA_COACH.md). That is an emulator: no real band, no real Mi Fitness, no real camera | Listen to the owner first. If something is odd, run `apk.yml` with `phones=true` |
 | **A really full phone** | Saving and restoring were read and tested with stand-ins | Watch for "Couldn't save" |
 | **TalkBack** | Every button has a name, checked by a test. Nobody has listened to it on a phone | Try it when someone needs it |
-| **The numbers of the course** | `hardness.dart`, the step factors and the days per week are careful choices, not measured values. Long simulations stay inside the limits | Listen to how the course feels after some weeks. `course.log` in the saved data shows every decision |
+| **The numbers of the course** | `hardness.dart`, the step factors and the days per week are careful choices, not measured values. They were compared with published advice, and hundreds of made-up years stay inside the limits ([QA_COACH.md](QA_COACH.md)). Nobody has trained with them yet | Listen to how the course feels after some weeks. `course.log` in the saved data shows every decision |
 | **Reps when going by time** | They come from the tempo, nobody counts them. That is why by sets is the default | Nothing. Known and accepted |
 | **Web, iPhone, watch, own server** | Not built or opened since the fork began. The shared code changed a lot | Do not promise them. Build them before anyone uses them |
 | **Other phones and bands** | Made for one Mi Band 11 and one Android phone. Other bands of the family should work the same way | Check with the person who reports |
@@ -121,7 +123,6 @@ New functions there that might be wishes of the owner, ask first: fill in past d
 
 ## 9. Recommended next steps
 
-1. The owner asked on 2026-12-31 for a long test of the coach and the course after 1.1.2: performance, battery, data, and following the course like a person. It comes before the planned updates.
 1. When the owner says so: update 1 of [NEXT_UPDATES.md](NEXT_UPDATES.md).
 2. When the owner is ready: talk about the weekly recap.
-3. In some weeks: look at `course.log` with the owner and check whether the course feels right.
+3. In some weeks: look at `course.log` with the owner and check whether the course feels right. 1.1.3 changed its pace and its weights.
