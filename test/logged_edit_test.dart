@@ -10,6 +10,8 @@ import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/ui_kit.dart' show titleCase;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../tool/robot/filled.dart' show loadFonts;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -261,6 +263,34 @@ void main() {
     await wait();
     expect(find.text(t.deleteWorkout), findsOneWidget);
     expect(find.text(t.continueWorkout), findsNothing);
+    fit.saveAndExit();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-069l the column with the last time shows the set that a tap takes over', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.resetAllData();
+    fit.completeOnboarding();
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    log(daysAgo: 3, sets: [LoggedSet(10, 20, kind: SetKind.warmup), LoggedSet(8, 60), LoggedSet(7, 65)]);
+    fit.startPicking(on: shiftDays(todayDate(), -1));
+    fit.togglePick(bench.id);
+    fit.startSession();
+    fit.setSessionReps(0, 0, 3);
+    expect([for (final st in fit.session!.exercises.single.sets) st.kind], everyElement(SetKind.normal));
+    await tester.pumpWidget(const GymManeApp());
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('8×60'), findsOneWidget);
+    expect(find.text('10×20'), findsNothing);
+    await tester.tap(find.text('8×60'));
+    await tester.pump(const Duration(milliseconds: 300));
+    final first = fit.session!.exercises.single.sets.first;
+    expect((first.reps, first.weight), (8, 60));
     fit.saveAndExit();
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
