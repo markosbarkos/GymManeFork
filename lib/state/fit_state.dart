@@ -537,17 +537,18 @@ class FitState extends FitCore
     sessionPaused = data['livePaused'] as bool? ?? false;
     final started = data['liveStart'] as String?;
     final since = started == null ? null : DateTime.tryParse(started);
+    final left = since ?? session!.lastDoneAt;
+    final stale = left != null && DateTime.now().difference(left) > FitCore.liveStaleAfter;
     if (guiding) {
       _elapsedBefore = (data['liveSpent'] as num?)?.toInt() ?? math.max(_elapsedBefore, session!.lastDoneElapsed ?? 0);
       sessionPaused = true;
       _runningSince = null;
       if (guide == null) startGuide(run: false);
-      final stale = since != null && DateTime.now().difference(since) > FitCore.liveStaleAfter;
       resetRoute(stale ? 'home' : 'session');
       return;
     }
-    if (!sessionPaused && since != null && DateTime.now().difference(since) > FitCore.liveStaleAfter) {
-      _elapsedBefore += const Duration(hours: 3).inSeconds;
+    if (!sessionPaused && since != null && stale) {
+      if (!session!.manual && session!.reopened == null) _elapsedBefore += const Duration(hours: 3).inSeconds;
       sessionPaused = true;
       _runningSince = null;
       resetRoute('home');
@@ -1649,7 +1650,8 @@ class FitState extends FitCore
                   {
                     'id': id,
                     'name': ex.name,
-                    'sets': routineSets(r, slot),
+                    if (!hasPlan(r, slot) || plannedSets(r, slot).any((p) => p.kind != SetKind.warmup))
+                      'sets': routineSets(r, slot),
                     'logging_note': ?r.exerciseNotes[slot],
                     if (hasPlan(r, slot))
                       'plan': [

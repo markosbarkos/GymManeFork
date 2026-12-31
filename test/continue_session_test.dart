@@ -498,6 +498,27 @@ void main() {
     expect(fit.sessions.single.durationSec, 1800);
   });
 
+  test('QA-183 a finished workout that is only opened again keeps its length when the app stays closed for hours', () {
+    final guided = fit.guided;
+    addTearDown(() => fit.guided = guided);
+    for (final (mode, back) in [(false, 1), (false, 0), (true, 1), (true, 0)]) {
+      fit.guided = mode;
+      fit.sessions
+        ..clear()
+        ..add(LoggedSession(DateTime.now().subtract(Duration(days: back, minutes: 1)), 60, [
+          LoggedExercise('EIeI8Vf', 'Barbell Bench Press', 'chest', [LoggedSet(8, 60)]),
+        ]));
+      fit.resumeLoggedSession(fit.sessions.single);
+      final data = jsonDecode(jsonEncode(Store.finite(fit.toJson()))) as Map<String, dynamic>;
+      data['liveStart'] = DateTime.now().subtract(const Duration(hours: 7)).toIso8601String();
+      fit.loadFromStore(data);
+      expect(fit.route, 'home', reason: '$mode $back');
+      fit.finishSession();
+      expect(fit.sessions.single.durationSec, 60, reason: '$mode $back');
+      fit.saveAndExit();
+    }
+  });
+
   test('QA-077 a workout of the band that gets a name or another length is not sent to Health Connect as a second one', () {
     LoggedSession imported(_Heard app) {
       final from = DateTime.now().subtract(const Duration(days: 1)).millisecondsSinceEpoch ~/ 1000 * 1000.0;
