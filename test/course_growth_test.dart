@@ -12,8 +12,8 @@ import 'package:gymmane/state/fit_state.dart';
 const _places = {
   'home, nothing': ('home', <String>{}, 90),
   'home, a few things': ('home', {'mat', 'chair', 'band', 'bar'}, 120),
-  'dumbbells': ('home', {'mat', 'chair', 'dumb'}, 90),
-  'gym': ('gym', null, 125),
+  'dumbbells': ('home', {'mat', 'chair', 'dumb'}, 85),
+  'gym': ('gym', null, 110),
   'outdoors, nothing': ('outdoors', <String>{}, 60),
 };
 

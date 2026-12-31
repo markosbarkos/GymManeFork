@@ -2,6 +2,8 @@ enum CourseSlot { push, pull, legs, hips, core }
 
 const kCourseRungs = 5;
 
+const kCourseRows = ['one-arm-dumbbell-row', 'kettlebell-single-arm-row', 'banded-row'];
+
 const Map<CourseSlot, List<List<String>>> kCourseLadder = {
   CourseSlot.push: [
     ['wall-push-up', 'knee-push-up'],
@@ -12,13 +14,13 @@ const Map<CourseSlot, List<List<String>>> kCourseLadder = {
   ],
   CourseSlot.pull: [
     ['vertical-row'],
-    ['incline-row', 'rNG7row', 'towel-row', 'banded-row', 'vertical-row'],
-    ['negative-pull-up', 'mExgrF9', 'wide-row', 'towel-row', 'banded-row', 'vertical-row'],
-    ['lBDjFxJ', 'rNG5pul', 'mExgrF9', 'wide-row', 'towel-row', 'banded-row', 'vertical-row'],
-    ['72BC5Za', 'mExgrF9', 'wide-row', 'towel-row', 'banded-row', 'vertical-row'],
+    ['incline-row', 'rNG7row', ...kCourseRows, 'towel-row', 'vertical-row'],
+    ['negative-pull-up', 'mExgrF9', 'wide-row', ...kCourseRows, 'towel-row', 'vertical-row'],
+    ['lBDjFxJ', 'rNG5pul', 'mExgrF9', 'wide-row', ...kCourseRows, 'towel-row', 'vertical-row'],
+    ['72BC5Za', 'mExgrF9', 'wide-row', ...kCourseRows, 'towel-row', 'vertical-row'],
   ],
   CourseSlot.legs: [
-    ['assisted-squat'],
+    ['assisted-squat', 'chair-squat'],
     ['6YUfHPL'],
     ['9E25EOx'],
     ['bulgarian-split-squat', 'cossack-squat'],
@@ -152,6 +154,14 @@ const Map<CourseSlot, List<String>> kCourseLater = {
   ],
 };
 
+const kCourseTwins = {
+  '6YUfHPL': 'bodyweight-sumo-squat',
+  'glute-bridge': 'frog-pump',
+  'knee-plank': 'dead-bug',
+};
+
+const kNoStandIn = {'side-lying-inner-thigh-raise', 'hip-adduction-machine', 'hBGWILP', 'scapular-push-up'};
+
 const kCourseBalance = ['one-leg-stand', 'heel-to-toe-walk'];
 
 const kWarmWhole = [
@@ -171,10 +181,14 @@ const kWarmLower = [
 ];
 
 const kLaterLeast = 4;
-const kWeightsLeast = 3;
+const kTwinsFrom = 5;
+const kTurnSteps = 4;
+const kLiftSteps = 8;
+const kRepsLeast = 5;
 const kNearBest = 0.55;
 const kNearReach = 0.75;
 const kMoveMost = 1.1;
+const kRungNear = 1.25;
 const kExtraMost = 0.9;
 const kWishLeast = 0.85;
 const kFreeLifts = 2;

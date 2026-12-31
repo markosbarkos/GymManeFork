@@ -136,7 +136,8 @@ void main() {
       fit.swapCourse(_today().firstWhere((m) => m.base == 'lBDjFxJ'), 'mExgrF9');
       expect(_today().firstWhere((m) => m.base == 'lBDjFxJ').ex.id, 'mExgrF9', reason: 'asked again, it counts again');
       final old = jsonDecode(jsonEncode(fit.course!.toJson())) as Map<String, dynamic>..remove('likedAt');
-      expect(Course.fromJson(old)!.likedAt, {'lBDjFxJ': 67}, reason: 'an old course keeps its swap for a part');
+      expect(Course.fromJson(old)!.likedAt, {'lBDjFxJ': -67},
+          reason: 'an old course keeps its swap for a part, only for its own move');
     });
 
     test('QA-271 a swap of a stand-in changes the list of today', () {
@@ -569,6 +570,443 @@ void main() {
       expect(archer, allOf(contains('very wide'), contains('on the floor'), isNot(contains('parallel'))));
     });
   });
+
+  group('the second round', () {
+    Set<String> offers(String id) => {for (final e in fit.courseSwaps(fit.exerciseById(id)!)) e.id};
+    Exercise main(CourseSlot slot) => fit.courseMoveOf(fit.course!.now, slot)!;
+    LoggedSession lived(int ago, String id, int reps, {int step = 1}) =>
+        LoggedSession(DateTime.now().subtract(Duration(days: ago)), 900, [
+          LoggedExercise(id, id, fit.exerciseById(id)!.primary, [for (var i = 0; i < 2; i++) LoggedSet(reps, 0)]),
+        ])
+          ..course = step;
+
+    test('QA-380 who has something to row with rows with it from the second rung on', () {
+      for (final (thing, id) in [('dumb', 'one-arm-dumbbell-row'), ('kettle', 'kettlebell-single-arm-row'), ('band', 'banded-row')]) {
+        for (final (age, bmi) in [(30, 23.0), (13, 18.0), (68, 24.0)]) {
+          _person(age: age, bmi: bmi, items: {..._home, thing});
+          expect(main(CourseSlot.pull).id, 'vertical-row');
+          for (final step in [8, 15, 28, 47]) {
+            _at(step);
+            expect(main(CourseSlot.pull).id, id, reason: '$age years, step $step');
+          }
+          _at(8);
+          final row = _today().firstWhere((m) => m.slot == CourseSlot.pull);
+          expect(fit.courseExercise(row).sets.first.reps, lessThanOrEqualTo(8));
+        }
+      }
+      _person(items: {..._home, 'dumb', 'bar'}, step: 28);
+      expect(main(CourseSlot.pull).id, 'negative-pull-up', reason: 'the bar comes first');
+      _person(items: {..._home, 'dumb', 'bigtable'}, step: 10);
+      expect(main(CourseSlot.pull).id, 'incline-row', reason: 'the heavy table too');
+    });
+
+    test('QA-380b a running course changes the row only with the next rung or part, also after a restart', () {
+      for (final (step, next) in [(3, 8), (10, 21), (21, 28), (30, 41)]) {
+        _person(items: {..._home, 'dumb', 'band'}, step: step);
+        final old = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
+        (old['course'] as Map).remove('row');
+        fit.loadFromStore(old);
+        String row(int n) => fit.courseMoveOf(fit.course!.stepAt(n), CourseSlot.pull)!.id;
+        for (var n = step; n < next; n++) {
+          expect(row(n), n < 8 ? 'vertical-row' : 'towel-row', reason: 'from $step, step $n');
+        }
+        expect(row(next), 'one-arm-dumbbell-row', reason: 'from $step');
+        fit.loadFromStore(jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>);
+        expect(row(next - 1), next == 8 ? 'vertical-row' : 'towel-row');
+        expect(row(next), 'one-arm-dumbbell-row');
+      }
+    });
+
+    test('QA-381 a second or small move with a weight stays 8 steps, and two take turns', () {
+      for (final (spot, items) in [('gym', gym), ('home', {..._home, 'dumb'})]) {
+        _person(spot: spot, items: items);
+        final seen = <String, Map<int, Set<String>>>{};
+        for (var n = 24; n < 80; n++) {
+          _at(n);
+          final mains = {for (final m in fit.courseStepMoves(n)) m.ex.id};
+          for (var k = 0; k < 14; k++) {
+            fit.course!.count = k;
+            for (final m in _today()) {
+              if (mains.contains(m.ex.id) || !fit.takesWeight(m.ex.id)) continue;
+              final small = kCourseExtras.entries.where((x) => x.value.contains(m.ex.id)).firstOrNull?.key.name;
+              ((seen[small ?? m.slot.name] ??= {})[n ~/ 8 * 10 + (n - 1) ~/ 20] ??= {}).add(m.ex.id);
+            }
+          }
+        }
+        for (final MapEntry(key: muscle, value: blocks) in seen.entries) {
+          for (final MapEntry(key: b, value: ids) in blocks.entries) {
+            expect(ids.length, 1, reason: '$spot $muscle, block $b: $ids');
+          }
+          for (final part in [1, 2, 3]) {
+            final all = {for (final MapEntry(:key, :value) in blocks.entries) if (key % 10 == part) ...value};
+            expect(all.length, lessThanOrEqualTo(3), reason: '$spot $muscle, part $part: $all');
+          }
+        }
+      }
+    });
+
+    test('QA-382 from step 5 legs, hips and core take turns between two equally easy moves', () {
+      for (final (age, bmi) in _people) {
+        _person(age: age, bmi: bmi);
+        final learned = fit.course!.learned..addAll(['assisted-squat', '6YUfHPL', 'glute-bridge', 'knee-plank']);
+        Set<String> all(int step) {
+          _at(step);
+          return {
+            for (var k = 0; k < 2; k++) ...[
+              for (final m in (fit..course!.count = k)._list()) m.ex.id,
+            ],
+          };
+        }
+
+        expect(all(3).intersection({'frog-pump', 'dead-bug'}), isEmpty);
+        expect(all(6), containsAll(['glute-bridge', 'frog-pump', 'knee-plank', 'dead-bug']), reason: '$age, $bmi');
+        expect(all(13), containsAll(['6YUfHPL', 'bodyweight-sumo-squat']));
+        _at(12);
+        for (var k = 0; k < 4; k++) {
+          fit.course!.count = k;
+          expect(_today().map((m) => m.ex.id), contains('6YUfHPL'), reason: 'the new move of the step is there');
+        }
+        _at(7);
+        for (var k = 0; k < 2; k++) {
+          fit.course!.count = k;
+          expect(_today().map((m) => m.ex.id), contains('glute-bridge'), reason: 'one more set is no day for a first time');
+        }
+        for (var step = 5; step <= 20; step++) {
+          _at(step);
+          final mains = {for (final m in fit.courseStepMoves(step)) m.slot: m};
+          for (var k = 0; k < 2; k++) {
+            fit.course!.count = k;
+            final moves = _today().where((m) => !kCourseBalance.contains(m.ex.id)).toList();
+            expect(moves.where((m) => m.slot == CourseSlot.core).length, 1);
+            for (final m in moves.where((m) => !mains.values.any((x) => x.ex.id == m.ex.id))) {
+              if (kCourseExtras.values.any((ids) => ids.contains(m.ex.id))) continue;
+              expect(_own(m.ex), lessThanOrEqualTo(_own(mains[m.slot]!.ex) * 1.1), reason: m.ex.name);
+              expect(m.ex.primary, mains[m.slot]!.ex.primary);
+              if (!learned.contains(m.ex.id)) expect(m.seconds, lessThanOrEqualTo(8 * fit.paceOf(m.ex.id).ceil()));
+            }
+          }
+        }
+        _at(21);
+        for (var k = 0; k < 2; k++) {
+          fit.course!.count = k;
+          expect(_today().map((m) => m.ex.id), isNot(contains('frog-pump')), reason: 'only in the first part');
+        }
+      }
+    });
+
+    test('QA-382b a swap of the main move ends the turns, and a turn counts for the step', () {
+      _person(step: 6);
+      fit.course!
+        ..learned.addAll(['glute-bridge', 'knee-plank'])
+        ..count = 0;
+      final core = _today().last;
+      final other = (fit..course!.count = 1)._list().last;
+      expect({core.ex.id, other.ex.id}, {'knee-plank', 'dead-bug'});
+      fit.course!.count = core.ex.id == 'dead-bug' ? 0 : 1;
+      fit.startCourse();
+      for (final e in fit.session!.exercises) {
+        for (final st in e.sets) {
+          st.done = true;
+        }
+      }
+      fit.finishSession();
+      fit.courseAnswer(0);
+      expect(fit.course!.good + (fit.course!.step - 6), 1);
+      _at(6);
+      fit.course!
+        ..liked['knee-plank'] = 'lying-knee-raise'
+        ..likedAt['knee-plank'] = 6;
+      for (var k = 0; k < 4; k++) {
+        fit.course!.count = k;
+        expect(_today().last.ex.id, 'lying-knee-raise');
+      }
+    });
+
+    test('QA-383 the small extra of the first part may take light dumbbells, not for whom it must be calm', () {
+      Set<String> lifted(int step, {int age = 30, double bmi = 23, Set<String> items = const {'mat', 'chair', 'dumb'}, String spot = 'home'}) {
+        _person(age: age, bmi: bmi, spot: spot, items: items, step: step);
+        final out = <String>{};
+        for (var k = 0; k < 14; k++) {
+          fit.course!.count = k;
+          final mains = {for (final m in fit.courseStepMoves(step)) m.ex.id};
+          final small = [for (final m in _today()) if (fit.takesWeight(m.ex.id) && !mains.contains(m.ex.id)) m];
+          expect(small.length, lessThanOrEqualTo(1));
+          for (final m in small) {
+            expect(kOverheadLifts, isNot(contains(m.ex.id)));
+            expect(fit.courseExercise(m).sets.first.reps, lessThanOrEqualTo(8));
+            out.add(m.ex.id);
+          }
+        }
+        return out;
+      }
+
+      expect(lifted(10), isEmpty);
+      expect(lifted(15), isNotEmpty);
+      expect(lifted(15, age: 68), isEmpty);
+      expect(lifted(15, items: {'mat', 'chair'}), isEmpty);
+      for (final id in lifted(15, spot: 'gym', items: gym)) {
+        expect(fit.exerciseById(id)!.equipment, anyOf('Dumbbell', 'Kettlebell'));
+      }
+    });
+
+    test('QA-384 every swap that is offered is what comes, also the swap of a swap', () {
+      for (final (age, bmi) in [(30, 23.0), (68, 24.0), (28, 42.0)]) {
+        for (final (spot, items) in [('gym', gym), ('home', _things), ('outdoors', <String>{})]) {
+          for (final step in [1, 2, 3, 6, 9, 30, 47, 90]) {
+            _person(age: age, bmi: bmi, spot: spot, items: items, step: step);
+            fit.course!.learned.addAll(kCourseTwins.keys);
+            for (var i = 0; i < _today().length; i++) {
+              fit.course!.liked.clear();
+              fit.course!.likedAt.clear();
+              final m = fit.courseMoves()[i];
+              for (final e in fit.courseSwaps(m.ex)) {
+                fit.course!.liked.clear();
+                fit.course!.likedAt.clear();
+                fit.swapCourse(m, e.id);
+                final now = fit.courseMoves().where((x) => x.base == m.base).firstOrNull;
+                expect(now?.ex.id, e.id, reason: '$age $spot $step ${m.ex.name} to ${e.name}');
+                for (final next in fit.courseSwaps(e)) {
+                  final (was, at) = ({...fit.course!.liked}, {...fit.course!.likedAt});
+                  fit.swapCourse(now!, next.id);
+                  expect(fit.courseMoves().map((x) => x.ex.id), contains(next.id),
+                      reason: '$age $spot $step ${m.ex.name} to ${e.name} to ${next.name}');
+                  fit.course!.liked..clear()..addAll(was);
+                  fit.course!.likedAt..clear()..addAll(at);
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('QA-385 the easy and near swaps come first, then machines, then free weights', () {
+      _person(spot: 'gym', items: gym);
+      final wall = fit.courseSwaps(fit.exerciseById('wall-push-up')!);
+      expect([for (final e in wall.take(2)) e.id], ['knee-push-up', 'WbNq5Xu'], reason: 'then the chest press machine');
+      expect(wall.map((e) => e.id), isNot(contains('PAgTVaK')), reason: 'a dip comes last');
+      int rank(Exercise e) => switch (e.equipment) { 'Machine' || 'Cable' => 1, 'Dumbbell' || 'Barbell' || 'Kettlebell' => 2, _ => 0 };
+      final ranks = [for (final e in wall) rank(e)];
+      expect(ranks, [...ranks]..sort());
+      for (final (age, bmi) in [(68, 24.0), (45, 24.0), (28, 42.0)]) {
+        for (final spot in ['home', 'gym']) {
+          _person(age: age, bmi: bmi, spot: spot, items: spot == 'gym' ? gym : _home);
+          expect(offers('wall-push-up'), isNot(contains('knee-push-up')), reason: '$age, $bmi');
+          if (age != 45) expect(offers('wall-push-up'), isNot(contains('PAgTVaK')), reason: 'a dip is a dip');
+        }
+      }
+    });
+
+    test('QA-386 a squat is not swapped for a lying thigh raise, a row not for a push-up hold', () {
+      for (final (spot, items) in [('gym', gym), ('home', _things), ('home', _home), ('outdoors', <String>{})]) {
+        for (final step in [1, 9, 13, 25, 45]) {
+          _person(spot: spot, items: items, step: step);
+          final all = {for (final m in fit.courseStepMoves(step)) if (m.slot != CourseSlot.core) ...offers(m.ex.id)};
+          expect(all.intersection({'side-lying-inner-thigh-raise', 'scapular-push-up'}), isEmpty, reason: '$spot $step');
+        }
+      }
+      _person();
+      expect(offers('assisted-squat'), contains('chair-squat'));
+    });
+
+    test('QA-387 assisted machines help with about half the body weight, at least 40 kg', () {
+      double help(double bmi) {
+        _person(bmi: bmi, spot: 'gym', items: gym, step: 24);
+        final e = fit.exerciseById('7OeHptV')!;
+        final m = CourseMove(e, e.id, CourseSlot.pull, sets: 2, seconds: 30, rest: 75);
+        return fit.courseExercise(m).sets.first.weight;
+      }
+
+      expect(help(20), closeTo(40, 3));
+      expect(help(29), closeTo(44, 4));
+      expect(help(40), closeTo(61, 4));
+    });
+
+    test('QA-388 a wish never beats the easier move after two workouts that went badly', () {
+      _person(step: 50);
+      final push = _today().firstWhere((m) => m.slot == CourseSlot.push);
+      expect(push.ex.id, 'decline-push-up');
+      expect(offers(push.ex.id), contains('spiderman-push-up'));
+      fit.swapCourse(push, 'spiderman-push-up');
+      fit.course!.down[CourseSlot.push] = (fit.course!.count + 8, 2);
+      expect(_today().firstWhere((m) => m.slot == CourseSlot.push).ex.id, 'I4hDWkc');
+      expect(offers('I4hDWkc').map((id) => _own(fit.exerciseById(id)!)), everyElement(lessThanOrEqualTo(6.4)));
+      fit.course!.down.clear();
+      expect(_today().firstWhere((m) => m.slot == CourseSlot.push).ex.id, 'spiderman-push-up', reason: 'tried again');
+    });
+
+    test('QA-388b a wish that came along from an easier rung goes down too when it goes badly', () {
+      _person(items: {..._things, 'bench'}, step: 3);
+      fit.swapCourse(_today().first, 'SpYC0Kp');
+      _at(30);
+      expect(_today().first.ex.id, 'SpYC0Kp');
+      for (var k = 0; k < 2; k++) {
+        fit.startCourse();
+        for (final e in fit.session!.exercises) {
+          for (final st in e.sets) {
+            if (e.id == 'SpYC0Kp') st.reps = 2;
+            st.done = true;
+          }
+        }
+        fit.finishSession();
+        fit.courseAnswer(0);
+        fit.sessions.clear();
+        fit.notifyListeners();
+      }
+      expect(fit.course!.down[CourseSlot.push]?.$2, 1);
+      expect(main(CourseSlot.push).id, 'incline-push-up');
+    });
+
+    test('QA-388c a row that went badly twice makes room for an easier one, not for itself', () {
+      for (final (things, id) in [(_home, 'towel-row'), ({..._home, 'dumb'}, 'one-arm-dumbbell-row')]) {
+        for (final step in [9, 30, 50]) {
+          _person(items: things, step: step);
+          expect(main(CourseSlot.pull).id, id);
+          for (var k = 0; k < 2; k++) {
+            fit.course!.count = 2;
+            fit.startCourse();
+            for (final e in fit.session!.exercises) {
+              for (final st in e.sets) {
+                if (e.id == id) st.reps = 1;
+                st.done = true;
+              }
+            }
+            fit.finishSession();
+            fit.courseAnswer(0);
+            fit.sessions.clear();
+            fit.notifyListeners();
+          }
+          expect(fit.course!.down.keys, contains(CourseSlot.pull));
+          final easier = step == 9 || id == 'towel-row' ? 'vertical-row' : 'towel-row';
+          expect(main(CourseSlot.pull).id, easier, reason: '$id at step $step');
+          fit.course!.count += 9;
+          expect(main(CourseSlot.pull).id, id, reason: 'then it is tried again');
+        }
+      }
+    });
+
+    test('QA-384b a swap inside the workout is there again next time', () {
+      for (final (spot, items) in [('gym', gym), ('home', _things)]) {
+        for (final step in [1, 9, 30, 90]) {
+          _person(spot: spot, items: items, step: step);
+          fit.startCourse();
+          final s = fit.session!, at = s.exercises.indexWhere((e) => e.sets.first.counts);
+          s.currentIndex = at;
+          final to = fit.guideSwapTo;
+          if (to == null) continue;
+          final from = s.exercises[at].id, base = s.course!.bases[from];
+          fit.swapSessionExercise(at, to.id);
+          for (final e in s.exercises) {
+            for (final st in e.sets) {
+              st.done = true;
+            }
+          }
+          fit.finishSession();
+          fit.courseAnswer(null);
+          fit.course!.count--;
+          final next = fit.courseMoves(tired: const {});
+          if (fit.course!.step == step) {
+            expect(next.where((m) => m.base == base).map((m) => m.ex.id), [to.id], reason: '$spot $step: $from to ${to.name}');
+          }
+        }
+      }
+    });
+
+    test('QA-389 an old course does not bring back a swap of long ago, and keeps what is done now', () {
+      _person(items: {..._things, 'bench'}, step: 30);
+      final fresh = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
+      Map<String, dynamic> old(Map<String, String> liked) {
+        final all = jsonDecode(jsonEncode(fresh)) as Map<String, dynamic>;
+        (all['course'] as Map)
+          ..['liked'] = liked
+          ..remove('likedAt');
+        return all;
+      }
+
+      fit.loadFromStore(old({'wall-push-up': 'SpYC0Kp'}));
+      expect(main(CourseSlot.push).id, 'I4hDWkc');
+      fit.loadFromStore(jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>);
+      expect(main(CourseSlot.push).id, 'I4hDWkc', reason: 'also after it was saved again');
+      fit.loadFromStore(old({'I4hDWkc': 'SpYC0Kp'}));
+      expect(main(CourseSlot.push).id, 'SpYC0Kp', reason: 'for its own move it counts');
+
+      fit.loadFromStore(old({'incline-push-up': 'negative-push-up'}));
+      _at(10);
+      expect(main(CourseSlot.push).id, 'incline-push-up', reason: 'too hard and never done');
+      for (final ago in [6, 3]) {
+        fit.sessions.add(lived(ago, 'negative-push-up', 8, step: 9));
+      }
+      fit.sessions.sort((a, b) => a.date.compareTo(b.date));
+      fit.notifyListeners();
+      expect(main(CourseSlot.push).id, 'negative-push-up', reason: 'done well three days ago');
+      fit.course!.short['negative-push-up'] = (DateTime.now(), 1);
+      fit.notifyListeners();
+      expect(main(CourseSlot.push).id, 'incline-push-up', reason: 'not after it went badly');
+    });
+
+    test('QA-390 a warm-up teaches nothing and is never skipped for good', () {
+      _person(step: 24);
+      fit.startCourse();
+      final warm = [for (final e in fit.session!.exercises) if (e.sets.every((st) => !st.counts)) e];
+      expect(warm.length, greaterThan(1));
+      for (final e in fit.session!.exercises) {
+        for (final st in e.sets) {
+          st.counts || e != warm.first ? st.done = true : st.passed = true;
+        }
+      }
+      fit.finishSession();
+      fit.courseAnswer(0);
+      expect(fit.course!.learned.intersection({for (final e in warm) e.id}), isEmpty);
+      expect(fit.course!.skips, isEmpty);
+      expect(fit.course!.learned, isNotEmpty);
+    });
+
+    test('QA-391 no second or small move with fewer than 5 reps', () {
+      for (final (spot, items) in [('home', _home), ('home', _things), ('outdoors', <String>{})]) {
+        for (final skill in [0.7, 0.85, 1.0]) {
+          for (var step = 21; step <= 100; step += 3) {
+            _person(spot: spot, items: items, step: step);
+            fit.course!.skill.addAll({for (final m in fit.allExercises) m.id: skill});
+            final mains = {for (final m in fit.courseStepMoves(step)) m.ex.id};
+            for (var k = 0; k < 4; k++) {
+              fit.course!.count = k;
+              for (final m in _today()) {
+                if (mains.contains(m.ex.id) || fit.isTimed(m.ex.id)) continue;
+                expect(fit.repsIn(m.ex.id, m.seconds), greaterThanOrEqualTo(5), reason: '$spot $step $skill ${m.ex.name}');
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('QA-392 from 65 leg moves say to hold on, and none fills both hands', () {
+      for (final id in ['9E25EOx', 'bodyweight-step-up', 'bodyweight-reverse-lunge', 'bodyweight-forward-lunge', 'W31mMjd']) {
+        expect(shortSteps(fit.exerciseById(id)!).first, contains('you can hold'), reason: id);
+      }
+      final full = {
+        'reverse-lunge', 'kettlebell-reverse-lunge', 'qx4fgX7', 'RRWFUcw', 'dumbbell-lateral-lunge', 'ecl28tP',
+        'barbell-lunge', 'barbell-reverse-lunge', 'gGNQmVt', 'GWoKnIm', 'kettlebell-lunge-pass-through',
+      };
+      for (final (spot, items) in [('gym', gym), ('home', kItems.toSet())]) {
+        for (var step = 21; step <= 200; step += 7) {
+          _person(age: 68, spot: spot, items: items, step: step);
+          for (var k = 0; k < 4; k++) {
+            fit.course!.count = k;
+            for (final m in _today()) {
+              expect(full, isNot(contains(m.ex.id)), reason: 'step $step');
+              expect(offers(m.ex.id).intersection(full), isEmpty);
+            }
+          }
+        }
+      }
+    });
+  });
 }
+
+extension on FitState {
+  List<CourseMove> _list() => courseMoves(tired: const {});
+}
+
 
 const kKeepsMoving = {'hip-switch', 'lying-knee-rolls', 'shoulder-rolls', 'heel-to-toe-walk'};

@@ -359,8 +359,8 @@ const Map<String, List<String>> _short = {
     'Let your arm stretch out again',
   ],
   'meadows-row': [
-    'Stand beside the end of the bar, back flat',
-    'Pull it up to your hip with one hand',
+    'One end of the bar in a corner, lean forward, back flat',
+    'Pull the other end up to your hip with one hand',
     'Lower it until your arm is straight',
   ],
   'neutral-grip-pull-up': [
@@ -964,7 +964,7 @@ const Map<String, List<String>> _short = {
     'Lower it slowly',
   ],
   'W31mMjd': [
-    'Stand with your feet together',
+    'Feet together, next to something you can hold',
     'Take a big step to one side and bend that knee',
     'Push back and switch sides',
   ],
@@ -984,7 +984,7 @@ const Map<String, List<String>> _short = {
     'Push up to stand',
   ],
   '9E25EOx': [
-    'Stand with one foot far in front',
+    'One foot far in front, next to something you can hold',
     'Lower until your back knee is near the floor',
     'Push up, then switch legs when done',
   ],
@@ -1395,7 +1395,7 @@ const Map<String, List<String>> _short = {
   ],
   '5VCj6iH': [
     'Hold the bar behind your legs',
-    'Sit down with your chest up',
+    'Sit down, chest up and back straight',
     'Push through your heels to stand up',
   ],
   'hip-thrust': [
@@ -2199,12 +2199,12 @@ const Map<String, List<String>> _short = {
     'Push back up',
   ],
   'barbell-lunge': [
-    'Stand with the bar on your upper back',
+    'Take the bar from a rack onto your upper back',
     'Step forward and lower your back knee',
     'Push off the front foot, then switch legs',
   ],
   'barbell-reverse-lunge': [
-    'Stand with the bar on your upper back',
+    'Take the bar from a rack onto your upper back',
     'Step back and lower that knee',
     'Push through the front foot, then switch legs',
   ],
@@ -2609,12 +2609,12 @@ const Map<String, List<String>> _short = {
     'Lower your heels and go again',
   ],
   'bodyweight-forward-lunge': [
-    'Stand tall with your hands on your hips',
+    'Stand tall next to something you can hold',
     'Step forward and lower your back knee',
     'Push back and switch legs',
   ],
   'bodyweight-reverse-lunge': [
-    'Stand tall with your hands on your hips',
+    'Stand tall next to something you can hold',
     'Step back and lower that knee',
     'Push through the front foot, then switch legs',
   ],
@@ -2624,7 +2624,7 @@ const Map<String, List<String>> _short = {
     'Step straight into the next lunge',
   ],
   'bodyweight-step-up': [
-    'Stand in front of a low, steady step',
+    'Low, steady step, next to something you can hold',
     'Push through one foot and step up',
     'Step down slowly',
   ],

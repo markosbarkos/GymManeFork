@@ -247,6 +247,7 @@ class Course {
   int restBy = 0;
   int back = 0;
   int goal = 0;
+  int rowsFrom = 1;
   bool off = false;
   bool brisk = false;
   bool waited = false;
@@ -359,6 +360,8 @@ class Course {
     return n;
   }
 
+  int levelOf(int n, CourseSlot slot) => switch (_stepAt(n)) { final s => s.rungOf(slot) + s.lapOf(slot) };
+
   double _easeAt(int n) => eases.fold(0.0, (a, e) => a + e.at(n));
 
   double easeAt(int n) => _easeAt(n) + (n == step ? once : 0);
@@ -466,7 +469,7 @@ class Course {
 
   void _goDown(String id, DateTime now) {
     final step = this.now;
-    final base = liked.entries.where((e) => e.value == id).firstOrNull?.key ?? id;
+    final base = open?.course?.bases[id] ?? liked.entries.where((e) => e.value == id).firstOrNull?.key ?? id;
     for (final slot in CourseSlot.values) {
       final rungs = kCourseLadder[slot]!, lap = step.lapOf(slot);
       final later = lap > 0 && {...?kCourseWeights[slot], ...kCourseLater[slot]!}.contains(base);
@@ -635,6 +638,7 @@ class Course {
         if (restBy != 0) 'rest': restBy,
         if (back > 0) 'back': back,
         if (goal > 0) 'goal': goal,
+        'row': rowsFrom,
         if (off) 'off': true,
         if (brisk) 'brisk': true,
         if (waited) 'waited': true,
@@ -670,6 +674,11 @@ class Course {
       return [for (final to in _slowTo) CourseEase(1, by / _slowTo.length, steps: to)];
     }
     return [CourseEase(from, by.clamp(-2, 2).toDouble(), steps: steps)];
+  }
+
+  static int _nextRow(CourseStep now) {
+    final change = now.part * kPartSteps + CourseSlot.pull.index * 4 + 4;
+    return now.at < change ? change : (now.part + 1) * kPartSteps + 1;
   }
 
   static WorkoutSession? _open(Object? raw) {
@@ -737,6 +746,7 @@ class Course {
       }
     }
     course._settleShifts();
+    course.rowsFrom = raw['row'] is num ? n('row') : _nextRow(course._stepAt(course.step));
     for (final MapEntry(:key, :value) in map('skill').entries) {
       if (key is String && value is num && value.isFinite) course.skill[key] = value.toDouble().clamp(0.7, 1.4).toDouble();
     }
@@ -760,7 +770,7 @@ class Course {
     }
     final since = map('likedAt');
     for (final id in course.liked.keys) {
-      course.likedAt[id] = since[id] is num ? (since[id] as num).toInt() : course.step;
+      course.likedAt[id] = since[id] is num ? whole(since[id]) : -course.step;
     }
     course.learned.addAll(list('known').whereType<String>());
     for (final l in list('log')) {
