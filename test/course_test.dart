@@ -633,7 +633,7 @@ void main() {
       play(answer: 0);
       final done = fit.sessions.removeLast().toJson();
       final seen = <CourseDay>{};
-      for (var hours = 100.0; hours > 30; hours -= 0.5) {
+      for (var hours = 100.0; hours > 20; hours -= 0.5) {
         final at = now.subtract(Duration(minutes: (hours * 60).round()));
         fit.sessions
           ..clear()
@@ -756,6 +756,7 @@ void main() {
       expect(fit.couldCount, isTrue);
       fit.countForCourse();
       expect((fit.couldCount, fit.course!.good, fit.courseDay), (false, 1, CourseDay.done));
+      expect(fit.course!.learned, {for (final m in moves.take(4)) m.ex.id});
       fit.saveAndExit();
       expect(fit.course!.count, 1);
     });
@@ -773,7 +774,7 @@ void main() {
         ..step = 95
         ..best = 95
         ..count = 95;
-      expect(fit.courseDaysAWeek, 3);
+      expect(fit.courseDaysAWeek, 2, reason: 'the muscles need three days of rest');
       for (final say in CourseSay.values) {
         expect(fit.courseMoves(say: say).map((m) => m.sets), everyElement(inInclusiveRange(1, 3)), reason: say.name);
       }
@@ -817,7 +818,12 @@ void main() {
       fit.notifyListeners();
       at(25);
       fit.courseTidy();
-      expect(fit.course!.easyWeek, isNull, reason: 'one week had a workout less');
+      expect(fit.course!.easyWeek, fit.weekStartOf(todayDate()), reason: 'two workouts a week are steady too');
+      fit.sessions.removeAt(4);
+      fit.notifyListeners();
+      at(25);
+      fit.courseTidy();
+      expect(fit.course!.easyWeek, isNull, reason: 'one week had only one workout');
 
       fit.sessions.clear();
       for (var i = 0; i < 7; i++) {
@@ -913,16 +919,15 @@ void main() {
       expect(fit.courseDay, CourseDay.ask);
     });
 
-    test('pausing gives Home back, and nothing is lost', () {
+    test('pausing gives Home back, and a short pause changes nothing', () {
       fit.finishSetup();
       play(answer: 1);
       fit.setCourseOff(true);
       expect((fit.courseOn, fit.today.kind == TodayKind.course), (false, false));
-      later(200);
-      expect(fit.course!.step, 1);
+      later(6);
       fit.course!.step = 9;
       fit.setCourseOff(false);
-      expect((fit.course!.step, fit.courseDay), (9, CourseDay.ask));
+      expect((fit.course!.step, fit.courseLight, fit.courseDay), (9, false, CourseDay.ask));
       fit.restartCourse();
       expect((fit.course!.step, fit.course!.count, fit.sessions.length), (1, 0, 1));
     });
@@ -970,11 +975,7 @@ void main() {
       fit.loadFromStore(jsonDecode(json) as Map<String, dynamic>);
       expect((fit.course!.step, fit.session!.course!.step), (1, 1));
       fit.resumeSession();
-      while (!fit.session!.complete) {
-        final g = fit.guide;
-        fit.guideSkip();
-        if (!fit.session!.complete && identical(fit.guide, g)) tick(4);
-      }
+      walk();
       fit.courseAnswer(0);
       expect(fit.course!.good, 1);
     });
@@ -1255,9 +1256,10 @@ void main() {
       left.lastDoneAt = last;
       fit.rollNutritionDay();
       expect((fit.session, fit.sessions.length, fit.course!.count), (null, 1, 1));
-      fit.course!.due = shiftDays(todayDate(), -30);
+      final was = fit.sessions.removeLast().toJson();
+      fit.sessions.add(LoggedSession.fromJson({...was, 'd': shiftDays(todayDate(), -30).toIso8601String()}));
       fit.rollNutritionDay();
-      expect((fit.course!.due, fit.course!.log.last[1]), (todayDate(), 'missed'));
+      expect((fit.course!.log.last[1], fit.course!.log.last[2]), ('missed', 30));
       fit.rollNutritionDay();
       expect(fit.course!.log.where((l) => l[1] == 'missed'), hasLength(1));
     });

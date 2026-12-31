@@ -294,7 +294,7 @@ Future<void> showCourseStep(BuildContext context, int n) => showAppSheet<void>(
                 ? t.workoutsOf(course.good, pace)
                 : n <= course.best
                     ? t.swapDoneBefore
-                    : t.workoutsN(kCourseGoodWorkouts[fit.level]);
+                    : t.workoutsN(course.neededAt(n, fit.level));
         return AppSheet(children: [
           SheetTitle('$n. ${stepName(step, fresh)}', subtitle: line),
           const SizedBox(height: 14),

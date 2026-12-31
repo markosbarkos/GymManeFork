@@ -82,7 +82,10 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       .fold(0.0, (a, s) => a + _volumeOf(s));
 
   bool get hasData => sessions.isNotEmpty;
-  int get totalSessions => sessions.length;
+  List<LoggedSession> get workouts =>
+      _remember('workouts', () => [for (final s in sessions) if (!FitCore.isStretching(s)) s]);
+
+  int get totalSessions => workouts.length;
 
   (String, String) get trainedSpan {
     final secs = sessions.fold<int>(0, (n, s) => n + s.durationSec);
@@ -105,15 +108,15 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   Duration get totalTime => Duration(seconds: sessions.fold(0, (n, s) => n + s.durationSec));
 
-  Duration get averageSession => sessions.isEmpty
+  Duration get averageSession => workouts.isEmpty
       ? Duration.zero
-      : Duration(seconds: totalTime.inSeconds ~/ sessions.length);
+      : Duration(seconds: workouts.fold(0, (n, s) => n + s.durationSec) ~/ workouts.length);
 
   int get statsYear => todayDate().year;
 
   List<int> get sessionsByMonth {
     final out = List.filled(12, 0);
-    for (final s in sessions) {
+    for (final s in workouts) {
       if (s.dayKey.year == statsYear) out[s.dayKey.month - 1]++;
     }
     return out;
@@ -321,6 +324,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     final out = Set<LoggedSet>.identity();
     for (final s in ordered) {
       for (final e in s.exercises) {
+        if (kStretchIds.contains(e.id)) continue;
         for (final st in e.workingSets) {
           if (_beats(e.id, st, best[e.id])) out.add(st);
           best[e.id] = _raise(e.id, st, best[e.id]);
@@ -723,13 +727,14 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   int restRoom(DateTime day) => rotating ? looseRestDays : 0;
 
+  bool _restsOn(DateTime d) =>
+      excusedOn(d) || (!rotating && weeklyPlan.isNotEmpty && !weeklyPlan.containsKey(d.weekday));
+
   int _streak() {
     final days = {..._byDay.keys, ..._checkinDays};
     if (days.isEmpty) return 0;
     final first = days.reduce((a, b) => a.isBefore(b) ? a : b);
     if (streakByGoal) return _goalStreak(days, first);
-    bool rest(DateTime d) =>
-        excusedOn(d) || (!rotating && weeklyPlan.isNotEmpty && !weeklyPlan.containsKey(d.weekday));
     var cursor = todayDate();
     if (!days.contains(cursor)) cursor = shiftDays(cursor, -1);
     var n = 0, gap = 0;
@@ -737,7 +742,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       if (days.contains(cursor)) {
         n++;
         gap = 0;
-      } else if (!rest(cursor) && ++gap > restRoom(cursor)) {
+      } else if (!_restsOn(cursor) && ++gap > restRoom(cursor)) {
         break;
       }
       cursor = shiftDays(cursor, -1);
@@ -747,14 +752,14 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   int _goalStreak(Set<DateTime> days, DateTime first) {
     Iterable<DateTime> week(DateTime start) => [for (var i = 0; i < 7; i++) shiftDays(start, i)];
-    int done(DateTime start) => week(start).where(days.contains).length;
+    int done(DateTime start) => week(start).where(_workedOn).length;
     int off(DateTime start) =>
         week(start).where((d) => !days.contains(d) && excusedOn(d)).length;
     final firstWeek = weekStartOf(first);
     var n = done(_weekStart);
     for (var w = shiftDays(_weekStart, -7); !w.isBefore(firstWeek); w = shiftDays(w, -7)) {
       final count = done(w);
-      if (w != firstWeek && count < (weeklyTarget - off(w)).clamp(0, 7)) break;
+      if (w != firstWeek && count < (targetIn(w) - off(w)).clamp(0, 7)) break;
       n += count;
     }
     return n;
@@ -811,10 +816,10 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   bool _hasSessionOn(DateTime day) => _byDay.containsKey(_dayKey(day));
 
-  bool isDayDone(int i) {
-    final d = _dateForWeekday(i);
-    return _hasSessionOn(d) || checkins.contains(_dayId(d));
-  }
+  bool _workedOn(DateTime day) =>
+      _sessionsOnDay(day).any((s) => !FitCore.isStretching(s)) || checkins.contains(_dayId(day));
+
+  bool isDayDone(int i) => _workedOn(_dateForWeekday(i));
 
   bool isSessionDay(int i) => _hasSessionOn(_dateForWeekday(i));
 
@@ -835,7 +840,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     notifyListeners();
   }
 
-  int get sessionsThisWeek => _thisWeekSessions.length;
+  int get sessionsThisWeek => _thisWeekSessions.where((s) => !FitCore.isStretching(s)).length;
 
   double get volumeThisWeekKg => _thisWeekSessions.fold(0.0, (a, s) => a + s.volume);
 
@@ -847,7 +852,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     var workouts = 0, sets = 0;
     for (var i = 0; i < days; i++) {
       for (final s in _sessionsOnDay(shiftDays(today, -i))) {
-        workouts++;
+        if (!FitCore.isStretching(s)) workouts++;
         for (final e in s.exercises) {
           if (countsForMuscles(e.id)) sets += e.workingSets.length;
         }
@@ -861,6 +866,8 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   }
 
   int get weeklyTarget => profile.weeklyGoal <= 0 ? 4 : profile.weeklyGoal;
+
+  int targetIn(DateTime week) => weeklyTarget;
 
   int get daysDoneThisWeek => [for (var i = 0; i < 7; i++) isDayDone(i)].where((d) => d).length;
 
@@ -902,6 +909,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     final names = <String, String>{};
     for (final s in sessions) {
       for (final e in s.exercises) {
+        if (kStretchIds.contains(e.id)) continue;
         (sets[e.id] ??= []).addAll(e.workingSets);
         names[e.id] = e.name;
       }
@@ -1903,7 +1911,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   Iterable<LoggedSession> get _recentSessions {
     final now = DateTime.now();
-    return sessions.where((s) => now.difference(s.date).inDays <= _habitWindowDays && !isWatchImport(s));
+    return workouts.where((s) => now.difference(s.date).inDays <= _habitWindowDays && !isWatchImport(s));
   }
 
   Map<int, int> get _recentByWeekday {

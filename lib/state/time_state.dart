@@ -40,6 +40,9 @@ mixin TimeState on FitCore, SettingsState, LibraryState, StatsState, LevelState 
     ];
   }
 
+  int workoutsFrom(DateTime from, DateTime to) =>
+      sessionsFrom(from, to).where((s) => !FitCore.isStretching(s)).length;
+
   int secondsFrom(DateTime from, DateTime to) =>
       sessionsFrom(from, to).fold(0, (sum, s) => sum + trainedSeconds(s));
 

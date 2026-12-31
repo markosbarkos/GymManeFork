@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../catalog/course_moves.dart';
 import '../catalog/exercise_catalog.dart';
+import '../models/day_clock.dart';
 import '../models/live_session.dart';
 
 const kPartSteps = 20;
@@ -32,7 +33,6 @@ const kDownWorkouts = 8;
 const kDownSeconds = 40;
 const _moreSeconds = 3;
 const _slowTo = [20, 30, 40, 50];
-const _stepMost = 100000;
 const _easeStays = 0.9;
 const _easeLeast = 0.25;
 const _softMost = 20;
@@ -42,7 +42,10 @@ const kUnderweight = 18.5;
 const kUnderweightYoung = 15.0;
 const kObese = 30.0;
 const kCourseOld = 65;
+const kNextMost = 9;
 const _logMost = 400;
+const _stepMost = 100000;
+const _workoutNotes = {'step', 'stay', 'good', 'balance'};
 
 enum CourseKind { learn, second, longer, shorter, sets, move, again, fresh, all }
 
@@ -235,6 +238,7 @@ class Course {
   int back = 0;
   int goal = 0;
   bool off = false;
+  bool brisk = false;
   final List<CourseEase> eases = [];
   final List<CourseShift> shifts = [];
   final Map<String, double> skill = {};
@@ -266,8 +270,8 @@ class Course {
     eases.addAll([for (final to in _slowTo) CourseEase(1, -gentle / _slowTo.length, steps: to)]);
   }
 
-  void note(DateTime now, String what, [Object? value]) {
-    log.add([now.millisecondsSinceEpoch ~/ 1000, what, ?value]);
+  void note(DateTime now, String what, [Object? value, List<int> more = const []]) {
+    log.add([now.millisecondsSinceEpoch ~/ 1000, what, ?value, ...more]);
     if (log.length > _logMost) log.removeRange(0, log.length - _logMost);
   }
 
@@ -378,7 +382,10 @@ class Course {
     }
     good++;
     if ((r.answer ?? 0) > 0) cut++;
-    if (good < needed(pace) + (r.hungry && step >= quick ? 1 : 0)) return;
+    if (good < needed(pace) + (r.hungry && step >= quick ? 1 : 0)) {
+      note(now, 'good', good);
+      return;
+    }
     if (_strained && stepAt(step + 1).fresh != null) {
       note(now, 'wait', step);
       return;
@@ -450,6 +457,9 @@ class Course {
 
   void lift(String id) => skill[id] = _nine(math.min(1.4, (skill[id] ?? 1) * 1.01));
 
+  void feel(int answer, {required bool badNight, required DateTime now}) =>
+      _balance(answer, _halved(answer, badNight), now);
+
   void _balance(int f, bool half, DateTime now) {
     if (f == 0) {
       last = same = 0;
@@ -503,14 +513,56 @@ class Course {
     if (waits.length > 1) shifts.removeWhere(waits.skip(1).contains);
   }
 
+  static int _farGone(int days) => days <= 7 ? 0 : (days <= 28 ? 1 : (days <= 90 ? 2 : 3));
+
   void missed(int days, DateTime now) {
-    if (days <= 7) return;
-    note(now, 'missed', days);
+    if (_farGone(days) == 0) return;
+    note(now, 'missed', days, [step, good, cut, quick]);
     lightUntil = now.add(const Duration(days: kLightDays));
-    if (days <= 28) return;
+    if (_farGone(days) == 1) return;
     quick = math.max(quick, step);
-    step = days <= 90 ? math.max(1, step - kPartSteps) : 1;
+    step = _farGone(days) == 2 ? math.max(1, step - kPartSteps) : 1;
     good = cut = 0;
+  }
+
+  bool missesMore(int days, DateTime since) {
+    final from = since.millisecondsSinceEpoch ~/ 1000;
+    var known = 0;
+    for (final l in log.reversed) {
+      if (_secondOf(l) <= from) break;
+      if (l case [_, 'missed' || 'better', final num n, ...]) known = math.max(known, n.toInt());
+    }
+    return _farGone(days) > _farGone(known);
+  }
+
+  static int _secondOf(List<Object?> line) => switch (line.firstOrNull) { final num n => n.toInt(), _ => 0 };
+
+  void setRight(DateTime now) {
+    final today = dayOf(now), soon = now.add(const Duration(hours: 1));
+    bool ahead(DateTime? d, [int days = 0]) =>
+        d != null && dayOf(d).isAfter(DateTime(today.year, today.month, today.day + days));
+    _undoAhead(soon);
+    if (ahead(due, kNextMost)) due = today;
+    if (ahead(lightUntil, kLightDays)) lightUntil = null;
+    if (ahead(easyWeek)) easyWeek = null;
+    if (ahead(saidOn)) saidOn = null;
+    if (ahead(askAt)) askAt = null;
+    if (up?.isAfter(soon) ?? false) up = now;
+    if (sick?.isAfter(soon) ?? false) sick = now;
+  }
+
+  void _undoAhead(DateTime soon) {
+    final most = soon.millisecondsSinceEpoch ~/ 1000;
+    for (var i = log.length - 1; i >= 0 && _secondOf(log[i]) > most && !_workoutNotes.contains(log[i].elementAtOrNull(1)); i--) {
+      if (log[i] case [_, 'missed', _, final num at, final num was, final num less, final num fast]) {
+        step = math.max(1, at.toInt());
+        good = was.toInt();
+        cut = less.toInt();
+        quick = fast.toInt();
+        lightUntil = null;
+        log.removeAt(i);
+      }
+    }
   }
 
   Map<String, dynamic> toJson() => {
@@ -530,6 +582,7 @@ class Course {
         if (back > 0) 'back': back,
         if (goal > 0) 'goal': goal,
         if (off) 'off': true,
+        if (brisk) 'brisk': true,
         if (eases.isNotEmpty) 'ease': [for (final e in eases) [e.from, e.by, ?e.steps]],
         if (shifts.isNotEmpty) 'shift': [for (final s in shifts) [s.after, s.by]],
         if (skill.isNotEmpty) 'skill': skill,
@@ -575,20 +628,22 @@ class Course {
 
   static Course? fromJson(Object? raw) {
     if (raw is! Map) return null;
+    final latest = DateTime.now().add(const Duration(days: 366));
     int whole(Object? v, [int or = 0]) => v is num && v.isFinite ? v.toInt().clamp(-_stepMost, _stepMost) : or;
     int n(String k, [int or = 0]) => whole(raw[k], or);
     double x(String k) => raw[k] is num && (raw[k] as num).isFinite ? (raw[k] as num).toDouble() : 0;
     T? oneOf<T>(List<T> all, String k) => raw[k] is num && n(k, -1) >= 0 ? all.elementAtOrNull(n(k)) : null;
     DateTime? d(String k) => DateTime.tryParse(raw[k] is String ? raw[k] as String : '');
+    DateTime? near(String k) => switch (d(k)) { final at? when at.isBefore(latest) => at, _ => null };
     List<Object?> list(String k) => raw[k] is List ? raw[k] as List : const [];
     Map<Object?, Object?> map(String k) => raw[k] is Map ? raw[k] as Map : const {};
     final made = d('made');
     if (made == null) return null;
     final course = Course(made: made)
-      ..step = math.max(1, n('at', 1))
+      ..step = n('at', 1).clamp(1, _stepMost)
       ..good = math.max(0, n('good'))
       ..cut = math.max(0, n('cut'))
-      ..quick = math.max(0, n('quick'))
+      ..quick = n('quick').clamp(0, _stepMost)
       ..count = math.max(0, n('n'))
       ..last = n('last').clamp(-1, 1)
       ..same = math.max(0, n('same'))
@@ -598,15 +653,16 @@ class Course {
       ..back = n('back').clamp(0, kBackWorkouts)
       ..goal = math.max(0, n('goal'))
       ..off = raw['off'] == true
+      ..brisk = raw['brisk'] == true
       ..left = [...list('left').whereType<String>()]
       ..spot = raw['spot'] is String ? raw['spot'] as String : ''
-      ..due = d('due')
-      ..lightUntil = d('light')
-      ..easyWeek = d('easy')
-      ..up = d('up')
-      ..sick = d('sick')
-      ..askAt = d('ask')
-      ..saidOn = d('said')
+      ..due = near('due')
+      ..lightUntil = near('light')
+      ..easyWeek = near('easy')
+      ..up = near('up')
+      ..sick = near('sick')
+      ..askAt = near('ask')
+      ..saidOn = near('said')
       ..exact = d('exact')
       ..open = _open(raw['open'])
       ..wait = oneOf(CourseWait.values, 'wait')

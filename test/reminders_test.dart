@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/circuit.dart';
+import 'package:gymmane/models/free_week.dart';
+import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/services/train_reminder.dart';
@@ -132,6 +134,129 @@ void main() {
       expect(await first(), 0);
       fit.setTrainReminder(null);
       await TrainReminder.instance.cancel();
+    });
+
+    group('QA-295 the phone follows the course', () {
+      final plan = <int, DateTime>{};
+
+      Future<List<DateTime>> planned() async {
+        for (var i = 0; i < 100; i++) {
+          await Future<void>.delayed(Duration.zero);
+        }
+        for (final c in calls) {
+          final id = (c.arguments as Map?)?['id'];
+          if (c.method == 'cancel') plan.remove(id);
+          if (c.method == 'zonedSchedule') {
+            plan[id as int] = DateTime.parse('${(c.arguments as Map)['scheduledDateTime']}Z').toLocal();
+          }
+        }
+        calls.clear();
+        return plan.values.toList()..sort();
+      }
+
+      Future<void> matches(String why) async {
+        final first = (await planned()).firstOrNull, day = fit.courseNext, minute = fit.courseMinute(day)!;
+        expect(first, atClock(day, minute ~/ 60, minute % 60), reason: why);
+      }
+
+      FreeWeek free(Iterable<int> days) => FreeWeek([
+            for (var d = 0; d < 7; d++) days.contains(d) ? const [(from: 23 * 60 + 50, to: 24 * 60)] : const [],
+          ]);
+
+      setUp(() async {
+        plan.clear();
+        await TrainReminder.instance.cancel();
+        fit
+          ..toggleSpot('home')
+          ..setFreeWeek(free([0, 1, 2, 3, 4, 5, 6]))
+          ..finishSetup()
+          ..setTrainReminder(19 * 60);
+        fit.course!.count = 3;
+      });
+
+      tearDown(() async {
+        if (fit.session != null) fit.saveAndExit();
+        fit.setTrainReminder(null);
+        await TrainReminder.instance.cancel();
+      });
+
+      Future<void> train(EndWhy? why) async {
+        fit
+          ..courseYes(CourseSay.normal)
+          ..startCourse();
+        for (final e in fit.session!.exercises) {
+          for (final st in e.sets) {
+            st.done = true;
+          }
+        }
+        fit.finishSession();
+        await planned();
+        if (why == EndWhy.sick) fit.session!.ended = why;
+        fit.courseAnswer(0);
+      }
+
+      test('after an answer, a wait, new free times and a sick day', () async {
+        final now = DateTime.now();
+        if (now.hour == 23 && now.minute > 45) return;
+        await matches('made');
+        fit.courseWait(CourseWait.busy);
+        await matches('tomorrow');
+        await train(null);
+        await matches('answered');
+        fit.setFreeWeek(free([(todayDate().weekday + 4) % 7]));
+        await matches('other free times');
+        fit.courseSick();
+        expect(await planned(), isEmpty, reason: 'sick');
+        fit.courseBetter();
+        await planned();
+        fit.setFreeWeek(free([0, 1, 2, 3, 4, 5, 6]));
+        await matches('better');
+      });
+
+      test('a pause and an end because of sickness are quiet', () async {
+        fit.setCourseOff(true);
+        expect(await planned(), isEmpty);
+        expect([for (var i = 0; i < 14; i++) if (fit.remindsOn(shiftDays(todayDate(), i))) i], isEmpty);
+        fit.setCourseOff(false);
+        expect(await planned(), isNotEmpty);
+        fit
+          ..courseYes(CourseSay.normal)
+          ..startCourse()
+          ..endGuide(EndWhy.sick);
+        expect(await planned(), isEmpty, reason: 'before the first set');
+        fit.courseBetter();
+        await train(EndWhy.sick);
+        expect(await planned(), isEmpty, reason: 'at the end');
+      });
+
+      test('"A few more hours" rings at that time', () async {
+        if (DateTime.now().hour >= 20) return;
+        fit
+          ..courseYes(CourseSay.normal)
+          ..courseWait(CourseWait.later);
+        expect((await planned()).first, fit.course!.askAt);
+        await matches('later today');
+      });
+    });
+
+    testWidgets('QA-299c Home changes by itself when the time to ask has come', (tester) async {
+      fit
+        ..toggleSpot('home')
+        ..finishSetup();
+      fit.course!
+        ..count = 3
+        ..askAt = DateTime.now().add(const Duration(seconds: 30));
+      if (dayOf(fit.course!.askAt!) != todayDate()) return;
+      await tester.pumpWidget(const GymManeApp());
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(t.laterToday), findsOneWidget);
+      fit.course!.askAt = DateTime.now().subtract(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 40));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(t.laterToday), findsNothing);
+      expect(find.text(t.readyAgain), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets('QA-040 a save that fails is said, once until it works again', (tester) async {

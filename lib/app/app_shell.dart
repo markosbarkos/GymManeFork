@@ -131,6 +131,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     fit.freshen(start: true);
     _watchBand();
     _watchDay();
+    _watchAsk();
+    fit.addListener(_watchAsk);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       _resumeRecovery();
       final text = await IncomingShare.take();
@@ -378,6 +380,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     WidgetsBinding.instance.removeObserver(this);
     _bandPoll?.cancel();
     _nextDay?.cancel();
+    _nextAsk?.cancel();
+    fit.removeListener(_watchAsk);
     super.dispose();
   }
 
@@ -402,6 +406,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       fit.saveChanges();
       _bandPoll?.cancel();
       _nextDay?.cancel();
+      _nextAsk?.cancel();
+      _asksAt = null;
     }
     if (state == AppLifecycleState.paused) AutoBackup.instance.onLeave();
     if (state == AppLifecycleState.resumed) {
@@ -414,6 +420,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       _planReminders();
       _watchBand();
       _watchDay();
+      _watchAsk();
     }
   }
 
@@ -425,6 +432,22 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       fit.freshen();
       _planReminders();
       _watchDay();
+    });
+  }
+
+  Timer? _nextAsk;
+  DateTime? _asksAt;
+
+  void _watchAsk() {
+    final at = fit.courseTurns;
+    if (at == _asksAt) return;
+    _nextAsk?.cancel();
+    _asksAt = at;
+    if (at == null) return;
+    _nextAsk = Timer(at.difference(DateTime.now()) + const Duration(seconds: 1), () {
+      _asksAt = null;
+      fit.rollNutritionDay();
+      _watchAsk();
     });
   }
 

@@ -1,0 +1,670 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/exercise.dart';
+import 'package:gymmane/models/free_week.dart';
+import 'package:gymmane/models/live_session.dart';
+import 'package:gymmane/models/sleep_night.dart';
+import 'package:gymmane/models/workout.dart';
+import 'package:gymmane/services/health_metrics.dart';
+import 'package:gymmane/state/fit_state.dart';
+
+const _evening = [(from: 17 * 60, to: 19 * 60)];
+
+FreeWeek _free(Iterable<int> days) => FreeWeek([for (var d = 0; d < 7; d++) days.contains(d) ? _evening : const []]);
+
+void _begin({int step = 1, int age = 30, int level = 1, Iterable<int> days = const [0, 1, 2, 3, 4, 5, 6]}) {
+  fit.resetAllData();
+  fit.profile.age = age;
+  fit
+    ..setLevel(level)
+    ..setFreeWeek(_free(days))
+    ..toggleSpot('home')
+    ..finishSetup();
+  fit.course!
+    ..step = step
+    ..best = step;
+}
+
+void _allDone() {
+  for (final e in fit.session!.exercises) {
+    for (final st in e.sets) {
+      st.done = true;
+    }
+  }
+  fit.session!.lastDoneAt = DateTime.now();
+}
+
+void _train({int? answer = 0, bool Function(int exercise)? only}) {
+  if (fit.courseDay != CourseDay.ready) fit.courseYes(CourseSay.normal);
+  fit.startCourse();
+  _allDone();
+  for (final (i, e) in fit.session!.exercises.indexed) {
+    if (only == null || only(i)) continue;
+    for (final st in e.sets) {
+      st
+        ..done = false
+        ..passed = true;
+    }
+  }
+  fit
+    ..finishSession()
+    ..courseAnswer(answer);
+}
+
+DateTime? _back(DateTime? d, int days) => d == null
+    ? null
+    : DateTime(d.year, d.month, d.day - days, d.hour, d.minute, d.second, d.millisecond, d.microsecond);
+
+void _later(int days) {
+  final moved = [
+    for (final s in fit.sessions) LoggedSession.fromJson({...s.toJson(), 'd': _back(s.date, days)!.toIso8601String()}),
+  ];
+  fit.sessions
+    ..clear()
+    ..addAll(moved);
+  final c = fit.course!;
+  c
+    ..due = _back(c.due, days)
+    ..saidOn = _back(c.saidOn, days)
+    ..askAt = _back(c.askAt, days)
+    ..lightUntil = _back(c.lightUntil, days)
+    ..easyWeek = _back(c.easyWeek, days)
+    ..up = _back(c.up, days)
+    ..sick = _back(c.sick, days);
+  for (final (i, l) in c.log.indexed) {
+    c.log[i] = [(l[0] as int) - days * 86400, ...l.skip(1)];
+  }
+  final off = {for (final e in fit.daysOff.entries) e.key: e.value};
+  fit.daysOff.clear();
+  for (final MapEntry(:key, :value) in off.entries) {
+    final p = [for (final x in key.split('-')) int.parse(x)];
+    fit.daysOff[fit.dayIdOf(DateTime(p[0], p[1], p[2] - days))] = value;
+  }
+  fit.persistNow();
+  fit
+    ..courseTidy()
+    ..syncTrainReminder();
+}
+
+void _reopen() {
+  final json = jsonEncode(fit.toJson());
+  fit.resetAllData();
+  fit.loadFromStore(jsonDecode(json) as Map<String, dynamic>);
+}
+
+LoggedSession _own(int ago, {List<String> ids = const ['I4hDWkc'], int minutes = 5, int? sec}) => LoggedSession(
+    DateTime.now().subtract(Duration(days: ago)), minutes * 60, [
+      for (final id in ids)
+        LoggedExercise(id, id, fit.exerciseById(id)!.primary, [LoggedSet(10, 0, sec: sec), LoggedSet(10, 0, sec: sec)]),
+    ]);
+
+List<Object?> _notes() => [for (final l in fit.course!.log) l[1]];
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('time without training', () {
+    test('QA-286 a pause counts like any other break', () {
+      for (final (days, step, light) in [(5, 85, false), (20, 85, true), (60, 65, true), (200, 1, true)]) {
+        for (final paused in [true, false]) {
+          _begin(step: 85);
+          _train();
+          if (paused) fit.setCourseOff(true);
+          _later(days);
+          if (paused) fit.setCourseOff(false);
+          final c = fit.course!;
+          expect((c.step, fit.courseDay), (step, CourseDay.ask), reason: '$days days, paused $paused');
+          expect(c.lightUntil != null, light, reason: '$days days, paused $paused');
+          expect(c.quick, days > 28 ? 85 : 0);
+          _reopen();
+          expect((fit.course!.step, fit.course!.lightUntil != null), (step, light));
+        }
+      }
+    });
+
+    test('QA-287 after being sick the plan is the same before and after the app was closed', () {
+      for (final (days, step) in [(12, 85), (28, 85), (40, 65), (120, 1)]) {
+        _begin(step: 85);
+        _train();
+        _later(2);
+        fit.courseSick();
+        _later(days);
+        fit.courseBetter();
+        String plan() => [for (final m in fit.courseToday()) '${m.ex.id} ${m.sets}x${m.seconds}'].join(' ');
+        final before = plan();
+        expect((fit.course!.step, fit.course!.back, fit.courseDay), (step, 4, CourseDay.ready), reason: '$days days');
+        expect(fit.course!.lightUntil == null, days <= 28);
+        _reopen();
+        fit.courseTidy();
+        expect((fit.course!.step, plan(), fit.courseDay), (step, before, CourseDay.ready), reason: '$days days');
+      }
+    });
+
+    test('QA-288 putting it off every day is a break too, and each length counts once', () {
+      _begin(step: 85);
+      _train();
+      final steps = <int>[];
+      for (var day = 1; day <= 100; day++) {
+        _later(1);
+        fit.courseWait(day.isEven ? CourseWait.tired : CourseWait.busy);
+        steps.add(fit.course!.step);
+      }
+      expect((steps[27], steps[28], steps[89], steps[90]), (85, 65, 65, 1));
+      expect(_notes().where((n) => n == 'missed'), hasLength(3));
+      expect(fit.courseLight, isTrue, reason: 'the light week waits for the first workout');
+      _train();
+      expect(fit.course!.lightUntil!.isAfter(DateTime.now()), isTrue);
+      _later(8);
+      expect(fit.course!.lightUntil!.isAfter(DateTime.now()), isTrue, reason: 'eight more days away');
+      expect(fit.course!.step, lessThan(5));
+    });
+
+    test('QA-288b a short break right after a long one is a new break', () {
+      _begin(step: 85);
+      _train();
+      _later(60);
+      expect(fit.course!.step, 65);
+      _train();
+      final step = fit.course!.step;
+      _later(40);
+      expect(fit.course!.step, step - 20);
+    });
+
+    test('QA-289 a workout of your own is training, a stretch or a walk is not', () {
+      for (final (id, sec, step) in [('I4hDWkc', null, 85), ('childs-pose', 60, 65), ('walking', 1200, 65)]) {
+        _begin(step: 85);
+        _train();
+        _later(44);
+        fit.course!
+          ..step = 85
+          ..quick = 0
+          ..lightUntil = null
+          ..log.clear();
+        for (var ago = 42; ago > 0; ago -= 3) {
+          fit.sessions.add(_own(ago, ids: [id], sec: sec));
+        }
+        fit.persistNow();
+        fit.courseTidy();
+        expect(fit.course!.step, step, reason: id);
+      }
+    });
+  });
+
+  group('a wrong clock', () {
+    Map<String, dynamic> state(int ahead) {
+      _begin(step: 46);
+      _train();
+      final j = jsonDecode(jsonEncode(fit.course!.toJson())) as Map<String, dynamic>, wrong = DateTime.now().add(Duration(days: ahead));
+      final c = Course.fromJson(j)!..missed(ahead, wrong);
+      c.easyWeek = shiftDays(todayDate(), ahead);
+      return jsonDecode(jsonEncode(c.toJson())) as Map<String, dynamic>;
+    }
+
+    test('QA-290 that ran ahead leaves nothing behind once it is right again', () {
+      for (final ahead in [10, 40, 365]) {
+        fit.loadCourse(state(ahead));
+        final c = fit.course!;
+        expect((c.step, c.quick, c.good, c.lightUntil, c.easyWeek), (46, 0, 1, null, null), reason: '$ahead days');
+        expect(daysBetween(todayDate(), fit.courseNext), lessThanOrEqualTo(4));
+        expect(_notes(), isNot(contains('missed')));
+      }
+    });
+
+    test('QA-290b a workout done while it was wrong does not stop or restart the course', () {
+      for (final wrong in [400, 10, -365]) {
+        _begin(step: 46);
+        _train();
+        _later(2);
+        _train();
+        final s = fit.sessions.removeLast().toJson(), due = shiftDays(todayDate(), wrong + 2);
+        fit.sessions.add(LoggedSession.fromJson(
+            {...s, 'd': DateTime.now().add(Duration(days: wrong)).toIso8601String()}));
+        fit.course!.due = due;
+        fit.persistNow();
+        _reopen();
+        expect(fit.course!.step, 46, reason: '$wrong');
+        expect(daysBetween(todayDate(), fit.courseNext), lessThanOrEqualTo(kNextMost), reason: '$wrong');
+      }
+    });
+
+    test('QA-290c a real break that was counted stays counted when the clock runs behind for a moment', () {
+      _begin(step: 46);
+      _train();
+      _later(60);
+      expect(fit.course!.step, 26);
+      _train();
+      final step = fit.course!.step;
+      fit.course!.setRight(DateTime.now().subtract(const Duration(days: 30)));
+      expect(fit.course!.step, step);
+    });
+
+    test('QA-303 impossible values are left out, the rest of the course stays', () {
+      _begin(step: 46);
+      _train();
+      final good = fit.course!.toJson();
+      for (final (key, value) in [
+        ('at', 1e308), ('at', double.infinity), ('quick', double.infinity), ('good', double.infinity),
+        ('n', double.infinity), ('last', double.infinity), ('wait', -1), ('say', -1), ('say', 99),
+        ('due', '9999-01-01T00:00:00.000'), ('sick', '0001-01-01T00:00:00.000'),
+        ('ease', [[1, 1e308], [double.infinity, 1], [1, -1e308, 4]]), ('shift', [[double.infinity, 1], [1, 7]]),
+        ('skips', {'a': double.infinity}), ('skill', {'a': double.infinity}),
+      ]) {
+        final c = Course.fromJson({...good, key: value});
+        expect(c, isNotNull, reason: '$key $value');
+        fit.course = c;
+        final watch = Stopwatch()..start();
+        fit.courseTidy();
+        if (c!.sick != null) fit.courseBetter();
+        expect(fit.courseMoves(tired: const {}), isNotEmpty, reason: '$key $value');
+        expect(daysBetween(todayDate(), fit.courseNext), lessThanOrEqualTo(kNextMost), reason: '$key $value');
+        c.partStart(c.now.part);
+        expect(watch.elapsedMilliseconds, lessThan(4000), reason: '$key $value');
+        expect(fit.daysOff.length, lessThanOrEqualTo(400));
+        fit.daysOff.clear();
+      }
+    });
+  });
+
+  group('ending and counting', () {
+    test('QA-291 an ending before the first set changes nothing', () {
+      for (final why in [EndWhy.just, EndWhy.hard, EndWhy.sick]) {
+        _begin(step: 7);
+        _train();
+        _later(4);
+        final c = fit.course!, was = (c.count, c.step, c.good, '${c.left}', c.due);
+        fit
+          ..courseYes(CourseSay.normal)
+          ..startCourse()
+          ..endGuide(why);
+        expect((c.count, c.step, c.good, '${c.left}'), (was.$1, was.$2, was.$3, was.$4), reason: why.name);
+        expect((fit.session, fit.sessions.length), (null, 1));
+        expect(fit.courseDay, why == EndWhy.sick ? CourseDay.sick : CourseDay.ready);
+        expect(c.last, why == EndWhy.hard ? -1 : 0);
+      }
+    });
+
+    test('QA-292 a workout without most of its main moves is no step forward', () {
+      _begin(step: 6);
+      _train(only: (i) => i < 2);
+      expect((fit.course!.count, fit.course!.good), (1, 0));
+      _later(4);
+      _train();
+      expect((fit.course!.count, fit.course!.good), (2, 1));
+      _later(4);
+      fit.courseYes(CourseSay.normal);
+      fit.startCourse();
+      final first = fit.session!.exercises.first;
+      fit.session!.exercises.removeRange(1, fit.session!.exercises.length);
+      final plan = WorkoutSession()
+        ..exercises = [first]
+        ..course = CourseRun(6, first.sets.length, todayDate(), bases: {first.id: first.id});
+      fit.session = plan;
+      _allDone();
+      fit
+        ..finishSession()
+        ..courseAnswer(0);
+      expect((fit.course!.count, fit.course!.good), (3, 1), reason: 'one of five moves, though all of that plan');
+    });
+
+    test('QA-292b one rep of a main move is not that move', () {
+      _begin(step: 6);
+      fit.startCourse();
+      _allDone();
+      for (final st in fit.session!.exercises[2].sets) {
+        if (st.aim != null || st.reps > 1) st.reps = 1;
+      }
+      fit
+        ..finishSession()
+        ..courseAnswer(0);
+      expect((fit.course!.count, fit.course!.good), (1, 0));
+    });
+
+    test('QA-300 "Keep training" after "Just stopping" counts when all is done', () {
+      _begin(step: 6);
+      fit.startCourse();
+      fit.session!.exercises.first.sets.first.done = true;
+      fit.endGuide(EndWhy.just);
+      expect(fit.session!.ended, EndWhy.just);
+      fit.continueSession();
+      _allDone();
+      fit.finishSession();
+      expect(fit.session!.ended, isNull);
+      fit.courseAnswer(0);
+      expect((fit.course!.count, fit.course!.good), (1, 1));
+    });
+
+    test('QA-301 "How was it?" comes back when the workout ended a moment ago, after midnight too', () {
+      _begin();
+      fit.startCourse();
+      _allDone();
+      fit.finishSession();
+      final data = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
+      final open = (data['course'] as Map)['open'] as Map;
+      (open['cr'] as Map)['d'] = shiftDays(todayDate(), -1).toIso8601String();
+      fit.resetAllData();
+      fit.loadFromStore(data);
+      expect((fit.isSessionComplete, fit.course!.count), (true, 0));
+      fit.courseAnswer(1);
+      expect((fit.course!.count, fit.course!.last, fit.session), (1, 1, null));
+    });
+
+    test('QA-302 "Start over" leaves a waiting workout out of the new course', () {
+      _begin(step: 45);
+      fit.startCourse();
+      fit.session!.exercises.first.sets.first.done = true;
+      fit
+        ..parkSession()
+        ..restartCourse()
+        ..resumeSession();
+      _allDone();
+      fit
+        ..finishSession()
+        ..saveAndExit();
+      final c = fit.course!;
+      expect((c.step, c.count, c.good, c.skill.length, c.learned.length), (1, 0, 0, 0, 0));
+      expect((fit.sessions.length, fit.sessions.single.course), (1, null));
+    });
+
+    test('QA-304 the log has a line for every decision', () {
+      _begin(step: 6);
+      _train();
+      expect(_notes(), ['good']);
+      fit
+        ..setCourseOff(true)
+        ..setCourseOff(false)
+        ..toggleSpot('outdoors')
+        ..setCourseSpot('outdoors');
+      expect(_notes(), ['good', 'off', 'on', 'spot']);
+      _later(40);
+      expect(fit.course!.log.last.sublist(1), ['missed', 40, 6, 1, 0, 0]);
+    });
+  });
+
+  group('the days', () {
+    test('QA-296 the days a week that are shown fit the rest the muscles need', () {
+      void check(int age, Iterable<int> free, int step, List<int> days, {double kg = 70}) {
+        _begin(step: step, age: age, days: free);
+        fit.profile
+          ..heightCm = 175
+          ..weightKg = kg;
+        expect([for (final x in fit.trainTimes(fit.trainDays)) x.day], days, reason: '$age $free $step');
+        expect(fit.courseDaysIn(fit.course!.now), days.length);
+      }
+
+      check(25, [0, 2, 4], 1, [0, 4]);
+      check(25, [0, 2, 4], 21, [0, 2, 4]);
+      check(45, [0, 2, 4], 21, [0, 4]);
+      check(70, [0, 2, 4], 21, [0, 4]);
+      check(25, [1, 5], 21, [1, 5]);
+      check(70, [1, 5], 61, [1, 5]);
+      check(45, [2], 41, [2]);
+      check(25, [5, 6], 21, [5]);
+      for (final age in [25, 45, 70]) {
+        for (var step = 1; step < 130; step += 5) {
+          _begin(step: step, age: age);
+          final n = fit.courseDaysAWeek;
+          expect(n, age == 70 ? 2 : (age == 45 && step < 61 ? 2 : inInclusiveRange(2, 4)), reason: '$age $step');
+        }
+      }
+    });
+
+    test('QA-307 three days a week from step 5 for the young and for Hard, in a new course', () {
+      int days(int step, {required int age, int level = 1}) {
+        _begin(step: step, age: age, level: level);
+        return fit.courseDaysAWeek;
+      }
+
+      expect([days(4, age: 15), days(5, age: 15), days(5, age: 25), days(5, age: 25, level: 2)], [2, 3, 2, 3]);
+      expect(days(5, age: 45, level: 2), 2);
+      days(5, age: 15);
+      final old = fit.course!.toJson()..remove('brisk');
+      fit.course = Course.fromJson(old);
+      expect(fit.courseDaysAWeek, 2, reason: 'a course of an older version does not change under way');
+    });
+
+    test('QA-299 the day on the button is the day it moves to', () {
+      _begin(step: 25, age: 70);
+      _train();
+      _later(1);
+      fit.courseYes(CourseSay.normal);
+      final named = fit.courseFree;
+      expect(named.isAfter(shiftDays(todayDate(), 1)), isTrue, reason: 'the muscles rest tomorrow too');
+      fit.courseWait(CourseWait.busy);
+      expect((fit.courseNext, fit.courseDay), (named, CourseDay.moved));
+    });
+
+    test('QA-299b "A few more hours" asks again at that time, on Home and on the phone', () {
+      if (DateTime.now().hour >= 20) return;
+      _begin(step: 25);
+      _train();
+      _later(1);
+      fit
+        ..courseYes(CourseSay.normal)
+        ..courseWait(CourseWait.later);
+      final at = fit.course!.askAt!;
+      expect((at.second, at.millisecond, fit.courseDay), (0, 0, CourseDay.later));
+      expect((fit.courseTurns, fit.isCourseDay(todayDate()), fit.courseMinute(todayDate())),
+          (at, true, at.hour * 60 + at.minute));
+      fit.course!.askAt = DateTime.now().subtract(const Duration(minutes: 1));
+      if (dayOf(fit.course!.askAt!) != todayDate()) return;
+      expect((fit.courseDay, fit.isCourseDay(todayDate())), (CourseDay.ask, true));
+    });
+
+    test('QA-306 who trains alone every day is still asked after three days', () {
+      _begin(step: 7);
+      _train();
+      _later(3);
+      final due = fit.course!.due = shiftDays(todayDate(), -2);
+      for (final ago in [2, 1]) {
+        fit.sessions.add(_own(ago, ids: ['I4hDWkc', '6YUfHPL', 'plank-hold'], sec: null));
+        for (final e in fit.sessions.last.exercises) {
+          e.sets.addAll([for (var i = 0; i < 4; i++) LoggedSet(25, 0, sec: e.id == 'plank-hold' ? 90 : null)]);
+        }
+      }
+      fit.persistNow();
+      expect(fit.courseNext.isAfter(todayDate()), isTrue);
+      fit.course!.due = shiftDays(due, -1);
+      fit.persistNow();
+      expect((fit.courseNext, fit.courseDay), (todayDate(), CourseDay.ask));
+    });
+
+    test('QA-311 "Train anyway" while every muscle rests keeps the rest day', () {
+      _begin(step: 2);
+      _train();
+      final all = _own(0, minutes: 0, ids: [
+        for (final m in kMuscles)
+          fit.allExercises.firstWhere((e) => e.primary == m.id && fit.kindOf(e) != 'stretch' && !fit.isCardio(e.id)).id,
+      ]);
+      for (final e in all.exercises) {
+        e.sets.addAll([for (var i = 0; i < 6; i++) LoggedSet(40, 20, sec: fit.modeOf(e.id).isNotEmpty ? 90 : null)]);
+      }
+      fit.sessions.add(all);
+      _later(1);
+      expect(fit.courseMoves(), isEmpty);
+      final before = (fit.courseDay, fit.courseNext, fit.today.kind);
+      fit.courseYes(CourseSay.normal);
+      expect((fit.courseDay, fit.courseNext, fit.today.kind), before);
+      expect(fit.today.kind, TodayKind.rest);
+    });
+
+    test('QA-312 "A little harder" is for the day it was said', () {
+      _begin(step: 7);
+      fit.courseYes(CourseSay.hard);
+      _later(1);
+      expect((fit.course!.say, fit.courseDay), (null, CourseDay.ready));
+    });
+
+    test('QA-309 an easy day moves the workout, on Home and on the phone', () {
+      _begin(step: 7);
+      _train();
+      _later(4);
+      expect((fit.courseDay, fit.isCourseDay(todayDate())), (CourseDay.ask, true));
+      for (var i = 0; i <= 40; i++) {
+        final day = shiftDays(todayDate(), -i), end = day.add(const Duration(hours: 7));
+        final start = end.subtract(Duration(hours: i == 0 ? 3 : 8));
+        fit.healthNights[HealthMetrics.dayKey(end)] =
+            SleepNight(start: start, end: end, parts: [(stage: SleepStage.light, start: start, end: end)]);
+        (fit.healthByDay[HealthMetric.hrv] ??= {})[HealthMetrics.dayKey(day)] = [50.0 + i % 3];
+      }
+      fit.persistNow();
+      expect((fit.courseDay, fit.isCourseDay(todayDate())), (CourseDay.easy, false));
+      expect(fit.courseNext.isAfter(todayDate()), isTrue);
+    });
+
+    test('QA-298 a light week comes every five weeks with two workouts each', () {
+      _begin(step: 25, age: 45);
+      fit.course = Course(made: shiftDays(todayDate(), -80))
+        ..step = 25
+        ..best = 25
+        ..count = 20
+        ..up = shiftDays(todayDate(), -2)
+        ..due = todayDate();
+      final into = daysBetween(fit.weekStartOf(todayDate()), todayDate());
+      for (var week = 5; week > 0; week--) {
+        for (final day in [6, 2]) {
+          fit.sessions.add(_own(into + week * 7 - 6 + day)..course = 25);
+        }
+      }
+      fit.persistNow();
+      fit.courseTidy();
+      expect(fit.course!.easyWeek, fit.weekStartOf(todayDate()));
+    });
+  });
+
+  group('the streak', () {
+    int gap() => daysBetween(todayDate(), fit.courseNext);
+
+    test('QA-293 stays when every named day was kept, whatever the course named', () {
+      _begin(step: 25, days: [0, 1, 2, 3, 4, 5, 6]);
+      for (var i = 1; i <= 8; i++) {
+        _train();
+        expect(fit.currentStreak, i);
+        if (i.isEven) {
+          fit.course!.due = shiftDays(todayDate(), 6);
+          fit.syncTrainReminder();
+        }
+        final days = gap();
+        for (var d = 0; d < days; d++) {
+          _later(1);
+          expect(fit.currentStreak, i, reason: 'workout $i, $d days after');
+        }
+      }
+    });
+
+    test('QA-293b a day moved with the buttons keeps it, a named day that was missed does not', () {
+      for (final moved in [true, false]) {
+        _begin(step: 25);
+        _train();
+        for (var turn = 0; turn < 3; turn++) {
+          _later(gap());
+          if (moved) fit.courseWait(CourseWait.busy);
+        }
+        _later(moved ? gap() : 3);
+        expect(fit.currentStreak, moved ? 1 : 0);
+      }
+    });
+
+    test('QA-293d after "I\'m better" the next free day is early enough', () {
+      _begin(step: 25);
+      _train();
+      _later(1);
+      fit.courseSick();
+      _later(6);
+      fit.courseBetter();
+      expect((fit.currentStreak, fit.courseDay), (1, CourseDay.ready));
+      _later(1);
+      expect((fit.currentStreak, fit.courseDay), (1, CourseDay.ask));
+      _later(1);
+      expect(fit.currentStreak, 1, reason: 'today can still come');
+      _later(3);
+      expect(fit.currentStreak, 0);
+    });
+
+    test('QA-293c a pause and "Start over" leave the past as it was', () {
+      for (final restart in [true, false]) {
+        _begin(step: 25);
+        for (var i = 0; i < 6; i++) {
+          _train();
+          _later(gap());
+        }
+        for (final s in fit.sessions.take(3)) {
+          s.next = null;
+        }
+        fit.persistNow();
+        expect(fit.currentStreak, 6);
+        restart ? fit.restartCourse() : fit.setCourseOff(true);
+        expect(fit.currentStreak, 6, reason: restart ? 'start over' : 'pause');
+        _reopen();
+        expect(fit.currentStreak, 6);
+      }
+    });
+
+    test('QA-294 a stretch keeps it alive, but is no workout anywhere', () {
+      _begin();
+      _train();
+      final done = fit.daysDoneThisWeek, records = fit.personalRecords.length;
+      _later(1);
+      fit.startStretch();
+      _allDone();
+      fit
+        ..finishSession()
+        ..saveAndExit();
+      expect(fit.sessions, hasLength(2));
+      expect((fit.currentStreak, fit.totalSessions, fit.trainedOver(7).workouts), (2, 1, 1));
+      expect(fit.sessionsThisWeek, fit.workoutsFrom(fit.weekStartDate, todayDate()));
+      expect(fit.daysDoneThisWeek, lessThanOrEqualTo(done));
+      expect(fit.personalRecords.length, records);
+      expect(fit.isDayDone(fit.todayIndex), isFalse);
+      expect([for (final s in fit.sessions) fit.recordsIn(s)].last, 0);
+    });
+
+    test('QA-310 by weekly goal, weeks before the course asked for more stay good', () {
+      _begin(step: 25, days: [0, 2, 4], age: 25);
+      fit.streakByGoal = true;
+      addTearDown(() => fit.streakByGoal = false);
+      fit.course!.goal = fit.profile.weeklyGoal = 3;
+      final week = fit.weekStartOf(todayDate());
+      for (final (weeks, step) in [(4, 18), (3, 19), (2, 20), (1, 21)]) {
+        for (final day in [0, 2, if (step > 20) 4]) {
+          fit.sessions.add(_own(daysBetween(shiftDays(week, day - 7 * weeks), todayDate()))..course = step);
+        }
+      }
+      fit.persistNow();
+      expect(fit.currentStreak, 9);
+    });
+
+    test('QA-308 is quick with 1,500 workouts', () {
+      _begin(step: 25);
+      for (var i = 1500; i > 0; i--) {
+        fit.sessions.add(_own(i * 2)..course = 1 + i % 90);
+      }
+      fit.persistNow();
+      final watch = Stopwatch()..start();
+      expect(fit.currentStreak, 1500);
+      expect(watch.elapsedMilliseconds, lessThan(700));
+    });
+  });
+
+  test('QA-305 the first workout of a new part shows its achievement', () {
+    _begin(step: 20);
+    _train();
+    _later(4);
+    fit.course!
+      ..step = 21
+      ..best = 21;
+    fit.courseYes(CourseSay.normal);
+    fit.startCourse();
+    _allDone();
+    fit.finishSession();
+    expect(fit.featsJustNow, contains('course:1'));
+    fit.courseAnswer(0);
+    _later(4);
+    fit.courseYes(CourseSay.normal);
+    fit.startCourse();
+    _allDone();
+    fit.finishSession();
+    expect(fit.featsJustNow, isNot(contains('course:1')));
+    fit.courseAnswer(0);
+  });
+}

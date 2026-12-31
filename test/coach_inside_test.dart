@@ -426,7 +426,10 @@ void main() {
       expect(own.courseMoves().length, greaterThan(5));
       expect(own.asked, 1);
       expect(own.courseLight, isFalse);
-      expect(own.asked, 2, reason: 'nothing old is kept after the plan');
+      expect(own.asked, 1, reason: 'kept until something changes');
+      own.persistNow();
+      expect(own.courseLight, isFalse);
+      expect(own.asked, 2);
     });
   });
 }
@@ -435,8 +438,8 @@ class _Asked extends FitState {
   int asked = 0;
 
   @override
-  ReadyToday? get readyToday {
+  ReadyToday? readyAt(DateTime at) {
     asked++;
-    return super.readyToday;
+    return super.readyAt(at);
   }
 }
