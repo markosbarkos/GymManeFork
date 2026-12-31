@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/exercise.dart';
 import 'package:gymmane/models/free_week.dart';
 import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/sleep_night.dart';
@@ -468,6 +469,32 @@ void main() {
       expect((fit.courseNext, fit.courseDay), (todayDate(), CourseDay.ask));
     });
 
+    test('QA-311 "Train anyway" while every muscle rests keeps the rest day', () {
+      _begin(step: 2);
+      _train();
+      final all = _own(0, minutes: 0, ids: [
+        for (final m in kMuscles)
+          fit.allExercises.firstWhere((e) => e.primary == m.id && fit.kindOf(e) != 'stretch' && !fit.isCardio(e.id)).id,
+      ]);
+      for (final e in all.exercises) {
+        e.sets.addAll([for (var i = 0; i < 6; i++) LoggedSet(40, 20, sec: fit.modeOf(e.id).isNotEmpty ? 90 : null)]);
+      }
+      fit.sessions.add(all);
+      _later(1);
+      expect(fit.courseMoves(), isEmpty);
+      final before = (fit.courseDay, fit.courseNext, fit.today.kind);
+      fit.courseYes(CourseSay.normal);
+      expect((fit.courseDay, fit.courseNext, fit.today.kind), before);
+      expect(fit.today.kind, TodayKind.rest);
+    });
+
+    test('QA-312 "A little harder" is for the day it was said', () {
+      _begin(step: 7);
+      fit.courseYes(CourseSay.hard);
+      _later(1);
+      expect((fit.course!.say, fit.courseDay), (null, CourseDay.ready));
+    });
+
     test('QA-309 an easy day moves the workout, on Home and on the phone', () {
       _begin(step: 7);
       _train();
@@ -536,6 +563,22 @@ void main() {
         _later(moved ? gap() : 3);
         expect(fit.currentStreak, moved ? 1 : 0);
       }
+    });
+
+    test('QA-293d after "I\'m better" the next free day is early enough', () {
+      _begin(step: 25);
+      _train();
+      _later(1);
+      fit.courseSick();
+      _later(6);
+      fit.courseBetter();
+      expect((fit.currentStreak, fit.courseDay), (1, CourseDay.ready));
+      _later(1);
+      expect((fit.currentStreak, fit.courseDay), (1, CourseDay.ask));
+      _later(1);
+      expect(fit.currentStreak, 1, reason: 'today can still come');
+      _later(3);
+      expect(fit.currentStreak, 0);
     });
 
     test('QA-293c a pause and "Start over" leave the past as it was', () {

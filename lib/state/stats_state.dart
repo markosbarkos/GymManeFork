@@ -727,13 +727,14 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   int restRoom(DateTime day) => rotating ? looseRestDays : 0;
 
+  bool _restsOn(DateTime d) =>
+      excusedOn(d) || (!rotating && weeklyPlan.isNotEmpty && !weeklyPlan.containsKey(d.weekday));
+
   int _streak() {
     final days = {..._byDay.keys, ..._checkinDays};
     if (days.isEmpty) return 0;
     final first = days.reduce((a, b) => a.isBefore(b) ? a : b);
     if (streakByGoal) return _goalStreak(days, first);
-    bool rest(DateTime d) =>
-        excusedOn(d) || (!rotating && weeklyPlan.isNotEmpty && !weeklyPlan.containsKey(d.weekday));
     var cursor = todayDate();
     if (!days.contains(cursor)) cursor = shiftDays(cursor, -1);
     var n = 0, gap = 0;
@@ -741,7 +742,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       if (days.contains(cursor)) {
         n++;
         gap = 0;
-      } else if (!rest(cursor) && ++gap > restRoom(cursor)) {
+      } else if (!_restsOn(cursor) && ++gap > restRoom(cursor)) {
         break;
       }
       cursor = shiftDays(cursor, -1);

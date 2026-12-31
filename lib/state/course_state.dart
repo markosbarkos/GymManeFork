@@ -24,6 +24,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   static const _swapReach = 3.0;
   static const _sickMost = 400;
   static const _wellDone = 0.6;
+  static const _movesLeast = 3;
   static const _shortRest = Duration(hours: 4);
   static const _waitMost = 3;
 
@@ -161,6 +162,12 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     if (course != null) _courseMoved();
   }
 
+  @override
+  void setLevel(int to) {
+    super.setLevel(to);
+    if (course != null) _courseMoved();
+  }
+
   String get courseSpot {
     final own = course?.spot ?? '';
     if (gear.containsKey(own)) return own;
@@ -175,8 +182,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       ..note(DateTime.now(), 'spot', spot);
     final at = places.where((p) => p.kind == spot).firstOrNull;
     if (at != null) activePlaceId = at.id;
-    _persist();
-    notifyListeners();
+    _courseMoved();
   }
 
   bool _canHere(Exercise e) {
@@ -355,7 +361,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   int get courseDaysAWeek => courseDaysIn(course!.now);
 
   @override
-  int get trainDays => course == null ? super.trainDays : courseDaysAWeek;
+  int get trainDays => courseDaysIn(course?.now ?? courseStep(1));
 
   Exercise? courseMoveOf(CourseStep s, CourseSlot slot) => switch (_mainOf(s, slot)) {
         final base? => _wanted(base, s, const {}),
@@ -696,7 +702,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   bool get _held {
     final c = course!, due = c.due;
-    return c.count > 0 && due != null && daysBetween(due, todayDate()) >= _waitMost;
+    if (c.count == 0 || due == null || daysBetween(due, todayDate()) < _waitMost) return false;
+    return _remember('courseHeld', () => courseMoves().length >= _movesLeast, (todayDate(), DateTime.now().hour, due));
   }
 
   bool get _easyToday => !_chosen && _readyForToday == ReadyCall.rest;
@@ -766,6 +773,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   void courseYes(CourseSay how) {
     final c = course, today = todayDate();
     if (c == null) return;
+    if (courseMoves(say: how).isEmpty) return _courseMoved();
     c
       ..say = how
       ..saidOn = today
@@ -816,6 +824,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       ..back = kBackWorkouts
       ..due = today
       ..note(now, 'better', _awayFrom(c).days);
+    if (currentStreak > 0) _keepNamed(courseFree, always: true);
     courseYes(CourseSay.normal);
   }
 
@@ -1062,7 +1071,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     for (final s in all) {
       step = s.course ?? step;
       final plan = rooms[step] ??= _longestBreak(course!.stepAt(step));
-      final named = (s.next ?? 1) - 1;
+      final named = [for (var i = 1; i < (s.next ?? 1); i++) if (!_restsOn(shiftDays(s.dayKey, i))) i].length;
       out.add((day: s.dayKey, room: math.max(plan, named), own: s.course == null ? named : math.max(plan, named)));
     }
     return out;
@@ -1092,14 +1101,18 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   void nameNext() {
     final c = course;
-    if (c == null || c.off || c.sick != null || c.count == 0) return;
-    final today = todayDate(), next = courseNext;
-    final last = sessions.where((s) => !s.dayKey.isAfter(today) && !isWatchImport(s) && !FitCore.isStretching(s)).fold<LoggedSession?>(
-        null, (a, s) => a == null || s.date.isAfter(a.date) ? s : a);
+    if (c != null && !c.off && c.sick == null && c.count > 0) _keepNamed(courseNext);
+  }
+
+  void _keepNamed(DateTime next, {bool always = false}) {
+    final today = todayDate();
+    final last =
+        _lastOf(sessions.where((s) => !s.dayKey.isAfter(today) && !isWatchImport(s) && !FitCore.isStretching(s)));
     if (last == null) return;
     final far = daysBetween(last.dayKey, next), named = last.next;
-    if (far < 1 || named != null && (named >= far || shiftDays(last.dayKey, named).isBefore(today))) return;
-    if (named == null && daysBetween(last.dayKey, today) > kNextMost) return;
+    if (far < 1 || named != null && named >= far) return;
+    final late = named == null ? daysBetween(last.dayKey, today) > kNextMost : shiftDays(last.dayKey, named).isBefore(today);
+    if (late && !always) return;
     last.next = far;
     _persist();
   }
@@ -1264,10 +1277,19 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
         discardSession();
       }
     }
+    if (c.saidOn?.isBefore(today) ?? false) {
+      c
+        ..say = null
+        ..saidOn = null;
+    }
     if (c.off || c.sick != null) return;
     _countAway(c, now);
+    _courseGoal();
     _easyWeek(c, today, now);
   }
+
+  static LoggedSession? _lastOf(Iterable<LoggedSession> all) =>
+      all.fold(null, (a, s) => a == null || s.date.isAfter(a.date) ? s : a);
 
   bool _buildsMuscle(LoggedSession s) =>
       !isWatchImport(s) &&
@@ -1276,14 +1298,13 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   ({DateTime since, DateTime last, int days}) _awayFrom(Course c) {
     final today = todayDate();
     DateTime later(DateTime a, DateTime? b) => b == null || dayOf(b).isAfter(today) || dayOf(b).isBefore(a) ? a : dayOf(b);
-    final own = [
-      for (final s in sessions)
-        if (!s.dayKey.isAfter(today) && (s.course != null || _buildsMuscle(s))) s,
-    ];
-    final from = own.where((s) => s.course != null).fold<LoggedSession?>(
-        null, (a, s) => a == null || s.date.isAfter(a.date) ? s : a);
+    final from = _lastOf(sessions.where((s) => s.course != null && !s.dayKey.isAfter(today)));
     final first = from?.dayKey ?? later(later(dayOf(c.made), c.due), c.up);
-    final days = {for (final s in own) if (s.dayKey.isAfter(first)) s.dayKey}.toList()..sort();
+    final days = {
+      for (final s in sessions)
+        if (s.dayKey case final day when day.isAfter(first) && !day.isAfter(today) && _buildsMuscle(s)) day,
+    }.toList()
+      ..sort();
     var last = first, most = 0;
     for (final day in [...days, today]) {
       most = math.max(most, daysBetween(last, day));
@@ -1301,7 +1322,6 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
         ..wait = null
         ..say = null
         ..saidOn = null;
-      _courseGoal();
     } else if (c.lightUntil case final until? when last.isBefore(shiftDays(dayOf(until), -kLightDays))) {
       c.lightUntil = now.add(const Duration(days: kLightDays));
     }
