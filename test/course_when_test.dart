@@ -421,6 +421,17 @@ void main() {
       final old = fit.course!.toJson()..remove('brisk');
       fit.course = Course.fromJson(old);
       expect(fit.courseDaysAWeek, 2, reason: 'a course of an older version does not change under way');
+
+      for (final (age, now, next) in [(25, 3, 4), (45, 2, 4), (70, 2, 2)]) {
+        days(80, age: age);
+        fit.course = Course.fromJson(fit.course!.toJson()..remove('brisk'));
+        expect((fit.courseDaysAWeek, fit.courseDaysIn(fit.course!.stepAt(81))), (now, next), reason: '$age');
+        fit.course!
+          ..good = 20
+          ..count = 9;
+        _train();
+        expect((fit.course!.step, fit.course!.brisk, fit.courseDaysAWeek), (81, true, next), reason: '$age');
+      }
     });
 
     test('QA-299 the day on the button is the day it moves to', () {
