@@ -713,6 +713,12 @@ void _rareCsv() {
       expect(parseWeights(weightCsvFromZip(zip)!), hasLength(1));
     });
 
+    test('QA-189b a body weight that cannot be right is left out', () {
+      final day = DateTime(2026, 5, 4);
+      expect(fit.importParsedWeights([ParsedWeight(day, 100000), ParsedWeight(day, 2), ParsedWeight(day, 81.5)]), 1);
+      expect((fit.bodyweight.single.kg, fit.profile.weightKg), (81.5, 81.5));
+    });
+
     test('si solo entra la grasa corporal también se cuenta', () {
       final day = DateTime(2024, 2, 5);
       expect(fit.importParsedWeights([ParsedWeight(day, 80)]), 1);

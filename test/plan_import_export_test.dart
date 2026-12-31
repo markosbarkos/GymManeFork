@@ -84,6 +84,21 @@ void main() {
       expect(fit.routines.length, 1);
     });
 
+    test('QA-188 an exercise with warm-up sets only gains nothing on the way to another phone', () {
+      final bench = idOf('Barbell Bench Press'), row = idOf('Barbell Bent Over Row');
+      const warm = PlannedSet(reps: 10, weightKg: 20, kind: SetKind.warmup), work = PlannedSet(reps: 8, weightKg: 60);
+      final r = routineWith([bench, row], name: 'Warm');
+      fit.setPlannedSets(r.id, bench, const [warm, warm]);
+      fit.setPlannedSets(r.id, row, const [warm, work, work]);
+      final json = fit.exportPlanJson([r]);
+      fit.resetAllData();
+      fit.applyPlan(parsePlan(json));
+      final got = fit.routines.single;
+      expect([for (final p in fit.plannedSets(got, bench)) p.toJson()], [warm.toJson(), warm.toJson()]);
+      expect([for (final p in fit.plannedSets(got, row)) p.toJson()], [warm.toJson(), work.toJson(), work.toJson()]);
+      expect((fit.routineSets(got, bench), fit.routineSets(got, row)), (2, 2));
+    });
+
     test('a shared plan round-trips to another phone, custom exercises included', () {
       final mine = fit.addCustomExercise(
           name: 'Landmine Twist', primary: 'obliques', equipment: 'Barbell', steps: ['Twist']);

@@ -200,6 +200,11 @@ Map<String, int> syncRecords(Map<String, dynamic> state) {
 
 const String _sep = '\u001f';
 
+bool changedThere(String group, String key, {SyncLedger? mine, SyncLedger? theirs}) {
+  final path = '.$group$_sep.$key';
+  return (theirs?.stamps[path] ?? 0) > (mine?.stamps[path] ?? 0);
+}
+
 enum _ListKind { keyed, set, leaf }
 
 _ListKind _kindOf(String key, List items) {

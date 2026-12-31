@@ -42,6 +42,7 @@ import '../services/beeper.dart';
 import '../services/device_kind.dart';
 import '../services/exercise_match.dart';
 import '../services/feats.dart';
+import '../services/file_share.dart';
 import '../services/food_library.dart';
 import '../services/food_measure.dart';
 import '../services/health_metrics.dart';
@@ -128,6 +129,9 @@ class FitState extends FitCore
       muscles: overallRecovery(),
     );
   }
+
+  @override
+  LoggedSession? get openedAgain => midWorkout && session!.fromHistory ? session!.reopened : null;
 
   final Map<SoundGroup, String> notifSoundNames = {};
 
@@ -534,17 +538,18 @@ class FitState extends FitCore
     sessionPaused = data['livePaused'] as bool? ?? false;
     final started = data['liveStart'] as String?;
     final since = started == null ? null : DateTime.tryParse(started);
+    final left = since ?? session!.lastDoneAt;
+    final stale = left != null && DateTime.now().difference(left) > FitCore.liveStaleAfter;
     if (guiding) {
       _elapsedBefore = (data['liveSpent'] as num?)?.toInt() ?? math.max(_elapsedBefore, session!.lastDoneElapsed ?? 0);
       sessionPaused = true;
       _runningSince = null;
       if (guide == null) startGuide(run: false);
-      final stale = since != null && DateTime.now().difference(since) > FitCore.liveStaleAfter;
       resetRoute(stale ? 'home' : 'session');
       return;
     }
-    if (!sessionPaused && since != null && DateTime.now().difference(since) > FitCore.liveStaleAfter) {
-      _elapsedBefore += const Duration(hours: 3).inSeconds;
+    if (!sessionPaused && since != null && stale) {
+      if (!session!.manual && session!.reopened == null) _elapsedBefore += const Duration(hours: 3).inSeconds;
       sessionPaused = true;
       _runningSince = null;
       resetRoute('home');
@@ -1047,6 +1052,7 @@ class FitState extends FitCore
     sideRestSeconds = 0;
     heatmapRange = 'weeks';
     MediaStore.clearAll();
+    clearHanded();
     if (bgPattern == 'photo') bgPattern = 'dots';
     alarmSound = null;
     alarmSoundName = null;
@@ -1116,7 +1122,14 @@ class FitState extends FitCore
     notifyListeners();
   }
 
-  String exportJson() => Store.instance.exportJson(toJson());
+  Map<String, dynamic> backupState() {
+    final state = toJson(), open = openedAgain;
+    if (open == null) return state;
+    final all = [...sessions, open]..sort((a, b) => a.date.compareTo(b.date));
+    return {...state, 'sessions': [for (final s in all) s.toJson()]};
+  }
+
+  String exportJson() => Store.instance.exportJson(backupState());
 
   String exportCsv() => Store.instance.exportCsv(sessions);
 
@@ -1215,6 +1228,8 @@ class FitState extends FitCore
       ..clear()
       ..addAll(((map['sessions'] as List?) ?? [])
           .map((e) => LoggedSession.fromJson((e as Map).cast<String, dynamic>())));
+    final open = openedAgain;
+    if (open != null) sessions.removeWhere((s) => s.date.isAtSameMomentAs(open.date));
     bodyweight
       ..clear()
       ..addAll(((map['bodyweight'] as List?) ?? [])
@@ -1646,7 +1661,8 @@ class FitState extends FitCore
                   {
                     'id': id,
                     'name': ex.name,
-                    'sets': routineSets(r, slot),
+                    if (!hasPlan(r, slot) || plannedSets(r, slot).any((p) => p.kind != SetKind.warmup))
+                      'sets': routineSets(r, slot),
                     'logging_note': ?r.exerciseNotes[slot],
                     if (hasPlan(r, slot))
                       'plan': [
@@ -1783,7 +1799,7 @@ class FitState extends FitCore
     var added = 0;
     var fats = 0;
     for (final w in parsed) {
-      if (w.kg <= 0) continue;
+      if (!(w.kg >= 20 && w.kg <= 400)) continue;
       if (w.fat != null && fatSeen.add(_dayKey(w.date))) {
         measures.add(BodyMeasure(w.date, 'bodyfat', (w.fat! * 10).round() / 10));
         fats++;

@@ -3,6 +3,7 @@ package com.gymmane.app
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.opengl.EGL14
@@ -91,7 +92,7 @@ object GraphicsMode {
     fun setAndRestart(activity: Activity, compat: Boolean) {
         val mode = if (compat == detected(activity)) "auto" else if (compat) "compat" else "normal"
         prefs(activity).edit().putString(KEY_MODE, mode).commit()
-        val launch = activity.packageManager.getLaunchIntentForPackage(activity.packageName) ?: return
+        val launch = Intent.makeMainActivity(ComponentName(activity, MainActivity::class.java))
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         activity.startActivity(launch)
         activity.finishAffinity()

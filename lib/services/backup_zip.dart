@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -146,30 +147,43 @@ bool isValidBackupZip(Uint8List zipBytes) {
   }
 }
 
-bool _importing = false;
+Future<void>? _importing;
+bool _restoring = false;
+
+Future<bool> _exclusiveRestore(Future<bool?> Function() action) async {
+  if (_restoring) return false;
+  _restoring = true;
+  try {
+    await _importing;
+    return await _exclusiveImport(action) ?? false;
+  } finally {
+    _restoring = false;
+  }
+}
 
 Future<bool?> _exclusiveImport(Future<bool?> Function() action) async {
-  if (_importing || fit.readOnly) return null;
-  _importing = true;
+  if (_importing != null || fit.readOnly) return null;
+  final done = Completer<void>();
+  _importing = done.future;
   try {
     return await action();
   } finally {
-    _importing = false;
+    _importing = null;
+    done.complete();
   }
 }
 
 Future<bool> restoreBackupJson(String raw) async {
   final data = Store.instance.tryParse(raw);
   if (data == null || !FitState.looksLikeBackup(data)) return false;
-  return await _exclusiveImport(() async {
+  return _exclusiveRestore(() async {
     final previous = localSyncState();
     if (!fit.tryApplyBackup(data, previous: previous)) return false;
     return fit.saveStagedBackup(previous);
-  }) ?? false;
+  });
 }
 
-Future<bool> restoreBackupZip(Uint8List zipBytes) async =>
-    await _exclusiveImport(() => _restoreBackupZip(zipBytes)) ?? false;
+Future<bool> restoreBackupZip(Uint8List zipBytes) => _exclusiveRestore(() => _restoreBackupZip(zipBytes));
 
 Future<bool> _restoreBackupZip(Uint8List zipBytes) async {
   final Archive archive;
@@ -258,11 +272,11 @@ Future<bool> _restoreBackupZip(Uint8List zipBytes) async {
   return true;
 }
 
-Map<String, dynamic> localSyncState() => jsonDecode(jsonEncode(Store.finite(fit.toJson()))) as Map<String, dynamic>;
+Map<String, dynamic> localSyncState() => jsonDecode(jsonEncode(Store.finite(fit.backupState()))) as Map<String, dynamic>;
 
 Future<bool?> mergeBackupZip(Uint8List zipBytes,
         {required bool incomingNewer, SyncLedger? ledger, bool fromWatch = false}) =>
-    _exclusiveImport(() => _mergeBackupZip(zipBytes, incomingNewer, ledger, fromWatch));
+    _restoring ? Future.value() : _exclusiveImport(() => _mergeBackupZip(zipBytes, incomingNewer, ledger, fromWatch));
 
 Future<bool?> _mergeBackupZip(Uint8List zipBytes, bool incomingNewer, SyncLedger? ledger, bool fromWatch) async {
   final Archive archive;
@@ -299,8 +313,8 @@ Future<bool?> _mergeBackupZip(Uint8List zipBytes, bool incomingNewer, SyncLedger
   for (final e in ((incoming['media'] as Map?) ?? const {}).entries) {
     final id = e.key;
     final path = e.value;
-    if (id is! String || path is! String || localEx.containsKey(id)) continue;
-    if (archive.findFile(path) == null) continue;
+    if (id is! String || path is! String || archive.findFile(path) == null) continue;
+    if (localEx.containsKey(id) && !changedThere('media', id, mine: ledger, theirs: theirs)) continue;
     exPaths[id] = path;
   }
   incoming['media'] = Map<String, dynamic>.of(exPaths);
@@ -366,6 +380,7 @@ Future<bool?> _mergeBackupZip(Uint8List zipBytes, bool incomingNewer, SyncLedger
   if (_stateKey(localSyncState()) != before) return undo();
   if (!fit.tryApplyBackup(merged, previous: local) || !await fit.saveStagedBackup(local)) return undo();
   ledger?.adopt(merge, syncRecords(localSyncState()));
+  await MediaStore.deleteAll([for (final id in pending.keys) if (localEx[id] case final String was) was]);
   return true;
 }
 

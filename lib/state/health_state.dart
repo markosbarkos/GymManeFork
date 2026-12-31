@@ -22,6 +22,8 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   final Set<HealthMetric> healthFailed = {};
   final Map<HealthMetric, Map<String, List<double>>> healthByDay = {};
   final Map<String, SleepNight> healthNights = {};
+  final Map<HealthMetric, Map<String, List<double>>> _daysAside = {};
+  final Map<String, SleepNight> _nightsAside = {};
   DateTime? healthSyncedAt;
   Map<String, BandSource> bandSources = {};
   Map<String, BandShare> bandSharing = {};
@@ -211,6 +213,14 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       s.exercises.single.sets.single.sec == s.durationSec &&
       hcSeenWorkouts.contains(s.day.millisecondsSinceEpoch ~/ 60000);
 
+  bool _fromBand(LoggedSession s) {
+    if (isWatchImport(s)) return true;
+    final e = s.exercises.length == 1 ? s.exercises.single : null;
+    if (e == null || s.routineId != null || _spansOf(s, e).isNotEmpty) return false;
+    final from = s.day.millisecondsSinceEpoch ~/ 60000 - _shortest ~/ 60, to = s.date.millisecondsSinceEpoch ~/ 60000;
+    return hcSeenWorkouts.any((m) => m >= from && m < to);
+  }
+
   static const _retryNote = 'pendingWorkouts';
   static const _goneNote = 'goneWorkouts';
   final _pendingWorkouts = <String>{};
@@ -242,7 +252,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     if (changed && !readOnly) Store.instance.setNote(note, ids.join(','));
   }
 
-  bool _hasWorkout(String id) => sessions.any((s) => healthWorkoutId(s) == id);
+  bool _hasWorkout(String id) => [...sessions, ?openedAgain].any((s) => healthWorkoutId(s) == id);
 
   Future<void> _dropWorkout(String id) async {
     _noteWorkout(_goneNote, _goneWorkouts, id, true);
@@ -254,7 +264,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   }
 
   Future<void> _sendWorkout(LoggedSession s) async {
-    if (readOnly || !hcWrite || s.durationSec <= 0 || isWatchImport(s)) return;
+    if (readOnly || !hcWrite || s.durationSec <= 0 || _fromBand(s)) return;
     final id = healthWorkoutId(s);
     final attempt = Object();
     _sendingWorkouts[id] = attempt;
@@ -640,7 +650,8 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
         if (!hcWrite) break;
         if (_sendingWorkouts.containsKey(id) || !_pendingWorkouts.contains(id)) continue;
         final s = sessions.where((s) => healthWorkoutId(s) == id).firstOrNull;
-        if (s == null || s.durationSec <= 0 || isWatchImport(s)) {
+        if (s == null && _hasWorkout(id)) continue;
+        if (s == null || s.durationSec <= 0 || _fromBand(s)) {
           _rememberWorkout(id, false);
         } else {
           await _sendWorkout(s);
@@ -671,7 +682,31 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   bool healthWaiting(HealthMetric m) =>
       m.onlyWithData && healthShown.contains(m) && (healthByDay[m]?.isEmpty ?? true);
 
-  bool healthKnown(HealthMetric m) => !m.onlyWithData || (healthByDay[m]?.isNotEmpty ?? false);
+  bool healthKnown(HealthMetric m) =>
+      !m.onlyWithData ||
+      _daysAside.containsKey(m) ||
+      [healthByDay[m], xiaomi.days[m]].any((days) => days?.isNotEmpty ?? false);
+
+  void _showHealth(Iterable<HealthMetric> metrics) {
+    healthShown.addAll(metrics);
+    for (final m in metrics) {
+      if (_daysAside.remove(m) case final days?) healthByDay[m] = {...days, ...?healthByDay[m]};
+      if (m != HealthMetric.sleep) continue;
+      final nights = {..._nightsAside, ...healthNights};
+      healthNights
+        ..clear()
+        ..addAll(nights);
+      _nightsAside.clear();
+    }
+  }
+
+  void _hideHealth(HealthMetric m) {
+    healthShown.remove(m);
+    if (healthByDay.remove(m) case final days? when days.isNotEmpty) _daysAside[m] = {...?_daysAside[m], ...days};
+    if (m != HealthMetric.sleep) return;
+    _nightsAside.addAll(healthNights);
+    healthNights.clear();
+  }
 
   bool healthAllowed(HealthMetric m) => xiaomiOn || healthGranted.contains(m) || (healthByDay[m]?.isNotEmpty ?? false);
 
@@ -849,7 +884,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       notifyListeners();
       return false;
     }
-    healthShown.addAll([...now, HealthMetric.stress]);
+    _showHealth([...now, HealthMetric.stress]);
     _persist();
     notifyListeners();
     await _healthRunning;
@@ -877,20 +912,27 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       ..addAll([for (final k in (j?['on'] as List?) ?? const []) ?byName[k]].where(HealthMetric.listed.contains));
     if (j?['hr'] == true) healthShown.add(HealthMetric.heartRate);
     if (healthShown.isNotEmpty && j?['stress'] != true) healthShown.add(HealthMetric.stress);
-    healthByDay.clear();
-    ((j?['days'] as Map?) ?? const {}).forEach((k, v) {
-      final m = byName[k];
-      if (m == null || v is! Map) return;
-      if (!HealthMetric.listed.contains(m) && m != HealthMetric.bloodPressure) return;
-      final days = v.map((d, xs) => MapEntry(d as String, [for (final x in xs as List) (x as num).toDouble()]));
-      if (m == HealthMetric.restingHr) days.removeWhere((_, xs) => xs.length > 1);
-      healthByDay[m] = days;
-    });
-    healthNights.clear();
-    ((j?['nights'] as Map?) ?? const {}).forEach((k, v) {
-      final night = SleepNight.fromJson(v);
-      if (k is String && night != null) healthNights[k] = night;
-    });
+    final aside = j?['aside'] as Map?;
+    for (final (into, raw) in [(healthByDay, j?['days']), (_daysAside, aside?['days'])]) {
+      into.clear();
+      ((raw as Map?) ?? const {}).forEach((k, v) {
+        final m = byName[k];
+        if (m == null || v is! Map) return;
+        if (!HealthMetric.listed.contains(m) && m != HealthMetric.bloodPressure) return;
+        final days = v.map((d, xs) => MapEntry(d as String, [for (final x in xs as List) (x as num).toDouble()]));
+        if (m == HealthMetric.restingHr) days.removeWhere((_, xs) => xs.length > 1);
+        into[m] = days;
+      });
+    }
+    for (final (into, raw) in [(healthNights, j?['nights']), (_nightsAside, aside?['nights'])]) {
+      into.clear();
+      ((raw as Map?) ?? const {}).forEach((k, v) {
+        final night = SleepNight.fromJson(v);
+        if (k is String && night != null) into[k] = night;
+      });
+    }
+    _showHealth({...healthShown});
+    if (healthShown.isNotEmpty) HealthMetric.listed.where((m) => !healthShown.contains(m)).forEach(_hideHealth);
     VitalReading? reading(Object? v) => v is List && v.length == 2 && v.every((x) => x is num)
         ? (at: DateTime.fromMillisecondsSinceEpoch((v[0] as num).toInt()), value: (v[1] as num).toDouble())
         : null;
@@ -918,6 +960,11 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
         if (healthShown.isNotEmpty) 'stress': true,
         if (healthByDay.isNotEmpty) 'days': {for (final e in healthByDay.entries) e.key.name: e.value},
         if (healthNights.isNotEmpty) 'nights': _nightsJson(healthNights),
+        if (_daysAside.isNotEmpty || _nightsAside.isNotEmpty)
+          'aside': {
+            if (_daysAside.isNotEmpty) 'days': {for (final e in _daysAside.entries) e.key.name: e.value},
+            if (_nightsAside.isNotEmpty) 'nights': _nightsJson(_nightsAside),
+          },
         if (healthReadings.isNotEmpty)
           'last': {
             for (final e in healthReadings.entries)
@@ -1122,7 +1169,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   @override
   void xiaomiJoined() {
     _dropPast();
-    healthShown.addAll(HealthMetric.listed);
+    _showHealth(HealthMetric.listed);
     for (final s in sessions) {
       if (s.band == BandHeart.none && bandCounts(s)) s.band = BandHeart.waiting;
     }
@@ -1134,10 +1181,12 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   void xiaomiLanded() {
     if (xiaomiOn && !hcWorkouts && !_workoutsOff) _takeWorkouts(true, from: todayDate());
     if (xiaomiHeld) {
-      final nights = withXiaomiNights(healthNights);
-      healthNights
-        ..clear()
-        ..addAll(nights);
+      if (healthShown.contains(HealthMetric.sleep)) {
+        final nights = withXiaomiNights(healthNights);
+        healthNights
+          ..clear()
+          ..addAll(nights);
+      }
       final from = shiftDays(todayDate(), -1);
       for (final m in _healthOn) {
         if (m.pointwise) keepReadings(m, healthReadings[m] ?? const [], from);
@@ -1322,13 +1371,11 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       }
     }
     if (on) {
-      healthShown.add(m);
+      _showHealth([m]);
     } else {
-      healthShown.remove(m);
-      healthByDay.remove(m);
+      _hideHealth(m);
       healthReadings.remove(m);
       _past.removeWhere((k, _) => k.$1 == m);
-      if (m == HealthMetric.sleep) healthNights.clear();
     }
     _persist();
     notifyListeners();

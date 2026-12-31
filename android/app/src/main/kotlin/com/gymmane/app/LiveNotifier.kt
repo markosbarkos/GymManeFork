@@ -6,6 +6,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -208,7 +209,7 @@ class LiveNotifier private constructor(
         val open = PendingIntent.getActivity(
             ctx,
             0,
-            Intent(ctx, MainActivity::class.java)
+            Intent.makeMainActivity(ComponentName(ctx, MainActivity::class.java))
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )

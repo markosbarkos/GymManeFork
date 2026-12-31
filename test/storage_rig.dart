@@ -129,6 +129,7 @@ class StorageRig {
     fit.readOnly = false;
     fit.resetAllData();
     await fit.persistNow();
+    await settle();
   }
 
   Future<void> close() async {
@@ -218,6 +219,9 @@ class StorageRig {
         return {'uri': 'content://folder', 'name': 'folder'};
       case 'write':
         File(args['path'] as String).copySync('${folder.path}/${args['name']}');
+        for (final cut in args['cut'] as List) {
+          File('${folder.path}/$cut').deleteSync();
+        }
         final all = names(args['prefix'] as String).reversed.toList();
         for (final old in all.skip(args['keep'] as int)) {
           File('${folder.path}/$old').deleteSync();
