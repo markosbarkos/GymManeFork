@@ -151,8 +151,13 @@ bool get bandBusy => fit.xiaomiStep != XiaomiStep.idle || fit.healthBusy && !fit
   return fit.bandQuiet ? (t.bandStale(bandWhen(at)), gc.warn) : (t.bandLast(bandWhen(at)), gc.sage);
 }
 
+DateTime? _pairAsked;
+
 Future<void> pairHeart(BuildContext context) async {
   if (fit.strapId.isEmpty) {
+    final now = DateTime.now(), asked = _pairAsked;
+    if (asked != null && now.difference(asked).inMilliseconds.abs() < 1000) return;
+    _pairAsked = now;
     final picked = await HeartStrap.pair();
     if (picked != null) fit.setStrap(picked.id, picked.name);
     return;
