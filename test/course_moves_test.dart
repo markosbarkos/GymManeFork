@@ -327,7 +327,7 @@ void main() {
       _person(spot: 'outdoors', items: const {});
       expect(fit.courseMoveOf(fit.course!.stepAt(8), CourseSlot.pull)!.id, 'vertical-row');
       expect(fit.courseNewMove(8), isNull);
-      expect(fit.courseNewMove(4), isNull, reason: 'knee push-ups from the first day, there is no wall');
+      expect(fit.courseMoveOf(fit.course!.stepAt(1), CourseSlot.push)!.id, 'wall-push-up', reason: 'at a tree or a post');
       expect(fit.courseNewMove(12)!.id, '6YUfHPL');
       int row(int n) => fit.courseStepMoves(n).firstWhere((m) => m.slot == CourseSlot.pull).seconds;
       for (var n = 2; n < 60; n++) {

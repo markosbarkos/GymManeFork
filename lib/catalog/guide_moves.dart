@@ -73,6 +73,7 @@ const Set<String> kUnsteady = {
 
 const Map<String, String> kPlainOf = {
   'PSlvNMs': 'I4hDWkc',
+  'uKyN64F': 'pistol-squat',
   'HMzLjXx': 'lBDjFxJ',
   'Gk1r408': 'T2mxWqc',
   'weighted-inverted-row': 'mExgrF9',

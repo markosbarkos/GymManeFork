@@ -584,7 +584,7 @@ const Map<String, List<String>> _short = {
     'Push your hips back up',
   ],
   'wall-push-up': [
-    'Stand an arm\'s length away, hands on the wall',
+    'Hands on a wall, a tree or a post, an arm\'s length away',
     'Bend your elbows and bring your chest closer',
     'Push back until your arms are straight',
   ],

@@ -148,7 +148,7 @@ const Map<String, String> _needs = {
   'pec-deck': 'pecdeck',
   'incline-push-up': 'bench|pbench|box|chair|table',
   'decline-push-up': 'bench|pbench|box|chair',
-  'wall-push-up': 'wall',
+  'wall-push-up': 'wall|pole',
   'doorway-chest-stretch': 'door|pole',
   'myfUsKf': 'pecdeck',
   'e4aFmFY': 'plate',

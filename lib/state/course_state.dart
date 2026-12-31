@@ -461,7 +461,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   List<int> _daysFor(CourseStep step) =>
-      _remember(('courseDays', step.at), () => _restedDays(step), (freeWeek, profile.age, level, bodyMass, course?.brisk, course?.now.part));
+      _remember(('courseDays', step.part, _daysWanted(step)), () => _restedDays(step),
+          (freeWeek, profile.age, level, bodyMass, course?.brisk, course?.now.part));
 
   List<int> _restedDays(CourseStep step) {
     List<int> pick(int n) => _week.spread(n, fits: (days) => _restsBetween(days, halves: n >= _splitDays));
@@ -665,12 +666,30 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     ];
   }
 
-  static int _smallMoves(CourseStep s) => s.part == 0 ? (s.inPart < kPartSteps ~/ 2 ? 0 : 1) : math.min(2, s.part);
+  List<int> courseStepSets(int n) {
+    final s = course!.stepAt(n), taken = <String>{};
+    return [
+      for (final slot in CourseSlot.values)
+        if (_mainOf(s, slot) case final base?)
+          if (_wanted(base, s, taken) case final e when taken.add(e.id))
+            math.min(s.setsOf(courseSlotOf(e), _courseMost), _mostSets(e)),
+    ];
+  }
+
+  bool _splitsSoftly(CourseStep s) => s.part == _splitPart + 1 && courseSplits(s) && _twoBefore;
+
+  bool get _twoBefore => _remember(
+      'twoBefore',
+      () => _week.spread(_splitDays - 1, fits: (days) => _restsBetween(days, halves: false)).isEmpty,
+      (freeWeek, profile.age, level, bodyMass));
+
+  static int _smallMoves(CourseStep s) => s.part == 0 ? (s.inPart < 12 ? 0 : 1) : math.min(2, s.part);
 
   int courseExtras(int n) {
     final s = course!.stepAt(n);
-    final small = _smallMoves(s) + (profile.age >= kCourseOld ? 1 : 0);
-    return s.part == 0 ? small : (courseSplits(s) ? 2 : 1) + small;
+    final soft = _splitsSoftly(s);
+    final small = _smallMoves(s) + (profile.age >= kCourseOld ? 1 : 0) - (soft && s.inPart < kPartSteps ~/ 2 ? 1 : 0);
+    return s.part == 0 ? small : (courseSplits(s) && !soft ? 2 : 1) + small;
   }
 
   List<T> _leastFirst<T>(List<T> all, int turn, bool Function(T, Exercise) counts) {
@@ -815,13 +834,15 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       (CourseSplit.whole, 0) => const <CourseSlot>[],
       (CourseSplit.whole, _) =>
         _leastFirst(big, c.count, (slot, ex) => _bigMuscles[slot]!.contains(ex.primary)).take(1).toList(),
+      _ when _splitsSoftly(s) =>
+        _leastFirst(slots, c.count ~/ 2, (slot, ex) => _bigMuscles[slot]!.contains(ex.primary)).take(1).toList(),
       _ => slots,
     };
     for (final slot in again) {
       final ids = [...?kCourseWeights[slot], ...kCourseSeconds[slot]!, if (slot == CourseSlot.pull) ...kCourseBackFloor];
       add(_turn(ids, block, s, taken), large, sets: math.min(3, s.sets));
     }
-    var more = _smallMoves(s);
+    var more = _smallMoves(s) - (_splitsSoftly(s) && s.inPart < kPartSteps ~/ 2 ? 1 : 0);
     for (final extra in _extrasNow(s, split, again)) {
       if (more == 0) break;
       if ([...large, ...small].any((m) => m.ex.primary == _smallMuscles[extra])) continue;
@@ -860,7 +881,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       CourseSplit.upper => (kWarmUpper, c.count ~/ 2),
       CourseSplit.lower => (kWarmLower, c.count ~/ 2),
     };
-    final many = room != null && room.to - room.from <= _shortDay ? 2 : lists.length;
+    final free = room == null ? kDayMinutes : room.to - room.from;
+    final many = free < 10 ? 1 : (free <= _shortDay ? 2 : lists.length);
     for (final ids in lists.take(many)) {
       final fits = _here([ids[turn % ids.length], ...ids], c.now).where((e) => suggests(e.id) && !taken.contains(e.id));
       if (fits.firstOrNull case final e? when taken.add(e.id)) all.add(e);
@@ -1042,8 +1064,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   bool _shorten(List<CourseMove> moves) {
-    if (moves.length > CourseSlot.values.length) {
-      moves.removeAt(moves.length - 2);
+    final steady = moves.any((m) => kCourseBalance.contains(m.ex.id)) ? 1 : 0;
+    if (moves.length > CourseSlot.values.length + steady) {
+      moves.removeAt(moves.length - 2 - steady);
       return true;
     }
     final most = moves.fold(1, (n, m) => math.max(n, m.sets));
@@ -1149,11 +1172,12 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   DateTime get courseAsks => _saidLater ? course!.askAt! : _startOn(todayDate());
 
   bool _tiredAt(DateTime at) {
-    final c = course!, tired = _tiredBy(at);
+    final c = course!, tired = {..._tiredBy(at)}..remove('abdomen')..remove('obliques');
     if (tired.isEmpty) return false;
     final mains = [
       for (final slot in _slotsOf(_splitAfter(c.count + (c.open == null ? 0 : 1))))
-        if (_mainOf(c.now, slot) case final e?) e,
+        if (slot != CourseSlot.core)
+          if (_mainOf(c.now, slot) case final e?) e,
     ];
     return mains.where((e) => !_fresh(e, tired)).length * 2 > mains.length;
   }
@@ -1709,7 +1733,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
         discardSession();
       }
     }
-    if (c.saidOn?.isBefore(today) ?? false) {
+    if (session?.course == null && (c.saidOn?.isBefore(today) ?? false)) {
       c
         ..say = null
         ..saidOn = null;

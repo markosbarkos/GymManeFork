@@ -41,7 +41,7 @@ String stepName(CourseStep step, Exercise? fresh) => switch (step.kind) {
     };
 
 String setsLine(int n) {
-  final sets = [for (final m in fit.courseStepMoves(n)) m.sets];
+  final sets = fit.courseStepSets(n);
   if (sets.isEmpty) return t.setsEach(fit.courseSetsIn(fit.course!.stepAt(n)));
   final least = sets.reduce(math.min), most = sets.reduce(math.max);
   return least == most ? t.setsEach(least) : t.setsEachTo(least, most);

@@ -89,7 +89,8 @@ class CourseStep {
       : math.min(kCourseLongSet, 20 + 5 * longer[slot.index] + kFarStep * far + more);
 
   int setsOf(CourseSlot slot, int most) {
-    final usual = sets + (far >= kFarSets && slot != CourseSlot.core ? 1 : 0);
+    final third = part == kCourseRungs && slot.index < (inPart + 1) ~/ 4 ? 1 : 0;
+    final usual = sets + third + (far >= kFarSets && slot != CourseSlot.core ? 1 : 0);
     final here = (part >= 3 && slot == focus ? 1 : 0) + (extra.contains(slot) ? 1 : 0);
     return math.min(most, math.max(1, math.min(most - 1, usual)) + here);
   }
@@ -158,7 +159,7 @@ CourseStep courseStep(int at) {
                 ? s
                 : s + kPartSteps - (4 * slot.index + 3),
     ],
-    (at < 3 ? 1 : 2) + (part >= kCourseRungs ? 1 : 0),
+    (at < 3 ? 1 : 2) + (part > kCourseRungs ? 1 : 0),
     turn == 1 ? kCourseShortRest : math.max(kCourseShortRest, kCourseRest - math.max(0, part - kCourseRungs + 1)),
     turn == 3 ? CourseSlot.values[moved - 1] : null,
     longer: [for (final slot in CourseSlot.values) _longerSteps(slot, part, s, slot.index < moved)],
