@@ -664,6 +664,33 @@ void _rareCsv() {
       expect(fit.importParsedSessions(parsed.sessions), 1);
     });
 
+    test('QA-069f the own CSV keeps the time of timed sets, so nothing comes in twice', () {
+      final bench = fit.matchExerciseByName('Barbell Bench Press')!, plank = fit.exerciseById('plank-hold')!;
+      final run = fit.exerciseById('running')!;
+      fit.sessions.add(LoggedSession(DateTime(2024, 2, 1, 10), 1800, [
+        LoggedExercise(bench.id, bench.name, bench.primary, [LoggedSet(5, 100)]),
+        LoggedExercise(plank.id, plank.name, plank.primary, [LoggedSet(0, 0, sec: 60)]),
+        LoggedExercise(run.id, run.name, run.primary, [LoggedSet(0, 0, sec: 1200, km: 4.2)]),
+      ]));
+      final parsed = parseImport(fit.exportCsv());
+      expect(fit.importParsedSessions(parsed.sessions), 0);
+      expect((fit.sessions.length, fit.totalVolumeKg), (1, 500));
+      fit.sessions.clear();
+      expect(fit.importParsedSessions(parsed.sessions), 1);
+      expect([for (final e in fit.sessions.single.exercises) (e.id, e.sets.single.sec, e.sets.single.km)],
+          [(bench.id, null, null), (plank.id, 60, null), (run.id, 1200, 4.2)]);
+    });
+
+    test('QA-069f a number without an end does not stop the import', () {
+      const head = 'Date,Exercise,Category,Weight (kgs),Reps,Distance,Distance Unit,Time\n';
+      for (final v in ['NaN', 'Infinity', '-Infinity', '1e999']) {
+        final parsed = parseImport('${head}2026-05-01,Bench Press,Chest,$v,$v,$v,km,\n2026-05-01,Bench Press,Chest,60,8,,,\n');
+        final sets = parsed.sessions.single.exercises.single.sets;
+        expect([for (final x in sets) (x.reps, x.weightKg, x.km)], [(8, 60.0, null)], reason: v);
+        expect(parseImport('Date (yyyy/mm/dd),Workout,Exercise,Set 1 (reps),Set 1 (kg)\n2026/05/01,1,Squat,$v,$v\n').sessions, isEmpty);
+      }
+    });
+
     test('un fichero que no es UTF-8 conserva los acentos', () {
       const text = 'Fecha;Ejercicio;Repeticiones;Peso\n2024-02-05;Extensión de tríceps;5;100\n';
       expect(decodeImportText(latin1.encode(text)), text);
