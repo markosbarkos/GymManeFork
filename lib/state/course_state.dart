@@ -24,7 +24,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   static const _swapReach = 3.0;
   static const _sickMost = 400;
   static const _wellDone = 0.6;
-  static const _movesLeast = 3;
+  static const _heldLeast = 3;
   static const _shortRest = Duration(hours: 4);
   static const _waitMost = 3;
 
@@ -392,7 +392,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   ReadyCall? get _readyForToday {
     final today = todayDate();
     return _remember('readyForToday', () => readyAt(_startOn(today))?.score?.call,
-        (today, nightOn(today), healthNights.length));
+        (today, nightOn(today), healthNights.length, healthSyncedAt));
   }
 
   bool? _light;
@@ -692,7 +692,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final today = todayDate(), due = course!.due ?? today;
     if (due.isAfter(today)) return due;
     if (courseDoneToday) return _nextCourseDay(today);
-    return _held && _trainedOn(today) ? shiftDays(today, 1) : today;
+    return _heldBack && _trainedOn(today) ? shiftDays(today, 1) : today;
   }
 
   bool get _chosen {
@@ -703,14 +703,14 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   DateTime get _planned {
     if (_chosen && !courseDoneToday) return todayDate();
     final from = _dueFrom;
-    return _remember('coursePlanned', () => _held ? _freeFrom(from) : _restedFrom(_freeFrom(from)),
+    return _remember('coursePlanned', () => _heldBack ? _freeFrom(from) : _restedFrom(_freeFrom(from)),
         (from, todayDate(), course!.step, course!.spot, freeWeek));
   }
 
-  bool get _held {
+  bool get _heldBack {
     final c = course!, due = c.due;
     if (c.count == 0 || due == null || daysBetween(due, todayDate()) < _waitMost) return false;
-    return _remember('courseHeld', () => courseMoves().length >= _movesLeast, (todayDate(), DateTime.now().hour, due));
+    return _remember('courseHeld', () => courseMoves().length >= _heldLeast, (todayDate(), DateTime.now().hour, due));
   }
 
   bool get _easyToday => !_chosen && _readyForToday == ReadyCall.rest;
@@ -774,7 +774,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       };
     }
     if (_easyToday) return CourseDay.easy;
-    return !_held && !_chosen && _tiredAt(DateTime.now()) ? CourseDay.later : CourseDay.ask;
+    return !_heldBack && !_chosen && _tiredAt(DateTime.now()) ? CourseDay.later : CourseDay.ask;
   }
 
   void courseYes(CourseSay how) {
@@ -1176,7 +1176,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return ex.primary == want.primary && (hardnessOf(ex) ?? own) >= own * 0.7;
   }
 
-  List<Exercise> get _mains => [for (final slot in _mainSlots) ?_mainOf(course!.now, slot)];
+  List<Exercise> get _mainsToday => [for (final slot in _mainSlots) ?_mainOf(course!.now, slot)];
 
   SessionExercise? _mainIn(WorkoutSession s, Exercise want) =>
       s.exercises.where((e) => s.course?.bases[e.swappedFrom ?? e.id] == want.id).firstOrNull ??
@@ -1186,7 +1186,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
           }).firstOrNull;
 
   bool _didMains(WorkoutSession s) {
-    final mains = _mains, there = [for (final want in mains) ?_mainIn(s, want)];
+    final mains = _mainsToday, there = [for (final want in mains) ?_mainIn(s, want)];
     return there.length * 5 >= mains.length * 3 && there.every((e) => (_didOf(e) ?? 0) >= _wellDone);
   }
 
