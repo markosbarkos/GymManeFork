@@ -170,19 +170,25 @@ class _FreeTimeSheet extends StatefulWidget {
 }
 
 class _FreeTimeSheetState extends State<_FreeTimeSheet> {
-  static const _step = 15;
+  static const _step = 5;
   static const _slots = kDayMinutes ~/ _step;
 
   late int _from = (widget.start.from / _step).round().clamp(0, _slots - 1);
   late int _to = (widget.start.to / _step).round().clamp(_from + 1, _slots);
+  late int _length = _to - _from;
+  bool _toSet = false;
 
   void _setFrom(int i) => setState(() {
-        final length = _to - _from;
+        final length = _length;
         _from = i;
-        if (_to <= i) _to = (i + length).clamp(i + 1, _slots);
+        if (!_toSet || _to <= i) _to = (i + length).clamp(i + 1, _slots);
       });
 
-  void _setTo(int i) => setState(() => _to = i + 1 > _from ? i + 1 : _from + 1);
+  void _setTo(int i) => setState(() {
+        _toSet = true;
+        _to = i + 1 > _from ? i + 1 : _from + 1;
+        _length = _to - _from;
+      });
 
   @override
   Widget build(BuildContext context) => AppSheet(children: [

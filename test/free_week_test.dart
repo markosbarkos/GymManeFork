@@ -86,18 +86,37 @@ void main() {
         ('cut off', answer(mon(time('08:00', '09:00'))).substring(0, 60)),
         ('another tag', answer(mon(time('08:00', '09:00')), tag: 'meal')),
         ('another version', answer(mon(time('08:00', '09:00')), version: 2)),
-        ('a day missing', answer({'Mon': time('08:00', '09:00')})),
         ('to before from', answer(mon(time('09:00', '08:00')))),
         ('no length', answer(mon(time('09:00', '09:00')))),
         ('after the end of the day', answer(mon(time('23:00', '24:15')))),
         ('odd minutes', answer(mon(time('08:75', '09:00')))),
-        ('words', answer(mon(time('8 PM', '9 PM')))),
-        ('two that cross', answer(mon([{'from': '08:00', 'to': '10:00'}, {'from': '09:00', 'to': '11:00'}]))),
+        ('words', answer(mon(time('8 in the evening', '9')))),
+        ('no such hour', answer(mon(time('13:00 PM', '14:00 PM')))),
         ('no free time at all', answer(seven())),
         ('a number', answer(mon([8, 9]))),
       ]) {
         expect(FreeWeek.read(text), isNull, reason: why);
       }
+    });
+
+    test('QA-331 the usual small slips of an AI are understood', () {
+      Object time(String from, String to) => [{'from': from, 'to': to}];
+      final good = answer(seven({'Mon': time('08:00', '09:00')}));
+      for (final (why, text, want) in [
+        ('curly quotes', good.replaceAllMapped(RegExp('"([^"]*)"'), (m) => '\u201c${m[1]}\u201d'), at(8, 9)),
+        ('a comma too many', good.replaceFirst('}]', '},]'), at(8, 9)),
+        ('hard spaces', good.replaceAll(',', ',\u00a0'), at(8, 9)),
+        ('days left out', answer({'Mon': time('08:00', '09:00')}), at(8, 9)),
+        ('version as text', good.replaceFirst('"version":1', '"version":"1"'), at(8, 9)),
+        ('midnight as 00:00', answer(seven({'Mon': time('22:00', '00:00')})), at(22, 24)),
+        ('AM and PM', answer(seven({'Mon': time('10:00 AM', '1:00 PM')})), at(10, 13)),
+        ('no minutes', answer(seven({'Mon': time('8 pm', '9 p.m.')})), at(20, 21)),
+        ('noon and midnight', answer(seven({'Mon': time('12:00 PM', '12:00 AM')})), at(12, 24)),
+      ]) {
+        expect(FreeWeek.read(text)?[0], [want], reason: why);
+      }
+      final both = [{'from': '08:00', 'to': '10:00'}, {'from': '09:00', 'to': '11:00'}];
+      expect(FreeWeek.read(answer(seven({'Mon': both})))![0], [at(8, 11)]);
     });
 
     test('no text makes it stop', () {

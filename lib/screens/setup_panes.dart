@@ -56,7 +56,7 @@ class SetupPane extends StatefulWidget {
 
 class SetupPaneState extends State<SetupPane> with TapOnce {
   final _find = TextEditingController();
-  int _day = 0;
+  int _day = fit.weekStartDay - 1;
   int _shake = 0;
 
   @override
@@ -243,18 +243,16 @@ class SetupPaneState extends State<SetupPane> with TapOnce {
   Widget _free(GymColors gc) {
     final week = fit.freeWeek, times = week[_day];
     final other = week.days.where((d) => d != _day).firstOrNull;
-    final start = fit.trainTimes(CoachState.startDays);
+    final course = fit.course, train = fit.trainTimes(course?.off == true ? 0 : fit.trainDays);
     return _fill([
       const SizedBox(height: 16),
       Shaking(
         turn: _shake,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 3),
           child: Row(children: [
-            for (var d = 0; d < 7; d++) ...[
-              if (d > 0) const SizedBox(width: 6),
-              Expanded(child: _dayKey(gc, d, week[d].isNotEmpty)),
-            ],
+            for (var i = 0; i < 7; i++)
+              Expanded(child: _dayKey(gc, fit.weekdayAt(i) - 1, week[fit.weekdayAt(i) - 1].isNotEmpty)),
           ]),
         ),
       ),
@@ -303,14 +301,15 @@ class SetupPaneState extends State<SetupPane> with TapOnce {
         padding: const EdgeInsets.symmetric(horizontal: 6),
         child: BigChoice(t.askAi, icon: PhosphorIconsRegular.sparkle, tint: Place.train.ink, onTap: () => showAskFreeTimes(context)),
       ),
-      if (start.isNotEmpty)
+      if (train.isNotEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
           child: SizedBox(
             width: double.infinity,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t.youStart, style: AppTheme.f(16, weight: FontWeight.w800, color: Place.train.ink)),
-              Text(trainTimesLine(start),
+              Text(course == null ? t.youStart : t.youTrain,
+                  style: AppTheme.f(16, weight: FontWeight.w800, color: Place.train.ink)),
+              Text(trainTimesLine(train),
                   style: AppTheme.f(21, weight: FontWeight.w900, color: gc.text, height: 1.3)),
             ]),
           ),
@@ -338,6 +337,7 @@ class SetupPaneState extends State<SetupPane> with TapOnce {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           height: 60,
+          margin: const EdgeInsets.symmetric(horizontal: 3),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: free ? Place.train.tone : softFill(gc),
@@ -367,7 +367,7 @@ class SetupPaneState extends State<SetupPane> with TapOnce {
               behavior: HitTestBehavior.opaque,
               onTap: () => _time(time),
               child: Padding(
-                padding: const EdgeInsetsDirectional.only(start: 20, top: 10, bottom: 10),
+                padding: const EdgeInsetsDirectional.only(start: 20, top: 14, bottom: 14),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: FittedBox(
@@ -527,7 +527,9 @@ class SetupPaneState extends State<SetupPane> with TapOnce {
 }
 
 String trainTimesLine(List<({int day, FreeTime time})> times) {
-  final all = [for (final (:day, :time) in times) '${t.weekdayShort(day + 1)} ${shortClockOf(time.from)}'];
+  final all = [
+    for (final (:day, :time) in times) '${t.weekdayShort(day + 1)} ${shortClockOf(time.from)}'.replaceAll(' ', '\u00a0'),
+  ];
   return all.length < 2 ? all.join() : t.twoMuscles(all.sublist(0, all.length - 1).join(', '), all.last);
 }
 

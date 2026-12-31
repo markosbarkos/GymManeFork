@@ -106,18 +106,39 @@ class FreeWeek {
 
   static bool _fits(int from, int to) => from >= 0 && to > from && to <= kDayMinutes;
 
-  static final _clock = RegExp(r'^(\d{1,2}):(\d{2})$');
+  static final _clock = RegExp(r'^(\d{1,2})(?::(\d{2}))?\s*(?:([ap])\.?m\.?)?$', caseSensitive: false);
 
-  static int? _minutes(Object? raw) {
+  static int? _minutes(Object? raw, {bool ends = false}) {
     final m = raw is String ? _clock.firstMatch(raw.trim()) : null;
-    if (m == null) return null;
-    final hours = int.parse(m[1]!), minutes = int.parse(m[2]!);
-    if (minutes > 59) return null;
+    if (m == null || m[2] == null && m[3] == null) return null;
+    final half = m[3]?.toLowerCase(), minutes = int.parse(m[2] ?? '0');
+    var hours = int.parse(m[1]!);
+    if (minutes > 59 || half != null && (hours < 1 || hours > 12)) return null;
+    if (half != null) hours = hours % 12 + (half == 'p' ? 12 : 0);
     final all = hours * 60 + minutes;
+    if (ends && all == 0) return kDayMinutes;
     return all > kDayMinutes ? null : all;
   }
 
-  static FreeWeek? read(String answer) {
+  static String _plain(String answer) => answer
+      .replaceAll(RegExp('[\u201c\u201d\u201e\u201f\u00ab\u00bb]'), '"')
+      .replaceAll(RegExp('[\u00a0\u202f\u200b\u2060\ufeff]'), ' ')
+      .replaceAllMapped(RegExp(r',(\s*[}\]])'), (m) => m[1]!);
+
+  static List<FreeTime>? _times(Object? list) {
+    if (list == null) return const [];
+    if (list is! List) return null;
+    final times = <FreeTime>[];
+    for (final t in list) {
+      final a = t is Map ? _minutes(t['from']) : null, b = t is Map ? _minutes(t['to'], ends: true) : null;
+      if (a == null || b == null || !_fits(a, b)) return null;
+      times.add((from: a, to: b));
+    }
+    return joined(times);
+  }
+
+  static FreeWeek? read(String text) {
+    final answer = _plain(text);
     final from = answer.indexOf('{'), to = answer.lastIndexOf('}');
     if (from < 0 || to <= from) return null;
     final Object? raw;
@@ -126,24 +147,14 @@ class FreeWeek {
     } on FormatException {
       return null;
     }
-    if (raw is! Map || raw['gymmane'] != kFreeTimesTag || raw['version'] != kFreeTimesVersion) return null;
+    if (raw is! Map || raw['gymmane'] != kFreeTimesTag || '${raw['version']}' != '$kFreeTimesVersion') return null;
     final given = raw['days'];
     if (given is! Map) return null;
     final out = <List<FreeTime>>[];
     for (final key in kWeekKeys) {
-      final list = given[key];
-      if (list is! List) return null;
-      final times = <FreeTime>[];
-      for (final t in list) {
-        final a = t is Map ? _minutes(t['from']) : null, b = t is Map ? _minutes(t['to']) : null;
-        if (a == null || b == null || !_fits(a, b)) return null;
-        times.add((from: a, to: b));
-      }
-      times.sort((a, b) => a.from - b.from);
-      for (var i = 1; i < times.length; i++) {
-        if (times[i].from < times[i - 1].to) return null;
-      }
-      out.add(joined(times));
+      final times = _times(given[key]);
+      if (times == null) return null;
+      out.add(times);
     }
     final week = FreeWeek(out);
     return week.isEmpty ? null : week;

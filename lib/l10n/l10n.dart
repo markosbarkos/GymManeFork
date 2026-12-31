@@ -237,6 +237,15 @@ extension GymL10n on AppLocalizations {
 
   String longDate(DateTime d) => '${weekday(d.weekday)}, ${shortDate(d)}';
 
+  String dayAhead(DateTime d, int days) => switch (days) {
+        <= 0 => noteToday,
+        1 => tomorrow,
+        < 7 => weekday(d.weekday),
+        _ => longDate(d),
+      };
+
+  String dayAheadInline(DateTime d, int days) => days < 2 ? dayAhead(d, days).toLowerCase() : dayAhead(d, days);
+
   String shortDate(DateTime d) => DateFormat.MMMd().format(d);
 
   String clockTime(DateTime d) => PlatformDispatcher.instance.alwaysUse24HourFormat
@@ -250,6 +259,11 @@ extension GymL10n on AppLocalizations {
   String shortDateYear(DateTime d) => DateFormat.yMMMd().format(d);
 
   String shortMonthYear(DateTime d) => DateFormat.yMMM().format(d);
+}
+
+String listOfMuscles(Iterable<String> ids) {
+  final names = [for (final (i, id) in ids.indexed) i == 0 ? t.muscle(id) : t.muscle(id).toLowerCase()];
+  return names.length < 2 ? names.join() : t.andLast(names.take(names.length - 1).join(', '), names.last);
 }
 
 String capitalize(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
