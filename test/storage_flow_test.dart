@@ -515,8 +515,8 @@ void main() {
       fit.loadFromStore(open);
       fit.finishSession();
       await rig.settle();
-      expect(fit.sessions.single.durationSec, s.dayKey == todayDate() ? 2600 : 1800);
-      expect(rig.workouts, isEmpty, reason: 'also when the start has moved');
+      expect(fit.sessions.single.durationSec, 1800, reason: 'only opened again, no new set');
+      expect(rig.workouts, isEmpty);
 
       fit.saveAndExit();
       final own = LoggedSession(now.subtract(const Duration(minutes: 9)), 2400, [
