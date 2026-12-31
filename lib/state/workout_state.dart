@@ -1010,6 +1010,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   }
 
   void _begin(WorkoutSession s) {
+    if (session?.complete ?? false) saveAndExit();
     logDay = null;
     _restTimer?.cancel();
     _elapsedBefore = 0;
@@ -3023,6 +3024,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
 
   void resumeLoggedSession(LoggedSession ls) {
     if (session != null && !session!.complete) return;
+    if (session != null) saveAndExit();
     sessions.remove(ls);
     final s = WorkoutSession()
       ..reopened = ls

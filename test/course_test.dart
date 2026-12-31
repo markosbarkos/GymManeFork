@@ -987,6 +987,25 @@ void main() {
       expect(fit.course!.toJson().containsKey('open'), isFalse);
     });
 
+    test('QA-079b a workout started from a shortcut while "How was it?" is open does not lose the course workout', () {
+      fit
+        ..finishSetup()
+        ..startCourse();
+      walk();
+      reopen();
+      final done = fit.sessions.single;
+      fit.startWithExercise('I4hDWkc');
+      expect((fit.course!.count, fit.isSessionActive, fit.session!.course), (1, true, null));
+      fit
+        ..guideSkip()
+        ..endGuide(EndWhy.just)
+        ..saveAndExit();
+      expect((fit.sessions.length, fit.course!.count), (2, 1));
+      expect(fit.sessions.where((s) => s.course != null).single, same(done));
+      reopen();
+      expect((fit.session, fit.sessions.length, fit.course!.count, fit.courseDay), (null, 2, 1, CourseDay.done));
+    });
+
     test('QA-061 keep training after the question came back, and a damaged copy of it, lose nothing', () {
       fit
         ..finishSetup()
