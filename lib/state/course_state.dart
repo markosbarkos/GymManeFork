@@ -23,7 +23,7 @@ class CourseMove {
       CourseMove(ex, base, slot, sets: sets, seconds: seconds, rest: rest, share: share);
 }
 
-typedef _Lift = ({DateTime at, double kg, double reps, int felt, bool soft});
+typedef _Lift = ({DateTime at, double kg, double reps, int felt, bool soft, bool own});
 
 typedef _Had = ({double done, double before, bool whole, bool hard, bool soft});
 
@@ -864,7 +864,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
           e = _wanted(other, s, taken);
           if (taken.contains(e.id) || !_fresh(e, left)) e = other;
           to = courseSlotOf(e) == CourseSlot.core ? core : (_mainMuscles.contains(e.primary) ? large : small);
-          if (to == small) many = math.min(many ?? s.sets, _newSets);
+          if (to != large && !_mains[CourseSlot.core]!.contains(e.id)) many = math.min(many ?? s.sets, _newSets);
         }
       }
       if (seconds == null && full(e)) return false;
@@ -967,6 +967,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   static const _repsFew = 6;
   static const _moreReps = 2;
   static const _spareReps = 4;
+  static const _helpReps = 12;
   static const _smallStep = 1.21;
   static const _midStep = 1.36;
   static const _bigStep = 1.51;
@@ -995,27 +996,32 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       return (kg, math.min(asked, math.max(_leastReps, fits)));
     }
     if (last.isEmpty) return (_firstKg(e), math.min(asked, _firstReps));
-    if (isAssisted(id)) return (last.first.kg, math.min(asked, last.first.reps.round() + 2));
     final now = last.first, top = now.kg, left = _afterBreak(now.at);
-    final short = _shortOn(id, now.at), rises = !short && now.felt >= 0 && !_stays && !_meetsNew && left == 1;
-    if (rises) {
+    final short = _shortOn(id, now.at) || now.reps < _leastReps;
+    final rises = !short && now.felt >= 0 && !_stays && !_meetsNew && left == 1;
+    if (rises && !isAssisted(id)) {
       if (_sunkFrom(e, last) case final kg?) return (kg, _repsLeast);
     }
     final most = math.min(_repsMost, kCourseLongSet ~/ paceOf(id)), easy = now.felt > 0;
     final long = kInTurns.contains(id) ? most ~/ 2 * 2 : most;
     double able(num reps) => top * (1 + reps / 30) * left;
     final up = steppedKg(id, top, 1), step = up / top;
-    if (rises && up > top && up <= math.max(top, courseMostKg(e))) {
+    if (rises && !isAssisted(id) && up > top && up <= math.max(top, courseMostKg(e))) {
       final fits = _repsAt(up, able(now.reps + (easy ? _spareReps : _moreReps)));
       final at = step <= _midStep ? _repsFew : _leastReps;
       if (fits >= _repsFew ||
           easy && step <= _smallStep ||
-          step <= _midStep && _findsKg(id) ||
+          step <= _midStep && !now.own && _findsKg(id) ||
           now.reps >= long && (easy || step <= _bigStep)) {
         return (up, fits.clamp(at, math.max(at, now.reps.floor())));
       }
     }
     final had = now.reps + (short ? math.min(0, now.felt) : 0);
+    if (isAssisted(id)) {
+      final help = steppedKg(id, top, rises ? -1 : 1);
+      if (help > 0 && (rises ? now.reps >= _helpReps : had < _leastReps)) return (help, _firstReps);
+      return (top, (rises ? now.reps.round() + _moreReps : had.floor()).clamp(_leastReps, _helpReps));
+    }
     var kg = math.max(top, _leastKg(e));
     final few = left < 1 ? _repsLeast : (short ? _leastReps : 0);
     while (_repsAt(kg, able(had)) < few) {
@@ -1024,7 +1030,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       kg = down;
     }
     final reps = rises ? now.reps.round() + _moreReps : _repsAt(kg, able(had));
-    return (kg, reps.clamp(_leastReps, kg < top ? math.min(long, math.max(_repsLeast, now.reps.round() + _moreReps)) : long));
+    final lighter = math.min(long, math.max(_repsLeast, now.reps.round() + _moreReps));
+    return (kg, reps.clamp(_leastReps, kg < top ? lighter : long));
   }
 
   bool _findsKg(String id) {
@@ -1057,7 +1064,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       final heavy = [for (final x in work) if (x.weight == top) x.reps];
       if (out.length == 1 && out.first.soft && (out.first.kg - top).abs() < 0.01) out.clear();
       final soft = !_shortOn(id, at) && course!.wasSoft(at);
-      out.add((at: at, kg: top, soft: soft, reps: heavy.reduce((a, b) => a + b) / heavy.length, felt: s?.felt ?? 0));
+      final reps = heavy.reduce((a, b) => a + b) / heavy.length;
+      out.add((at: at, kg: top, soft: soft, reps: reps, felt: s?.felt ?? 0, own: s?.course == null));
       if (out.length == reach && !out.first.soft) break;
     }
     return out;

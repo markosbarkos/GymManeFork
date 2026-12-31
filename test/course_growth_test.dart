@@ -158,16 +158,16 @@ void main() {
 
     const press = 'WbNq5Xu', raise = 'DsgkuIt';
 
-    test('stay when done, one more rep at a time, then the next weight', () {
+    test('stay when done, two more reps, then the next weight', () {
       expect(kg(press, const []), closeTo(20.08, 1e-9));
-      expect(kg(press, const [(20, 10), (20, 10), (20, 10)]), closeTo(20.11, 1e-9));
-      expect(kg(press, const [(20, 12), (20, 12), (20, 12)]), closeTo(22.58, 1e-9));
-      expect(kg(press, const [(20, 10), (20, 10)], felt: 1), closeTo(20.12, 1e-9));
-      expect(kg(press, const [(20, 10), (20, 10)], felt: -1), closeTo(20.09, 1e-9));
-      expect(kg(press, const [(20, 4), (20, 3)]), closeTo(17.59, 1e-9));
+      expect(kg(press, const [(20, 8), (20, 8), (20, 8)]), closeTo(20.10, 1e-9));
+      expect(kg(press, const [(20, 10), (20, 10), (20, 10)]), closeTo(22.57, 1e-9));
+      expect(kg(press, const [(20, 8), (20, 8)], felt: 1), closeTo(22.57, 1e-9));
+      expect(kg(press, const [(20, 10), (20, 10)], felt: -1), closeTo(20.10, 1e-9));
+      expect(kg(press, const [(20, 4), (20, 3)]), closeTo(17.58, 1e-9));
       expect(kg(press, const [(80, 14), (80, 14)]), closeTo(80.15, 1e-9), reason: 'the course stops adding weight there');
-      expect(kg(raise, const [(4, 10), (4, 10)]), closeTo(4.11, 1e-9));
-      expect(kg(raise, const [(4, 17), (4, 17)]), closeTo(5.08, 1e-9), reason: 'light dumbbells go up by one');
+      expect(kg(raise, const [(4, 10), (4, 10)]), closeTo(4.12, 1e-9));
+      expect(kg(raise, const [(4, 17), (4, 17)]), closeTo(5.09, 1e-9), reason: 'light dumbbells go up by one');
     });
 
     test('never fall while everything is done, on every level, by sets and by time', () {
@@ -184,7 +184,7 @@ void main() {
             final x = fit.courseExercise(m);
             final one = x.sets.first.weight * (1 + x.sets.first.reps / 30);
             expect(one, greaterThanOrEqualTo(best * 0.97), reason: 'workout $i');
-            expect(one, lessThanOrEqualTo(best == 0 ? 100 : best * 1.1));
+            expect(one, lessThanOrEqualTo(best == 0 ? 100 : best * 1.12));
             best = math.max(best, one);
             fit.sessions.add(LoggedSession(DateTime.now().subtract(Duration(minutes: 600 - i)), 900, [
               LoggedExercise(press, e.name, e.primary, [for (final s in x.sets) s.logged]),

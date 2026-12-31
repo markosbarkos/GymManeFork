@@ -7,7 +7,6 @@ import 'package:gymmane/catalog/short_steps.dart';
 import 'package:gymmane/catalog/turns.dart';
 import 'package:gymmane/models/exercise.dart';
 import 'package:gymmane/models/free_week.dart';
-import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/state/fit_state.dart';
 
@@ -771,6 +770,19 @@ void main() {
       }
     });
 
+    test('an assisted machine helps less over time, and more after too few reps', () {
+      _begin();
+      final id = fit.allExercises.firstWhere((e) => fit.isAssisted(e.id) && fit.takesWeight(e.id)).id;
+      final all = _lift(id, 12, says: (_) => 0);
+      for (var i = 1; i < all.length; i++) {
+        expect(all[i].kg, lessThanOrEqualTo(all[i - 1].kg));
+      }
+      expect(all.last.kg, lessThan(all.first.kg));
+      final (kg, _) = next(id);
+      _lift(id, 1, says: (_) => -1, part: (_) => 0.4);
+      expect(next(id).$1, greaterThan(kg));
+    });
+
     test('no set is longer than 60 seconds', () {
       for (final id in _lifts.values) {
         for (final says in [0, -1]) {
@@ -898,7 +910,7 @@ void main() {
   group('QA-369 the name of a step', () {
     test('is true for the free time, the things and the answers', () {
       for (final (spot, items) in [('home', <String>{}), ('home', {'mat', 'chair', 'dumb'}), ('gym', null), ('outdoors', <String>{})]) {
-        for (final minutes in [10, 15, 20, 30, 60]) {
+        for (final minutes in [5, 10, 15, 20, 30, 60]) {
           for (final answer in [0, -1, 1]) {
             _begin(spot: spot, items: items);
             fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) [(from: 0, to: minutes)]]));
@@ -912,7 +924,7 @@ void main() {
               switch (step.kind) {
                 case CourseKind.shorter:
                   expect(c.restAt(n), lessThanOrEqualTo(c.restAt(n - 1) - 5), reason: why);
-                case CourseKind.sets:
+                case CourseKind.sets || CourseKind.second:
                   expect(sets(n), greaterThan(sets(n - 1)), reason: why);
                 case CourseKind.move:
                   expect(fit.courseNewMove(n), isNotNull, reason: why);
@@ -1076,7 +1088,7 @@ void main() {
           }
           c.learned.addAll([for (final m in fit.courseMoves(tired: tired)) m.ex.id]);
           for (final m in fit.courseMoves(tired: tired)) {
-            if (const {'biceps', 'triceps', 'shoulders', 'calves', 'forearm', 'trapezius', 'lowerback'}.contains(m.ex.primary)) {
+            if (const {'biceps', 'triceps', 'shoulders', 'calves', 'forearm', 'trapezius', 'lowerback'}.contains(m.ex.primary) || m.ex.id == 'cross-body-crunch') {
               expect(m.sets, lessThanOrEqualTo(2), reason: '$spot $n ${m.ex.name}');
             }
           }

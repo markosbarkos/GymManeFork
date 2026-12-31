@@ -319,7 +319,8 @@ class Course {
         !CourseSlot.values.any((slot) => _easedSeconds(out, slot, ease) > _easedSeconds(was, slot, ease) + 1)) {
       out = step.called(CourseKind.sets);
     }
-    return out.kind == CourseKind.sets && !holds(out) ? step.called(CourseKind.longer) : out;
+    final adds = out.kind == CourseKind.sets || out.kind == CourseKind.second;
+    return adds && !holds(out) ? step.called(CourseKind.longer) : out;
   }
 
   double _easedSeconds(CourseStep step, CourseSlot slot, double ease) =>
@@ -725,7 +726,7 @@ class Course {
       ..say = oneOf(CourseSay.values, 'say');
     course.best = math.max(course.step, n('best', 1));
     for (final MapEntry(:key, :value) in map('names').entries) {
-      final n = int.tryParse('$key'), kind = value is num ? CourseKind.values.elementAtOrNull(math.max(0, whole(value))) : null;
+      final n = int.tryParse('$key'), kind = CourseKind.values.elementAtOrNull(math.max(0, whole(value, 1 << 20)));
       if (n != null && kind != null) course.names[n] = kind;
     }
     course.eases.addAll([for (final e in list('ease')) ..._eases(e)]);
