@@ -11,8 +11,7 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 | When | Items |
 |---|---|
 | Now | 1 |
-| Right after it, together | 2, 3 |
-| Easy | 4 to 9 |
+| Right after it, all in one version (the owner) | 2, 3 and the easy ones, 4 to 9 |
 | Medium | 10 to 14 |
 | Hard | 15 to 21 |
 | When most of it is done | 22 |
