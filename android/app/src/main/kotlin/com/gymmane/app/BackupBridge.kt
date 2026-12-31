@@ -24,13 +24,14 @@ object BackupBridge {
                     val name = call.argument<String>("name")
                     val prefix = call.argument<String>("prefix") ?: ""
                     val keep = call.argument<Int>("keep") ?: 5
+                    val cut = call.argument<List<String>>("cut") ?: emptyList()
                     if (uri == null || path == null || name == null) {
                         result.success(false)
                         return@setMethodCallHandler
                     }
                     val context = activity.applicationContext
                     Thread {
-                        val ok = write(context, Uri.parse(uri), File(path), name, prefix, keep)
+                        val ok = write(context, Uri.parse(uri), File(path), name, prefix, keep, cut)
                         activity.runOnUiThread { result.success(ok) }
                     }.start()
                 }
@@ -120,7 +121,9 @@ object BackupBridge {
         return DocumentsContract.getTreeDocumentId(tree).substringAfterLast(':').substringAfterLast('/')
     }
 
-    private fun write(context: Context, tree: Uri, source: File, name: String, prefix: String, keep: Int): Boolean {
+    private fun write(
+        context: Context, tree: Uri, source: File, name: String, prefix: String, keep: Int, cut: List<String>,
+    ): Boolean {
         val resolver = context.contentResolver
         val parentId = try {
             DocumentsContract.getTreeDocumentId(tree)
@@ -145,7 +148,7 @@ object BackupBridge {
             }
             return false
         }
-        if (prefix.isNotEmpty()) prune(context, tree, parentId, prefix, name, keep.coerceAtLeast(1))
+        if (prefix.isNotEmpty()) prune(context, tree, parentId, prefix, name, keep.coerceAtLeast(1), cut)
         return true
     }
 
@@ -186,7 +189,9 @@ object BackupBridge {
         }
     }
 
-    private fun prune(context: Context, tree: Uri, parentId: String, prefix: String, newest: String, keep: Int) {
+    private fun prune(
+        context: Context, tree: Uri, parentId: String, prefix: String, newest: String, keep: Int, cut: List<String>,
+    ) {
         val resolver = context.contentResolver
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
         val found = mutableListOf<Pair<String, String>>()
@@ -205,7 +210,8 @@ object BackupBridge {
         } catch (e: Exception) {
             return
         }
-        for ((id, _) in found.sortedByDescending { if (it.second > newest) "" else it.second }.drop(keep)) {
+        val (broken, whole) = found.partition { it.second in cut }
+        for ((id, _) in broken + whole.sortedByDescending { if (it.second > newest) "" else it.second }.drop(keep)) {
             try {
                 DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id))
             } catch (e: Exception) {

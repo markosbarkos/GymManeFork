@@ -42,6 +42,7 @@ class AutoBackup extends ChangeNotifier {
   int _seenSessions = -1;
   String device = '';
   final Map<String, int> _pulled = {};
+  final Set<String> _open = {};
   DateTime? pulledAt;
   int pulledCount = 0;
   bool pulling = false;
@@ -168,6 +169,7 @@ class AutoBackup extends ChangeNotifier {
       ((j['pulled'] as Map?) ?? const {}).forEach((k, v) {
         if (k is String && v is num) _pulled[k] = v.toInt();
       });
+      _open.addAll(((j['open'] as List?) ?? const []).whereType<String>());
       final pa = (j['pulledAt'] as num?)?.toInt();
       pulledAt = pa == null ? null : DateTime.fromMillisecondsSinceEpoch(pa);
       pulledCount = (j['pulledCount'] as num?)?.toInt() ?? 0;
@@ -194,6 +196,7 @@ class AutoBackup extends ChangeNotifier {
           if (failed) 'failed': true,
           'device': device,
           'pulled': _pulled,
+          if (_open.isNotEmpty) 'open': [..._open],
           if (pulledAt != null) 'pulledAt': pulledAt!.millisecondsSinceEpoch,
           'pulledCount': pulledCount,
         }));
@@ -328,23 +331,30 @@ class AutoBackup extends ChangeNotifier {
     final zip = await buildBackupZip(ledger: ledger.exportJson());
     if (!isValidBackupZip(zip)) return false;
     var now = DateTime.now();
-    if (lastAt case final last? when now.difference(last).inSeconds.abs() < 5) {
-      now = last.add(const Duration(seconds: 1));
+    if (lastAt case final last? when last.difference(now).inMinutes.abs() < 5) {
+      final next = last.add(const Duration(seconds: 1));
+      if (next.isAfter(now)) now = next;
     }
     final name = syncName(device, now);
     final tmp = File('${(await getTemporaryDirectory()).path}/$name');
     await tmp.writeAsBytes(zip, flush: true);
+    final cut = [..._open];
+    _open.add(name);
+    _save();
+    var saved = false;
     try {
-      final saved = await _channel.invokeMethod<bool>('write', {
+      saved = await _channel.invokeMethod<bool>('write', {
             'uri': folderUri,
             'path': tmp.path,
             'name': name,
             'prefix': '$prefix$device-',
             'keep': keep,
+            'cut': cut,
           }) ??
           false;
       if (!saved) return false;
     } finally {
+      saved ? _open.clear() : _open.remove(name);
       try {
         await tmp.delete();
       } catch (_) {}
@@ -363,8 +373,9 @@ class AutoBackup extends ChangeNotifier {
       final names = await _channel.invokeListMethod<String>('list', {'uri': folderUri, 'prefix': prefix}) ?? const [];
       final newest = newestByDevice(names, self: device);
       for (final f in newest.values) {
-        final seen = math.max(_pulled[f.device] ?? 0, _emptiedAt);
-        if (f.at.millisecondsSinceEpoch <= seen) continue;
+        final at = f.at.millisecondsSinceEpoch, seen = _pulled[f.device] ?? 0;
+        if (at == seen || at <= _emptiedAt) continue;
+        if (at < seen && seen <= DateTime.now().millisecondsSinceEpoch) continue;
         final tmp = File('${(await getTemporaryDirectory()).path}/pull-${f.name}');
         try {
           final ok = await _channel.invokeMethod<bool>('read', {'uri': folderUri, 'name': f.name, 'path': tmp.path}) ?? false;
@@ -374,7 +385,7 @@ class AutoBackup extends ChangeNotifier {
               incomingNewer: last == null || f.at.isAfter(last), ledger: ledger, fromWatch: f.device.startsWith('watch'));
           _saveLedger();
           if (result == null) continue;
-          _pulled[f.device] = f.at.millisecondsSinceEpoch;
+          _pulled[f.device] = at;
           if (result) merged++;
         } finally {
           try {

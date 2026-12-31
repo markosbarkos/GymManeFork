@@ -859,6 +859,112 @@ void main() {
       expect(b.due, isFalse);
     });
 
+    test('QA-185b a device whose clock was ahead is read again once its clock is right', () async {
+      fit.completeOnboarding();
+      final empty = await buildBackupZip();
+      fit.sessions.add(workout(1));
+      final one = await buildBackupZip();
+      fit.sessions.add(workout(2));
+      final two = await buildBackupZip();
+      expect(await restoreBackupZip(empty), isTrue);
+      final ahead = DateTime.now().add(const Duration(days: 40));
+      put('tablet', ahead, one);
+      expect(await b.pull(), 1);
+      expect(await b.pull(), 0);
+      File('${rig.folder.path}/${syncName('tablet', ahead)}').deleteSync();
+      final right = DateTime.now().add(const Duration(minutes: 2));
+      put('tablet', right, two);
+      expect(await b.pull(), 1);
+      expect(fit.sessions, hasLength(2));
+      expect(await b.pull(), 0);
+
+      for (var i = 0; i < 9; i++) {
+        expect(await b.run(force: true), isTrue);
+      }
+      final own = [for (final f in rig.folder.listSync()) SyncFile.parse(f.uri.pathSegments.last)!]
+          .where((f) => f.device == 'phonea');
+      expect({for (final f in own) f.at}, hasLength(b.keep), reason: 'each one is newer than the one before');
+      expect(own.map((f) => f.at).reduce((x, y) => x.isAfter(y) ? x : y), b.lastAt!.toUtc().copyWith(millisecond: 0, microsecond: 0));
+    });
+
+    test('QA-189 a picture that was changed on one phone also changes on the other, and the last one wins', () async {
+      const id = 'EIeI8Vf';
+      fit.completeOnboarding();
+      await fit.attachExerciseMedia(id, await rig.file([1, 1]));
+      await fit.persistNow();
+      final here = Directory(MediaStore.directory!), there = await Directory('${rig.dir.path}/there').create();
+      for (final f in here.listSync().whereType<File>()) {
+        f.copySync('${there.path}/${f.uri.pathSegments.last}');
+      }
+      var other = (state: localSyncState(), ledger: SyncLedger()..observe(localSyncState(), 1), dir: there.path);
+      b.ledger.observe(localSyncState(), 1);
+      var minute = 0;
+
+      Future<void> onOther(Future<void> Function() work) async {
+        final mine = localSyncState(), at = MediaStore.directory;
+        MediaStore.directory = other.dir;
+        fit.applyBackup(other.state, publish: false);
+        await work();
+        other.ledger.observe(localSyncState(), DateTime.now().millisecondsSinceEpoch);
+        other = (state: localSyncState(), ledger: other.ledger, dir: other.dir);
+        put('tablet', DateTime.now().add(Duration(minutes: ++minute)), await buildBackupZip(ledger: other.ledger.exportJson()));
+        MediaStore.directory = at;
+        fit.applyBackup(mine, publish: false);
+      }
+
+      List<int> shown() => File(MediaStore.pathFor(fit.mediaFor(id))!).readAsBytesSync();
+      await onOther(() async => fit.attachExerciseMedia(id, await rig.file([2, 2])));
+      expect(await b.pull(), 1);
+      expect(shown(), [2, 2]);
+      await rig.settle();
+      expect(here.listSync(), hasLength(1), reason: 'the old one is gone');
+      await fit.attachExerciseMedia(id, await rig.file([3, 3]));
+      await fit.persistNow();
+      b.ledger.observe(localSyncState(), DateTime.now().millisecondsSinceEpoch);
+      await onOther(() async {});
+      await b.pull();
+      expect(shown(), [3, 3], reason: 'the newer one stays');
+      await rig.settle();
+      await onOther(() async => fit.clearExerciseMedia(id));
+      expect(await b.pull(), 1);
+      expect(fit.mediaFor(id), '');
+    });
+
+    test('QA-185c a restore that starts while the folder is being read waits for it', () async {
+      fit.completeOnboarding();
+      final start = await buildBackupZip();
+      fit.sessions.add(workout(1));
+      final kept = await buildBackupZip();
+      fit.sessions.add(workout(2));
+      final more = await buildBackupZip(), text = jsonEncode(localSyncState());
+      expect(await restoreBackupZip(start), isTrue);
+      final merging = mergeBackupZip(more, incomingNewer: true);
+      expect(await restoreBackupZip(kept), isTrue);
+      expect((await merging, fit.sessions.length), (true, 1));
+      final again = mergeBackupZip(start, incomingNewer: true), restoring = restoreBackupJson(text);
+      expect(await mergeBackupZip(more, incomingNewer: true), isNull, reason: 'tried again at the next look');
+      expect(await restoreBackupJson(text), isFalse, reason: 'two restores at once stay excluded');
+      expect((await restoring, fit.sessions.length), (true, 2));
+      await again;
+    });
+
+    test('QA-185d a backup that was cut off goes with the next one and never counts as a copy to keep', () async {
+      const cut = 'gymmane-auto-phonea-2020-01-01-000000.zip';
+      put('phonea', DateTime.utc(2020), [1, 2]);
+      expect(File('${rig.folder.path}/$cut').existsSync(), isTrue);
+      final during = <Object?>[];
+      rig.slow = (method, args) async {
+        if (method == 'write') during.add([jsonDecode(rig.disk['flutter.gm_autoBackup'] as String)['open'], args['cut']]);
+      };
+      final note = {...jsonDecode(Store.instance.note('autoBackup')!) as Map<String, dynamic>, 'open': [cut]};
+      await Store.instance.setNote('autoBackup', jsonEncode(note));
+      b.init();
+      expect(await b.run(force: true), isTrue);
+      final name = rig.folder.listSync().single.uri.pathSegments.last;
+      expect(during.first, [[cut, name], [cut]]);
+      expect(jsonDecode(rig.disk['flutter.gm_autoBackup'] as String), isNot(contains('open')));
+    });
+
     test('QA-109 a workout that is open stays connected when another device brings changes', () async {
       fit.completeOnboarding();
       fit.sessions.add(workout(1));

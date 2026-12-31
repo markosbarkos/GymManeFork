@@ -30,6 +30,8 @@ class MediaStore {
   @visibleForTesting
   static set directory(String? path) => _dir = path;
 
+  static String? get directory => _dir;
+
   static bool _inside(String basename) =>
       basename.isNotEmpty && basename != '.' && basename != '..' && !basename.contains(RegExp(r'[/\\]'));
 
