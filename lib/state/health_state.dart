@@ -103,7 +103,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       final since = DateTime.now().subtract(const Duration(days: 30));
       for (final s in sessions.where((s) => s.date.isAfter(since)).toList()) {
         if (!hcWrite) break;
-        await _sendWorkout(s);
+        if (_hasWorkout(healthWorkoutId(s))) await _sendWorkout(s);
       }
     } finally {
       _backfilling = false;
@@ -259,13 +259,14 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     final attempt = Object();
     _sendingWorkouts[id] = attempt;
     _noteWorkout(_goneNote, _goneWorkouts, id, false);
+    _rememberWorkout(id, true);
     final sent = await writeHealthWorkout(s);
     if (_sendingWorkouts[id] != attempt) {
       if (sent && hcWrite && !_hasWorkout(id)) await _dropWorkout(id);
       return;
     }
     _sendingWorkouts.remove(id);
-    _rememberWorkout(id, !sent && hcWrite && sessions.contains(s));
+    _rememberWorkout(id, !sent && hcWrite && _hasWorkout(id));
   }
 
   Future<bool> writeHealthWorkout(LoggedSession s) {

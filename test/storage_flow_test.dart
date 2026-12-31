@@ -299,6 +299,111 @@ void main() {
     });
   });
 
+  group('Health Connect holds what the history holds (QA-118)', () {
+    setUp(() async {
+      rig.granted.addAll(['writeWorkouts', 'writeNutrition']);
+      await fit.setHcWrite(true);
+    });
+
+    void same() =>
+        expect(rig.workouts.keys.toSet(), {for (final s in fit.sessions) HealthState.healthWorkoutId(s)});
+
+    test('when the app closes in the middle of sending', () async {
+      final hold = Completer<void>();
+      rig.slow = (_, _) => hold.future;
+      fit.sessions.add(workout(1));
+      fit.healthSave(fit.sessions.single);
+      await fit.persistNow();
+      await rig.settle();
+      expect(rig.disk['flutter.gm_pendingWorkouts'], HealthState.healthWorkoutId(fit.sessions.single));
+      final reopened = FitState()..loadFromStore(rig.saved);
+      rig.slow = null;
+      await reopened.syncHealthExtras();
+      same();
+      hold.complete();
+      await rig.settle();
+      reopened.dispose();
+    });
+
+    test('when it refuses while the data is read again', () async {
+      rig
+        ..refuseHealth = true
+        ..slow = (_, _) => Future<void>.delayed(const Duration(milliseconds: 10));
+      fit.sessions.add(workout(1));
+      fit.healthSave(fit.sessions.single);
+      await fit.persistNow();
+      rig.restart();
+      await rig.settle(30);
+      rig.refuseHealth = false;
+      await fit.refreshHealth();
+      same();
+    });
+
+    test('when a workout is deleted while the older ones are still being sent', () async {
+      fit.sessions.addAll([workout(3), workout(2)]);
+      rig.slow = (method, _) =>
+          method == 'writeWorkout' ? Future<void>.delayed(const Duration(milliseconds: 60)) : Future.value();
+      await fit.setHcWrite(false);
+      await rig.settle(700);
+      await fit.setHcWrite(true);
+      await rig.settle(630);
+      fit.deleteSession(fit.sessions.last);
+      await rig.settle(200);
+      expect(rig.workouts, hasLength(1));
+      same();
+    });
+
+    for (final seed in [1, 5, 9, 14]) {
+      test('after random changes, refusals and restarts ($seed)', () async {
+        final r = Random(seed), wait = Random(seed + 99);
+        await fit.setHcFood(true);
+        rig.slow = (_, _) => Future<void>.delayed(Duration(milliseconds: wait.nextInt(6)));
+        final food = fit.saveFood(name: 'Oats', grams: 100, macros: const Macros(kcal: 380));
+        for (var i = 0; i < 60; i++) {
+          rig.refuseHealth = r.nextInt(3) == 0;
+          final s = fit.sessions.isEmpty ? null : fit.sessions[r.nextInt(fit.sessions.length)];
+          switch (r.nextInt(9)) {
+            case 0 || 1:
+              final n = LoggedSession(DateTime.now().subtract(Duration(minutes: 200 + i * 90)), 1800, workout(0).exercises);
+              fit.sessions.add(n);
+              fit.healthSave(n);
+            case 2 when s != null:
+              fit.deleteSession(s);
+            case 3 when s != null:
+              fit.setSessionDuration(s, 600 + r.nextInt(3000));
+            case 4:
+              await fit.refreshHealth();
+            case 5:
+              await fit.persistNow();
+              rig.restart();
+            case 6:
+              fit.logFood(food, servings: 1);
+            case 7 when fit.foodLog.isNotEmpty:
+              fit.removeEntry(fit.foodLog.first.id);
+            case 8 when s != null:
+              fit.deleteSession(s);
+              await rig.settle(r.nextInt(8));
+              fit.sessions.add(s);
+              fit.healthSave(s);
+          }
+          if (r.nextBool()) await rig.settle(r.nextInt(6));
+        }
+        rig.refuseHealth = false;
+        await rig.settle(40);
+        await fit.persistNow();
+        await fit.refreshHealth();
+        await fit.refreshHealth();
+        await fit.syncFoodToHealth();
+        same();
+        for (final s in fit.sessions) {
+          final w = rig.workouts[HealthState.healthWorkoutId(s)]!;
+          expect((w['end'] as int) - (w['start'] as int), s.durationSec * 1000);
+        }
+        expect(rig.foods, hasLength(fit.foodLog.length));
+      });
+    }
+  });
+
   group('Auto backup', () {
     final b = AutoBackup.instance;
     void put(String device, DateTime at, List<int> zip) =>
