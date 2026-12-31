@@ -94,7 +94,7 @@ drawing "the drawing moves" 1.7 moves
 press Continue 1.5
 is "then the first set" '.phase == "work" and .set == 0'
 press Continue 1.5
-is "Continue counts it" '.done == 1 and .phase == "rest"'
+is "Continue counts it, and the break shows the next new move" '.done == 1 and .phase == "learn"'
 ring
 at=$(value '[.at,.done]|tojson')
 home

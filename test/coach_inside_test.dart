@@ -219,6 +219,7 @@ void main() {
   group('what a workout writes', () {
     Future<void> open(WidgetTester tester) async {
       person(bySets: false);
+      fit.course!.learned.addAll([for (final m in fit.courseToday()) m.ex.id]);
       await Store.instance.save(fit.toJson());
       await tester.pumpWidget(const GymManeApp());
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -249,6 +250,7 @@ void main() {
       fit.startCourse();
       await until(tester, (g) => g.phase == Phase.rest);
       await until(tester, (g) => g.phase == Phase.work);
+      await pass(tester, 1000);
       await pass(tester, 5000);
       written = 0;
       for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {

@@ -11,6 +11,9 @@ const kCourseLimit = 1.04;
 const kCourseRest = 75;
 const kCourseShortRest = 60;
 const kCourseLongRest = 120;
+const kCourseCutRest = 30;
+const kRestShift = 45;
+const kRestChange = 10;
 const kCourseMostRest = [90, 105, 120];
 const kCourseShortSet = 10;
 const kCourseEasySet = 15;
@@ -250,12 +253,14 @@ class Course {
   double size = 0;
   double once = 0;
   int restBy = 0;
+  final Map<BreakKind, int> cutBy = {};
   int back = 0;
   int goal = 0;
   int rowsFrom = 1;
   bool off = false;
   bool brisk = false;
   bool waited = false;
+  bool fits = true;
   CourseCheck? comesTrue;
   final List<CourseEase> eases = [];
   final List<CourseShift> shifts = [];
@@ -319,7 +324,7 @@ class Course {
     final ease = _easeAt(n);
     bool holds(CourseStep s) => n < this.step || (comesTrue?.call(n, s, was) ?? true);
     var out = step.fresh == null || holds(step) ? step : step.called(CourseKind.longer);
-    if (out.kind == CourseKind.shorter && _restOf(out, ease) > _restOf(was, ease) - kLessRest) {
+    if (out.kind == CourseKind.shorter && (_restOf(out, ease) > _restOf(was, ease) - kLessRest || !holds(out))) {
       out = step.called(CourseKind.longer);
     }
     if (out.kind == CourseKind.longer &&
@@ -333,9 +338,37 @@ class Course {
   double _easedSeconds(CourseStep step, CourseSlot slot, double ease) =>
       math.min(kCourseLongSet, step.secondsOf(slot) * math.pow(kEaseStep, 2 * ease)).toDouble();
 
-  int _restOf(CourseStep step, double ease) => (step.rest + restBy - kEaseRest * ease)
-      .round()
-      .clamp(kCourseShortRest, kCourseMostRest[math.min(step.part, kCourseMostRest.length - 1)]);
+  int _restOf(CourseStep step, double ease, {BreakKind? kind}) {
+    final lifts = kind == BreakKind.lift || kind == BreakKind.bigLift;
+    final own = lifts && step.inPart % 4 != 1 ? kCourseRest : step.rest;
+    final usual = own - kEaseRest * ease;
+    return ((lifts ? math.max(kCourseShortRest, usual) : usual) + _restShift(kind))
+        .round()
+        .clamp(kCourseCutRest, restMost(step));
+  }
+
+  int _restShared(BreakKind? kind) => kind == BreakKind.bigLift ? math.max(0, restBy) : restBy;
+
+  int _restShift(BreakKind? kind) => (_restShared(kind) + (cutBy[kind] ?? 0)).clamp(-kRestShift, kRestShift);
+
+  bool cutsShort(BreakKind kind) => _restShift(kind) < 0;
+
+  int restMost(CourseStep step) => kCourseMostRest[math.min(step.part, kCourseMostRest.length - 1)];
+
+  bool cutBreaks(BreakKind kind) {
+    if (_restShift(kind) <= -kRestShift) return false;
+    cutBy[kind] = math.max(-kRestShift - _restShared(kind), (cutBy[kind] ?? 0) - kRestChange);
+    return true;
+  }
+
+  bool easeBreaks(BreakKind kind, int by) {
+    final cut = cutBy[kind] ?? 0;
+    if (cut >= 0) return false;
+    cut + by < 0 ? cutBy[kind] = cut + by : cutBy.remove(kind);
+    return true;
+  }
+
+  void waitLonger() => restBy = math.min(kRestShift, restBy + kRestChange);
 
   CourseStep _stepAt(int n) {
     var m = n;
@@ -378,7 +411,7 @@ class Course {
 
   int restAt(int n) => restOf(stepAt(n), n);
 
-  int restOf(CourseStep step, int n) => _restOf(step, easeAt(n));
+  int restOf(CourseStep step, int n, {BreakKind? kind}) => _restOf(step, easeAt(n), kind: kind);
 
   double secondsAt(int n, CourseSlot slot, {double? own, double? mainOwn, String? id, int? base, bool known = true}) {
     final other = own == null || mainOwn == null || own <= 0 ? 1.0 : (mainOwn / own) * (mainOwn / own);
@@ -660,6 +693,7 @@ class Course {
         if (size > 0) 'size': size,
         if (once != 0) 'once': once,
         if (restBy != 0) 'rest': restBy,
+        if (cutBy.isNotEmpty) 'cutBy': {for (final MapEntry(key: kind, value: by) in cutBy.entries) kind.name: by},
         if (back > 0) 'back': back,
         if (goal > 0) 'goal': goal,
         'row': rowsFrom,
@@ -667,6 +701,7 @@ class Course {
         if (off) 'off': true,
         if (brisk) 'brisk': true,
         if (waited) 'waited': true,
+        if (fits) 'fits': true,
         if (names.isNotEmpty) 'names': {for (final MapEntry(key: n, value: kind) in names.entries) '$n': kind.index},
         if (eases.isNotEmpty) 'ease': [for (final e in eases) [e.from, e.by, ?e.steps]],
         if (shifts.isNotEmpty) 'shift': [for (final s in shifts) [s.after, s.by]],
@@ -743,13 +778,14 @@ class Course {
       ..same = math.max(0, n('same'))
       ..size = x('size').clamp(0, 2).toDouble()
       ..once = x('once').clamp(-2, 2).toDouble()
-      ..restBy = n('rest').clamp(-15, 45)
+      ..restBy = n('rest').clamp(-15, kRestShift)
       ..back = n('back').clamp(0, kBackWorkouts)
       ..goal = math.max(0, n('goal'))
       ..parts = math.max(0, n('parts'))
       ..off = raw['off'] == true
       ..brisk = raw['brisk'] == true
       ..waited = raw['waited'] == true
+      ..fits = raw['fits'] == true || n('n') == 0
       ..left = [...list('left').whereType<String>()]
       ..spot = raw['spot'] is String ? raw['spot'] as String : ''
       ..due = near('due')
@@ -799,6 +835,10 @@ class Course {
     }
     course.soft.addAll([for (final t in list('soft')) ?DateTime.tryParse('$t')].take(_softMost));
     course.felts.addAll([for (final f in list('felt')) if (f is num && f.isFinite) f.toInt().clamp(-1, 1)].take(3));
+    final cuts = map('cutBy');
+    for (final kind in BreakKind.values) {
+      if (cuts[kind.name] case final num by) course.cutBy[kind] = whole(by).clamp(-2 * kRestShift, 0);
+    }
     for (final MapEntry(:key, :value) in map('skips').entries) {
       if (key is String && value is num) course.skips[key] = whole(value);
     }

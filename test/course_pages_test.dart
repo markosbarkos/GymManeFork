@@ -627,7 +627,7 @@ void main() {
       fit
         ..goHome()
         ..courseYes(CourseSay.normal);
-      final rests = {for (final m in fit.courseToday()) m.rest}.toList()..sort();
+      final rests = fit.courseBreaks(fit.courseToday()).toList()..sort();
       await show(tester);
       await tap(tester, find.bySemanticsLabel(t.whatsInIt));
       expect(find.text(rests.length == 1 ? '${rests.first} s break after each set' : '${rests.first} to ${rests.last} s break after each set'),

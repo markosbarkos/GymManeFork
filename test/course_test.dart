@@ -13,6 +13,7 @@ import 'package:gymmane/models/sleep_night.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/widgets/guide_kit.dart';
 
 final _noon = DateTime(2026, 6, 15, 12);
 
@@ -173,7 +174,7 @@ void main() {
         for (var i = 0; i < 80; i++) {
           c.finish(result(answer: f), pace: 1, now: _noon);
           for (final n in [c.step, c.step + 7, c.step + 90]) {
-            expect(c.restAt(n), inInclusiveRange(60, 120));
+            expect(c.restAt(n), inInclusiveRange(30, 120));
             for (final slot in CourseSlot.values) {
               expect(c.secondsAt(n, slot), inInclusiveRange(10, 60));
             }
@@ -433,28 +434,28 @@ void main() {
       expect((fit.courseDay, fit.today.title), (CourseDay.ask, 'Ready to train again?'));
     });
 
-    test('every new move shows its three steps first, and a new exercise asks if you are ready', () {
-      fit
-        ..finishSetup()
-        ..startCourse();
+    test('every new move shows its three steps first, a known one asks if you are ready', () {
+      fit.finishSetup();
+      fit.course!.learned.add('vertical-row');
+      fit.startCourse();
       expect((fit.guide!.phase, fit.guide!.seconds), (Phase.learn, 20));
       fit.guideSkip();
       expect((fit.guide!.phase, fit.guide!.counted), (Phase.work, true));
       fit.guideSkip();
-      expect((fit.guide!.phase, fit.guide!.seconds), (Phase.rest, 75));
-      tick(75);
-      expect((fit.guide!.phase, fit.guide!.left), (Phase.again, 10));
+      expect((fit.guide!.phase, fit.guide!.seconds), (Phase.rest, 15));
+      tick(15);
+      expect((fit.guide!.phase, fit.guide!.left), (Phase.again, 5));
       fit.guideWait(30);
       expect((fit.guide!.phase, fit.guide!.seconds), (Phase.rest, 30));
       tick(30);
       expect(fit.guide!.phase, Phase.again);
       tick(10);
-      expect(fit.guide!.phase, Phase.learn);
-      tick(20);
       expect((fit.guide!.phase, fit.currentExercise!.id), (Phase.work, 'vertical-row'));
       fit.guideSkip();
+      expect((fit.guide!.phase, fit.guide!.own), (Phase.learn, 1), reason: 'the steps of a new move are the break');
+      expect(guideLine(fit.guide!, fit.currentExercise!, fit.session!.currentIndex), 'Rest · New move');
       fit.guideSkip();
-      expect(fit.guide!.phase, Phase.learn, reason: 'who skips the break is ready');
+      expect(fit.guide!.phase, Phase.work, reason: 'who goes on is ready');
       expect(fit.session!.course!.tough, {'vertical-row': 1});
     });
 
@@ -657,7 +658,7 @@ void main() {
       fit.finishSetup();
       fit.course!.step = 47;
       final long = fit.secondsFor(fit.coursePlan().exercises);
-      expect(long, greaterThan(1500));
+      expect(long, greaterThan(1200));
       fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 600, to: 620)]]));
       final short = fit.coursePlan();
       expect(fit.secondsFor(short.exercises), lessThanOrEqualTo(1200));
@@ -771,7 +772,7 @@ void main() {
       final c = fit.course!;
       expect((c.easeAt(kPartSteps), c.easeAt(kPartSteps + 1)), (-2, -1.5));
       final first = fit.courseToday().first;
-      expect((first.sets, first.seconds, first.rest), (1, 17, 90));
+      expect((first.sets, first.seconds, first.rest), (1, 17, 35));
       c
         ..step = 95
         ..best = 95
@@ -1302,7 +1303,8 @@ void main() {
               expect(canDoWith(m.ex, items, spot), isTrue, reason: '$spot $n ${m.ex.name}');
               expect(m.sets, inInclusiveRange(1, 5));
               expect(m.seconds, inInclusiveRange(10, 60));
-              expect(m.rest, inInclusiveRange(60, 120));
+              expect(m.rest, inInclusiveRange(15, 90));
+              expect(m.rest % 5, 0);
             }
           }
         }

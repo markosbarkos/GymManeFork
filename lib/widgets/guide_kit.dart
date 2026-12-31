@@ -68,7 +68,7 @@ String guideLine(GuideClock g, SessionExercise e, int at) {
     case Phase.ready:
       return t.getReady;
     case Phase.learn:
-      return t.newMove;
+      return g.own < 0 ? t.newMove : '${t.circuitRest} · ${t.newMove}';
     case Phase.again:
       return t.nextMove(e.name);
     case Phase.turn:

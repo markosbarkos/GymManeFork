@@ -15,6 +15,7 @@ class SessionSet {
   bool passed = false;
   int? work;
   int? aim;
+  int? full;
   SetSpan? span;
   SetKind kind;
   double? rpe;
@@ -44,7 +45,8 @@ class SessionSet {
   SessionSet copy({bool done = false}) =>
       SessionSet(reps, weight, done, kind: kind, rpe: rpe, sec: sec, km: km, repsR: repsR, goal: goal)
         ..work = work
-        ..aim = aim;
+        ..aim = aim
+        ..full = full;
 
   Map<String, dynamic> toJson() => {
         'r': reps,
@@ -56,6 +58,7 @@ class SessionSet {
         if (passed) 'p': true,
         if (work != null) 'wk': work,
         if (aim != null) 'am': aim,
+        if (full != null) 'fu': full,
         if (span case final s?) 'at': spanJson(s),
         if (kind != SetKind.normal) 'k': kind.index,
         if (rpe != null) 'e': rpe,
@@ -81,6 +84,7 @@ class SessionSet {
         ..passed = j['p'] as bool? ?? false
         ..work = (j['wk'] as num?)?.toInt()
         ..aim = (j['am'] as num?)?.toInt()
+        ..full = (j['fu'] as num?)?.toInt()
         ..span = spanFrom(j['at']);
 }
 
@@ -124,6 +128,8 @@ class SessionExercise {
 
 enum EndWhy { hard, time, sick, just }
 
+enum BreakKind { easy, hard, lift, bigLift }
+
 class CourseRun {
   CourseRun(this.step, this.sets, this.day, {Map<String, String>? bases, Map<String, double>? kg})
       : bases = {...?bases},
@@ -135,8 +141,8 @@ class CourseRun {
   final Map<String, String> bases;
   final Map<String, double> kg;
   final Map<String, int> tough = {};
-  int rests = 0;
-  int cuts = 0;
+  final Map<BreakKind, (int, int)> breaks = {};
+  final Set<BreakKind> longer = {};
   bool eased = false;
 
   Map<String, dynamic> toJson() => {
@@ -146,8 +152,9 @@ class CourseRun {
         'b': bases,
         if (kg.isNotEmpty) 'kg': kg,
         if (tough.isNotEmpty) 't': tough,
-        if (rests > 0) 'r': rests,
-        if (cuts > 0) 'c': cuts,
+        if (breaks.isNotEmpty)
+          'bk': {for (final MapEntry(key: kind, value: (rests, cuts)) in breaks.entries) kind.name: [rests, cuts]},
+        if (longer.isNotEmpty) 'bl': [for (final kind in longer) kind.name],
         if (eased) 'e': true,
       };
 
@@ -156,7 +163,7 @@ class CourseRun {
     final day = DateTime.tryParse('${raw['d']}');
     if (day == null) return null;
     int n(String k) => raw[k] is num ? (raw[k] as num).toInt() : 0;
-    final bases = raw['b'], kg = raw['kg'], tough = raw['t'];
+    final bases = raw['b'], kg = raw['kg'], tough = raw['t'], breaks = raw['bk'], longer = raw['bl'];
     return CourseRun(n('s'), n('n'), day, bases: {
       if (bases is Map)
         for (final e in bases.entries)
@@ -166,9 +173,17 @@ class CourseRun {
         for (final MapEntry(:key, :value) in kg.entries)
           if (key is String && value is num && value.isFinite) key: value.toDouble(),
     })
-      ..rests = n('r')
-      ..cuts = n('c')
       ..eased = raw['e'] == true
+      ..breaks.addAll({
+        if (breaks is Map)
+          for (final kind in BreakKind.values)
+            if (breaks[kind.name] case [final num rests, final num cuts]) kind: (rests.toInt(), cuts.toInt()),
+      })
+      ..longer.addAll([
+        if (longer is List)
+          for (final kind in BreakKind.values)
+            if (longer.contains(kind.name)) kind,
+      ])
       ..tough.addAll({
         if (tough is Map)
           for (final e in tough.entries)

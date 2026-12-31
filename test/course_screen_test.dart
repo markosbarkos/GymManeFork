@@ -166,6 +166,7 @@ void main() {
       var now = DateTime.now();
       guideNow = () => now;
       await show(tester, size);
+      fit.course!.learned.add('assisted-squat');
       await tap(tester, key(t.startWorkout));
       expect(fit.guide!.phase, Phase.learn);
       expect(find.text(t.newMove), findsOneWidget);
