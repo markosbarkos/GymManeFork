@@ -1,0 +1,112 @@
+new_task=0x10000000
+from_icon=0x10200000
+to_the_open_one=0x34000000
+
+pages() { shell dumpsys activity activities | grep -E '^ *\* Hist' | grep -E "$app/(\.|$app\.)(MainActivity|Icon[A-Z][A-Za-z]*) " | grep -oE 'ActivityRecord\{[0-9a-f]+' | sort -u | wc -l; }
+in_front() { shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'; }
+born() { value .born; }
+
+icon() { shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f $from_icon -n "$app/.IconDefault" > /dev/null; sleep "${1:-3}"; }
+shared() { shell "am start -f $new_task -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '$1' -n $app/.IncomingActivity" > /dev/null; sleep 3; }
+sticker() { shell am start -f $new_task -a android.nfc.action.NDEF_DISCOVERED -d gymmane://today -n "$app/.IncomingActivity" > /dev/null; sleep 3; }
+reminder() { shell am start -f $new_task -a SELECT_NOTIFICATION -c android.intent.category.INFO -n "$app/.IncomingActivity" > /dev/null; sleep 3; }
+tile() { shell am start -f $to_the_open_one -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$app/.MainActivity" --es gymmane_open today > /dev/null; sleep 3; }
+shortcut() { shell am start -f 0x1000C000 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$app/.MainActivity" --es gymmane_open play > /dev/null; sleep "${1:-6}"; }
+
+one() {
+  local many top
+  many=$(pages)
+  top=$(in_front)
+  if [ "$many" = 1 ]; then right "$1: the app is open once"; else
+    wrong "$1: the app is open $many times" "$top"
+    shell dumpsys activity activities | grep -E '^ *\* (Hist|Task)' | cut -c1-200 | head -12
+  fi
+  case "$top" in *"$app"*) ;; *) echo "       in front: $top" ;; esac
+}
+
+same() {
+  local now
+  now=$(born)
+  [ "$now" = "$2" ] && right "$1: it did not start again" || wrong "$1: it started again" "$2, now $now"
+}
+
+cover() {
+  ask cover > /dev/null
+  sleep 2.5
+  case "$(in_front)" in *"$app"*) wrong "a page of Android opens over the app" "$(in_front)" ;; *) echo "       on top: $(in_front | grep -oE '[a-z.]+/[A-Za-z.]+' | head -1)" ;; esac
+}
+
+in_view() { case "$(in_front)" in *"$app"*) right "$1: the app is in front" ;; *) wrong "$1: the app is not in front" "$(in_front)" ;; esac; }
+
+fresh() {
+  shell am force-stop "$app"
+  sleep 1
+  icon 12
+}
+
+say "This version"
+shell settings put system screen_off_timeout 1800000
+put "$now"
+open_app "first start" 50 || exit 1
+
+for way in icon shared sticker reminder tile; do
+  say "While the app is open: $way"
+  fresh
+  here
+  was=$(born)
+  home
+  sleep 1.5
+  "$way" hello
+  in_view "$way"
+  one "$way"
+  same "$way" "$was"
+
+  say "With a page of Android on top: $way"
+  fresh
+  was=$(born)
+  cover
+  home
+  sleep 1.5
+  "$way" hello
+  one "$way over a page"
+  [ "$way" = icon ] || in_view "$way over a page"
+  same "$way over a page" "$was"
+
+  say "And the icon after that"
+  back
+  cover
+  home
+  sleep 1.5
+  icon
+  one "the icon after $way"
+  back 2
+  in_view "Back after $way leads into the app"
+  same "the icon after $way" "$was"
+
+  say "First start: $way"
+  shell am force-stop "$app"
+  sleep 1
+  "$way" hello
+  sleep 9
+  in_view "first start by $way"
+  one "first start by $way"
+  was=$(born)
+  cover
+  home
+  sleep 1.5
+  icon
+  one "the icon after a first start by $way"
+  same "the icon after a first start by $way" "$was"
+  must still_open "$way"
+done
+
+say "The shortcut"
+fresh
+shortcut 12
+until_is "the shortcut starts the workout" '.live' 10
+one "the shortcut"
+done_before=$(value .elapsed)
+shortcut 12
+until_is "again: the same workout goes on" ".live and .elapsed >= ${done_before:-0}" 10
+one "the shortcut again"
+no_errors "The ways in"

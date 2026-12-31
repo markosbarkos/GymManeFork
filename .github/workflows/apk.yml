@@ -19,7 +19,7 @@ on:
         description: Which check to run on the phone
         type: choice
         default: everything
-        options: [everything, workout, pages, coach, drawings]
+        options: [everything, workout, pages, coach, drawings, ways]
       show:
         description: Also write the pictures into the log, for an agent that cannot download them
         type: boolean
@@ -212,7 +212,7 @@ jobs:
       fail-fast: false
       matrix:
         kind: ${{ fromJSON(inputs.only == 'everything'
-          && '["workout","pages","coach","drawings","update","slow"]'
+          && '["workout","pages","coach","drawings","ways","update","slow"]'
           || format('["{0}"]', inputs.only)) }}
     env:
       KIND: ${{ matrix.kind }}

@@ -14,6 +14,7 @@ A second, deeper bug hunt by several agents, each with its own part of the app. 
 - Profile: the picture stays in its place when the page is pulled down. "Copy request" is no longer half grey.
 - The shake builder and the shake recipes open smoothly.
 - Workouts, food, backups, sync, double taps and memory: many smaller faults, each with its own test.
+- New check on the Android test phone (`ways`): every way into the app must find the one that is already open.
 
 ## 2026-12-31 · version 1.1.1+29 · Claude (QA audit)
 

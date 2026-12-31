@@ -181,7 +181,7 @@ if [ "$kind" = slow ]; then
   exit "$failed"
 fi
 
-if [ "$kind" = workout ] || [ "$kind" = pages ] || [ "$kind" = coach ] || [ "$kind" = drawings ]; then
+if [ "$kind" = workout ] || [ "$kind" = pages ] || [ "$kind" = coach ] || [ "$kind" = drawings ] || [ "$kind" = ways ]; then
   . "$(dirname "$0")/helpers.sh"
   . "$(dirname "$0")/${kind}_check.sh"
   exit "$failed"

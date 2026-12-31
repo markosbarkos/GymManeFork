@@ -67,9 +67,17 @@ void _answer() {
           'words' => _words().join(' | '),
           'play' => _play(),
           'played' => _played,
+          'cover' => _cover(),
           _ => _where(what),
         });
   });
+}
+
+final _born = DateTime.now().millisecondsSinceEpoch;
+
+String _cover() {
+  unawaited(const MethodChannel('gymmane/device').invokeMethod<Object?>('pickSound', {'current': null}));
+  return 'asked';
 }
 
 void _say(String id, String answer) {
@@ -85,6 +93,7 @@ Map<String, Object?> _state() {
   final s = fit.session, g = fit.guide, last = fit.sessions.lastOrNull;
   final sets = [for (final e in s?.exercises ?? const []) ...e.sets];
   return {
+    'born': _born,
     'route': fit.route,
     'step': fit.trainStep,
     'muscles': fit.selectedMuscles.join(','),
