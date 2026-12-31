@@ -1010,8 +1010,8 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   void wakeBand({bool asked = false}) {
     if (!onAndroid || (!xiaomiOn && bandLastAt == null)) return;
     final now = DateTime.now(), last = bandLastAt, woken = _bandWoken;
-    if (!asked && last != null && now.difference(last).inMinutes < 10) return;
-    if (woken != null && now.difference(woken).inMinutes < (asked ? 1 : 5)) return;
+    if (!asked && last != null && now.difference(last).inMinutes.abs() < 10) return;
+    if (woken != null && now.difference(woken).inMinutes.abs() < (asked ? 1 : 5)) return;
     _bandWoken = now;
     unawaited(XiaomiAccount.wake());
   }
@@ -1038,7 +1038,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       await Future.wait([
         refreshSteps(),
         refreshHealth().then((_) => wakeBand(asked: true)),
-        start ? startXiaomi() : refreshXiaomi(force: asked || before == null || now.difference(before) >= _calm),
+        start ? startXiaomi() : refreshXiaomi(force: asked || before == null || now.difference(before).abs() >= _calm),
       ]);
     } finally {
       if (healthBusy) {
@@ -1167,7 +1167,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
 
   bool _within(DateTime? at, int minutes) {
     final now = DateTime.now();
-    return at != null && dayOf(at) == dayOf(now) && now.difference(at).inMinutes < minutes;
+    return at != null && dayOf(at) == dayOf(now) && now.difference(at).inMinutes.abs() < minutes;
   }
 
   Future<void> refreshHealth({bool quick = false}) => _healthRunning ??= () async {

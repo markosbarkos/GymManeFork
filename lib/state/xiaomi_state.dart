@@ -195,7 +195,7 @@ mixin XiaomiState on FitCore {
     if (sync == null && xiaomiOn && !xiaomiAgain && onAndroid) return startXiaomi();
     if (sync == null || xiaomiAgain) return Future.value();
     final tried = _xiaomiTried;
-    if (!force && tried != null && DateTime.now().difference(tried) < _rest) return Future.value();
+    if (!force && tried != null && DateTime.now().difference(tried).abs() < _rest) return Future.value();
     return _xiaomiRunning ??= _pullXiaomi(sync, force: force).whenComplete(() => _xiaomiRunning = null);
   }
 
@@ -229,7 +229,7 @@ mixin XiaomiState on FitCore {
   void refreshXiaomiSoon() {
     if (_xiaomiSync == null || xiaomiAgain || (_xiaomiSoon?.isActive ?? false)) return;
     final tried = _xiaomiTried;
-    final left = tried == null ? Duration.zero : _soonAgain - DateTime.now().difference(tried);
+    final left = tried == null ? Duration.zero : _soonAgain - DateTime.now().difference(tried).abs();
     _xiaomiSoon = Timer(left > _upload ? left : _upload, () => refreshXiaomi(force: true));
   }
 

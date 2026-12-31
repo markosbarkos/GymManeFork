@@ -584,7 +584,7 @@ class XiaomiSync {
     }
     final waiting = [
       for (final g in XiaomiHealth.groups.keys)
-        if (force || health.done[g] == null || now.difference(health.done[g]!) >= _again) g,
+        if (force || health.done[g] == null || now.difference(health.done[g]!).abs() >= _again) g,
     ];
     if (waiting.isEmpty) return false;
     XiaomiException? trouble;

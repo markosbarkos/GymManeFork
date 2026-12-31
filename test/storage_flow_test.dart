@@ -21,6 +21,7 @@ import 'package:gymmane/services/media_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/services/rest_alarm.dart';
 import 'package:gymmane/services/xiaomi_cloud.dart';
+import 'package:gymmane/services/xiaomi_health.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:sync/sync.dart';
 
@@ -123,6 +124,20 @@ void main() {
       expect(fit.stepsByDay, steps, reason: 'restored after $wait ms');
       expect(fit.xiaomi.days[HealthMetric.heartRate], hasLength(heart), reason: 'restored after $wait ms');
     }
+  });
+
+  test('QA-116 the band is read again after the clock of the phone had been ahead', () async {
+    final x = FakeXiaomi(DateTime.now());
+    XiaomiCloud.web = x.send;
+    rig.keys = jsonEncode(x.keys.toJson());
+    await fit.startXiaomi();
+    final ahead = DateTime.now().add(const Duration(days: 40));
+    fit.xiaomi.done.updateAll((_, _) => ahead);
+    final noon = day(1).add(const Duration(hours: 12));
+    x.put('steps', noon, {'steps': 1234, 'time': noon.millisecondsSinceEpoch ~/ 1000});
+    final sync = XiaomiSync(XiaomiCloud(x.keys, keep: (_) async {}), fit.xiaomi);
+    expect(await sync.pull(DateTime.now()), isTrue);
+    expect(fit.xiaomi.steps, {key(1): 1234});
   });
 
   test('QA-114 steps of the weeks in which the app stayed closed are read later', () async {
