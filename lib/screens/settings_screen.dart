@@ -408,7 +408,7 @@ class SettingsScreen extends StatelessWidget {
         ];
       case 'home':
         return [
-          HomeCardsPanel(),
+          HomeCardsPanel(found: (label, row) => _Flash(label: label, child: row)),
           const SizedBox(height: 14),
           _card(gc, [
             if (fit.stepsAvailable)
@@ -430,7 +430,7 @@ class SettingsScreen extends StatelessWidget {
             const ServerCard(),
             const SizedBox(height: 12),
           ],
-          ImportCard(onTap: () => _openImportApps(context)),
+          _Flash(label: t.importFromApp, child: ImportCard(onTap: () => _openImportApps(context))),
           const SizedBox(height: 12),
           _linkGroup(gc, [
               (PhosphorIconsRegular.fileCsv, t.exportCsv, () => _exportCsv(context)),
@@ -601,10 +601,8 @@ class SettingsScreen extends StatelessWidget {
         (t.toastSoundSetting, PhosphorIconsRegular.bellSimple),
       ]),
       _Category('home', PhosphorIconsRegular.house, _sectionTitle('home'), [
-        (t.focusCard, PhosphorIconsRegular.target),
-        (t.homeRecommended, PhosphorIconsRegular.sparkle),
-        (t.homeRoutines, PhosphorIconsRegular.folders),
-        (t.homeWeekStats, PhosphorIconsRegular.chartBar),
+        for (final (label, _, _) in homeCardRows()) (label, PhosphorIconsRegular.house),
+        if (fit.homeCards.length > 1) (t.homeOrderRow, PhosphorIconsRegular.arrowsDownUp),
         (health(t.stepsSetting), PhosphorIconsRegular.footprints),
         (t.healthSetting, PhosphorIconsRegular.heartbeat),
         (t.nutritionBeta, PhosphorIconsRegular.forkKnife),

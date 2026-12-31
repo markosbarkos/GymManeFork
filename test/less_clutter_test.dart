@@ -14,6 +14,7 @@ import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/body_rulers.dart';
+import 'package:gymmane/widgets/home_cards_panel.dart';
 import 'package:gymmane/widgets/ui_kit.dart' show Pressable, RoundAction, SheetTitle, measured;
 import 'package:gymmane/widgets/when_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -72,6 +73,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(fit.route, 'preferences/general');
     expect(find.text(t.dayStartSetting), findsOneWidget);
+  });
+
+  testWidgets('QA-133 the search in Settings knows every row of the Home page, by its name there', (tester) async {
+    for (final id in kHomeBlocks) {
+      if (!fit.homeCards.contains(id)) fit.toggleHomeCard(id);
+    }
+    await open(tester, 'preferences/home');
+    final panel = find.byType(HomeCardsPanel);
+    final rows = [for (final (page, label) in const SettingsScreen().searchRows) if (page == 'home') label];
+    for (final (label, _, _) in homeCardRows()) {
+      expect(rows, contains(label));
+      expect(find.descendant(of: panel, matching: find.text(label)), findsOneWidget);
+    }
+    expect(rows, contains(t.homeOrderRow));
+    for (final label in rows) {
+      if (label == health(t.stepsSetting) || label == t.healthSetting) continue;
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('recovery is a switch under Home', (tester) async {
@@ -235,7 +256,7 @@ void main() {
     tester.view.physicalSize = const Size(384 * 3, 832 * 3);
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text(t.trainReminder));
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(t.reminderFixed));
     await tester.pump(const Duration(seconds: 1));
     final pencil = tester.getRect(find.byWidgetPredicate((w) => w is RoundAction && w.label == t.reminderExactTime));
