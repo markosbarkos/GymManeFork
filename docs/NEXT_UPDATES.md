@@ -89,7 +89,7 @@ Now: "Ready to train" judges with a number and conditions. Wanted, approved as a
 ### 14. A new course page
 Now: a long line of steps, boring and not structured well. Wanted, approved as a demo:
 - on top today's workout: swipe through the exercises, the drawings move, dots below, "Start workout" opens the normal workout screen
-- one path with the five levels (Start, Base, Build, Grow, Advanced): Done, Now with a bar, Later; a tap opens the exercises of that level
+- one path with the five levels (Start, Base, Build, Grow, Advanced): Done, Now with a bar, Later; a tap opens the exercises of that level with their reps or seconds, from the real plan of that part
 - short modern words, nothing twice
 
 `lib/screens/course_screen.dart`, `lib/widgets/course_sheets.dart`.
