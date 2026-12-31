@@ -412,8 +412,7 @@ class _DayDot extends StatelessWidget {
   }
 }
 
-Widget _sheetFrame(BuildContext context, List<Widget> children, {double heightFactor = 0}) {
-  final gc = context.gc;
+Widget _sheetBox(BuildContext context, Widget Function(EdgeInsets side) inside, {double heightFactor = 0}) {
   final pad = sheetPad(context, bottom: 18);
   return Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -421,18 +420,44 @@ Widget _sheetFrame(BuildContext context, List<Widget> children, {double heightFa
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
       height: heightFactor > 0 ? MediaQuery.of(context).size.height * heightFactor : null,
       padding: EdgeInsets.only(top: pad.top, bottom: pad.bottom),
-      decoration: sheetDecoration(gc),
-      child: SheetScroll(
-        padding: EdgeInsets.only(left: pad.left, right: pad.right),
+      decoration: sheetDecoration(context.gc),
+      child: ClipRect(
+        clipper: const _SidesOnly(),
+        child: inside(EdgeInsets.only(left: pad.left, right: pad.right)),
+      ),
+    ),
+  );
+}
+
+Widget _sheetFrame(BuildContext context, List<Widget> children, {double heightFactor = 0}) => _sheetBox(
+      context,
+      (side) => SheetScroll(
+        padding: side,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [const SheetHandle(), const SizedBox(height: 16), ...children],
         ),
       ),
-    ),
-  );
-}
+      heightFactor: heightFactor,
+    );
+
+Widget _sheetSlivers(BuildContext context, ScrollController scroll, List<Widget> slivers) => _sheetBox(
+      context,
+      (side) => ScrollFade(
+        controller: scroll,
+        child: CustomScrollView(
+          controller: scroll,
+          shrinkWrap: true,
+          slivers: [
+            const SliverToBoxAdapter(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [SheetHandle(), SizedBox(height: 16)]),
+            ),
+            for (final sliver in slivers) SliverPadding(padding: side, sliver: sliver),
+          ],
+        ),
+      ),
+    );
 
 Future<T?> _sheet<T>(BuildContext context, WidgetBuilder builder, {Place place = Place.food}) => showAppSheet<T>(
       context: context,
