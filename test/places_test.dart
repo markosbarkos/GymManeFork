@@ -191,6 +191,28 @@ void main() {
     fit.persistNow();
   });
 
+  testWidgets('QA-130 "Other" with a dumbbell you have already keeps it', (tester) async {
+    final id = fit.addPlace('Home', equipment: {'Dumbbell'});
+    fit.toggleDumbbell(id, 20);
+    fit.goPlaces();
+    await tester.pumpWidget(_host(PlacesScreen.new));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.placeDumbbells));
+    await tester.pumpAndSettle();
+    for (final typed in ['20', '21,5']) {
+      await tester.ensureVisible(find.bySemanticsLabel(t.dumbbellOther));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(t.dumbbellOther));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), typed);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(fit.places.single.dumbbells, [20.0, 21.5]);
+    await fit.persistNow();
+  });
+
   testWidgets('the empty screen offers the three starters', (tester) async {
     fit.goPlaces();
     await tester.pumpWidget(_host(PlacesScreen.new));

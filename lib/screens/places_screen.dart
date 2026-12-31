@@ -361,7 +361,9 @@ class PlacesScreen extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: () async {
             final v = await askNumber(context, title: t.dumbbellOther, initial: '', decimal: true);
-            if (v != null && v > 0) fit.toggleDumbbell(place.id, fit.fromDisplayWeight(v));
+            if (v == null || v <= 0) return;
+            final kg = fit.fromDisplayWeight(v), now = fit.places.where((p) => p.id == place.id).firstOrNull;
+            if (now != null && !fit.ownsDumbbell(now, kg)) fit.toggleDumbbell(now.id, kg);
           },
           child: Container(
             width: 52,
