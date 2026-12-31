@@ -332,7 +332,7 @@ class _FastLength extends StatefulWidget {
 class _FastLengthState extends State<_FastLength> {
   late int _hours = fit.fastGoalHours;
   final DateTime? _running = fit.fastStart;
-  final DateTime? _meal = fit.lastMealAt;
+  final DateTime? _meal = switch (fit.lastMealAt) { null => null, final at => fit.fastStartFrom(at) };
   bool _fromMeal = false;
   Timer? _tick;
 

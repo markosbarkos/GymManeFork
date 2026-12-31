@@ -1393,6 +1393,17 @@ void main() {
       expect(names(Meal.lunch), isEmpty);
     });
 
+    test('undo the second of two after the first went to another day', () {
+      final first = fit.logRecipe(dish, meal: Meal.lunch);
+      for (final e in first) {
+        fit.moveEntryToDay(e.id, shiftDays(todayDate(), -1));
+      }
+      fit.undoLogged(fit.logRecipe(dish, meal: Meal.lunch), guide: dish.name);
+      expect(names(Meal.lunch), isEmpty);
+      fit.setNutritionDay(shiftDays(todayDate(), -1));
+      expect(names(Meal.lunch), [dish.name]);
+    });
+
     test('a dish that was taken out again can be suggested again', () {
       fit.setNutritionGoals(const NutritionGoals(kcal: 2400, protein: 150));
       final first = fit.mealsThatFit(Meal.lunch).first;

@@ -1016,7 +1016,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     }
     if (guide.isNotEmpty && added.isNotEmpty) {
       final day = _dk(added.first.at);
-      final left = {for (final e in entriesOn(added.first.at)) e.id};
+      final left = {for (final e in foodLog) e.id};
       mealGuides.removeWhere((g) =>
           g.day == day && g.meal == added.first.meal && g.name == guide && !g.entries.any(left.contains));
     }
@@ -2068,16 +2068,20 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     return last;
   }
 
-  void startFast({DateTime? at}) {
+  DateTime fastStartFrom(DateTime at) {
     final now = DateTime.now();
-    var start = at ?? now;
+    var start = at;
     if (start.isAfter(now)) start = now;
     final floor = now.subtract(const Duration(hours: 48));
     if (start.isBefore(floor)) start = floor;
     for (final r in fasts) {
       if (start.isBefore(r.end) && !r.end.isAfter(now)) start = r.end;
     }
-    fastStart = start;
+    return start;
+  }
+
+  void startFast({DateTime? at}) {
+    fastStart = fastStartFrom(at ?? DateTime.now());
     _syncFast();
     _persist();
     notifyListeners();
