@@ -68,7 +68,7 @@ void main() {
       expect(fit.sessions.single.exercises.map((e) => e.id), [bench, bench]);
     });
 
-    test('QA-112 joining keeps the band numbers and the body weight of that day', () {
+    test('QA-109e joining keeps the band numbers and the body weight of that day', () {
       final mine = fit.addCustomExercise(name: 'My pull', primary: 'back', equipment: 'Bodyweight');
       final pullUp = idOf('Pull-up');
       fit.bodyweight.addAll([

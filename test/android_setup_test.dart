@@ -21,7 +21,7 @@ void main() {
     expect(start, contains('setUncaughtExceptionHandler'));
   });
 
-  test('QA-111 other apps, stickers and links reach the one app that is open, never a second copy of it', () {
+  test('QA-109d other apps, stickers and links reach the one app that is open, never a second copy of it', () {
     final parts = [
       for (final m in RegExp(r'<(activity|activity-alias)\s[^>]*?>.*?</\1>', dotAll: true).allMatches(manifest)) m[0]!,
     ];

@@ -72,7 +72,7 @@ void main() {
         true);
   });
 
-  test('QA-112 a workout after midnight counts on its own day everywhere', () {
+  test('QA-109e a workout after midnight counts on its own day everywhere', () {
     dayCutoffHour = 4;
     addTearDown(() => dayCutoffHour = 0);
     final eve = DateTime(2026, 5, 9), next = DateTime(2026, 5, 10);

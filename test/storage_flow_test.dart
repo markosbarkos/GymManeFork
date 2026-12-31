@@ -84,7 +84,7 @@ void main() {
     });
   });
 
-  test('QA-114 the hourly job leaves the data, the fast and its alert alone, and the app takes its find over once', () async {
+  test('QA-109g the hourly job leaves the data, the fast and its alert alone, and the app takes its find over once', () async {
     final noon = day(1).add(const Duration(hours: 12));
     final x = FakeXiaomi(DateTime.now());
     XiaomiCloud.web = x.send;
@@ -143,7 +143,7 @@ void main() {
     expect(fit.stepsOnDay(day(1)), 1500);
   });
 
-  test('QA-115 a fast or a photo reminder that is taken back at once leaves no alert', () async {
+  test('QA-109h a fast or a photo reminder that is taken back at once leaves no alert', () async {
     AndroidFlutterLocalNotificationsPlugin.registerWith();
     const channel = MethodChannel('dexterous.com/flutter/local_notifications');
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -299,7 +299,7 @@ void main() {
     });
   });
 
-  group('Health Connect holds what the history holds (QA-118)', () {
+  group('Health Connect holds what the history holds (QA-109k)', () {
     setUp(() async {
       rig.granted.addAll(['writeWorkouts', 'writeNutrition']);
       await fit.setHcWrite(true);
@@ -404,7 +404,7 @@ void main() {
     }
   });
 
-  test('QA-119 a deleted band workout does not return through the other source', () async {
+  test('QA-109l a deleted band workout does not return through the other source', () async {
     final at = day(1).add(const Duration(hours: 9));
     rig.granted.add('workouts');
     rig.health['workouts'] = (_) => [
@@ -461,7 +461,7 @@ void main() {
       expect(fit.sessions, hasLength(1));
     });
 
-    test('QA-116 two taps on "Sync now" make one backup and both say it worked', () async {
+    test('QA-109i two taps on "Sync now" make one backup and both say it worked', () async {
       fit.completeOnboarding();
       fit.sessions.add(workout(1));
       expect(await Future.wait([b.run(force: true), b.run(force: true)]), [true, true]);
@@ -577,7 +577,7 @@ void main() {
       fit.updateProfile(name: 'Person $seed');
     }
 
-    test('QA-110 a restore or merge that stops at any file leaves nothing half written behind', () async {
+    test('QA-109c a restore or merge that stops at any file leaves nothing half written behind', () async {
       await photos(1);
       final zip = await buildBackupZip();
       fit.resetAllData();
@@ -610,7 +610,7 @@ void main() {
       expect(fit.profile.name, 'Person 1');
     });
 
-    test('QA-110 a photo that does not fit leaves no half file', () async {
+    test('QA-109c a photo that does not fit leaves no half file', () async {
       final path = await rig.file([1, 2, 3, 4]);
       expect(await onFullDisk(0, () => fit.addMoment(path)), isFalse);
       expect(await onFullDisk(0, () => MediaStore.saveBytes('x', 'png', Uint8List(8))), isNull);
@@ -618,7 +618,7 @@ void main() {
       expect(rig.files, isEmpty);
     });
 
-    test('QA-110 files that nothing names are cleared a day later, the others stay', () async {
+    test('QA-109c files that nothing names are cleared a day later, the others stay', () async {
       await photos(1);
       await fit.persistNow();
       final before = rig.files;
@@ -640,7 +640,7 @@ void main() {
     });
   });
 
-  test('QA-117 a shared backup does not stay behind in the app', () async {
+  test('QA-109j a shared backup does not stay behind in the app', () async {
     const channel = MethodChannel('dev.fluttercommunity.plus/share');
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final handed = <List<int>>[];
@@ -661,7 +661,7 @@ void main() {
     expect(Directory(rig.dir.path).listSync(), hasLength(before));
   });
 
-  test('QA-113 steps that arrive while a backup is unpacked do not stop the restore', () async {
+  test('QA-109f steps that arrive while a backup is unpacked do not stop the restore', () async {
     fit.updateProfile(name: 'Backup');
     await fit.addMoment(await rig.file([1, 1]));
     final zip = await buildBackupZip();
