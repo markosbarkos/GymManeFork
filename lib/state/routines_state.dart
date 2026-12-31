@@ -37,6 +37,7 @@ mixin RoutinesState on FitCore, LibraryState {
     if (empty) {
       weeklyPlan.clear();
       planExtras.clear();
+      _dropMoves();
     }
     savedPlans.add(_snapshot(id, n));
     currentPlanId = id;
@@ -49,6 +50,7 @@ mixin RoutinesState on FitCore, LibraryState {
     if (i < 0) return;
     _storeCurrentPlan();
     final p = savedPlans[i];
+    _dropMoves();
     weeklyPlan
       ..clear()
       ..addAll(p.week);
@@ -594,10 +596,12 @@ mixin RoutinesState on FitCore, LibraryState {
     notifyListeners();
   }
 
-  static bool _movedAhead(String key, int weekday) {
+  static bool _movedAhead(String key, [int? weekday]) {
     final day = DateTime.tryParse(key);
-    return day != null && day.weekday == weekday && !day.isBefore(todayDate());
+    return day != null && (weekday == null || day.weekday == weekday) && !day.isBefore(todayDate());
   }
+
+  void _dropMoves([int? weekday]) => planMoves.removeWhere((day, _) => _movedAhead(day, weekday));
 
   String createRoutine([String name = '']) {
     final id = 'r${DateTime.now().microsecondsSinceEpoch}-${_routineSeq++}';
@@ -1178,7 +1182,7 @@ mixin RoutinesState on FitCore, LibraryState {
 
   void assignRoutineToDay(int weekday, String? routineId) {
     planExtras.remove(weekday);
-    planMoves.removeWhere((day, _) => _movedAhead(day, weekday));
+    _dropMoves(weekday);
     if (routineId == null) {
       weeklyPlan.remove(weekday);
     } else {

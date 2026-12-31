@@ -87,6 +87,21 @@ void main() {
       expect(on(today), 'B');
     });
 
+    test('QA-169j another saved week does not keep the moved days of the one before', () {
+      final a = routine('A'), b = routine('B');
+      final today = DateTime.now(), next = day(1);
+      String on(DateTime d) => fit.routinesOn(d).map((r) => r.name).join('+');
+      fit.assignRoutineToDay(today.weekday, a.id);
+      fit.savePlanAs('One');
+      fit.moveRoutineDay(a.id, today, next);
+      fit.savePlanAs('Two', empty: true);
+      expect((on(today), on(next)), ('', ''));
+      fit.assignRoutineToDay(today.weekday, b.id);
+      fit.moveRoutineDay(b.id, today, next);
+      fit.switchPlan(fit.savedPlans.first.id);
+      expect((on(today), on(next)), ('A', ''));
+    });
+
     test('the workout reminder follows a routine moved to another day', () {
       final a = routine('A');
       final today = DateTime.now();
