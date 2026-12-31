@@ -249,6 +249,9 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     return (workouts: workouts, seconds: seconds, sets: sets, volume: volume);
   }
 
+  bool _onlyTimed(String id, LoggedSet s) =>
+      s.reps <= 0 && (s.km ?? 0) <= 0 && modeOf(id).isEmpty && exerciseById(id) != null;
+
   double _setScore(String id, LoggedSet s) {
     if (!s.counts) return 0;
     if ((s.km ?? 0) > 0) return s.km!;
@@ -267,6 +270,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   bool _beats(String id, LoggedSet st, _Best? best) {
     if (best == null || !st.counts || st.reps <= 0 && (st.sec ?? 0) <= 0 && (st.km ?? 0) <= 0) return false;
+    if (_onlyTimed(id, st)) return false;
     if (_onLadder(id, st) && best.front.any((p) => p.$1 >= st.reps && p.$2 >= st.weight - 1e-9)) return false;
     if (_setScore(id, st) > best.score + 1e-9) return true;
     if (isAssisted(id) || st.weight <= 0) return false;
@@ -282,7 +286,8 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   bool _onLadder(String id, LoggedSet st) =>
       st.reps > 0 && st.weight > 0 && (st.km ?? 0) <= 0 && (st.sec ?? 0) <= 0 && !isAssisted(id);
 
-  _Best _raise(String id, LoggedSet st, _Best? best) {
+  _Best? _raise(String id, LoggedSet st, _Best? best) {
+    if (_onlyTimed(id, st)) return best;
     var front = best?.front ?? const <(int, double)>[];
     if (_onLadder(id, st) && !front.any((p) => p.$1 >= st.reps && p.$2 >= st.weight - 1e-9)) {
       front = [
@@ -308,7 +313,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   Set<LoggedSet> _recordSets() {
     final ordered = [...sessions]..sort((a, b) => a.date.compareTo(b.date));
-    final best = <String, _Best>{};
+    final best = <String, _Best?>{};
     final out = Set<LoggedSet>.identity();
     for (final s in ordered) {
       for (final e in s.exercises) {
@@ -407,6 +412,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     healthForget(s);
     _releaseLevel(s, s.exercises.map((e) => e.id));
     persistNow();
+    syncTrainReminder();
     notifyListeners();
   }
 
@@ -446,6 +452,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     }
     _releaseLevel(s, [e.id]);
     persistNow();
+    syncTrainReminder();
     notifyListeners();
   }
 
@@ -859,7 +866,8 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     return math.max(0.0, _assistBodyKg - s.weight) * (1 + s.reps / 30);
   }
 
-  PersonalRecord _record(String id, String name, List<LoggedSet> sets) {
+  PersonalRecord _record(String id, String name, List<LoggedSet> all) {
+    final counted = [for (final s in all) if (!_onlyTimed(id, s)) s], sets = counted.isEmpty ? all : counted;
     double top(double Function(LoggedSet) f) => sets.fold(0.0, (m, s) => math.max(m, f(s)));
     if (isAssisted(id)) {
       final done = sets.where((s) => s.reps > 0).toList();
@@ -1256,7 +1264,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     ..addAll([for (final s in sessions) if (s.deload) ...s.exercises]));
 
   List<({DateTime date, LoggedExercise ex})> _sidedHistory(String id) {
-    final h = exerciseHistory(id);
+    final h = [for (final e in exerciseHistory(id)) if (e.ex.sets.isEmpty || !e.ex.sets.every((s) => _onlyTimed(id, s))) e];
     final want = pickSided ?? sessionSided(id);
     if (want == null) return h;
     final same = [for (final e in h) if (e.ex.sets.any((s) => s.sided) == want) e];
@@ -1861,7 +1869,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   List<double> bestRepsSeries(String id) => [
         for (final p in _oneADay([
           for (final r in exerciseHistory(id).reversed)
-            if (r.ex.workingSets.isNotEmpty)
+            if (r.ex.workingSets.any((s) => s.reps > 0))
               (date: r.date, value: r.ex.workingSets.fold(0, (m, s) => math.max(m, s.reps)).toDouble()),
         ], math.max))
           p.value,

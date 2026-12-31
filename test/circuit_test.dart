@@ -1,8 +1,13 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/circuit.dart';
+import 'package:gymmane/models/workout.dart';
+import 'package:gymmane/screens/circuit_screen.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/widgets/ui_kit.dart' show titleCase;
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -88,5 +93,74 @@ void main() {
     final c = navySeal();
     expect(fit.logCircuit(c, const [], DateTime.now(), DateTime.now()), isNull);
     expect(fit.sessions, isEmpty);
+  });
+
+  test('QA-069b a move done on the timer of a circuit leaves reps, records, goal and weight alone', () {
+    const pushUp = 'I4hDWkc';
+    final bench = fit.matchExerciseByName('Barbell Bench Press')!, now = DateTime.now();
+    LoggedSession on(int day, String id, LoggedSet set) => LoggedSession(
+        now.add(Duration(days: day)), 600, [LoggedExercise(id, id, 'chest', [set, LoggedSet(set.reps, set.weight)])]);
+    fit.sessions.addAll([on(-3, pushUp, LoggedSet(15, 0)), on(-2, bench.id, LoggedSet(8, 60))]);
+    fit.setExerciseGoal(pushUp, 20, null);
+    final c = Circuit('k', 'Mix', steps: [CircuitStep(pushUp), CircuitStep(bench.id), CircuitStep('plank-hold')]);
+    final done = fit.logCircuit(
+        c, [for (var i = 0; i < 3; i++) (step: i, seconds: 40, to: now)], now.subtract(const Duration(minutes: 5)), now)!;
+    expect((done.durationSec, done.setCount, fit.recordsIn(done)), (300, 3, 0));
+    expect(fit.exerciseRecord(pushUp), (id: pushUp, name: '', kind: PrKind.reps, best: 15.0, oneRm: 0.0));
+    expect([fit.goalBest(pushUp), ...fit.bestRepsSeries(pushUp)], [15, 15]);
+    expect(fit.exerciseRecord('plank-hold')!.kind, PrKind.time);
+    fit.startWithExercise(bench.id);
+    expect([for (final st in fit.session!.exercises.single.sets) st.weight], everyElement(60));
+    fit.discardSession();
+    final more = on(0, pushUp, LoggedSet(18, 0));
+    fit.sessions.add(more);
+    expect(fit.recordsIn(more), 1);
+  });
+
+  testWidgets('QA-069c a break in a circuit is not training time, two quick taps start it once', (tester) async {
+    fit.completeOnboarding();
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final c = fit.newCircuit()
+      ..name = 'Short'
+      ..rounds = 1;
+    c.steps.add(CircuitStep('plank-hold', work: 30));
+    fit.saveCircuit(c);
+    await tester.pumpWidget(const GymManeApp());
+    Future<void> wait([int ms = 0]) async {
+      if (ms > 0) await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: ms)));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    fit.goRoutines();
+    await wait();
+    final play = find.bySemanticsLabel(t.circuitStart);
+    await tester.scrollUntilVisible(play, 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(play);
+    await tester.tap(play, warnIfMissed: false);
+    await wait();
+    expect(find.text('Short', skipOffstage: false), findsNWidgets(2), reason: 'the card and one running circuit');
+    await tester.tap(find.bySemanticsLabel(t.skipShort));
+    await wait(1100);
+    await tester.tap(find.bySemanticsLabel(t.livePause));
+    await wait(2500);
+    await tester.tap(find.bySemanticsLabel(t.liveResume));
+    await wait();
+    await tester.tap(find.bySemanticsLabel(t.circuitStop));
+    await wait();
+    await tester.tap(find.text(t.circuitStop).last);
+    await wait();
+    final s = fit.sessions.single;
+    expect(s.name, 'Short');
+    expect(s.durationSec, inInclusiveRange(1, 3));
+    expect(s.exercises.single.sets.single.sec, inInclusiveRange(1, 2));
+    await tester.tap(find.text(titleCase(t.done)).last);
+    await wait();
+    expect(find.byType(CircuitSection), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
   });
 }
