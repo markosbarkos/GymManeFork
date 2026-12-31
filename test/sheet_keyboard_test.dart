@@ -1,6 +1,21 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/l10n/l10n.dart';
+import 'package:gymmane/models/nutrition.dart';
+import 'package:gymmane/screens/nutrition_screen.dart';
+import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/glass.dart';
+import 'package:gymmane/widgets/look_kit.dart';
+import 'package:gymmane/widgets/ui_kit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../tool/robot/filled.dart' show loadFonts, loadFoods;
 
 const _screen = 800.0;
 const _keyboard = 300.0;
@@ -136,6 +151,111 @@ void main() {
       await _closeKeyboard(tester);
       Navigator.of(ctx).pop();
       await tester.pumpAndSettle();
+    }
+  });
+
+  group('QA-121 the main button of a sheet never turns grey', () {
+    final page = GlobalKey();
+
+    Future<int Function(Offset)> colours(WidgetTester tester) async {
+      final box = page.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      late ByteData bytes;
+      late int width;
+      await tester.runAsync(() async {
+        final image = await box.toImage();
+        width = image.width;
+        bytes = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+        image.dispose();
+      });
+      return (at) => bytes.getUint32((at.dy.floor() * width + at.dx.floor()) * 4) >>> 8;
+    }
+
+    testWidgets('wherever the page stands', (tester) async {
+      tester.view.physicalSize = const Size(384, 832);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      const main = Color(0xFFFFFFFF);
+      await tester.pumpWidget(RepaintBoundary(
+        key: page,
+        child: MaterialApp(
+          theme: AppTheme.dark,
+          home: Material(
+            color: Colors.black,
+            child: SheetScroll(
+              controller: scroll,
+              child: Column(children: [
+                const SizedBox(height: 700),
+                PrimaryButton(label: '', bg: main, onTap: () {}),
+                const SizedBox(height: 20),
+                PlaceTheme(Place.food, child: BigChoice('', main: true, onTap: () {})),
+                const SizedBox(height: 20),
+                Container(height: 200, color: main),
+              ]),
+            ),
+          ),
+        ),
+      ));
+      await tester.pump();
+      final view = tester.getRect(find.byType(SheetScroll));
+      var dimmed = 0;
+      for (var y = 0.0; y <= scroll.position.maxScrollExtent; y += 3) {
+        scroll.jumpTo(y);
+        await tester.pump();
+        await tester.pump();
+        final colour = await colours(tester);
+        for (final button in [find.byType(PrimaryButton), find.byType(BigChoice)]) {
+          final r = tester.getRect(button);
+          if (r.bottom > view.bottom || r.top < 40) continue;
+          expect(colour(r.bottomCenter - const Offset(0, 1.5)), greaterThan(0xEEEEEE), reason: 'moved by $y');
+        }
+        if (colour(Offset(view.center.dx, view.bottom - 2)) < 0x404040) dimmed++;
+      }
+      expect(dimmed, greaterThan(20), reason: 'the fade is still there while there is more below');
+      final end = await colours(tester);
+      expect(end(Offset(view.center.dx, view.bottom - 2)), greaterThan(0xEEEEEE), reason: 'nothing fades at the end');
+    });
+
+    for (final size in const [Size(384, 832), Size(412, 892), Size(360, 780)]) {
+      testWidgets('Copy request on Meals with AI at $size', (tester) async {
+        await tester.runAsync(loadFonts);
+        loadFoods();
+        SharedPreferences.setMockInitialValues({});
+        await Store.instance.init();
+        fit.resetAllData();
+        fit.setThemePref('dark');
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        tester.view.padding = const FakeViewPadding(top: 33);
+        addTearDown(tester.view.reset);
+        late BuildContext ctx;
+        await tester.pumpWidget(RepaintBoundary(
+          key: page,
+          child: MaterialApp(
+            theme: AppTheme.dark,
+            home: Scaffold(body: Builder(builder: (c) {
+              ctx = c;
+              return const SizedBox();
+            })),
+          ),
+        ));
+        showMealAiSheet(ctx, Meal.breakfast).ignore();
+        await tester.pump();
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        final button = find.widgetWithText(PrimaryButton, t.mealAiCopy);
+        final r = tester.getRect(button), view = tester.getRect(find.byType(SheetScroll));
+        if (r.bottom <= view.bottom) {
+          final colour = await colours(tester);
+          for (var y = r.top + 2; y < r.bottom - 1; y += 2) {
+            expect(colour(Offset(r.left + r.width / 5, y)), greaterThan(0xEEEEEE), reason: 'at $y of $r');
+          }
+        }
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 3));
+      });
     }
   });
 }
