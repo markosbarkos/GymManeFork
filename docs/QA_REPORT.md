@@ -573,7 +573,7 @@ The owner asked for the most thorough pass possible. Three rounds, 24 agents, ea
 | All tests on the night of the clock change, 01:50 in New York | one test of file ages can't pass with a moved clock, one test corrected |
 | Six robots, 75 seconds each | about 47,000 taps and 18,000 random actions with saving and opening. One find, QA-230, fixed. Four more memory robots with other seeds, 65,000 actions: nothing |
 | GitHub: debug build, release build, Android Lint | all passed, tests there too. Lint: the same 16 old errors about guarded or watch code, 168 warnings (5 new ones that only concern a watch) |
-| Android 16 test phone | no crash. Workout 75, pages 71, coach 46, drawings 16, update over 1.1.1 19 and slow graphics 3 checks passed. New walk `ways`: 97 checks, every way into the app finds the open one, and shared texts and files arrive once |
+| Android 16 test phone | [run 52939407399](https://github.com/markosbarkos/GymManeFork/actions/runs/52939407399): no crash. Workout 75, pages 71, coach 46, drawings 16, update over 1.1.1 19 and slow graphics 3 checks passed. New walk `ways`: 97 checks, every way into the app finds the open one, and shared texts and files arrive once |
 
 ### 11.3 What the owner reported
 

@@ -10,7 +10,7 @@ Nothing yet.
 
 ## 1.1.2 (build 30), 2026-12-31
 
-By **Claude (QA audit)**. A second, deeper hunt for faults in three rounds. About 250 entries, each with its steps, cause, fix and test in [docs/QA_FAULTS.md](docs/QA_FAULTS.md). This build also holds the changes by Codex below.
+[APK](https://github.com/markosbarkos/GymManeFork/actions/runs/52939407399), built from `5e45797`. By **Claude (QA audit)**. A second, deeper hunt for faults in three rounds. About 250 entries, each with its steps, cause, fix and test in [docs/QA_FAULTS.md](docs/QA_FAULTS.md). This build also holds the changes by Codex below.
 
 ### Reported by the owner
 - The profile picture stays in its place when the page is pulled down. (QA-120)

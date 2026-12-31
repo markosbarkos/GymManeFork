@@ -8,7 +8,7 @@
 | **Branch** | `next-update` |
 | **Commit** | the newest on `next-update`, the same as `main` |
 | **Version** | 1.1.2, build number 30 (`1.1.2+30`) |
-| **Builds** | see the first lines of [CHANGELOG.md](../CHANGELOG.md) for the run with the APK |
+| **Builds** | [1.1.2, with the APK](https://github.com/markosbarkos/GymManeFork/actions/runs/52939407399), built from `5e45797` |
 | **Checks** | 2,465 Flutter tests passed, six skipped for missing private files, zero failed. 49 package tests passed. Zero analyzer errors or warnings, eight old hints. [QA_REPORT.md](QA_REPORT.md) section 11 |
 | **Android** | All eight walks on the Android 16 test phone passed, also the update over 1.1.1. The real Galaxy S26+ remains untested |
 
