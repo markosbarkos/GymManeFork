@@ -244,7 +244,7 @@ class _CutoutEditorState extends State<_CutoutEditor> {
     if (_busy) return;
     setState(() => _busy = true);
     final png = await renderSticker(widget.draft, _mask);
-    if (!mounted) return;
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
     if (png == null) {
       HapticFeedback.heavyImpact();
       setState(() => _busy = false);

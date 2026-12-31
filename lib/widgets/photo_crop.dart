@@ -14,7 +14,11 @@ import 'ui_kit.dart';
 
 Future<Uint8List?> showPhotoCrop(BuildContext context, String path, {String? title, String? hint}) async {
   final image = await loadCropImage(path);
-  if (image == null || !context.mounted) return null;
+  if (image == null) return null;
+  if (!context.mounted) {
+    image.dispose();
+    return null;
+  }
   final out = await Navigator.of(context).push<Uint8List>(PageRouteBuilder<Uint8List>(
     opaque: false,
     barrierColor: Colors.transparent,
@@ -99,7 +103,6 @@ class _PhotoCrop extends StatefulWidget {
 
 class _PhotoCropState extends State<_PhotoCrop> {
   late ui.Image _image = widget.image;
-  final List<ui.Image> _made = [];
   Rect _crop = const Rect.fromLTRB(0.08, 0.3, 0.92, 0.7);
   _Grip? _grip;
   bool _busy = false;
@@ -108,29 +111,26 @@ class _PhotoCropState extends State<_PhotoCrop> {
 
   @override
   void dispose() {
-    widget.image.dispose();
-    for (final i in _made) {
-      i.dispose();
-    }
+    _image.dispose();
     super.dispose();
   }
 
   void _rotate() {
     HapticFeedback.selectionClick();
-    final next = rotateQuarter(_image);
-    _made.add(next);
+    final before = _image, next = rotateQuarter(before);
     setState(() {
       _image = next;
       final c = _crop;
       _crop = Rect.fromLTRB(1 - c.bottom, c.left, 1 - c.top, c.right);
     });
+    before.dispose();
   }
 
   Future<void> _use() async {
     if (_busy) return;
     setState(() => _busy = true);
     final png = await cropToPng(_image, _crop);
-    if (!mounted) return;
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
     HapticFeedback.mediumImpact();
     Navigator.of(context).pop(png);
   }
