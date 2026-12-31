@@ -7,6 +7,7 @@ import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/screens/progress_screen.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/widgets/ui_kit.dart' show titleCase;
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -221,6 +222,46 @@ void main() {
     expect(fit.sessions, isEmpty);
     expect(tester.takeException(), isNull);
     expect(find.text(bench.name), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-065 QA-069 the day sheet leaves an open workout alone and shows records in the own unit', (tester) async {
+    fit.resetAllData();
+    fit.completeOnboarding();
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    fit.setExerciseUnits(bench.id, 'lb');
+    log(daysAgo: 3, sets: [LoggedSet(5, 60)]);
+    final s = log(daysAgo: 1, sets: [LoggedSet(5, 100)]);
+    await tester.pumpWidget(const GymManeApp());
+    Future<void> wait() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await wait();
+    showDaySheet(tester.element(find.byType(Scaffold).first), s.dayKey);
+    await wait();
+    expect(find.text('220.5×5'), findsNWidgets(2), reason: 'the set and the record under it');
+    expect(find.text(titleCase(t.logWorkoutAction)), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(t.moreOptions).last);
+    await wait();
+    expect(find.text(t.continueWorkout), findsOneWidget);
+    Navigator.of(tester.element(find.text(t.continueWorkout))).pop();
+    await wait();
+    fit
+      ..startWithExercise(bench.id)
+      ..parkSession();
+    await wait();
+    expect(find.text(titleCase(t.logWorkoutAction)), findsNothing);
+    await tester.tap(find.bySemanticsLabel(t.moreOptions).last);
+    await wait();
+    expect(find.text(t.deleteWorkout), findsOneWidget);
+    expect(find.text(t.continueWorkout), findsNothing);
+    fit.saveAndExit();
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });

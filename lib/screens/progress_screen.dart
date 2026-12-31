@@ -821,7 +821,7 @@ class _DaySheet extends StatelessWidget {
                 const SizedBox(height: 6),
               ],
             ],
-            if (!fit.isSessionActive && !_isFuture) ...[
+            if (!fit.sessionOpen && !_isFuture) ...[
               const SizedBox(height: 14),
               GhostButton(
                 label: t.logWorkoutAction,
@@ -949,7 +949,7 @@ class _DaySheet extends StatelessWidget {
             SheetTitle(fit.sessionTitle(s) ?? t.longDate(s.dayKey)),
             const SizedBox(height: 14),
             OptionGroup([
-              if (!fit.isSessionActive)
+              if (!fit.sessionOpen)
                 OptionItem(t.continueWorkout,
                     icon: PhosphorIconsRegular.play, onTap: () => go(sheet, () => _confirmResume(context, s))),
               OptionItem(t.editDuration,
@@ -1130,7 +1130,7 @@ class _DaySheet extends StatelessWidget {
                     RecordBadge(label: sentenceCase(t.personalRecord), size: 16),
                     const SizedBox(width: 6),
                     Flexible(
-                      child: Text(broke.map(fit.loggedSetLabel).join(' · '),
+                      child: Text(broke.map((st) => fit.loggedSetLabel(st, id: e.id)).join(' · '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTheme.s(11, weight: FontWeight.w700, color: gc.brass)),
