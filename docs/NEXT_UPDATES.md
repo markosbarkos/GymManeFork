@@ -38,6 +38,7 @@ Everything moves with real physics, together with item 2 (the owner on 2026-12-3
 - One small file with three named springs (Soft, Snappy, Bouncy) on top of Flutter's own `SpringSimulation`. No own physics engine, no new package.
 - Everything that can be dragged follows the finger, keeps its speed when it is let go, and can be caught again in the middle of a movement.
 - Six named vibrations (Tick, Tap, Landing, Set done, Finish, Problem) with Android's `VibrationEffect`; plain ones where the phone cannot do more. Today the app only uses Flutter's simple `HapticFeedback`. **In Settings only one switch, on or off** (the owner): nobody chooses or adjusts vibrations in the app.
+- **High priority, checked in rounds of agents like the course** (the owner): auditor, strategist, reviewer, implementer, verifier, until no tap is lost and nothing jerks.
 - No frames while nothing moves. No movement when the phone reduces motion. Measure on the test phone before and after.
 *Vibrations did not work in the demo in the browser. They must be proven on the test phone (`dumpsys vibrator_manager`) and then felt by the owner. They must also come when the touch vibration of the phone is off, because `HapticFeedback` is silent then.*
 
