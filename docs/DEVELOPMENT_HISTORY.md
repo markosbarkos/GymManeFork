@@ -115,6 +115,7 @@ By size: 1,683 files changed since the fork point. Merging upstream is not a sim
 | Showing the 3D body, or shading it | "I don't like 3D models" | Outline only, in the exact style of the old art |
 | Motion capture data for the drawings | Collected and looked at, not used in the final tool | Movements are described and solved within joint limits. Why exactly it was left is not recorded |
 | Shorter pictures, trimmed photos | Not wanted | Never touch the pictures |
+| Snow at Christmas (falling, on the cards, after a workout) | "Annoying" | Off since 1.1.3. The code is still there, `snowOn` stays false |
 | Grocery list | "Not helpful" | Replaced by What can I make? |
 | Fasting plans like 16:8 and Ramadan mode | Confusing | Pick the number of hours |
 | Medals with animation and pop-up | Strongly disliked | Achievements are a quiet list. No pop-ups |

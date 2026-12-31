@@ -131,4 +131,4 @@ They came up while testing the course and were left out, because they are new fu
 - **"I feel sick or dizzy"** as an answer inside a workout.
 - **One answer for each move** instead of one for the whole workout. Belongs to item 14.
 - **Own push-ups or squats** count for the same main move of the course.
-- **Less battery:** the ring and the drawing slower in long planks and breaks; the running workout in its own small file; the last snowflakes of Christmas fade faster.
+- **Less battery:** the ring and the drawing slower in long planks and breaks; the running workout in its own small file.

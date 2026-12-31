@@ -8,6 +8,53 @@ Keep it going: add a line under **Unreleased** with every change a person can no
 
 Nothing yet.
 
+## 1.1.3 (build 31), 2026-12-31
+
+[APK](https://github.com/markosbarkos/GymManeFork/actions/runs/53013254141), built from `bf51f00`. By **Claude (QA audit)**. A long test of the coach and the course: people who follow it for months, checks of safety, of the work the phone has to do, and of the saved data, then repairs, three rounds of it, and a last check of the finished build. Everything that was found and changed: [docs/QA_COACH.md](docs/QA_COACH.md). No new pages and no pop-ups.
+
+### The course gets harder and does not repeat itself
+- After step 80 new moves keep coming, and no part is clearly easier than the one before. Up to 1.1.2 steps 200 and 1,000 had the same moves.
+- Weights go up when you do what is asked, and no longer sink to 2.5 kg by themselves. Old courses get their weight back step by step. (QA-231, QA-237, QA-362)
+- The first part goes faster: 4, 3 or 2 good workouts a step instead of 6, 4 or 3.
+- Rows with your own dumbbells, kettlebell or band replace the towel row. (QA-380)
+- In the first part two moves take turns, so it is not the same list for months. (QA-382)
+
+### Safer
+- A new move starts small, and nothing else gets harder that day. (QA-238, QA-240)
+- Never heavier after "Too hard", in a light week, after sickness or after a long break. (QA-231, QA-232, QA-366)
+- How heavy a lift may get grows with the parts, and is lower under 18, from 40 on and with an unusual weight. (QA-436)
+- "Swap" only offers moves that suit you, easy ones first. (QA-256, QA-385)
+- From the second part on a short warm-up. It counts nowhere. (QA-268, QA-416)
+- From 65 on a balance move in the workout, calmer weights, and leg moves say to hold on. (QA-266, QA-392, QA-439)
+- A move that goes badly twice makes room for an easier one for a while. (QA-388)
+- A new day in the week comes with shorter workouts at first. (QA-437)
+- A lift that rested for more than four weeks starts with its last weight. (QA-447)
+- Who owns one kettlebell or one pair of dumbbells gets more repetitions first, not a heavier weight for ever. (QA-448)
+
+### The right day
+- Home, the reminder and the end of a workout name the same day. The reminder is silent while a workout runs. (QA-295, QA-406)
+- A walk every day, or a main move you always leave out, no longer stops the course. (QA-397, QA-401)
+- A long break makes the course easier, however it came about. A wrong phone clock no longer spoils it. (QA-286, QA-290)
+- The days a week on the course page are the days that really happen. (QA-296, QA-307)
+
+### Clearer
+- Step names say what really changes, and minutes, sets and breaks are the real ones everywhere. (QA-240, QA-247, QA-369, QA-419, QA-420)
+- "Go easy", "Go normal" and "A little harder" say what they do. A choice that changes nothing is left out. (QA-326)
+- In a plank the big button is Pause. "Continue" stays for reps. (QA-322)
+- "Light week" stands on Home when it is one. (QA-418)
+- Free times in steps of 5 minutes. (QA-329)
+
+### Other
+- No more snow at Christmas, as the owner asked: none falls, none lies on the cards, and a workout ends with the usual confetti. The rest of the season stays, its switch is in Settings. (QA-474)
+- Progress shows 5 lb, not 5.070625999999999 lb. (QA-455)
+- The streak no longer drops when a new part begins, or after "Start over" while sick. (QA-458, QA-468)
+- Two phones that both trained go on with one whole course and count every workout. (QA-345)
+
+### Less work for the phone
+- On the Android 16 test phone Home shows a change after 15 ms instead of 51, and one workout writes 13 to 15 MB instead of 17 to 21. (QA-347, QA-350)
+- With the app open the workout notification is no longer sent again every second. (QA-353)
+- Of the workout page only what moves is drawn again. (QA-348, QA-349)
+
 ## 1.1.2 (build 30), 2026-12-31
 
 [APK](https://github.com/markosbarkos/GymManeFork/actions/runs/52939407399), built from `5e45797`. By **Claude (QA audit)**. A second, deeper hunt for faults in three rounds. About 250 entries, each with its steps, cause, fix and test in [docs/QA_FAULTS.md](docs/QA_FAULTS.md). This build also holds the changes by Codex below.

@@ -7,14 +7,14 @@
 | **Date** | 2026-12-31 |
 | **Branch** | `next-update` |
 | **Commit** | the newest on `next-update`, the same as `main` |
-| **Version** | 1.1.2, build number 30 (`1.1.2+30`) |
+| **Version** | 1.1.3, build number 31 (`1.1.3+31`) |
 | **Builds** | [1.1.2, with the APK](https://github.com/markosbarkos/GymManeFork/actions/runs/52939407399), built from `5e45797` |
 | **Checks** | 2,465 Flutter tests passed, six skipped for missing private files, zero failed. 49 package tests passed. Zero analyzer errors or warnings, eight old hints. [QA_REPORT.md](QA_REPORT.md) section 11 |
 | **Android** | All eight walks on the Android 16 test phone passed, also the update over 1.1.1. The real Galaxy S26+ remains untested |
 
 ## 1. In one paragraph
 
-The December update added an adaptive course, a new introduction and look, workouts by sets, simpler food, recovery guidance, 606 exercises with line drawings and quiet achievements. The earlier audit covered 49 fixes for 1.1.1. Version 1.1.2 holds the changes by Codex (QA-050 to QA-059) and about 250 more fixes (QA-060 to QA-230, [QA_FAULTS.md](QA_FAULTS.md)). It has no new functions.
+The December update added an adaptive course, a new introduction and look, workouts by sets, simpler food, recovery guidance, 606 exercises with line drawings and quiet achievements. The earlier audit covered 49 fixes for 1.1.1. Version 1.1.2 holds the changes by Codex (QA-050 to QA-059) and about 250 more fixes (QA-060 to QA-230, [QA_FAULTS.md](QA_FAULTS.md)). It has no new functions. Version 1.1.3 is a long test and repair of the coach and the course (QA-231 to QA-467, [QA_COACH.md](QA_COACH.md)).
 
 ## 2. What works
 
@@ -43,18 +43,18 @@ The maintenance changes build on `0c63586`, including the other agent's [NEXT_UP
 |---|---|
 | Exercises | 606 built in: 589 with one of 587 drawings, 17 sports with an icon |
 | Foods, dishes | 561 with photos, 59 |
-| Texts | 2,947, English |
-| Code | 302 Dart files in `lib/`, about 135,000 lines without the generated texts, of which about 20,000 are lists of exercises and body shapes |
-| Kotlin | 26 files, about 5,240 lines |
-| Tests | 165 suites, the opt-in `test/audit_probe.dart` and a robot (`tool/robot/`) |
-| Commits of this fork | about 110 after the original's 2.9.0 |
+| Texts | 2,959, English |
+| Code | 303 Dart files in `lib/`, about 139,600 lines without the generated texts, of which about 20,000 are lists of exercises and body shapes |
+| Kotlin | 26 files, about 5,280 lines |
+| Tests | 171 suites, the opt-in `test/audit_probe.dart` and a robot (`tool/robot/`) |
+| Commits of this fork | about 205 after the original's 2.9.0 |
 
 ## 6. Around the code
 
 - **Builds:** GitHub Actions, workflow "Build my APK" (`apk.yml`). It needs the secret `APK_KEY` for the signature.
 - **The drawings** are made with the tool in `tool/figure/`. It was put into the repository with these documents and makes exactly the files that are in the app.
 - **The owner's ideas board** is outside the repository. All its open points are in `NEXT_UPDATES.md` and `KNOWN_ISSUES.md`, section 6, so you do not need it. On the board the finished updates still stand as open.
-- **Saved data:** version 1.1.2 opens data of every earlier version of the fork and backups of the original up to 2.9.0. Data and backups made since 1.1.0 hold new keys (`course`, `coach`, `feats`, …) which older versions ignore.
+- **Saved data:** version 1.1.3 opens data of every earlier version of the fork and backups of the original up to 2.9.0. Data and backups made since 1.1.0 hold new keys (`course`, `coach`, `feats`, …) which older versions ignore.
 
 ## 7. Known differences between documents and code
 
