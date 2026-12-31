@@ -1273,6 +1273,28 @@ class FitState extends FitCore
     return false;
   }
 
+  Future<void> healthRestored(List<LoggedSession> had) async {
+    final since = DateTime.now().subtract(const Duration(days: 30));
+    for (final s in had) {
+      if (s.date.isAfter(since) && !_hasWorkout(HealthState.healthWorkoutId(s))) healthForget(s);
+    }
+    final wanted = [
+      if (hcWrite) 'writeWorkouts',
+      if (hcFood) 'writeNutrition',
+      if (hcWeights) 'weight',
+      if (hcWorkouts && !xiaomiOn) 'workouts',
+    ];
+    if (wanted.isEmpty) return;
+    final granted = await HealthMetrics.grantedKeys();
+    wanted.removeWhere(granted.contains);
+    if (wanted.isNotEmpty) {
+      await HealthMetrics.requestKeys(wanted);
+      afterSave();
+      if (hcWeights || hcWorkouts) unawaited(refreshHealth());
+    }
+    if (hcWrite) unawaited(_backfillWorkouts());
+  }
+
   void _publishBackup() {
     RestAlarm.instance.customSoundPath = alarmSoundPath;
     syncTrainReminder();

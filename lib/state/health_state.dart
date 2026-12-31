@@ -216,7 +216,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   bool _fromBand(LoggedSession s) {
     if (isWatchImport(s)) return true;
     final e = s.exercises.length == 1 ? s.exercises.single : null;
-    if (e == null || s.routineId != null || _spansOf(s, e).isNotEmpty) return false;
+    if (e == null || s.routineId != null || e.sets.any((x) => x.reps > 0) || _spansOf(s, e).isNotEmpty) return false;
     final from = s.day.millisecondsSinceEpoch ~/ 60000 - _shortest ~/ 60, to = s.date.millisecondsSinceEpoch ~/ 60000;
     return hcSeenWorkouts.any((m) => m >= from && m < to);
   }

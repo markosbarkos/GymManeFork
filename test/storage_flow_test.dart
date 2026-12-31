@@ -530,6 +530,94 @@ void main() {
       expect(rig.workouts, hasLength(1), reason: 'a run that was led by the app is still sent');
     });
 
+    test('QA-212 a strength workout of one exercise written down by hand is sent, also with a band workout inside it', () async {
+      final s = LoggedSession(DateTime.now().subtract(const Duration(hours: 1)), 3600, [
+        LoggedExercise('squat', 'Squat', 'quads', [LoggedSet(5, 100), LoggedSet(5, 100)]),
+      ]);
+      fit.hcSeenWorkouts.add(s.day.millisecondsSinceEpoch ~/ 60000 + 10);
+      fit.sessions.add(s);
+      fit.healthSave(s);
+      await rig.settle();
+      expect(rig.workouts, hasLength(1));
+      fit.renameSession(s, 'Legs');
+      await rig.settle();
+      expect(rig.workouts.values.single['title'], 'Legs');
+    });
+
+    test('QA-213 after a restore Health Connect holds the workouts of the last 30 days that the app has', () async {
+      final kept = workout(2), gone = workout(3), old = workout(50);
+      fit.sessions.addAll([old, gone, kept]);
+      [old, gone, kept].forEach(fit.healthSave);
+      await rig.settle();
+      final before = await buildBackupZip();
+      fit.deleteSession(gone);
+      fit.renameSession(kept, 'Later');
+      final late = workout(1);
+      fit.sessions.add(late);
+      fit.healthSave(late);
+      await rig.settle();
+      final after = await buildBackupZip();
+      Set<String> ids(List<LoggedSession> all) => {for (final s in all) HealthState.healthWorkoutId(s)};
+      expect(rig.workouts.keys.toSet(), ids([old, kept, late]));
+
+      expect(await restoreBackupZip(before), isTrue);
+      await rig.settle(700);
+      expect(rig.workouts.keys.toSet(), ids([old, gone, kept]));
+      expect([for (final w in rig.workouts.values) w['title']], isNot(contains('Later')));
+      expect(await restoreBackupZip(after), isTrue);
+      await rig.settle(700);
+      expect(rig.workouts.keys.toSet(), ids([old, kept, late]), reason: 'and back again');
+
+      final only = jsonEncode({...localSyncState(), 'sessions': [kept.toJson()]});
+      expect(await restoreBackupJson(only), isTrue);
+      await rig.settle(700);
+      expect(rig.workouts.keys.toSet(), ids([old, kept]), reason: 'what is older than 30 days could not be sent again');
+    });
+
+    test('QA-214 a backup restored on a new phone asks for the permissions of its switches and then sends', () async {
+      rig.granted.add('writeNutrition');
+      await fit.setHcFood(true);
+      fit.sessions.add(workout(1));
+      fit.logQuick('Soup', const Macros(kcal: 500));
+      final zip = await buildBackupZip();
+      Future<List<Object?>> onNewPhone({required bool allow}) async {
+        fit.resetAllData();
+        await fit.persistNow();
+        await rig.settle();
+        rig.granted.clear();
+        rig.workouts.clear();
+        rig.foods.clear();
+        rig.refuseHealth = !allow;
+        final asked = <Object?>[];
+        rig.slow = (method, args) async {
+          if (method == 'requestMetrics') asked.add(args['metrics']);
+        };
+        expect(await restoreBackupZip(zip), isTrue);
+        await rig.settle(700);
+        await fit.syncFoodToHealth();
+        return asked;
+      }
+
+      expect(await onNewPhone(allow: true), [
+        ['writeWorkouts', 'writeNutrition'],
+      ]);
+      expect((rig.workouts.length, rig.foods.length), (1, 1));
+      await onNewPhone(allow: false);
+      expect((rig.workouts.length, rig.foods.length), (0, 0));
+      rig.refuseHealth = false;
+      await fit.refreshHealth();
+      await fit.syncFoodToHealth();
+      expect((rig.workouts.length, rig.foods.length), (1, 1), reason: 'allowed later in the settings of Android');
+      rig.granted.addAll(['writeWorkouts', 'writeNutrition']);
+      final again = <Object?>[];
+      rig.slow = (method, args) async {
+        if (method == 'requestMetrics') again.add(method);
+      };
+      expect(await restoreBackupZip(zip), isTrue);
+      await rig.settle(700);
+      expect(again, isEmpty, reason: 'nothing is missing on this phone');
+    });
+
     test('QA-182 a workout that was refused is still sent after it was opened from the history and left again', () async {
       final s = workout(1);
       rig.refuseHealth = true;
