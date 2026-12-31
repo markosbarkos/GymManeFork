@@ -1078,6 +1078,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       id: same?.id,
       name: name,
       photo: kShakePhoto,
+      serving: same?.serving ?? '',
+      water: same?.water ?? 0,
       grams: ShakeMix.grams(shakeMix),
       liquid: ShakeMix.drink(shakeMix),
       macros: ShakeMix.total(shakeMix),

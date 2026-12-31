@@ -228,6 +228,26 @@ void main() {
       expect(fit.foods.where((f) => f.name == 'Peanut butter banana shake'), hasLength(1));
     });
 
+    test('QA-089p blending the same shake again keeps what you set for it', () {
+      fit.pourShake(part('2-milk'));
+      fit.pourShake(part('banana'));
+      final shake = fit.blendShake('Banana shake')!;
+      fit.saveFood(
+          id: shake.id,
+          name: shake.name,
+          photo: shake.photo,
+          serving: '1 bottle',
+          grams: shake.grams,
+          liquid: shake.liquid,
+          macros: shake.macros,
+          cat: shake.cat,
+          water: 200);
+      final again = fit.blendShake('Banana shake')!;
+      expect((again.id, again.serving, again.water), (shake.id, '1 bottle', 200));
+      fit.logFood(again);
+      expect(fit.waterOn(DateTime.now()), 200);
+    });
+
     test('a shake without milk is weighed in grams', () {
       fit.pourShake(part('frozen-mixed-berries'));
       fit.pourShake(part('rolled-oats'));
