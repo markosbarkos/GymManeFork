@@ -4,14 +4,18 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/nutrition.dart';
 import 'package:gymmane/models/sleep_night.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/alarm_store.dart';
 import 'package:gymmane/services/auto_backup.dart';
 import 'package:gymmane/services/backup_zip.dart';
+import 'package:gymmane/services/band_job.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/media_store.dart';
+import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/services/xiaomi_cloud.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:sync/sync.dart';
@@ -75,6 +79,65 @@ void main() {
       await fit.refreshXiaomi(force: true);
       expect(fit.stepsOnDay(day(1)), 1234);
     });
+  });
+
+  test('QA-114 the hourly job leaves the data, the fast and its alert alone, and the app takes its find over once', () async {
+    final noon = day(1).add(const Duration(hours: 12));
+    final x = FakeXiaomi(DateTime.now());
+    XiaomiCloud.web = x.send;
+    rig.keys = jsonEncode(x.keys.toJson());
+    x.put('steps', noon, {'steps': 1000, 'time': noon.millisecondsSinceEpoch ~/ 1000});
+    await fit.startXiaomi();
+    fit.setTracker(Tracker.fasting, true);
+    fit.startFast(at: DateTime.now().subtract(const Duration(hours: 2)));
+    await fit.persistNow();
+    final keys = rig.keys, disk = Map.of(rig.disk);
+    await fit.signOutXiaomi();
+    await rig.settle(500);
+    rig
+      ..keys = keys
+      ..disk.addAll(disk);
+
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    final notices = <String>[];
+    const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      notices.add(call.method);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    ProgressReminder.instance.enabled = true;
+    addTearDown(() => ProgressReminder.instance.enabled = false);
+
+    final later = noon.add(const Duration(hours: 1));
+    x.put('steps', later, {'steps': 500, 'time': later.millisecondsSinceEpoch ~/ 1000});
+    final saves = rig.saves;
+    await BandJob.run();
+    await rig.settle(500);
+    expect(notices, isEmpty);
+    expect(rig.saves, saves);
+    expect(jsonEncode(rig.disk), jsonEncode(disk));
+    final inbox = File('${rig.dir.path}/xiaomi_inbox.json');
+    expect(inbox.existsSync(), isTrue);
+
+    ProgressReminder.instance.enabled = false;
+    fit.readOnly = false;
+    await fit.signOutXiaomi();
+    rig
+      ..keys = keys
+      ..disk.addAll(disk);
+    final left = jsonEncode(fit.xiaomi.toJson(recent: true));
+    inbox.writeAsStringSync(left);
+    x.offline = true;
+    rig.restart();
+    expect(fit.stepsOnDay(day(1)), 1000);
+    await fit.startXiaomi();
+    expect(fit.stepsOnDay(day(1)), 1500);
+    expect(inbox.existsSync(), isFalse);
+    x.offline = false;
+    await fit.refreshXiaomi(force: true);
+    expect(fit.stepsOnDay(day(1)), 1500);
   });
 
   for (final gate in ['readMetric', 'readSteps', 'metricsGranted']) {

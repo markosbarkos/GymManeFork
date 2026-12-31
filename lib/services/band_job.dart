@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../state/fit_state.dart';
 import 'local_store.dart';
+import 'progress_reminder.dart';
 
 class BandJob {
   BandJob._();
@@ -19,7 +20,7 @@ class BandJob {
       try {
         await fit.refreshXiaomi().timeout(_limit);
       } catch (e) {
-        debugPrint('Background sync could not reach Xiaomi: $e');
+        debugPrint('Background sync could not reach Xiaomi: ${e.runtimeType}');
       }
       fit.persistNow();
     });
@@ -29,6 +30,7 @@ class BandJob {
     try {
       await Store.instance.init();
       fit.readOnly = true;
+      ProgressReminder.instance.enabled = false;
       fit.openStore();
       final before = fit.xiaomi.at;
       await fit.startXiaomi().timeout(_limit);
