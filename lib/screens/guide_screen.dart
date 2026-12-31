@@ -39,7 +39,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
   final _beat = ValueNotifier(0);
   GuideClock? _weighing;
   GuideClock? _seen = fit.guide;
-  Timer? _fresh, _wentBack;
+  Timer? _fresh, _skipped, _wentBack;
 
   @override
   void initState() {
@@ -54,6 +54,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
   void dispose() {
     fit.removeListener(_follow);
     _fresh?.cancel();
+    _skipped?.cancel();
     _wentBack?.cancel();
     _ticker.dispose();
     _beat.dispose();
@@ -67,6 +68,8 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
       _seen = fit.guide;
       _fresh?.cancel();
       _fresh = Timer(_doubleTap, () {});
+      _skipped?.cancel();
+      _skipped = Timer(_quickTap, () {});
     }
     final run = fit.guide?.running ?? false;
     if (run == _ticker.isActive) return;
@@ -381,15 +384,22 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
   bool _asks(SessionSet st) => st.goal != null || st.kind == SetKind.failure;
 
   static const _doubleTap = Duration(milliseconds: 350);
+  static const _quickTap = Duration(milliseconds: 200);
 
   void _once(VoidCallback act) {
     if (!(_fresh?.isActive ?? false)) act();
+  }
+
+  void _skip() {
+    if (!(_skipped?.isActive ?? false)) fit.guideSkip();
   }
 
   void _back() {
     if (_wentBack?.isActive ?? false) return;
     _wentBack = Timer(_doubleTap, () {});
     fit.guideBack();
+    _fresh?.cancel();
+    _skipped?.cancel();
   }
 
   void _go() {
@@ -467,7 +477,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
         DockKey(icon: hold, label: holdLabel, onTap: fit.toggleSessionPause),
       ] else ...[
         DockKey(icon: hold, size: 31, label: holdLabel, main: true, onTap: fit.toggleSessionPause),
-        DockKey(icon: PhosphorIconsFill.skipForward, size: 24, label: t.skipAhead, onTap: () => _once(fit.guideSkip)),
+        DockKey(icon: PhosphorIconsFill.skipForward, size: 24, label: t.skipAhead, onTap: _skip),
       ],
     ]);
   }
