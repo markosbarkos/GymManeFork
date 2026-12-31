@@ -420,7 +420,11 @@ void main() {
     addTearDown(() => FlutterMemoryAllocations.instance.removeListener(note));
     for (final festive in [false, true]) {
       seasonNow = () => festive ? DateTime(2026, 12, 20) : DateTime(2026, 6, 15);
-      addTearDown(() => seasonNow = () => DateTime(2026, 6, 15));
+      snowOn = festive;
+      addTearDown(() {
+        seasonNow = () => DateTime(2026, 6, 15);
+        snowOn = false;
+      });
       celebrate(tester.element(find.text('done')), colors: const [Colors.white]);
       await tester.pump();
       expect(find.byType(festive ? Snowfall : Confetti), findsOneWidget);

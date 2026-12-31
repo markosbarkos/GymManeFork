@@ -528,6 +528,6 @@ class _GridCardState extends State<_GridCard> {
         ]),
       ]),
     );
-    return fit.festive ? SnowCap(seed: 7, child: card) : card;
+    return fit.snows ? SnowCap(seed: 7, child: card) : card;
   }
 }

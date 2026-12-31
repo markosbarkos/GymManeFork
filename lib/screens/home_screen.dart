@@ -544,7 +544,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _cap(Widget child, int seed, {double radius = 28, double from = 0, double to = 1, double depth = 1}) =>
-      fit.festive ? SnowCap(seed: seed, radius: radius, from: from, to: to, depth: depth, child: child) : child;
+      fit.snows ? SnowCap(seed: seed, radius: radius, from: from, to: to, depth: depth, child: child) : child;
 
   Widget _weekDay(BuildContext context, GymColors gc, int i) {
     final done = fit.isDayDone(i) && !fit.isDayPartial(i);

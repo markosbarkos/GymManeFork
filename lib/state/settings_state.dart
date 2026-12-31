@@ -6,6 +6,8 @@ const List<String> kHomeBlocks = ['weekdays', 'ready', 'steps', 'week', 'routine
 
 DateTime Function() seasonNow = DateTime.now;
 
+bool snowOn = false;
+
 int? festiveSeasonOf(DateTime d) => d.month == 12
     ? d.year
     : d.month == 1 && d.day <= 6
@@ -476,6 +478,8 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   bool get festiveSeason => festiveSeasonOf(seasonNow()) != null;
 
   bool get festive => festiveOn && festiveSeason;
+
+  bool get snows => snowOn && festive;
 
   static const textSizes = ['small', 'normal', 'large'];
 

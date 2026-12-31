@@ -5,6 +5,7 @@ import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/widgets/celebration.dart';
 import 'package:gymmane/widgets/snow.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -17,12 +18,44 @@ void main() {
     fit.resetAllData();
     fit.onboarded = true;
     seasonNow = () => DateTime(2026, 12, 12);
+    snowOn = true;
     final c = SnowLayerState.controller;
     c.flakes.clear();
     c.failures = 0;
   });
 
-  tearDown(() => seasonNow = () => DateTime(2026, 6, 15));
+  tearDown(() {
+    seasonNow = () => DateTime(2026, 6, 15);
+    snowOn = false;
+  });
+
+  testWidgets('QA-474 the snow is off: none falls or lies anywhere, the rest of Christmas stays', (tester) async {
+    snowOn = false;
+    seasonNow = () => DateTime(2026, 12, 24);
+    tester.view.devicePixelRatio = 2.625;
+    tester.view.physicalSize = const Size(1080, 2400);
+    addTearDown(tester.view.reset);
+    final c = SnowLayerState.controller;
+    await tester.pumpWidget(const GymManeApp());
+    for (final go in [fit.goHome, fit.goExercises, fit.goProgress, fit.goHome]) {
+      go();
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(c.falling, isFalse, reason: fit.route);
+        expect(c.flakes, isEmpty, reason: fit.route);
+      }
+      expect(find.byType(SnowCap), findsNothing, reason: fit.route);
+    }
+    expect(fit.festive, isTrue);
+    expect(find.text(t.festiveEve), findsOneWidget);
+    final over = celebrate(tester.element(find.text(t.festiveEve)), colors: const [Colors.white]);
+    await tester.pump();
+    expect(find.byType(Snowfall), findsNothing);
+    expect(find.byType(Confetti), findsOneWidget);
+    over!();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
 
   testWidgets('the snow keeps falling through a long day of use', (tester) async {
     final n = DateTime.now();

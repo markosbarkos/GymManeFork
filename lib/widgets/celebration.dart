@@ -15,7 +15,7 @@ VoidCallback? celebrate(BuildContext context, {required List<Color> colors}) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return null;
   late final OverlayEntry entry;
-  final snow = fit.festive;
+  final snow = fit.snows;
   var there = true;
   void over() {
     if (!there) return;
