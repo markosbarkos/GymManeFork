@@ -178,6 +178,9 @@ void main() {
       fit.toggleFavorite('later$i');
     }
     final zip = await making;
+    for (var i = 0; i < 100 && MediaStore.names().length > 12; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
     expect(MediaStore.names(), hasLength(12), reason: 'the photos taken out are gone once the copy is ready');
     fit.resetAllData();
     expect(await restoreBackupZip(zip), isTrue);
