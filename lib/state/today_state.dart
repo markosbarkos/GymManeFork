@@ -175,7 +175,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
     final done = sets.isEmpty ? 0.0 : sets.where((st) => !st.open).length / sets.length;
     final counts = guideCounts || guide == null;
     final left = counts
-        ? s.exercises.where((e) => e.sets.any((st) => st.open)).length
+        ? s.exercises.where((e) => e.sets.any((st) => st.open && (st.counts || s.course == null))).length
         : (guideProgress.left / 60).ceil();
     final r = s.routineId == null ? null : routineById(s.routineId!);
     return Today(TodayKind.parked,

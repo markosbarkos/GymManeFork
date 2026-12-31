@@ -177,6 +177,7 @@ void main() {
     fit.session!.exercises.first.sets.first.kind = SetKind.warmup;
     fit.startGuide();
     await show(tester);
+    expect(find.text('Warm-up 1 of 1'), findsOneWidget);
     await tap(tester, find.bySemanticsLabel('More options'));
     final list = find.byType(SheetScroll);
     expect(find.descendant(of: list, matching: find.text('Warm-up')), findsOneWidget);
@@ -184,6 +185,8 @@ void main() {
     Navigator.of(tester.element(list)).pop();
     await settle(tester);
     work(() => fit.currentExercise == fit.session!.exercises[2] && fit.guide!.phase == Phase.work);
+    await settle(tester);
+    expect(find.text('Exercise 2 of 4'), findsOneWidget, reason: 'as many as the card on Home said');
     fit.endGuide(EndWhy.just);
     await settle(tester);
     expect(find.text('move'), findsOneWidget);
