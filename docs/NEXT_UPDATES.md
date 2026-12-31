@@ -92,6 +92,7 @@ Now: a long line of steps, boring and not structured well. Wanted, approved as a
 - the level at the top right ("Level 29"): the step of the course, which exists already; it goes up when a step is done
 - on top today's workout: swipe through the exercises, the drawings move, dots below, "Start workout" opens the normal workout screen
 - one path with the five parts (Start, Base, Build, Grow, Advanced) and their levels ("Level 21 to 40", 20 each): Done, Now with a bar, Later; a tap opens the exercises of that level with their reps or seconds, from the real plan of that part
+- in the opened part also a short list of its levels with the real names of the steps: "Longer sets", "Shorter breaks", "One more set", "New: Push-up" (every 4th level brings a new exercise). After level 100 come "Advanced 2", "Advanced 3" and so on
 - short modern words, nothing twice
 
 `lib/screens/course_screen.dart`, `lib/widgets/course_sheets.dart`.
