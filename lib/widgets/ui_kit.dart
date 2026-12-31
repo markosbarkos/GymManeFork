@@ -1492,7 +1492,8 @@ class SegToggle extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: AppTheme.f(fontSize,
                               weight: FontWeight.w600, color: o.selected ? gc.onEmber : gc.textSecondary),
-                          child: Text(o.label, maxLines: 1, softWrap: false),
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown, child: Text(o.label, maxLines: 1, softWrap: false)),
                         ),
                       ),
                     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/l10n/l10n.dart';
@@ -8,8 +9,10 @@ import 'package:gymmane/screens/share_sheet.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_colors.dart';
 import 'package:gymmane/theme/app_theme.dart';
+import 'package:gymmane/widgets/dialogs.dart';
 import 'package:gymmane/widgets/gym_pass_card.dart';
 import 'package:gymmane/widgets/share_cards.dart';
+import 'package:gymmane/widgets/ui_kit.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -61,6 +64,52 @@ void main() {
       ));
       await tester.pump(const Duration(milliseconds: 200));
       expect(tester.takeException(), isNull, reason: 'la lámina $kind reventó');
+    }
+  });
+
+  testWidgets('QA-191 1,234.5 in the number window is a number, words are not', (tester) async {
+    late BuildContext page;
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: Scaffold(body: Builder(builder: (c) {
+      page = c;
+      return const SizedBox();
+    }))));
+    for (final (typed, value) in const [
+      ('1,234.5', 1234.5),
+      ('1.234,5', 1234.5),
+      ('82,5', 82.5),
+      (' 82.5 ', 82.5),
+      ('1,234,567.5', 1234567.5),
+      ('', null),
+      ('NaN', null),
+      ('Infinity', null),
+    ]) {
+      final asked = askNumber(page, title: 'Weight', initial: '80', decimal: true);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), typed);
+      await tester.tap(find.text(t.set));
+      await tester.pumpAndSettle();
+      expect(await asked, value, reason: typed);
+      await tester.pump(const Duration(seconds: 1));
+    }
+  });
+
+  testWidgets('QA-192 long words on a switch become smaller instead of losing their end', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.dark,
+      home: Center(
+        child: SizedBox(
+          width: 240,
+          child: SegToggle([
+            for (final word in ['Short', 'Rather long word', 'Another long word']) SegOption(word, word == 'Short', () {}),
+          ]),
+        ),
+      ),
+    ));
+    final part = 240 / 3;
+    for (final word in ['Short', 'Rather long word', 'Another long word']) {
+      expect(tester.getRect(find.text(word)).width, lessThanOrEqualTo(part), reason: word);
+      final text = tester.renderObject<RenderParagraph>(find.descendant(of: find.text(word), matching: find.byType(RichText)));
+      expect(text.size.width, greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity)), reason: word);
     }
   });
 

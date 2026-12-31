@@ -180,7 +180,15 @@ Future<({double? value, bool switched})> askNumberOr(
   Future<void>.delayed(const Duration(milliseconds: 600), controller.dispose);
 
   if (raw == _switchMode) return (value: null, switched: true);
-  return (value: double.tryParse((raw ?? '').trim().replaceAll(',', '.')), switched: false);
+  return (value: readNumber(raw ?? ''), switched: false);
+}
+
+double? readNumber(String typed) {
+  var text = typed.trim();
+  final dot = text.lastIndexOf('.'), comma = text.lastIndexOf(',');
+  if (dot >= 0 && comma >= 0) text = text.replaceAll(dot > comma ? ',' : '.', '');
+  final v = double.tryParse(text.replaceAll(',', '.'));
+  return v == null || !v.isFinite ? null : v;
 }
 
 void showSaveTrouble(BuildContext context) =>
