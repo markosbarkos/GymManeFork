@@ -324,8 +324,6 @@ class Course {
 
   CourseStep get now => stepAt(step);
 
-  int levelOf(int n, CourseSlot slot) => switch (_stepAt(n)) { final s => s.rungOf(slot) + s.lapOf(slot) };
-
   int partStart(int part) {
     var n = part * kPartSteps + 1;
     while (n > 1 && stepAt(n - 1).part >= part) {
@@ -336,6 +334,8 @@ class Course {
     }
     return n;
   }
+
+  int levelOf(int n, CourseSlot slot) => switch (_stepAt(n)) { final s => s.rungOf(slot) + s.lapOf(slot) };
 
   double _easeAt(int n) => eases.fold(0.0, (a, e) => a + e.at(n));
 
