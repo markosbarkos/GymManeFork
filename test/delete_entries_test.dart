@@ -19,7 +19,7 @@ void main() {
   LoggedSession log(String name, double kg, {int daysAgo = 0}) {
     final s = LoggedSession(
       DateTime.now().subtract(Duration(days: daysAgo)),
-      600,
+      0,
       [LoggedExercise('e-$name', name, 'chest', [LoggedSet(5, kg)])],
     );
     fit.sessions.add(s);

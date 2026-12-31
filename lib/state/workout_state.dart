@@ -2294,7 +2294,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
           course: step);
       if (s.manual) entry.band = BandHeart.none;
       _keepExtras(entry, was, whole: s.manual || kept != null);
-      if (was != null) sessions.removeWhere((x) => x.date.isAtSameMomentAs(was.date));
+      if (was != null && !s.fromHistory) _dropCopy(was);
       _file(entry);
       final later = [for (final x in sessions) if (x.date.isAfter(entry.date)) x];
       for (final e in logged) {
@@ -2898,6 +2898,18 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   void _file(LoggedSession entry) => sessions
     ..add(entry)
     ..sort((a, b) => a.date.compareTo(b.date));
+
+  void _dropCopy(LoggedSession was, {bool changed = false}) {
+    String sets(LoggedSession s) => jsonEncode([for (final e in s.exercises) e.toJson()]);
+    final there = [
+      for (final s in sessions)
+        if (s.date.isAtSameMomentAs(was.date) && s.routineId == was.routineId) s,
+    ];
+    final same = sets(was), ids = {for (final e in was.exercises) e.id};
+    final copy = there.where((s) => s.durationSec == was.durationSec && sets(s) == same).firstOrNull ??
+        (changed ? there.where((s) => s.exercises.any((e) => ids.contains(e.id))).firstOrNull : null);
+    if (copy != null) sessions.remove(copy);
+  }
 
   void _putBack(LoggedSession was) {
     _file(was);

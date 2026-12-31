@@ -409,7 +409,7 @@ void main() {
       final today = DateTime.now().weekday;
       fit.togglePlanDay(today, a.id);
       fit.togglePlanDay(today, b.id);
-      fit.sessions.add(LoggedSession(DateTime.now(), 1800, const [], routineId: b.id));
+      fit.sessions.add(LoggedSession(DateTime.now(), 0, const [], routineId: b.id));
       expect(fit.todayRoutine, same(a));
       expect(fit.todayPlanDone, isFalse);
     });

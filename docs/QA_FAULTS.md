@@ -1527,6 +1527,12 @@ Every entry has the exact steps, the cause, the fix and the test. "Seen" is what
 - **Steps:** Workouts that end at 1:00, strong after good nights, weak after short ones. **Expected:** "Sleep and strength" says 10 % less after short nights. **Seen:** 11 % more.
 - **Fix:** When the night of that date ended after the workout began, the night before counts, with any start of the day. **Test:** `readiness_test.dart`, QA-172.
 
+### QA-230 · High · Of two workouts written down for the same time, one was deleted when the other was opened again and finished
+
+- **Steps:** Write down two workouts for the same day and time, open one again from the history, finish. **Expected:** Both stay. **Seen:** The other one was gone. Never in an APK: it came with the fix QA-200b of the same day, the random memory robot found it (seed 9315). A restore while one of them was open did the same (QA-186b).
+- **Cause:** The copy that a restore can bring back was recognised by its time alone.
+- **Fix:** The routine, the length and every set have to be the same too, and only one copy is taken out. **Test:** `continue_session_test.dart`, QA-230, eight combinations; four robot runs afterwards without a find.
+
 ### Smaller ones without a number
 
 - A superset with an exercise nobody knows no longer joins the next one on import. **Test:** `plan_import_export_test.dart`.

@@ -105,7 +105,7 @@ void main() {
     });
 
     LoggedSession logged(DateTime at, List<LoggedSet> sets, {String id = 'push', String primary = 'chest'}) =>
-        LoggedSession(at, 600, [LoggedExercise(id, id, primary, sets)]);
+        LoggedSession(at, 0, [LoggedExercise(id, id, primary, sets)]);
 
     test('un día de peso corporal se pinta', () {
       fit.sessions.add(logged(DateTime.now(), [LoggedSet(15, 0), LoggedSet(12, 0)]));

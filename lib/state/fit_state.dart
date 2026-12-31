@@ -1229,7 +1229,7 @@ class FitState extends FitCore
       ..addAll(((map['sessions'] as List?) ?? [])
           .map((e) => LoggedSession.fromJson((e as Map).cast<String, dynamic>())));
     final open = openedAgain;
-    if (open != null) sessions.removeWhere((s) => s.date.isAtSameMomentAs(open.date));
+    if (open != null) _dropCopy(open, changed: true);
     bodyweight
       ..clear()
       ..addAll(((map['bodyweight'] as List?) ?? [])

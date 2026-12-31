@@ -53,7 +53,7 @@ void main() {
   });
 
   void sleep(int daysAgo, int minutes) {
-    final day = shiftDays(DateTime.now(), -daysAgo);
+    final day = shiftDays(todayDate(), -daysAgo);
     final end = DateTime(day.year, day.month, day.day, 7);
     final start = end.subtract(Duration(minutes: minutes));
     fit.healthNights[HealthMetrics.dayKey(end)] =

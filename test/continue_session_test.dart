@@ -381,6 +381,32 @@ void main() {
     expect((app.sent.length, app.gone.single), (4, s));
   });
 
+  test('QA-230 two workouts written down for the same time both stay when one is opened again', () async {
+    LoggedSession at(String id, double kg) => LoggedSession(
+        atClock(shiftDays(todayDate(), -3), 12, 0), 1800, [LoggedExercise(id, fit.exerciseById(id)!.name, 'chest', [LoggedSet(5, kg)])]);
+    List<double> kept() => [for (final s in fit.sessions) s.exercises.single.sets.single.weight]..sort();
+    for (final leave in [fit.finishSession, fit.discardSession]) {
+      for (final restore in [false, true]) {
+        for (final again in [false, true]) {
+          fit.sessions
+            ..clear()
+            ..addAll([at('EIeI8Vf', 60), at('EIeI8Vf', 70)]);
+          final backup = jsonDecode(jsonEncode(fit.backupState())) as Map<String, dynamic>;
+          fit.resumeLoggedSession(fit.sessions.first);
+          if (again) {
+            fit
+              ..finishSession()
+              ..continueSession();
+          }
+          if (restore) fit.applyBackup(backup);
+          leave();
+          fit.saveAndExit();
+          expect(kept(), [60, 70], reason: 'restore $restore, again $again');
+        }
+      }
+    }
+  });
+
   test('QA-070 "Keep training" after "Continue" in the history can still be thrown away without losing the workout', () {
     final app = _Heard(), bench = app.matchExerciseByName('Barbell Bench Press')!;
     final ids = [for (final n in ['A', 'B', 'C']) app.createRoutine(n)];
