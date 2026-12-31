@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
+import 'package:gymmane/catalog/hardness.dart';
 import 'package:gymmane/screens/exercise_picker.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -74,5 +75,50 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(fit.sessionPicks, hasLength(many + 1));
+  });
+
+  test('QA-602 a quick start at Easy or Medium gives nothing too hard, and no less to do', () {
+    for (final muscles in [
+      ['chest', 'shoulders', 'triceps'],
+      ['back', 'biceps', 'trapezius'],
+      ['quads', 'hamstrings', 'glutes'],
+      ['abdomen', 'obliques'],
+    ]) {
+      for (final (gear, level, most) in [
+        ({'Bodyweight'}, 0, 5.5),
+        ({'Bodyweight', 'Dumbbell'}, 0, 5.5),
+        ({'Bodyweight'}, 1, 7.5),
+        ({'Bodyweight', 'Dumbbell'}, 1, 7.5),
+      ]) {
+        fit.resetAllData();
+        fit
+          ..setActivePlace(fit.addPlace('Room', equipment: gear))
+          ..setLevel(level)
+          ..startWorkout(muscles)
+          ..trainContinue();
+        expect(fit.sessionPicks, hasLength(muscles.length == 2 ? 5 : 6), reason: '$gear $level $muscles');
+        for (final id in fit.sessionPicks) {
+          expect(ownHardness(id) ?? 0, lessThanOrEqualTo(most), reason: fit.exerciseById(id)!.name);
+        }
+      }
+    }
+    fit.toggleFavorite('9XjtHvS');
+    final hard = fit.allExercises.firstWhere((e) => e.primary == 'chest' && (ownHardness(e.id) ?? 0) > 7.5);
+    fit
+      ..toggleFavorite(hard.id)
+      ..startWorkout(['chest'])
+      ..trainContinue();
+    expect(fit.sessionPicks, contains(hard.id));
+  });
+
+  test('QA-603 the warm-up keeps a break you set yourself', () {
+    fit.resetAllData();
+    fit
+      ..setExerciseRest('jumping-jack', 45)
+      ..startWorkout()
+      ..startKindWorkout('warmup');
+    final moves = {for (final e in fit.pickPlan.exercises) e.id: e.sets.single.rest};
+    expect(moves['jumping-jack'], isNull);
+    expect(moves.values.whereType<int>().toSet(), {10});
   });
 }

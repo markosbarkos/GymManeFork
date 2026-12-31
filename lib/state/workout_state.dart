@@ -148,6 +148,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     'press', 'push-up', 'dip', 'row', 'pull-up', 'squat', 'leg press', 'lunge', 'deadlift', 'hinge', 'bridge', 'swing',
   };
 
+  bool _isBigLift(Exercise e) => _bigLifts.contains(moveFamily(e.name));
+
   bool _outOfReach(Exercise e) =>
       activePlace != null &&
       gearHere.length == 1 &&
@@ -155,12 +157,16 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       favorites[e.id] != true &&
       exerciseHistory(e.id).isEmpty;
 
+  static const _hardest = [5.5, 7.5, 10.0];
+
+  bool _tooHard(Exercise e) => e.difficulty == 'Advanced' || (ownHardness(e.id) ?? 0) > _hardest[level];
+
   List<Exercise> _defaultPicks(List<String> muscles) {
     if (muscles.isEmpty) return const [];
     final pool = getFilteredExercises(muscles).where((e) => suggests(e.id) && !isCardio(e.id)).toList();
     final picks = <Exercise>[];
     int known(Exercise e) => favorites[e.id] == true ? 0 : (exerciseHistory(e.id).isNotEmpty ? 1 : 2);
-    final fair = pool.where((e) => !_outOfReach(e) && (known(e) < 2 || e.difficulty != 'Advanced')).length;
+    final fair = pool.where((e) => !_outOfReach(e) && (known(e) < 2 || !_tooHard(e))).length;
     final most = const [4, 5, 6][math.min(muscles.length, 3) - 1];
     final want = math.min(fair > 0 ? fair : pool.length, most);
     int again(Exercise e) {
@@ -172,7 +178,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     List<int> order(Exercise e, String muscle) => [
           _outOfReach(e) ? 1 : 0,
           e.primary == muscle ? 0 : (muscles.contains(e.primary) ? 1 : 2),
-          known(e) < 2 ? 0 : (e.difficulty == 'Advanced' ? 2 : (kRarePicks.contains(e.id) ? 1 : 0)),
+          known(e) < 2 ? 0 : (_tooHard(e) ? 2 : (kRarePicks.contains(e.id) ? 1 : 0)),
           kStretchIds.contains(e.id) ? 1 : 0,
           known(e) == 2 && moveFamily(e.name).isEmpty ? 1 : 0,
           again(e),
@@ -199,7 +205,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
         ? 3
         : _core.contains(e.primary)
             ? 2
-            : (_bigLifts.contains(moveFamily(e.name)) ? 0 : 1);
+            : (_isBigLift(e) ? 0 : 1);
     return [for (var k = 0; k < 4; k++) ...picks.where((e) => lane(e) == k)];
   }
 
@@ -282,7 +288,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   List<SessionSet> _pickSets(String id, {bool live = true, bool? short}) {
     final brief = short ?? trainKind == 'warmup';
     final sets = _openingSets(id, count: brief ? 1 : null, live: live);
-    if (brief) {
+    if (brief && !hasCustomRest(id)) {
       for (final st in sets) {
         st.rest = _warmupRest;
       }
