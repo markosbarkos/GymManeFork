@@ -7,6 +7,16 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ---
 
+## 2026-12-31 · version 1.1.3+31, in work · Claude (QA audit)
+
+A long test of the coach and the course is running. Seven agents followed it like real people and found 151 faults and unclear parts; five agents fixed them. **Not finished:** a second round of testing is on, and there is no APK to install yet.
+
+- **Weights:** they no longer sink to 2.5 kg by themselves, and never go up after "Too hard".
+- **Safer:** "Swap" offers only moves that suit the person. New moves start small. From the second part on there is a short warm-up.
+- **Days:** the reminder rings on the day that Home names. A long break makes the course easier, however it came about.
+- **Goes on:** new moves and more weight also after step 80.
+- **Less battery:** a workout writes less than half as much to the phone, and only what moves is drawn again.
+
 ## 2026-12-31 · version 1.1.2+30 · Claude (QA audit)
 
 A second, deeper bug hunt: 24 agents in three rounds, each with its own part of the app, then all checks again. About 250 faults and small flaws found and fixed. It runs on the Android 16 test phone without a crash, also as an update over 1.1.1. **Save a backup before you install it.**
