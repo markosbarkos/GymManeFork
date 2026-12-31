@@ -214,9 +214,7 @@ Future<bool> _restoreBackupZip(Uint8List zipBytes) async {
 
   Future<bool> undo() async {
     await AlarmStore.discard(alarmBase);
-    for (final name in added) {
-      await MediaStore.delete(name);
-    }
+    await MediaStore.deleteAll(added);
     return false;
   }
 
@@ -254,9 +252,7 @@ Future<bool> _restoreBackupZip(Uint8List zipBytes) async {
   fit.alarmSound = alarmBase;
   fit.alarmSoundName = alarmBase != null && alarmLabel is String ? alarmLabel : alarmBase;
   if (!await fit.saveStagedBackup(before)) return undo();
-  for (final name in previous) {
-    if (!added.contains(name)) await MediaStore.delete(name);
-  }
+  await MediaStore.deleteAll(previous.difference(added));
 
   await AlarmStore.clear(but: alarmBase);
   return true;
@@ -333,9 +329,7 @@ Future<bool?> _mergeBackupZip(Uint8List zipBytes, bool incomingNewer, SyncLedger
   final have = MediaStore.names();
   final added = <String>[];
   Future<bool?> undo() async {
-    for (final name in added) {
-      await MediaStore.delete(name);
-    }
+    await MediaStore.deleteAll(added);
     return null;
   }
 

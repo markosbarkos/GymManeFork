@@ -1108,7 +1108,11 @@ class FitState extends FitCore
     _seedCalculatorsFromProfile();
     resetRoute('home');
     trainStep = 'select';
-    persistNow();
+    persistNow().then((saved) async {
+      if (!saved || Store.instance.aside == null) return;
+      await Store.instance.dropAside();
+      await MediaStore.clearAll();
+    });
     notifyListeners();
   }
 

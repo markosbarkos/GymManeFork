@@ -104,6 +104,7 @@ class StorageRig {
         if (refuseMain) return false;
         saves++;
       }
+      if (call.method == 'remove') return disk.remove(args['key']) != null;
       disk[args['key'] as String] = args['value'] as Object;
       return true;
     });

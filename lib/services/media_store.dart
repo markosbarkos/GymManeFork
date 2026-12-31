@@ -100,6 +100,8 @@ class MediaStore {
     await Store.instance.release(basename, () => _erase(f));
   }
 
+  static Future<void> deleteAll(Iterable<String> names) => Future.wait([for (final name in names) delete(name)]);
+
   static Set<String> _all() {
     if (_dir == null) return {};
     try {
@@ -117,10 +119,12 @@ class MediaStore {
           if (!name.endsWith(_part)) name,
       };
 
-  static Future<void> dropStray({Duration older = const Duration(days: 1)}) async {
-    if (Store.instance.blank) return;
+  static Future<void> dropStray({Duration older = const Duration(days: 1), Duration wait = Duration.zero}) async {
+    final before = Store.instance.saved;
+    if (before.isEmpty) return;
+    await Future<void>.delayed(wait);
     final edge = DateTime.now().subtract(older);
-    for (final name in Store.instance.unnamed(_all())) {
+    for (final name in Store.instance.unnamed(_all(), also: before)) {
       final f = File('$_dir/$name');
       try {
         if ((await f.lastModified()).isBefore(edge)) await _erase(f);
@@ -128,9 +132,7 @@ class MediaStore {
     }
   }
 
-  static Future<void> clearAll() async {
-    await Future.wait([for (final name in _all()) delete(name)]);
-  }
+  static Future<void> clearAll() => deleteAll(_all());
 
   static int _seq = 0;
 

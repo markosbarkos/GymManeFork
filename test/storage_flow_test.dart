@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/gym_pass.dart';
 import 'package:gymmane/models/nutrition.dart';
 import 'package:gymmane/models/sleep_night.dart';
 import 'package:gymmane/models/workout.dart';
@@ -638,6 +639,36 @@ void main() {
       expect(rig.files.keys.toSet().difference(before.keys.toSet()), {'exercise_media/fresh-3.png'});
       expect(before.keys.toSet().difference(rig.files.keys.toSet()), isEmpty);
     });
+  });
+
+  test('QA-110 Delete everything also takes the copy of data that could not be opened, and its photos', () async {
+    await fit.addMoment(await rig.file([1, 2, 3]));
+    await fit.persistNow();
+    Store.instance.setAside();
+    await rig.settle();
+    rig.refuseMain = true;
+    fit.resetAllData();
+    await rig.settle();
+    expect((Store.instance.aside == null, rig.files.length), (false, 1), reason: 'nothing goes while it can not be saved');
+    rig.refuseMain = false;
+    fit.resetAllData();
+    await rig.settle();
+    expect(rig.disk.keys, isNot(contains('flutter.gymmane_v1_aside')));
+    expect((Store.instance.aside, rig.files.length), (null, 0));
+  });
+
+  test('QA-112 a gym pass that is taken back right after the start still has its picture', () async {
+    final name = (await MediaStore.saveBytes('pass', 'png', Uint8List(4)))!;
+    fit.addGymPass(name: 'Gym', code: name, format: PassFormat.photo);
+    await fit.persistNow();
+    File(MediaStore.pathFor(name)!).setLastModifiedSync(DateTime.now().subtract(const Duration(days: 9)));
+    final clearing = MediaStore.dropStray(wait: const Duration(milliseconds: 50));
+    final undo = fit.removeGymPass(fit.gymPasses.single.id)!;
+    await fit.persistNow();
+    await clearing;
+    undo();
+    await fit.persistNow();
+    expect(await MediaStore.readBytes(fit.gymPasses.single.code), hasLength(4));
   });
 
   test('QA-109j a shared backup does not stay behind in the app', () async {

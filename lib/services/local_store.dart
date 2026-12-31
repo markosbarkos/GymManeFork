@@ -57,6 +57,10 @@ class Store {
     if (raw.isNotEmpty) _prefs?.setString('${_key}_aside', raw);
   }
 
+  Future<void> dropAside() async {
+    if (aside != null) await _prefs?.remove('${_key}_aside');
+  }
+
   String? note(String key) => _prefs?.getString('gm_$key');
 
   Future<void> setNote(String key, String value) async {
@@ -97,10 +101,11 @@ class Store {
     await Future.wait([for (final file in unnamed({..._leaving.keys})) _leaving.remove(file)!()]);
   }
 
-  bool get blank => _saved.isEmpty;
+  String get saved => _saved;
 
-  Set<String> unnamed(Set<String> files) => files
+  Set<String> unnamed(Set<String> files, {String also = ''}) => files
       .difference(_namedIn(_saved, files))
+      .difference(_namedIn(also, files))
       .difference(identical(_saved, _sent) ? const {} : _namedIn(_sent, files))
       .difference(_namedIn(aside ?? '', files));
 
