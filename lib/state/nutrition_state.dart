@@ -1038,6 +1038,9 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   final List<FoodEntry> shakeMix = [];
 
+  String aiNotes = '';
+  final Set<String> aiTags = {};
+
   static bool _samePour(FoodEntry a, FoodEntry b) =>
       a.foodId == b.foodId &&
       (a.foodId.isNotEmpty || a.name == b.name && a.grams == b.grams && a.per.kcal == b.per.kcal);
@@ -2275,6 +2278,11 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   void loadNutrition(Map<String, dynamic>? j, {Map<String, String>? restored}) {
     _dropCaches();
+    if (j == null) {
+      aiNotes = '';
+      aiTags.clear();
+      pickedMeal = null;
+    }
     List<Map<String, dynamic>> list(String k) => [
           for (final e in (j?[k] as List?) ?? const [])
             if (e is Map) e.cast<String, dynamic>(),

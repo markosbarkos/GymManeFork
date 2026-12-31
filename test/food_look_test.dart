@@ -469,6 +469,25 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('QA-179b the wishes typed for the AI are gone after Delete everything', (tester) async {
+      Future<String> notes() async {
+        await open(tester, phone, (c) => showMealAiSheet(c, Meal.lunch));
+        return tester.widget<TextField>(find.byType(TextField)).controller!.text;
+      }
+
+      await notes();
+      await tester.enterText(find.byType(TextField), 'no nuts');
+      await press(tester, find.text(t.mealAiTagVegan));
+      await leave(tester);
+      expect(await notes(), 'no nuts');
+      await leave(tester);
+      fit.resetAllData();
+      fit.completeOnboarding();
+      expect(await notes(), '');
+      expect(fit.aiTags, isEmpty);
+      await leave(tester);
+    });
+
     testWidgets('QA-174 sharing a plan shares what the page shows, also before it is saved', (tester) async {
       final plan = fit.saveMealPlan(MealPlan(id: '', name: 'Old', items: [fit.entryFor(food('banana'))]), const {1});
       final dir = Directory.systemTemp.createTempSync('share');

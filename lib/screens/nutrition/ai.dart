@@ -54,10 +54,7 @@ class _MealAiSheet extends StatefulWidget {
 }
 
 class _MealAiSheetState extends State<_MealAiSheet> with PasteBack {
-  static String _lastNotes = '';
-  static final Set<String> _lastTags = {};
-
-  late final TextEditingController _notes = TextEditingController(text: _lastNotes);
+  late final TextEditingController _notes = TextEditingController(text: fit.aiNotes);
   final _answer = TextEditingController();
   bool _day = false;
   int _step = 0;
@@ -149,7 +146,7 @@ class _MealAiSheetState extends State<_MealAiSheet> with PasteBack {
       carbs: _carbs,
       fat: _fat,
       options: _options,
-      tags: [for (final tag in _aiTags) if (_lastTags.contains(tag.$1)) tag.$2],
+      tags: [for (final tag in _aiTags) if (fit.aiTags.contains(tag.$1)) tag.$2],
       notes: _notes.text,
       eaten: widget.foods.isEmpty ? eaten.take(10).toList() : const [],
       have: [for (final f in widget.foods.take(40)) f.name],
@@ -158,7 +155,7 @@ class _MealAiSheetState extends State<_MealAiSheet> with PasteBack {
   }
 
   Future<void> _copy() async {
-    _lastNotes = _notes.text;
+    fit.aiNotes = _notes.text;
     FocusScope.of(context).unfocus();
     await Clipboard.setData(ClipboardData(text: _prompt));
     if (!mounted) return;
@@ -402,10 +399,10 @@ class _MealAiSheetState extends State<_MealAiSheet> with PasteBack {
         for (final tag in _aiTags)
           _Chip(
             label: _aiTagLabel(tag.$1),
-            selected: _lastTags.contains(tag.$1),
+            selected: fit.aiTags.contains(tag.$1),
             onTap: () {
               HapticFeedback.selectionClick();
-              setState(() => _lastTags.contains(tag.$1) ? _lastTags.remove(tag.$1) : _lastTags.add(tag.$1));
+              setState(() => fit.aiTags.contains(tag.$1) ? fit.aiTags.remove(tag.$1) : fit.aiTags.add(tag.$1));
             },
           ),
       ]),
@@ -416,7 +413,7 @@ class _MealAiSheetState extends State<_MealAiSheet> with PasteBack {
         maxLines: 4,
         textCapitalization: TextCapitalization.sentences,
         keyboardType: TextInputType.multiline,
-        onChanged: (v) => _lastNotes = v,
+        onChanged: (v) => fit.aiNotes = v,
         style: AppTheme.f(14, weight: FontWeight.w500, color: gc.text, height: 1.35),
         cursorColor: gc.accent,
         decoration: InputDecoration(
