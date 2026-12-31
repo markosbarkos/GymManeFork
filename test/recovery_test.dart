@@ -543,6 +543,62 @@ void main() {
     });
   });
 
+  group('QA-095 two quick taps in a recovery sheet', () {
+    setUp(() => ProgressReminder.instance.enabled = false);
+    tearDown(() => ProgressReminder.instance.enabled = true);
+
+    testWidgets('Next goes on by one phase, not by two', (tester) async {
+      fit.startRecoveryLive('sauna', recoveryPlan('sauna', heat: 600, rest: 120, rounds: 3));
+      await openSheet(tester, 'sauna');
+      int phase() => fit.recoveryLive!.clock.phase(DateTime.now()).index;
+      for (final gap in const [0, 60]) {
+        final before = phase();
+        final next = find.text(t.recoveryNext);
+        await tester.tap(next);
+        if (gap > 0) await tester.pump(Duration(milliseconds: gap));
+        await tester.tap(next);
+        await settle(tester, 2);
+        expect(phase(), before + 1, reason: '$gap ms');
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 900)));
+      }
+      await close(tester);
+    });
+
+    testWidgets('Finish shows the result of the timer', (tester) async {
+      fit.recoveryLive = RecoverySession(
+        kind: 'sauna',
+        clock: PhaseClock(
+            plan: recoveryPlan('sauna', heat: 600, rest: 120, rounds: 2),
+            startedAt: DateTime.now().subtract(const Duration(seconds: 60))),
+      );
+      await openSheet(tester, 'sauna');
+      final finish = find.text(t.recoveryFinish);
+      await tester.tap(finish);
+      await tester.tap(finish);
+      await settle(tester, 4);
+      expect(fit.recovery, hasLength(1));
+      expect(find.text(t.breathDone), findsWidgets);
+      await close(tester);
+    });
+
+    testWidgets('Finish after breathing saves one entry', (tester) async {
+      await openSheet(tester, 'sauna');
+      Navigator.of(tester.element(find.text(t.recoveryJustLog))).pop();
+      await settle(tester, 4);
+      showBreathSheet(tester.element(find.byType(Scaffold).last), minute: true);
+      await settle(tester, 4);
+      for (var i = 0; i < 35; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      final finish = find.text(titleCase(t.recoveryFinish));
+      await tester.tap(finish);
+      await tester.tap(finish);
+      await settle(tester, 2);
+      expect(fit.recovery, hasLength(1));
+      await close(tester);
+    });
+  });
+
   group('QA-089t breathing does not count the time the app was away', () {
     void life(WidgetTester tester, List<AppLifecycleState> states) {
       for (final s in states) {

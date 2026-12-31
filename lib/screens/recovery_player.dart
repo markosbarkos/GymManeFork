@@ -202,13 +202,19 @@ class _GuidedTimerState extends State<GuidedTimer> {
     setState(() {});
   }
 
+  DateTime? _wentOn;
+
   void _next() {
+    final now = DateTime.now(), last = _wentOn;
+    if (last != null && now.difference(last).inMilliseconds.abs() < 600) return;
+    _wentOn = now;
     HapticFeedback.selectionClick();
     fit.skipRecoveryPhase();
     _onTick();
   }
 
   void _finish() {
+    if (!(_tick?.isActive ?? false)) return;
     _tick?.cancel();
     widget.onFinish();
   }
@@ -451,11 +457,13 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   }
 
   void _breatheAgain() {
+    if (_step != _Step.hold) return;
     _holds.add(_inStep.inSeconds);
     setState(() => _go(_Step.recover));
   }
 
   void _end() {
+    if (!_ticker.isActive) return;
     _ticker.stop();
     if (_step == _Step.hold) _holds.add(_inStep.inSeconds);
     final sec = _elapsed.inSeconds;
