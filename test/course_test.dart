@@ -776,7 +776,8 @@ void main() {
     });
 
     LoggedSession done(int ago, {int? course, List<String> ids = const ['wall-push-up'], int sets = 2}) =>
-        LoggedSession(DateTime.now().subtract(Duration(days: ago)), 900, [
+        LoggedSession(DateTime.now().subtract(Duration(days: ago)),
+            math.min(900, DateTime.now().difference(todayDate()).inSeconds), [
           for (final id in ids)
             LoggedExercise(id, id, fit.exerciseById(id)!.primary, [for (var i = 0; i < sets; i++) LoggedSet(8, 0)]),
         ])
