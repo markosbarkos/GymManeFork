@@ -125,7 +125,7 @@ class Store {
     return out;
   }
 
-  Future<bool> save(Map<String, dynamic> data, {Map<String, String> raw = const {}}) async {
+  Future<bool> save(Map<String, dynamic> data, {Map<String, String> raw = const {}, bool onlyNew = false}) async {
     try {
       final waiting = {..._leaving.keys};
       var text = encode(data);
@@ -137,8 +137,9 @@ class Store {
         link.push(text);
         return true;
       }
+      final kept = onlyNew && identical(_saved, _sent) && !troubled.value && text == _saved;
       _sent = text;
-      final saved = await _prefs?.setString(_key, text) ?? false;
+      final saved = kept || (await _prefs?.setString(_key, text) ?? false);
       troubled.value = !saved;
       if (saved) {
         _saved = text;

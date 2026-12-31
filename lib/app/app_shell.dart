@@ -399,7 +399,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      fit.persistNow();
+      fit.saveChanges();
       _bandPoll?.cancel();
       _nextDay?.cancel();
     }

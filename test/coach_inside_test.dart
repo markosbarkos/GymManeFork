@@ -218,4 +218,168 @@ void main() {
       expect(fit.coachJson()!.containsKey('had'), isFalse);
     });
   });
+
+  group('what a workout writes', () {
+    late Written phone;
+
+    Future<void> open(WidgetTester tester) async {
+      person(bySets: false);
+      await Store.instance.save(fit.toJson());
+      SharedPreferencesStorePlatform.instance = phone = Written();
+      await tester.pumpWidget(const GymManeApp());
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pass(tester, 1000);
+      phone.times = 0;
+    }
+
+    Map<String, dynamic> saved() => Store.decodeState(Store.instance.saved);
+
+    testWidgets('QA-347 a phase that finishes nothing is not written while the app is in front', (tester) async {
+      await open(tester);
+      fit.startCourse();
+      await until(tester, (g) => g.phase == Phase.rest);
+      await pass(tester, 1000);
+      final before = phone.times;
+      expect(((saved()['live'] as Map)['gd'] as Map)['p'], Phase.rest.index);
+      await until(tester, (g) => g.phase == Phase.work);
+      await pass(tester, 1000);
+      expect(phone.times, before);
+      fit.guideSkip();
+      await pass(tester, 1000);
+      expect(phone.times, before + 1);
+      await leave(tester);
+    });
+
+    testWidgets('QA-347 leaving the app in a set writes that set, once', (tester) async {
+      await open(tester);
+      fit.startCourse();
+      await until(tester, (g) => g.phase == Phase.rest);
+      await until(tester, (g) => g.phase == Phase.work);
+      await pass(tester, 5000);
+      phone.times = 0;
+      for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+        await tester.pump();
+      }
+      expect(phone.times, 1);
+      final clock = (saved()['live'] as Map)['gd'] as Map;
+      expect((clock['p'], clock['l'] as int < (clock['s'] as int) * 1000 - 4000), (Phase.work.index, true));
+      for (var i = 0; i < 200 && fit.guide!.phase == Phase.work; i++) {
+        await pass(tester, 500);
+      }
+      await pass(tester, 1000);
+      expect(((saved()['live'] as Map)['gd'] as Map)['p'], fit.guide!.phase.index);
+      for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await leave(tester);
+    });
+
+    testWidgets('QA-347 the app killed in front in a set comes back before that set, with every finished set', (tester) async {
+      await open(tester);
+      fit.startCourse();
+      await until(tester, (g) => g.phase == Phase.rest);
+      await pass(tester, 1000);
+      await until(tester, (g) => g.phase == Phase.work);
+      await pass(tester, 3000);
+      final at = (fit.session!.currentIndex, fit.guide!.set), kept = saved();
+      int done() => fit.session!.exercises.fold(0, (n, e) => n + e.sets.where((st) => !st.open).length);
+      final had = done();
+      fit
+        ..resetAllData()
+        ..loadFromStore(kept);
+      expect((fit.session!.currentIndex, fit.guide!.set, done(), fit.sessionPaused, fit.route), (at.$1, at.$2, had, true, 'session'));
+      fit.toggleSessionPause();
+      expect(fit.guide!.running, isTrue);
+      await leave(tester);
+    });
+
+    test('QA-347 the same data is written only once, and again when an older save is still on its way', () async {
+      person();
+      SharedPreferencesStorePlatform.instance = phone = Written();
+      await fit.persistNow();
+      await fit.saveChanges();
+      expect(phone.times, 1);
+      fit.units = 'lb';
+      expect(await fit.saveChanges(), isTrue);
+      expect(phone.times, 2);
+      fit.units = 'kg';
+      final first = fit.saveChanges();
+      fit.units = 'lb';
+      expect(await Future.wait([first, fit.saveChanges()]), [true, true]);
+      expect(phone.times, 4);
+      expect(Store.decodeState(Store.instance.saved)['units'], 'lb');
+    });
+  });
+
+  group('what a workout draws', () {
+    Future<({int frames, int words, int drawings})> look(WidgetTester tester, {int frames = 240}) async {
+      var drawn = 0, words = 0, drawings = 0;
+      debugProfilePaintsEnabled = true;
+      debugOnProfilePaint = (r) {
+        if (r is RenderParagraph) words++;
+        if (r is RenderCustomPaint && r.painter.runtimeType.toString() == '_GuidePainter') drawings++;
+      };
+      for (var i = 0; i < frames; i++) {
+        now = now.add(const Duration(microseconds: 8333));
+        await tester.binding.delayed(const Duration(microseconds: 8333));
+        if (!SchedulerBinding.instance.hasScheduledFrame) continue;
+        drawn++;
+        await tester.pump();
+      }
+      debugOnProfilePaint = null;
+      debugProfilePaintsEnabled = false;
+      return (frames: drawn, words: words, drawings: drawings);
+    }
+
+    Future<void> open(WidgetTester tester, {required bool bySets, bool calm = false}) async {
+      await tester.runAsync(Figures.load);
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(412, 892);
+      addTearDown(tester.view.reset);
+      person(bySets: bySets);
+      if (calm) fit.setCalmMotion(true);
+      await tester.pumpWidget(const GymManeApp());
+      fit.startCourse();
+      await until(tester, (g) => g.phase == Phase.work);
+      await pass(tester, 1500);
+    }
+
+    testWidgets('QA-348 the bars of a workout by time do not paint the whole page again', (tester) async {
+      await open(tester, bySets: false);
+      final seen = await look(tester);
+      expect(seen.drawings, greaterThan(50));
+      expect(seen.words, lessThan(80));
+      await leave(tester);
+    });
+
+    testWidgets('QA-348 by sets with calm motion nothing is drawn between two taps', (tester) async {
+      await open(tester, bySets: true, calm: true);
+      expect((await look(tester)).frames, lessThan(8));
+      final still = tester.widget<CustomPaint>(
+          find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == '_GuidePainter'));
+      expect(still.painter, isNotNull);
+      fit.setCalmMotion(false);
+      await pass(tester, 100);
+      expect((await look(tester)).drawings, greaterThan(50));
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await pass(tester, 100);
+      expect((await look(tester)).frames, lessThan(8), reason: 'the phone can switch motion off in a set');
+      await leave(tester);
+    });
+
+    testWidgets('QA-349 a hold is drawn 30 times a second once it stands, a moving one as often as the screen can', (tester) async {
+      await tester.runAsync(Figures.load);
+      final view = FigureView(Figures.ready!);
+      int drawn(double rate, {required bool slow}) =>
+          [for (var i = 0; i < rate * 2; i++) if (view.turn(rate, slow: slow)) i].length;
+      for (final rate in [60.0, 90.0, 120.0]) {
+        expect(drawn(rate, slow: true), inInclusiveRange(58, 62));
+        expect(drawn(rate, slow: false), rate * 2);
+      }
+      expect(drawn(24, slow: true), 48);
+    });
+  });
 }
