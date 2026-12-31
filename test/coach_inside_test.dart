@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/models/free_week.dart';
 import 'package:gymmane/models/guide.dart';
+import 'package:gymmane/models/nutrition.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/figure_view.dart';
@@ -380,6 +381,31 @@ void main() {
         expect(drawn(rate, slow: false), rate * 2);
       }
       expect(drawn(24, slow: true), 48);
+    });
+  });
+
+  group('what is worked out again', () {
+    test('QA-350 the days of the food log follow every change, also without a new length', () {
+      fit.resetAllData();
+      final noon = DateTime.now().copyWith(hour: 12, minute: 0), night = noon.copyWith(hour: 2);
+      FoodEntry food(String id, DateTime at, {int kcal = 100}) =>
+          FoodEntry(id: id, at: at, meal: Meal.lunch, name: id, per: Macros(kcal: kcal.toDouble()));
+      final today = dayOf(noon);
+      fit.foodLog.addAll([food('a', noon), food('b', noon)]);
+      fit.notifyListeners();
+      expect(fit.totalOn(today).kcal, 200);
+      fit.foodLog[1] = food('c', night, kcal: 500);
+      fit.notifyListeners();
+      expect([for (final e in fit.entriesOn(today)) e.id], ['c', 'a']);
+      expect(fit.totalOn(today).kcal, 600);
+      dayCutoffHour = 4;
+      addTearDown(() => dayCutoffHour = 0);
+      fit.notifyListeners();
+      expect((fit.totalOn(today).kcal, fit.totalOn(shiftDays(today, -1)).kcal), (100, 500));
+      fit.foodLog.removeAt(0);
+      fit.notifyListeners();
+      expect(fit.totalOn(today).kcal, 0);
+      fit.foodLog.clear();
     });
   });
 }

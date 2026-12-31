@@ -315,6 +315,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   Map<DateTime, List<FoodEntry>>? _foodByDay;
   int _foodByDayLen = -1;
+  (List<FoodEntry>, int, Duration)? _foodByDayOf;
   Map<DateTime, int>? _waterByDay;
   int _waterByDayLen = -1;
 
@@ -323,8 +324,14 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   Map<String, FoodEntry>? _lastEaten;
   int _cacheLen = -1;
 
+  bool get _foodUnchanged => switch (_foodByDayOf) {
+        (final foods, final cutoff, final zone) =>
+          cutoff == dayCutoffHour && zone == DateTime.now().timeZoneOffset && listEquals(foods, foodLog),
+        null => false,
+      };
+
   void _dropCaches() {
-    _foodByDay = null;
+    if (!_foodUnchanged) _foodByDay = null;
     _waterByDay = null;
     _byUse = null;
     _recent = null;
@@ -358,6 +365,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       }
       _foodByDay = index;
       _foodByDayLen = foodLog.length;
+      _foodByDayOf = ([...foodLog], dayCutoffHour, DateTime.now().timeZoneOffset);
     }
     return [...?index[_dayKey(day)]];
   }
