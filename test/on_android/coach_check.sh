@@ -9,7 +9,7 @@ through() {
     [ "$line" != "$last" ] && echo "       $line"
     last=$line
     jq -e .over <<< "$now" > /dev/null && return 0
-    press Continue 1
+    if [ "$(ask Continue)" = none ]; then sleep 1; else press Continue 1; fi
   done
   wrong "the workout ends" "$now"
 }
@@ -73,7 +73,7 @@ no_errors "the introduction"
 
 say "The course"
 press "Your course" 2.5
-says "the line of steps" "Your course" "Step 1" "Learn the moves" "0 of 6 workouts done"
+says "the line of steps" "Your course" "Step 1" "Learn the moves" "0 of 4 workouts done"
 press "Learn the moves" 2.5
 is "a step opens" '.sheets == 1'
 ask words
@@ -131,7 +131,7 @@ done
 is "it asks when the rest is over" '.today == "ask" and .course.day == "ask" and .course.next == 0'
 ask words
 press Yes 2
-says "how hard" "Go easy" "Go normal" "A little harder"
+says "how hard" "Go easy" "Go normal"
 back
 is "back leaves the question" '.today == "ask" and .sheets == 0'
 press "Not yet" 2

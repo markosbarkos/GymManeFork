@@ -1,6 +1,6 @@
 # Next updates
 
-> The owner's wishes from 2026-12-30, written down by Claude (QA audit). **Nothing here is built yet.** Checked against version 1.1.1+29. The three faults that stood here (items 2 and 22, and the grey "Copy request" of item 9) are fixed in 1.1.2: QA-120, QA-080 and QA-121 in [QA_FAULTS.md](QA_FAULTS.md).
+> The owner's wishes from 2026-12-30, written down by Claude (QA audit). **Nothing here is built yet,** except the rules behind item 1. Checked against version 1.1.1+29. The three faults that stood here (items 2 and 22, and the grey "Copy request" of item 9) are fixed in 1.1.2: QA-120, QA-080 and QA-121 in [QA_FAULTS.md](QA_FAULTS.md).
 
 **Do not start on your own.** The owner says when, for example "start update 1". When something is done, take it out here and add it to `CHANGELOG.md` and `TIMELINE.md`. New wishes are added here.
 
@@ -11,7 +11,7 @@ The order is a suggestion by Claude, the owner has not decided it.
 | Update | What | Items |
 |---|---|---|
 | 1. Fixes | lists, settings, colours, food, simpler AI buttons | 3 to 13 |
-| 2. New coach | history first, then the course rules, then the pop-ups | 18, 20, 1, 14, 16 |
+| 2. New coach | history first, then the course rules in JSON, then the pop-ups | 18, 20, 14, 16 |
 | 3. Extras | your data in every AI button, course with AI, pain | 19, 15, 21, 17 |
 
 ## Update 1: fixes
@@ -79,6 +79,8 @@ Only an example, the format is not decided:
 ```
 
 ### 1. The coach repeats itself and stops getting harder (most important to the owner)
+**Done in 1.1.3, as rules only:** no new pages, no pop-ups. Over 1,000 steps there are now at least 90 different exercises at home without anything, 85 with dumbbells, 110 in a gym and 60 outdoors, new ones keep coming, and no part is clearly easier than the one before (`test/course_growth_test.dart`). How it works: [ARCHITECTURE.md](ARCHITECTURE.md) section 7. The rest of this item is the old state, kept for the plan of update 2.
+
 Measured with 1.1.1 over steps 1 to 1,000: 23 different exercises at home, 25 in a gym, 19 outdoors. The last new one comes at step 80. Steps 200 and 1,000 have the same moves, step 500 even goes back to easier ones. Wanted: pick from everything the person can do, change it often, and make every part harder than the one before. Test it over 1,000 steps. `lib/catalog/course_moves.dart`, `lib/state/course_state.dart`, `lib/services/course.dart`.
 *Open: how often should exercises change?*
 
@@ -117,3 +119,16 @@ An option further down in Settings, "Improve course with AI", and the button aft
 3. When the time is over it asks. Fine: it starts again gently. Better: easy moves only. Still hurts: choose a new time.
 
 The owner does not want a line about seeing a doctor.
+
+## Ideas from the long coach test (by Claude, not asked for)
+
+They came up while testing the course and were left out, because they are new functions or need a decision.
+
+- **Pull without any thing:** someone without band, bar, table or towel has only easy moves for the back. A heavy table is on the list now, a heavy sofa could follow.
+- **Machines from the first day** in a gym, for people who feel unsafe with body-weight moves.
+- **Three split days** (upper, lower, upper) between 2 and 4 days, for people whose free days lie next to each other.
+- **Ask once for a known weight** when someone already lifts, so that the first weeks are not too light.
+- **"I feel sick or dizzy"** as an answer inside a workout.
+- **One answer for each move** instead of one for the whole workout. Belongs to item 14.
+- **Own push-ups or squats** count for the same main move of the course.
+- **Less battery:** the ring and the drawing slower in long planks and breaks; the running workout in its own small file; the last snowflakes of Christmas fade faster.

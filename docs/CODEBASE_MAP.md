@@ -112,7 +112,7 @@ Where everything is. How it works together is in [ARCHITECTURE.md](ARCHITECTURE.
 | `exercise_aliases.dart` | other names, one line per exercise |
 | `guide_moves.dart` | tempo, fast and slow moves, moves that can't be counted, one-sided moves, first weights |
 | `items.dart` | equipment as items, which exercise needs which, common items per place |
-| `hardness.dart`, `course_moves.dart` | numbers and moves of the course |
+| `hardness.dart`, `course_moves.dart` | numbers and moves of the course: ladder, weights, later moves, second and small moves, warm-up, balance, twins |
 | `muscle_studies.dart` | "A little" muscles, only from studies (sources in `docs/muscle-studies.md`) |
 | `detailed_muscles.dart` | anatomical muscle names |
 | `body_art.dart`, `body_svg.dart`, `body_svg_female.dart` | body maps |
@@ -196,7 +196,7 @@ The list of Kotlin files with their channels is in [ARCHITECTURE.md](ARCHITECTUR
 
 ## 13. Tests
 
-- `test/*_test.dart` holds 157 suites. `test/audit_probe.dart` runs separately to capture screens and measure synthetic loads, saves and record lookup. See [TESTING.md](TESTING.md).
+- `test/*_test.dart` holds 171 suites. `test/audit_probe.dart` runs separately to capture screens and measure synthetic loads, saves and record lookup. See [TESTING.md](TESTING.md).
 - `test/flutter_test_config.dart`: runs before every file.
 - `test/on_android/`: opens a check build on real Android systems. `open_check.dart` is the app with made-up band data, a fake Xiaomi server and answers to questions. `open_check.sh` is the driver, `helpers.sh` the shared steps, and `workout_check.sh`, `pages_check.sh`, `coach_check.sh`, `drawings_check.sh`, `ways_check.sh` one walk each.
 - `tool/robot/`: random taps and random actions with made-up data. `filled.dart` there fills the app for any test.

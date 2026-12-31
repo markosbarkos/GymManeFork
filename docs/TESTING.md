@@ -55,6 +55,7 @@ For a real Android check use a disposable API 36 image, signed synthetic upgrade
 | Saved data | `persistence_test.dart`, `backup_*_test.dart`, `continue_session_test.dart`, `save_guard_test.dart` | restart, backup, damaged data |
 | Import | `import_test.dart`, `import_backups_test.dart`, `garmin_import_test.dart` and others | files of other apps, damaged ones too |
 | Drawings | `figure_test.dart`, `exercise_art_test.dart` | every exercise has one that moves |
+| The course | `course_dose_test` (how much), `course_moves_test` (which move), `course_when_test` (which day), `course_pages_test` (words), `course_growth_test` (1,000 steps, 90 s), `coach_inside_test` (work of the phone) | each found fault of the long coach test, QA-231 and up |
 | Robot | [`tool/robot/`](../tool/robot/README.md) | random taps with made-up data and the real fonts; random actions with saving and opening in between |
 | Real Android | `test/on_android/`, started on GitHub | see section 4 |
 
@@ -94,7 +95,8 @@ gh workflow run apk.yml --ref next-update -f phones=true -f only=everything -f b
 | `coach` | introduction, course, first workout, the questions, sick, too hard | 7 min |
 | `drawings` | all drawings, twice, with speed and memory | 15 min |
 | `ways` | every way into the app: icon, share, file, sticker, reminder, tile, shortcut, Health Connect link, recent apps; also with a page of Android on top. The app must be open once and not start again | 12 min |
-| `everything` | all of them, slow graphics, and an update over `before=` | about 30 min plus building |
+| `measure` | CPU, notifications, written data, memory and start time of this version and of `before=`, side by side: still pages, sets, breaks, planks, 5 workouts, 400 workouts of history. Not part of `everything` | about 20 min plus building |
+| `everything` | all except `measure`, slow graphics, and an update over `before=` | about 30 min plus building |
 
 - `OK` and `WRONG` stand in the log of each job. `show=true` writes the pictures into the log (`PICTURE name data`, base64, WebP).
 - The update walk prints how long the older and the new version need until the first picture, five starts each.

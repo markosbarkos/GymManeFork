@@ -59,14 +59,15 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 | `parked` | a workout was paused and left | "Carry on" |
 | `course` | today's course workout is ready | "What's in it", **"Start workout"**, "Not today" |
 | `ask` | the rest is over: "Ready to train again?" | "Not yet", **"Yes"** |
-| `wait` | the person chose "A few more hours", or the muscles will have rested by the free time of today ("Later today") | "I'm ready now" |
+| `wait` | the person chose "A few more hours", or the free time of today is still ahead and the muscles need until then ("Later today") | "I'm ready now" |
 | `sick` | the course is paused because of sickness | **"I'm better"** |
 | `plan` | the person's own routine is planned today | like `course` |
 | `rest`, `easy` | rest day | "Easy stretch, 3 min", "Train anyway" |
 | `done` | trained today | "Easy stretch, 3 min", "Train again" |
 | `free` | nothing planned and no course | **"Start workout"** |
 
-- "Yes" asks how hard: "Go easy", "Go normal", "A little harder". "Not yet" offers more hours, a rest day, another day, or "I'm sick, pause my course".
+- "Yes" asks how hard: "Go easy", "Go normal", "A little harder". "Not yet" offers more hours, a rest day ("Still tired, rest until …"), another day, or "I'm sick, pause my course".
+- "Light week" stands on the card when today really has fewer sets than usual.
 - The card's middle is the moving drawing of the first exercise, or the body map with resting muscles. The small body map lights what the workout trains. A tap opens the list.
 - **More blocks** (week with day marks, Ready to train, today at a glance, this week, my workouts, activity, suggested exercises) exist and are **off by default**. They are turned on and sorted in Settings › Home › "Home cards". Keep them: the owner wants options kept.
 - **Inside:** `home_screen.dart`, `today_card.dart`, `today_state.dart`, `course_sheets.dart`. The order of priority is: parked, course, rest day, own plan, done, free.
@@ -76,10 +77,14 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 
 - **What:** a timeline of small steps without an end. Part names are Start, Base, Build, Grow, Advanced, Advanced 2 and so on. A tap on a step shows its muscles, moves, sets and break. The three dots hold "Your training", "Pause the course" and "Start over".
 - **Behaviour:** the course changes by itself after every workout and never says so. The rules with all numbers are in [ARCHITECTURE.md](ARCHITECTURE.md), section 7.
-- **Today's list:** each move can be swapped for another one that trains the same muscles ("Same muscles, so your course stays on track").
+- **Variety and growth:** main moves, second moves and small moves keep changing after step 80 too, and weights go up. Up to 1.1.2 nothing new came after step 80.
+- **Warm-up:** from the second part on one to three easy moves come first. They are marked "Warm-up" and count nowhere.
+- **Today's list:** each move can be swapped for another one that trains the same muscles ("Same muscles, so your course stays on track"). Only moves that suit the person and the step are offered, the known ones first.
+- **The day** on Home, the reminder and the summary always name the same day.
+- **Start over** keeps the parts that were already finished for the achievements.
 - **Own workouts count too:** if someone trained by themselves and did at least 60% of today's moves, the summary offers "Count for your course".
 - **Inside:** `course.dart` (pure rules), `course_state.dart`, `course_moves.dart`, `hardness.dart`, `course_screen.dart`, `course_sheets.dart`.
-- **Check when changing:** `muscle_rest.dart` (tired muscles), `guide_state.dart` (what counts as done), `today_state.dart`, reminders. Tests: `course`, `course_screen`, `muscle_rest`, `test/on_android/coach_check.sh`.
+- **Check when changing:** `muscle_rest.dart` (tired muscles), `guide_state.dart` (what counts as done), `today_state.dart`, reminders. Tests: `course`, `course_dose` (how much), `course_moves` (which move), `course_when` (which day), `course_pages`, `course_growth` (1,000 steps), `course_screen`, `coach_inside`, `muscle_rest`, `test/on_android/coach_check.sh`.
 
 ## 5. Exercises (Works)
 
