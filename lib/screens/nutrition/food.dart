@@ -162,9 +162,18 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
     if (done == true && mounted) Navigator.of(context).pop();
   }
 
-  Future<void> _open(FoodItem f) async {
+  bool _opening = false;
+
+  Future<bool> _warm(FoodItem f) async {
+    if (_opening) return false;
+    _opening = true;
     await FoodSticker.warm(context, f.photo);
-    if (!mounted) return;
+    _opening = false;
+    return mounted;
+  }
+
+  Future<void> _open(FoodItem f) async {
+    if (!await _warm(f) || !mounted) return;
     final before = fit.foodLog.length;
     final done = await showLogFoodSheet(context, f, _meal, onPick: widget.onPick);
     if (_picking) return _closeIf(done);
@@ -186,8 +195,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   }
 
   Future<void> _info(FoodItem f) async {
-    await FoodSticker.warm(context, f.photo);
-    if (!mounted) return;
+    if (!await _warm(f) || !mounted) return;
     _closeIf(await showFoodInfoSheet(context, f, _meal, onPick: widget.onPick));
   }
 

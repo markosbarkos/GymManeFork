@@ -17,6 +17,7 @@ import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/nutrition_art.dart';
 import 'package:gymmane/widgets/rolling_text.dart';
+import 'package:gymmane/widgets/ruler_picker.dart';
 import 'package:gymmane/widgets/ui_kit.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -509,6 +510,23 @@ void main() {
       await tester.tap(find.text(t.undo));
       await settle(tester);
       expect(jsonEncode(fit.nutritionJson()), before);
+      await leave(tester);
+    });
+
+    testWidgets('QA-179f two quick taps on an ingredient open it once', (tester) async {
+      await open(tester, phone, (c) => showAddFoodSheet(c, Meal.lunch, onPick: (_) {}));
+      await tester.enterText(find.byType(TextField), 'banana');
+      await settle(tester);
+      final at = tester.getCenter(find.text('Banana').first) - const Offset(0, 50);
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(at);
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await settle(tester);
+      expect(find.byType(RulerPicker, skipOffstage: false), findsOneWidget);
       await leave(tester);
     });
 
