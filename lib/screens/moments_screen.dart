@@ -12,6 +12,7 @@ import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/entrance.dart';
+import '../widgets/glass.dart';
 import '../widgets/sheet_page.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/file_thumb.dart';
@@ -36,8 +37,10 @@ class _MomentsScreenState extends State<MomentsScreen> {
     final source = await pickPhotoSource(context);
     if (source == null || !mounted) return;
     setState(() => _busy = true);
-    await addMomentsFrom(source);
-    if (mounted) setState(() => _busy = false);
+    final saved = await addMomentsFrom(source);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!saved) showSaveTrouble(context);
   }
 
   void _open(Moment moment) => openMoment(context, moment);
@@ -312,19 +315,21 @@ class _MomentsScreenState extends State<MomentsScreen> {
   }
 }
 
-Future<void> addMomentsFrom(ImageSource source, {DateTime? date}) async {
+Future<bool> addMomentsFrom(ImageSource source, {DateTime? date}) async {
+  var saved = true;
   try {
     if (source == ImageSource.gallery) {
       final shots = await ImagePicker().pickMultiImage(maxWidth: 1440, maxHeight: 1920, imageQuality: 88);
       for (final shot in shots) {
-        await fit.addMoment(shot.path, date: date ?? photoTakenAt(await shot.readAsBytes()));
+        if (!await fit.addMoment(shot.path, date: date ?? photoTakenAt(await shot.readAsBytes()))) saved = false;
       }
-      return;
+      return saved;
     }
     final shot = await ImagePicker().pickImage(source: source, maxWidth: 1440, maxHeight: 1920, imageQuality: 88);
-    if (shot == null) return;
-    await fit.addMoment(shot.path, date: date);
-  } catch (_) {}
+    return shot == null || await fit.addMoment(shot.path, date: date);
+  } catch (_) {
+    return saved;
+  }
 }
 
 HeroFlightShuttleBuilder _photoFlight(String path) => (_, animation, _, _, _) => AnimatedBuilder(
@@ -343,8 +348,8 @@ Future<void> openMoment(BuildContext context, Moment moment) async {
   try {
     await precacheImage(localImage(path), context);
   } catch (_) {}
-  if (!context.mounted) return;
-  await Navigator.of(context).push(PageRouteBuilder<void>(
+  if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+  await Navigator.of(context).push(StillPageRoute<void>(
     opaque: false,
     barrierColor: Colors.transparent,
     transitionDuration: const Duration(milliseconds: 280),

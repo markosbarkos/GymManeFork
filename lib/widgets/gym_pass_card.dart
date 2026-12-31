@@ -248,7 +248,7 @@ class GymPassCard extends StatelessWidget {
                             ]),
                           ),
                           SizedBox(width: pad * 0.6),
-                          who,
+                          ConstrainedBox(constraints: BoxConstraints(maxWidth: w * 0.42), child: who),
                         ]),
                         const Spacer(),
                         SizedBox(height: w * 0.25, child: panel),

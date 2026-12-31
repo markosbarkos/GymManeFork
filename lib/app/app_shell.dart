@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/rendering.dart' show RenderAbsorbPointer, RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
@@ -99,9 +99,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   bool _collapsed = false;
   final _snap = SnapshotController();
   final _appKey = GlobalKey();
+  final _pageKey = GlobalKey();
   ui.Image? _blurred;
   bool _blurQueued = false;
   bool _changedUnder = false;
+  bool _started = false;
   Timer? _bandPoll;
   Timer? _nextDay;
   Duration _zone = DateTime.now().timeZoneOffset;
@@ -130,6 +132,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     _watchBand();
     _watchDay();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _started = true;
       _resumeRecovery();
       final text = await IncomingShare.take();
       if (text != null) _receive(text);
@@ -266,6 +269,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       identical(PageStorage.maybeOf(n.context), fit.pagePlaces) && _onScroll(n.asScrollUpdate());
 
   void _fitChanged() {
+    final page = _pageKey.currentContext?.findRenderObject();
+    if (page is RenderAbsorbPointer && (fit.route != _lastRoute || fit.routeDepth != _lastDepth)) page.absorbing = true;
     if (_snap.allowSnapshotting) _changedUnder = true;
     _syncSnap();
     if (_blurred != null) {
@@ -527,7 +532,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                               onNotification: _onMetrics,
                               child: NotificationListener<ScrollNotification>(
                                 onNotification: _onScroll,
-                                child: RepaintBoundary(child: _animatedScreen()),
+                                child: RepaintBoundary(
+                                  child: AbsorbPointer(key: _pageKey, absorbing: false, child: _animatedScreen()),
+                                ),
                               ),
                             ),
                           ),
@@ -569,7 +576,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                     child: RepaintBoundary(
                       child: Material(
                         type: MaterialType.transparency,
-                        child: ListenableBuilder(listenable: fit, builder: (_, _) => _NavBar()),
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: _started ? 0 : 1, end: 1),
+                          duration: const Duration(milliseconds: 270),
+                          child: ListenableBuilder(listenable: fit, builder: (_, _) => _NavBar()),
+                          builder: (_, there, bar) => AbsorbPointer(absorbing: there < 1, child: bar),
+                        ),
                       ),
                     ),
                   ),
@@ -657,6 +669,48 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         confirmLabel: t.discard,
       );
 
+  Widget _settled(Animation<double> animation, Widget page) {
+    final run = animation is CurvedAnimation ? animation.parent : animation;
+    return AnimatedBuilder(
+      animation: run,
+      child: page,
+      builder: (_, page) => AbsorbPointer(absorbing: run.value < 0.7, child: page),
+    );
+  }
+
+  Widget _moved(Widget child, Animation<double> animation, bool sideways, double dir) {
+    final incoming = (child.key as ValueKey?)?.value == fit.route;
+    if (_inPlace) {
+      if (!incoming) return child;
+      return FadeTransition(
+        opacity: CurveTween(curve: Curves.easeInOut)
+            .animate(animation is CurvedAnimation ? animation.parent : animation),
+        child: child,
+      );
+    }
+    return AnimatedBuilder(
+      animation: animation,
+      child: child,
+      builder: (_, inner) {
+        final v = animation.value.clamp(0.0, 1.0);
+        final away = 1 - v;
+        final shift = sideways
+            ? Offset((incoming ? 26 : -18) * dir * away, 0)
+            : Offset(0, incoming ? 22 * dir * away : -8 * dir * away);
+        return Opacity(
+          opacity: v,
+          child: Transform.translate(
+            offset: shift,
+            child: Transform.scale(
+              scale: incoming ? 1 + 0.03 * away : 1 - 0.04 * away,
+              child: RepaintBoundary(child: inner),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _animatedScreen() {
     final route = fit.route;
     if (route != _lastRoute) {
@@ -677,38 +731,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
       duration: const Duration(milliseconds: 380),
       switchInCurve: const Interval(0.3, 1, curve: Curves.easeOutCubic),
       switchOutCurve: const Interval(0.7, 1, curve: Curves.easeInCubic),
-      transitionBuilder: (child, animation) {
-        final incoming = (child.key as ValueKey?)?.value == fit.route;
-        if (_inPlace) {
-          if (!incoming) return child;
-          return FadeTransition(
-            opacity: CurveTween(curve: Curves.easeInOut)
-                .animate(animation is CurvedAnimation ? animation.parent : animation),
-            child: child,
-          );
-        }
-        return AnimatedBuilder(
-          animation: animation,
-          child: child,
-          builder: (_, inner) {
-            final v = animation.value.clamp(0.0, 1.0);
-            final away = 1 - v;
-            final shift = sideways
-                ? Offset((incoming ? 26 : -18) * dir * away, 0)
-                : Offset(0, incoming ? 22 * dir * away : -8 * dir * away);
-            return Opacity(
-              opacity: v,
-              child: Transform.translate(
-                offset: shift,
-                child: Transform.scale(
-                  scale: incoming ? 1 + 0.03 * away : 1 - 0.04 * away,
-                  child: RepaintBoundary(child: inner),
-                ),
-              ),
-            );
-          },
-        );
-      },
+      transitionBuilder: (child, animation) => _settled(animation, _moved(child, animation, sideways, dir)),
       layoutBuilder: (currentChild, previousChildren) => Stack(
         children: <Widget>[
           for (final c in previousChildren) Positioned.fill(key: c.key, child: c),

@@ -14,6 +14,7 @@ import '../services/quick_tiles.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../widgets/dialogs.dart';
 import '../widgets/entrance.dart';
 import '../widgets/glass.dart';
 import '../widgets/gym_pass_card.dart';
@@ -220,7 +221,7 @@ Future<void> showGymPass(BuildContext context, GymPass pass) async {
   HapticFeedback.lightImpact();
   ScreenAwake.bright(true);
   ScreenAwake.keepOn(true);
-  await Navigator.of(context).push(PageRouteBuilder<void>(
+  await Navigator.of(context).push(StillPageRoute<void>(
     opaque: false,
     barrierColor: Colors.transparent,
     transitionDuration: const Duration(milliseconds: 360),
@@ -362,7 +363,11 @@ Future<void> addGymPass(BuildContext context) async {
   if (how == null || !context.mounted) return;
   if (how == 'type') return editGymPass(context, typing: true);
   void openWith(String name) {
-    if (context.mounted) editGymPass(context, code: name, format: PassFormat.photo);
+    if (context.mounted) {
+      editGymPass(context, code: name, format: PassFormat.photo);
+    } else {
+      MediaStore.delete(name);
+    }
   }
 
   if (how == 'picture') {
@@ -392,7 +397,9 @@ Future<String?> pickPassPicture(BuildContext context, ImageSource source) async 
 Future<String?> _cropPassPicture(BuildContext context, String path) async {
   final png = await showPhotoCrop(context, path, title: t.cropTitle, hint: t.cropHint);
   if (png == null) return null;
-  return MediaStore.saveBytes('pass', 'png', png);
+  final name = await MediaStore.saveBytes('pass', 'png', png);
+  if (name == null && context.mounted) showSaveTrouble(context);
+  return name;
 }
 
 Future<String?> _readCode(BuildContext context, ImageSource source, {void Function(String name)? onPicture}) async {
@@ -418,6 +425,7 @@ Future<String?> _readCode(BuildContext context, ImageSource source, {void Functi
         onTap: onPicture == null
             ? null
             : () async {
+                if (!context.mounted) return;
                 final name = await _cropPassPicture(context, path);
                 if (name != null) onPicture(name);
               });

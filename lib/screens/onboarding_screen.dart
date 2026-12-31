@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_background.dart';
 import '../widgets/band_sheet.dart';
+import '../widgets/keyboard_guard.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/ui_kit.dart';
 import 'setup_panes.dart';
@@ -25,7 +26,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   static final _total = Setup.values.length;
 
-  final _panes = [for (final _ in Setup.values) GlobalKey<SetupPaneState>()];
+  var _pane = GlobalKey<SetupPaneState>();
   late final int _first = widget.onClose == null ? 0 : 1;
   late int _at = _first;
   bool _back = false;
@@ -49,6 +50,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     setState(() {
       _back = to < _at;
       _at = to;
+      _pane = GlobalKey();
     });
   }
 
@@ -59,7 +61,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _next() {
     if (!setupDone(Setup.values[_at - 1])) {
-      _panes[_at - 1].currentState?.nudge();
+      _pane.currentState?.nudge();
       return;
     }
     _go(_at + 1);
@@ -80,7 +82,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final typing = MediaQuery.viewInsetsOf(context).bottom > 60;
+    final typing = KeyboardSpace.of(context) > 60;
     final page = SetupFrame(
       top: _top(gc),
       child: AnimatedSwitcher(
@@ -97,7 +99,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ? _done(gc)
                   : SetupPane(
                       Setup.values[_at - 1],
-                      key: _panes[_at - 1],
+                      key: _pane,
                       foot: typing
                           ? const SizedBox.shrink()
                           : AnimatedBuilder(animation: fit, builder: (_, _) => _foot()),
@@ -124,9 +126,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _turn(Widget child, Animation<double> a) {
     final coming = child.key == ValueKey(_at);
     final side = (coming != _back ? 1 : -1) * 0.12;
-    return FadeTransition(
-      opacity: a,
-      child: SlideTransition(position: Tween(begin: Offset(side, 0), end: Offset.zero).animate(a), child: child),
+    return AnimatedBuilder(
+      animation: a,
+      builder: (_, page) => AbsorbPointer(absorbing: !a.isCompleted, child: page),
+      child: FadeTransition(
+        opacity: a,
+        child: SlideTransition(position: Tween(begin: Offset(side, 0), end: Offset.zero).animate(a), child: child),
+      ),
     );
   }
 
@@ -224,7 +230,7 @@ class SetupScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typing = MediaQuery.viewInsetsOf(context).bottom > 60;
+    final typing = KeyboardSpace.of(context) > 60;
     return SetupFrame(
       top: Row(children: [
         TopKey(PhosphorIconsRegular.caretLeft,

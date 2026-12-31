@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -52,9 +53,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   double _from = 0;
   bool _armed = false;
   bool _opening = false;
-  int _burst = 0;
-  final _face = GlobalKey();
-  Offset? _start;
+  int? _finger;
+  Offset _slid = Offset.zero;
+  bool _pulling = false;
+  late final _physics = _PullPhysics(() => _pulling);
 
   @override
   void initState() {
@@ -72,37 +74,56 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     super.dispose();
   }
 
+  void _down(PointerDownEvent e) {
+    if (_finger != null || _opening) return;
+    _finger = e.pointer;
+    _slid = Offset.zero;
+    _pulling = false;
+  }
+
   void _move(PointerMoveEvent e) {
-    if (_opening || !_scroll.hasClients) return;
+    if (_opening || e.pointer != _finger || !_scroll.hasClients) return;
     final dy = e.delta.dy;
-    final atTop = _scroll.position.pixels <= 0.5;
-    if (_pull.value <= 0) {
-      if (!atTop || dy <= 0) return;
-      final box = _face.currentContext?.findRenderObject();
-      if (box is RenderBox && box.hasSize) _start = box.localToGlobal(box.size.center(Offset.zero));
+    if (!_pulling) {
+      if (_scroll.position.pixels > 0.5) {
+        _slid = Offset.zero;
+        return;
+      }
+      _slid += e.delta;
+      final slop = MediaQuery.maybeGestureSettingsOf(context)?.touchSlop ?? kTouchSlop;
+      if (_slid.dy < slop || _slid.dy < _slid.dx.abs()) return;
+      _pulling = true;
+      _back.stop();
+      return;
     }
-    _back.stop();
-    final drag = dy < 0 ? 0.8 : 0.66 * (1 - (_pull.value / (_reach * 1.45)).clamp(0.0, 0.88));
-    _pull.value = (_pull.value + dy * drag).clamp(0.0, _reach * 1.3);
-    if (_scroll.position.pixels != 0) _scroll.jumpTo(0);
+    final give = _reach * 1.45;
+    final far = -math.log(1 - _pull.value / give) * give / 0.66 + dy;
+    _pull.value = (give * (1 - math.exp(-0.66 * far / give))).clamp(0.0, _reach * 1.3);
+    if (_pull.value <= 0 && dy < 0) {
+      _pulling = false;
+      _slid = Offset.zero;
+    }
     final armed = _pull.value >= _reach;
     if (armed != _armed) {
       _armed = armed;
-      if (armed) {
-        HapticFeedback.heavyImpact();
-        _burst++;
-      }
+      if (armed) HapticFeedback.heavyImpact();
     }
   }
 
-  Future<void> _release(PointerEvent _) async {
-    if (_opening || _pull.value <= 0) return;
-    if (_pull.value >= _reach) {
+  Future<void> _release(PointerEvent e) async {
+    if (e.pointer != _finger) return;
+    _finger = null;
+    if (!_pulling) return;
+    _pulling = false;
+    if (_armed && e is PointerUpEvent) {
       _opening = true;
-      await openRecap(context);
-      _pull.value = 0;
-      _armed = false;
-      _opening = false;
+      try {
+        await openRecap(context);
+      } finally {
+        _opening = false;
+        _armed = false;
+        if (mounted) _pull.value = 0;
+      }
       return;
     }
     _from = _pull.value;
@@ -115,8 +136,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     final source = await pickPhotoSource(context);
     if (source == null || !mounted) return;
     setState(() => _busy = true);
-    await addMomentsFrom(source);
-    if (mounted) setState(() => _busy = false);
+    final saved = await addMomentsFrom(source);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!saved) showSaveTrouble(context);
   }
 
   @override
@@ -159,7 +182,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       child: ListView(
         key: const PageStorageKey('settings'),
         controller: _scroll,
-        physics: const ClampingScrollPhysics(),
+        physics: _physics,
         padding: wide ? EdgeInsets.fromLTRB(32, top + 30, 32, 48) : EdgeInsets.fromLTRB(12, top + 8, 12, 40),
         children: [
           Row(children: [
@@ -179,6 +202,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       ),
     );
     return Listener(
+      onPointerDown: _down,
       onPointerMove: _move,
       onPointerUp: _release,
       onPointerCancel: _release,
@@ -213,7 +237,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 child: Opacity(opacity: (1 - p).clamp(0.0, 1.0), child: child),
               ),
             ),
-            if (p > 0) _traveller(gc, size, top, pull, p),
+            if (p > 0) _hint(gc, size, pull, p),
           ]);
         },
       ),
@@ -269,11 +293,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 scale: 0.97,
                 onTap: () => showPictureSheet(context),
                 child: Stack(clipBehavior: Clip.none, children: [
-                  ValueListenableBuilder<double>(
-                    valueListenable: _pull,
-                    builder: (_, v, child) => Opacity(opacity: v > 0 ? 0 : 1, child: child),
-                    child: ProfileAvatar(key: _face, size: _faceSize, hat: true),
-                  ),
+                  const ProfileAvatar(size: 132, hat: true),
                   PositionedDirectional(
                     end: -2,
                     bottom: 0,
@@ -330,8 +350,6 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     );
   }
 
-  static const _faceSize = 132.0;
-
   Widget _numbers(GymColors gc) {
     final (hours, hourUnit) = fit.trainedSpan;
     final (lifted, liftUnit) = fit.liftedSpan;
@@ -362,63 +380,25 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     );
   }
 
-  Widget _traveller(GymColors gc, Size size, double top, double pull, double p) {
-    final big = _faceSize + (kRecapAvatar - _faceSize) * Curves.easeInOutSine.transform(p);
-    final center = Offset(size.width / 2, recapAvatarY(size));
-    final ring = math.min(size.width / 2 - kRecapAvatar / 2 - 14, 120.0);
-    const startAngle = math.pi * 0.82;
-    final entry = center + Offset(math.cos(startAngle), math.sin(startAngle)) * ring;
-    final start = (_start ?? Offset(size.width / 2, top + 88 + _faceSize / 2)) + Offset(0, pull * 0.55);
-    const split = 0.3;
-    final Offset spot;
-    if (p < split) {
-      spot = Offset.lerp(start, entry, Curves.easeIn.transform(p / split))!;
-    } else {
-      final v = (p - split) / (1 - split);
-      final angle = startAngle - 1.05 * math.pi * Curves.easeInOutSine.transform(v);
-      final shrink = Curves.easeInCubic.transform(((v - 0.35) / 0.65).clamp(0.0, 1.0));
-      spot = center + Offset(math.cos(angle), math.sin(angle)) * ring * (1 - shrink);
-    }
-    final at = spot - Offset(big / 2, big / 2);
+  Widget _hint(GymColors gc, Size size, double pull, double p) {
     final armed = pull >= _reach;
-    final pop = armed ? 1.06 : 1.0;
-    return Positioned.fill(
+    return Positioned(
+      left: 24,
+      right: 24,
+      top: recapAvatarY(size) + kRecapAvatar / 2 + 34,
       child: IgnorePointer(
-        child: Stack(children: [
-          if (armed)
-            Positioned(
-              left: center.dx - (kRecapAvatar + 200) / 2,
-              top: center.dy - (kRecapAvatar + 200) / 2,
-              child: StoryRings(key: ValueKey(_burst), size: kRecapAvatar, color: Colors.white),
-            ),
-          Positioned(
-            left: at.dx,
-            top: at.dy,
-            child: AnimatedScale(
-              scale: pop,
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutBack,
-              child: ProfileAvatar(size: big, hat: true, hatGone: p / 0.4),
+        child: Opacity(
+          opacity: ((p - 0.55) / 0.45).clamp(0.0, 1.0),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: Text(
+              armed ? t.recapRelease : t.recapPull(t.monthInline(fit.recapMonth.month)),
+              key: ValueKey(armed),
+              textAlign: TextAlign.center,
+              style: AppTheme.f(15, weight: FontWeight.w800, color: armed ? gc.text : gc.textSecondary),
             ),
           ),
-          Positioned(
-            left: 24,
-            right: 24,
-            top: center.dy + kRecapAvatar / 2 + 34,
-            child: Opacity(
-              opacity: ((p - 0.55) / 0.45).clamp(0.0, 1.0),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: Text(
-                  armed ? t.recapRelease : t.recapPull(t.monthInline(fit.recapMonth.month)),
-                  key: ValueKey(armed),
-                  textAlign: TextAlign.center,
-                  style: AppTheme.f(15, weight: FontWeight.w800, color: armed ? gc.text : gc.textSecondary),
-                ),
-              ),
-            ),
-          ),
-        ]),
+        ),
       ),
     );
   }
@@ -550,12 +530,15 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
         padding: const EdgeInsetsDirectional.only(start: 2),
         child: Row(
           children: [
-            Flexible(flex: 20, child: Text(title.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: label)),
-            if (count != null) ...[
-              const SizedBox(width: 8),
-              Text(count, style: label.copyWith(color: gc.textSecondary)),
-            ],
-            const Spacer(),
+            Expanded(
+              child: Row(children: [
+                Flexible(child: Text(title.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: label)),
+                if (count != null) ...[
+                  const SizedBox(width: 8),
+                  Text(count, style: label.copyWith(color: gc.textSecondary)),
+                ],
+              ]),
+            ),
             if (onMore != null) _seeAll(gc, onMore),
           ],
         ),
@@ -605,18 +588,20 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
             padding: const EdgeInsets.fromLTRB(12, 10, 4, 4),
             child: Row(
               children: [
-                Flexible(
-                  flex: 20,
-                  child: Text(title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
+                Expanded(
+                  child: Row(children: [
+                    Flexible(
+                      child: Text(title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
+                    ),
+                    if (count != null) ...[
+                      const SizedBox(width: 7),
+                      Text(count, style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textTertiary)),
+                    ],
+                  ]),
                 ),
-                if (count != null) ...[
-                  const SizedBox(width: 7),
-                  Text(count, style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textTertiary)),
-                ],
-                const Spacer(),
                 if (onMore != null) ...[const SizedBox(width: 8), _seeAll(gc, onMore)],
               ],
             ),
@@ -716,6 +701,21 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
         opacity: 0.5,
         child: _frame(gc, ColoredBox(color: gc.bgRaised)),
       );
+}
+
+class _PullPhysics extends ClampingScrollPhysics {
+  const _PullPhysics(this.pulling, {super.parent});
+
+  final bool Function() pulling;
+
+  @override
+  _PullPhysics applyTo(ScrollPhysics? ancestor) => _PullPhysics(pulling, parent: buildParent(ancestor));
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) =>
+      pulling() || offset > 0 && position.pixels <= position.minScrollExtent
+          ? 0
+          : super.applyPhysicsToUserOffset(position, offset);
 }
 
 class _GrabberPainter extends CustomPainter {

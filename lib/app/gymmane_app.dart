@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart' show DefaultCupertinoLocalizations;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 
 import '../l10n/l10n.dart';
 import '../state/fit_state.dart';
@@ -22,6 +25,8 @@ class GymManeApp extends StatefulWidget {
 
 class _GymManeAppState extends State<GymManeApp> {
   var _look = (fit.themeMode, fit.themePref == 'amoled', fit.textSize, fit.calmMotion);
+  var _route = fit.route;
+  final _pause = _TapPause();
 
   @override
   void initState() {
@@ -32,12 +37,17 @@ class _GymManeAppState extends State<GymManeApp> {
   @override
   void dispose() {
     fit.removeListener(_watch);
+    _pause.dispose();
     super.dispose();
   }
 
   void _watch() {
     final look = (fit.themeMode, fit.themePref == 'amoled', fit.textSize, fit.calmMotion);
     if (look != _look) setState(() => _look = look);
+    if (fit.route != _route) {
+      _route = fit.route;
+      _pause.start();
+    }
   }
 
   @override
@@ -64,12 +74,50 @@ class _GymManeAppState extends State<GymManeApp> {
               textScaler: TextScaler.linear(system * fit.textFactor),
               disableAnimations: media.disableAnimations || fit.calmMotion,
             ),
-            child: kIsWeb ? _WebFrame(child: child!) : KeyboardGuard(child: _ButtonNavScrim(child: child!)),
+            child: ValueListenableBuilder(
+              valueListenable: _pause.on,
+              builder: (_, on, child) => AbsorbPointer(absorbing: on, child: child),
+              child: kIsWeb ? _WebFrame(child: child!) : KeyboardGuard(child: _ButtonNavScrim(child: child!)),
+            ),
           );
         },
-        home: const AppShell(),
+        navigatorObservers: [_pause],
+        onGenerateRoute: (_) => null,
+        onGenerateInitialRoutes: (_) => [_ShellRoute()],
     );
   }
+}
+
+class _TapPause extends NavigatorObserver {
+  final on = ValueNotifier(false);
+  Timer? _end;
+
+  void start() {
+    if (!SemanticsBinding.instance.disableAnimations) return;
+    on.value = true;
+    _end?.cancel();
+    _end = Timer(const Duration(milliseconds: 266), () => on.value = false);
+  }
+
+  void dispose() {
+    _end?.cancel();
+    on.dispose();
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (previousRoute != null) start();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => start();
+}
+
+class _ShellRoute extends MaterialPageRoute<void> {
+  _ShellRoute() : super(settings: const RouteSettings(name: '/'), builder: (_) => const AppShell());
+
+  @override
+  bool didPop(void result) => settings.name != '/' && super.didPop(result);
 }
 
 class _ButtonNavScrim extends StatelessWidget {

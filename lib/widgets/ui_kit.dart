@@ -144,6 +144,46 @@ class BottomColumn extends StatelessWidget {
       );
 }
 
+class StayBright extends StatefulWidget {
+  const StayBright({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<StayBright> createState() => _StayBrightState();
+}
+
+class _StayBrightState extends State<StayBright> {
+  _ScrollFadeState? _fade;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final fade = context.getInheritedWidgetOfExactType<_FadeScope>()?.fade;
+    if (fade == _fade) return;
+    _fade?._bright.remove(this);
+    _fade = fade?.._bright.add(this);
+  }
+
+  @override
+  void dispose() {
+    _fade?._bright.remove(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+class _FadeScope extends InheritedWidget {
+  const _FadeScope(this.fade, {required super.child});
+
+  final _ScrollFadeState fade;
+
+  @override
+  bool updateShouldNotify(_FadeScope old) => old.fade != fade;
+}
+
 class ScrollFade extends StatefulWidget {
   const ScrollFade({super.key, required this.child, this.controller, this.fade = 36});
 
@@ -156,8 +196,30 @@ class ScrollFade extends StatefulWidget {
 }
 
 class _ScrollFadeState extends State<ScrollFade> {
+  final _bright = <_StayBrightState>{};
   double _top = 0;
   double _bottom = 0;
+  late double _above = widget.fade;
+  late double _below = widget.fade;
+
+  (double, double) _room() {
+    var above = widget.fade, below = widget.fade;
+    final view = context.findRenderObject();
+    if (view is! RenderBox || !view.hasSize) return (above, below);
+    for (final b in _bright) {
+      final box = b.context.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) continue;
+      final height = box.size.height, top = box.localToGlobal(Offset.zero, ancestor: view).dy;
+      double free(double gap) => gap <= -height
+          ? widget.fade
+          : gap < 0
+              ? -gap * 2 * widget.fade / height
+              : gap;
+      above = math.min(above, free(top));
+      below = math.min(below, free(view.size.height - top - height));
+    }
+    return (above, below);
+  }
 
   @override
   void initState() {
@@ -174,10 +236,19 @@ class _ScrollFadeState extends State<ScrollFade> {
     if (m.axis != Axis.vertical) return;
     final top = (m.pixels / widget.fade).clamp(0.0, 1.0);
     final bottom = ((m.maxScrollExtent - m.pixels) / widget.fade).clamp(0.0, 1.0);
-    if ((top - _top).abs() < 0.01 && (bottom - _bottom).abs() < 0.01 && (bottom == 0) == (_bottom == 0)) return;
+    final (above, below) = _bright.isEmpty ? (widget.fade, widget.fade) : _room();
+    if ((top - _top).abs() < 0.01 &&
+        (bottom - _bottom).abs() < 0.01 &&
+        (above - _above).abs() < 0.5 &&
+        (below - _below).abs() < 0.5 &&
+        (bottom == 0) == (_bottom == 0)) {
+      return;
+    }
     setState(() {
       _top = top;
       _bottom = bottom;
+      _above = above;
+      _below = below;
     });
   }
 
@@ -208,7 +279,7 @@ class _ScrollFadeState extends State<ScrollFade> {
         onNotification: _onMetrics,
         child: NotificationListener<ScrollNotification>(
           onNotification: _onScroll,
-          child: RepaintBoundary(child: widget.child),
+          child: RepaintBoundary(child: _FadeScope(this, child: widget.child)),
         ),
       ),
     );
@@ -216,7 +287,8 @@ class _ScrollFadeState extends State<ScrollFade> {
     return ShaderMask(
       blendMode: BlendMode.dstIn,
       shaderCallback: (rect) {
-        final edge = (widget.fade / math.max(rect.height, 1)).clamp(0.0, 0.5);
+        final height = math.max(rect.height, 1);
+        final edge = (_above / height).clamp(0.0, 0.5), end = (_below / height).clamp(0.0, 0.5);
         return LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -226,7 +298,7 @@ class _ScrollFadeState extends State<ScrollFade> {
             Colors.white,
             Colors.white.withValues(alpha: 1 - _bottom),
           ],
-          stops: [0, edge, 1 - edge, 1],
+          stops: [0, edge, 1 - end, 1],
         ).createShader(rect);
       },
       child: body,
@@ -1509,29 +1581,31 @@ class PrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final f = fg ?? gc.onEmber;
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        height: height,
-        decoration: BoxDecoration(color: bg ?? gc.ember, borderRadius: BorderRadius.circular(100)),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (icon != null) ...[
-              SvgPathIcon(icon!, size: 15, color: f),
-              const SizedBox(width: 9),
-            ],
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(titleCase(label),
-                    maxLines: 1,
-                    style: AppTheme.f(15.5, weight: FontWeight.w700, color: f, letterSpacing: 0.2)),
+    return StayBright(
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          width: double.infinity,
+          height: height,
+          decoration: BoxDecoration(color: bg ?? gc.ember, borderRadius: BorderRadius.circular(100)),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                SvgPathIcon(icon!, size: 15, color: f),
+                const SizedBox(width: 9),
+              ],
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(titleCase(label),
+                      maxLines: 1,
+                      style: AppTheme.f(15.5, weight: FontWeight.w700, color: f, letterSpacing: 0.2)),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

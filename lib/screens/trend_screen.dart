@@ -13,6 +13,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_background.dart';
 import '../widgets/charts.dart';
+import '../widgets/glass.dart';
 import '../widgets/rolling_text.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/vital_zones.dart';
@@ -59,7 +60,7 @@ Future<void> openTrendScreen(
   if (shown.isEmpty) return Future.value();
   final pick = shown.indexOf(series[initial.clamp(0, series.length - 1)]);
   HapticFeedback.selectionClick();
-  return Navigator.of(context).push(PageRouteBuilder<void>(
+  return Navigator.of(context).push(StillPageRoute<void>(
     transitionDuration: const Duration(milliseconds: 320),
     reverseTransitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (_, _, _) => TrendScreen(

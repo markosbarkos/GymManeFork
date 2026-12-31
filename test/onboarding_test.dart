@@ -183,6 +183,31 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('QA-135 the search for items stays above the keyboard, also sideways', (tester) async {
+    fit.resetAllData();
+    fit.completeOnboarding();
+    fit.toggleSpot('home');
+    for (final size in const [Size(832, 384), Size(384, 832)]) {
+      fit.resetRoute('home');
+      fit.pushRoute('setup/items');
+      await open(tester, size: size);
+      await tap(tester, find.byType(TextField));
+      tester.view.viewInsets = FakeViewPadding(bottom: size.height);
+      await tester.pumpAndSettle();
+      final field = tester.getRect(find.byType(TextField));
+      expect(tester.takeException(), isNull, reason: '$size');
+      expect(field.bottom, lessThan(size.height / 2), reason: '$size');
+      await tester.enterText(find.byType(TextField), 'dumb');
+      await tester.pumpAndSettle();
+      expect(find.text('dumb'), findsOneWidget);
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(find.text(t.itemsTitle), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+    await close(tester);
+  });
+
   group('hueco del teclado que se queda puesto', () {
     Widget host(ValueNotifier<double> seen) => MaterialApp(
           builder: (context, child) => KeyboardGuard(child: child!),
@@ -279,5 +304,36 @@ void main() {
       expect(field.bottom, lessThanOrEqualTo(800 - 400));
       expect(find.text('Lesiones'), findsOneWidget);
     });
+  });
+
+  testWidgets('QA-124 a double tap on the arrow never leaves a question out, and Back at once is fine', (tester) async {
+    await open(tester);
+    await tap(tester, find.text('Start'));
+    fit
+      ..updateProfile(birthday: DateTime(1990))
+      ..pickSex('female')
+      ..setFreeWeek(fit.freeWeek.put(0, (from: 600, to: 660)))
+      ..toggleSpot('home');
+    await tester.pumpAndSettle();
+    for (var step = 1; step < 6; step++) {
+      expect(find.text('$step of 7'), findsOneWidget);
+      final arrow = tester.getCenter(next.last);
+      await tester.tapAt(arrow);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.pump(const Duration(milliseconds: 70));
+      await tester.tapAt(arrow);
+      await tester.pumpAndSettle();
+      expect(find.text('${step + 1} of 7'), findsOneWidget);
+    }
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(next.last);
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(find.text('5 of 7'), findsOneWidget);
+    await close(tester);
   });
 }

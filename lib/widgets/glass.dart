@@ -15,6 +15,46 @@ final sheetRecede = ValueNotifier<double>(0);
 final glassOpen = ValueNotifier<int>(0);
 final glassShown = ValueNotifier<int>(0);
 
+mixin _StillRoute<T> on ModalRoute<T> {
+  Widget _still(Widget child) => AnimatedBuilder(
+        animation: animation!,
+        child: child,
+        builder: (_, child) => AbsorbPointer(absorbing: !animation!.isCompleted, child: child),
+      );
+
+  @override
+  Iterable<OverlayEntry> createOverlayEntries() => [
+        OverlayEntry(
+          builder: (_) => AnimatedBuilder(
+            animation: animation!,
+            builder: (_, _) =>
+                IgnorePointer(ignoring: !animation!.isAnimating, child: const AbsorbPointer(child: SizedBox.expand())),
+          ),
+        ),
+        ...super.createOverlayEntries(),
+      ];
+
+  @override
+  Widget buildModalBarrier() => _still(super.buildModalBarrier());
+
+  @override
+  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) =>
+      _still(super.buildPage(context, animation, secondaryAnimation));
+}
+
+class StillPageRoute<T> extends PageRouteBuilder<T> with _StillRoute<T> {
+  StillPageRoute({
+    required super.pageBuilder,
+    super.transitionsBuilder,
+    super.transitionDuration,
+    super.reverseTransitionDuration,
+    super.opaque,
+    super.barrierDismissible,
+    super.barrierColor,
+    super.barrierLabel,
+  });
+}
+
 mixin _GlassCount<T> on ModalRoute<T> {
   static final _live = <_GlassCount>{};
 
@@ -65,7 +105,7 @@ Future<T?> showAppSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool isScrollControlled = false,
-  Color? backgroundColor,
+  Color backgroundColor = Colors.transparent,
   ShapeBorder? shape,
   bool isDismissible = true,
   bool enableDrag = true,
@@ -96,7 +136,7 @@ Future<T?> showAppSheet<T>({
   ));
 }
 
-class _GlassSheetRoute<T> extends ModalBottomSheetRoute<T> with _GlassCount<T> {
+class _GlassSheetRoute<T> extends ModalBottomSheetRoute<T> with _StillRoute<T>, _GlassCount<T> {
   _GlassSheetRoute({
     this.floating = false,
     required super.builder,
@@ -199,16 +239,23 @@ class _PullToCloseState extends State<_PullToClose> {
   static const _limit = 72.0;
   double _pull = 0;
   bool _closing = false;
+  bool _refused = false;
 
   void _set(double v) {
     if (v == _pull || _closing) return;
     setState(() => _pull = v);
   }
 
-  void _close() {
+  Future<void> _close({bool pulled = false}) async {
     if (_closing) return;
     _closing = true;
-    Navigator.of(context).maybePop();
+    final route = ModalRoute.of(context);
+    await Navigator.of(context).maybePop();
+    if (!mounted || route == null || !route.isActive) return;
+    setState(() {
+      _pull = 0;
+      _closing = _refused = pulled;
+    });
   }
 
   bool _onScroll(ScrollNotification n) {
@@ -216,17 +263,18 @@ class _PullToCloseState extends State<_PullToClose> {
     if (n is OverscrollNotification && n.dragDetails != null && n.overscroll < 0 && n.metrics.extentBefore == 0) {
       final next = _pull - n.overscroll;
       if (next > _limit) {
-        _close();
+        _close(pulled: true);
       } else {
         _set(next);
       }
     } else if (n is ScrollUpdateNotification && n.dragDetails != null) {
       if (n.metrics.pixels < -_limit) {
-        _close();
+        _close(pulled: true);
       } else if ((n.scrollDelta ?? 0) > 0) {
         _set(0);
       }
     } else if (n is ScrollEndNotification) {
+      if (_refused) _closing = _refused = false;
       _set(0);
     }
     return false;
@@ -271,7 +319,7 @@ Future<T?> showAppDialog<T>({required BuildContext context, required WidgetBuild
   ));
 }
 
-class _GlassDialogRoute<T> extends DialogRoute<T> with _GlassCount<T> {
+class _GlassDialogRoute<T> extends DialogRoute<T> with _StillRoute<T>, _GlassCount<T> {
   _GlassDialogRoute({
     required super.context,
     required super.builder,

@@ -408,7 +408,7 @@ class SettingsScreen extends StatelessWidget {
         ];
       case 'home':
         return [
-          HomeCardsPanel(),
+          HomeCardsPanel(found: (label, row) => _Flash(label: label, child: row)),
           const SizedBox(height: 14),
           _card(gc, [
             if (fit.stepsAvailable)
@@ -430,7 +430,7 @@ class SettingsScreen extends StatelessWidget {
             const ServerCard(),
             const SizedBox(height: 12),
           ],
-          ImportCard(onTap: () => _openImportApps(context)),
+          _Flash(label: t.importFromApp, child: ImportCard(onTap: () => _openImportApps(context))),
           const SizedBox(height: 12),
           _linkGroup(gc, [
               (PhosphorIconsRegular.fileCsv, t.exportCsv, () => _exportCsv(context)),
@@ -601,10 +601,8 @@ class SettingsScreen extends StatelessWidget {
         (t.toastSoundSetting, PhosphorIconsRegular.bellSimple),
       ]),
       _Category('home', PhosphorIconsRegular.house, _sectionTitle('home'), [
-        (t.focusCard, PhosphorIconsRegular.target),
-        (t.homeRecommended, PhosphorIconsRegular.sparkle),
-        (t.homeRoutines, PhosphorIconsRegular.folders),
-        (t.homeWeekStats, PhosphorIconsRegular.chartBar),
+        for (final (label, _, _) in homeCardRows()) (label, PhosphorIconsRegular.house),
+        if (fit.homeCards.length > 1) (t.homeOrderRow, PhosphorIconsRegular.arrowsDownUp),
         (health(t.stepsSetting), PhosphorIconsRegular.footprints),
         (t.healthSetting, PhosphorIconsRegular.heartbeat),
         (t.nutritionBeta, PhosphorIconsRegular.forkKnife),
@@ -629,6 +627,7 @@ class SettingsScreen extends StatelessWidget {
 
   static final ValueNotifier<String> _desk = ValueNotifier('general');
   static bool _deskOn = false;
+  static bool _exporting = false;
 
   static void _openCategory(String id) {
     if (_deskOn) {
@@ -915,19 +914,34 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _export(BuildContext context, String name, String mime, String subject,
+      Future<Uint8List> Function() make) async {
+    if (_exporting) return;
+    _exporting = true;
+    final dot = name.lastIndexOf('.'), stamp = DateTime.now().toIso8601String().split('T').first;
+    try {
+      final bytes = await make();
+      if (!context.mounted) return;
+      await shareFile('${name.substring(0, dot)}-$stamp${name.substring(dot)}', bytes, mime: mime, subject: subject);
+    } catch (_) {
+      if (context.mounted) _snack(context, t.saveTrouble, ok: false);
+    } finally {
+      _exporting = false;
+    }
+  }
+
   Future<void> _exportCsv(BuildContext context) async {
     if (!fit.hasData) {
-      _snack(context, t.nothingToExport);
+      _snack(context, t.nothingToExport, ok: false);
       return;
     }
-    final stamp = DateTime.now().toIso8601String().split('T').first;
-    await shareFile('gymmane-workouts-$stamp.csv', utf8Bytes(fit.exportCsv()),
-        mime: 'text/csv', subject: 'GymMane workouts');
+    await _export(context, 'gymmane-workouts.csv', 'text/csv', 'GymMane workouts',
+        () async => utf8Bytes(fit.exportCsv()));
   }
 
   Future<void> _clearWorkouts(BuildContext context) async {
     if (fit.sessions.isEmpty) {
-      _snack(context, t.clearWorkoutsNone);
+      _snack(context, t.clearWorkoutsNone, ok: false);
       return;
     }
     final ok = await askConfirm(
@@ -935,6 +949,7 @@ class SettingsScreen extends StatelessWidget {
       title: t.clearWorkoutsTitle(fit.sessions.length),
       body: t.clearWorkoutsBody,
       confirmLabel: t.clearWorkoutsConfirm,
+      danger: true,
     );
     if (!ok) return;
     fit.clearWorkouts();
@@ -947,6 +962,7 @@ class SettingsScreen extends StatelessWidget {
       title: t.resetTitle,
       body: t.resetBody,
       confirmLabel: t.resetConfirm,
+      danger: true,
     );
     if (!ok) return;
     fit.resetAllData();
@@ -956,12 +972,8 @@ class SettingsScreen extends StatelessWidget {
     if (context.mounted) _snack(context, t.resetDone);
   }
 
-  Future<void> _exportBackup(BuildContext context) async {
-    final stamp = DateTime.now().toIso8601String().split('T').first;
-    final zip = await buildBackupZip();
-    if (!context.mounted) return;
-    await shareFile('gymmane-backup-$stamp.zip', zip, mime: 'application/zip', subject: 'GymMane backup');
-  }
+  Future<void> _exportBackup(BuildContext context) =>
+      _export(context, 'gymmane-backup.zip', 'application/zip', 'GymMane backup', buildBackupZip);
 
   Future<void> _importBackup(BuildContext context) async {
     final ok = await askConfirm(
@@ -988,7 +1000,7 @@ class SettingsScreen extends StatelessWidget {
 
     if (!context.mounted) return;
     if (bytes == null) {
-      _snack(context, t.backupFailed);
+      _snack(context, t.backupFailed, ok: false);
       return;
     }
     final success = looksLikeZip(bytes)
@@ -996,7 +1008,7 @@ class SettingsScreen extends StatelessWidget {
         : await restoreBackupJson(utf8.decode(bytes, allowMalformed: true));
     if (success) AutoBackup.instance.forgetHistory();
     if (context.mounted) {
-      _snack(context, success ? t.backupImported : t.backupFailed);
+      _snack(context, success ? t.backupImported : t.backupFailed, ok: success);
     }
   }
 
@@ -1157,7 +1169,7 @@ class SettingsScreen extends StatelessWidget {
     try {
       await _readImport(context, bytes, fits, gpxs);
     } catch (_) {
-      if (context.mounted) _snack(context, t.importReadFailed);
+      if (context.mounted) _snack(context, t.importReadFailed, ok: false);
     }
   }
 
@@ -1175,14 +1187,14 @@ class SettingsScreen extends StatelessWidget {
       return;
     }
     if (bytes == null) {
-      _snack(context, t.importReadFailed);
+      _snack(context, t.importReadFailed, ok: false);
       return;
     }
 
     if (RealmDb.looksLikeRealm(bytes)) {
       final parsed = parseGymKeeper(bytes);
       if (parsed == null) {
-        _snack(context, t.importUnknownFormat);
+        _snack(context, t.importUnknownFormat, ok: false);
         return;
       }
       _applyImport(context, parsed);
@@ -1192,7 +1204,7 @@ class SettingsScreen extends StatelessWidget {
     if (SqliteDb.looksLikeSqlite(bytes)) {
       final parsed = parseFitNotes(bytes) ?? parseFlex(bytes);
       if (parsed == null) {
-        _snack(context, t.importUnknownFormat);
+        _snack(context, t.importUnknownFormat, ok: false);
         return;
       }
       _applyImport(context, parsed);
@@ -1209,7 +1221,7 @@ class SettingsScreen extends StatelessWidget {
         }
         raw = openGymBackupFromZip(bytes) ?? weightCsvFromZip(bytes);
         if (raw == null) {
-          _snack(context, t.importZipNoWeights);
+          _snack(context, t.importZipNoWeights, ok: false);
           return;
         }
       } else {
@@ -1220,12 +1232,12 @@ class SettingsScreen extends StatelessWidget {
     }
     if (!context.mounted) return;
     if (raw == null) {
-      _snack(context, t.importReadFailed);
+      _snack(context, t.importReadFailed, ok: false);
       return;
     }
     final format = detectFormat(raw);
     if (format == ImportFormat.unknown) {
-      _snack(context, t.importUnknownFormat);
+      _snack(context, t.importUnknownFormat, ok: false);
       return;
     }
     var isLb = fit.isLb;
@@ -1305,31 +1317,27 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 const SheetHandle(),
                 const SizedBox(height: 16),
-                Stack(
-                  alignment: Alignment.center,
-                  clipBehavior: Clip.none,
-                  children: [
-                    const SizedBox(height: 36, width: double.infinity),
-                    SheetTitle(t.trainReminder),
-                    if (!smart)
-                      Positioned(
-                        left: 0,
-                        child: RoundAction(
-                          label: t.reminderExactTime,
-                          onTap: () async {
-                            final picked = await showTimePicker(
-                              context: sheet,
-                              initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
-                              initialEntryMode: TimePickerEntryMode.inputOnly,
-                              helpText: t.reminderExactTime,
-                            );
-                            if (picked != null) setSheet(() => minutes = picked.hour * 60 + picked.minute);
-                          },
-                          child: Icon(PhosphorIconsRegular.pencilSimple, size: 16, color: gc.text),
-                        ),
-                      ),
-                  ],
-                ),
+                Row(children: [
+                  Expanded(child: SheetTitle(t.trainReminder)),
+                  if (smart)
+                    const SizedBox(height: 36)
+                  else
+                    RoundAction(
+                      label: t.reminderExactTime,
+                      onTap: () async {
+                        final picked = await showTimePicker(
+                          context: sheet,
+                          initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
+                          initialEntryMode: TimePickerEntryMode.inputOnly,
+                          helpText: t.reminderExactTime,
+                        );
+                        if (picked != null && sheet.mounted) {
+                          setSheet(() => minutes = picked.hour * 60 + picked.minute);
+                        }
+                      },
+                      child: Icon(PhosphorIconsRegular.pencilSimple, size: 16, color: gc.text),
+                    ),
+                ]),
                 const SizedBox(height: 16),
                 Center(
                   child: SegToggle([
@@ -1513,7 +1521,7 @@ class SettingsScreen extends StatelessWidget {
                       icon: PhosphorIconsRegular.image,
                       onTap: () async {
                         await _pickBackground();
-                        setSheet(() {});
+                        if (sheet.mounted) setSheet(() {});
                       },
                     ),
                     if (photo != null) ...[
@@ -1591,24 +1599,24 @@ class SettingsScreen extends StatelessWidget {
     }
     if (!context.mounted) return;
     if (path == null) {
-      _snack(context, t.alarmInvalid);
+      _snack(context, t.alarmInvalid, ok: false);
       return;
     }
 
     final dur = await RestAlarm.instance.probeDuration(path);
     if (!context.mounted) return;
     if (dur == null) {
-      _snack(context, t.alarmInvalid);
+      _snack(context, t.alarmInvalid, ok: false);
       return;
     }
     if (dur > AlarmStore.maxDuration) {
-      _snack(context, t.alarmTooLong);
+      _snack(context, t.alarmTooLong, ok: false);
       return;
     }
     final basename = await AlarmStore.importSound(path);
     if (!context.mounted) return;
     if (basename == null) {
-      _snack(context, t.alarmInvalid);
+      _snack(context, t.alarmInvalid, ok: false);
       return;
     }
     final display = _prettyName(name ?? basename);
@@ -1625,8 +1633,10 @@ class SettingsScreen extends StatelessWidget {
   }
 
 
-  void _snack(BuildContext context, String msg) {
-    showNotchToast(context, msg, icon: PhosphorIconsFill.checkCircle, accent: context.gc.sage);
+  void _snack(BuildContext context, String msg, {bool ok = true}) {
+    final gc = context.gc;
+    showNotchToast(context, msg,
+        icon: ok ? PhosphorIconsFill.checkCircle : PhosphorIconsFill.warningCircle, accent: ok ? gc.sage : gc.warn);
   }
 }
 
@@ -2146,7 +2156,11 @@ class _ProfileSheetState extends State<_ProfileSheet> {
           fontSize: 15,
           onDec: dec,
           onInc: inc,
-          onEdit: edit == null ? null : () => edit(context).then((_) => _up(() {})),
+          onEdit: edit == null
+              ? null
+              : () => edit(context).then((_) {
+                    if (mounted) setState(() {});
+                  }),
         ));
   }
 
@@ -2413,7 +2427,7 @@ class _SettingsHomeState extends State<_SettingsHome> {
                               trailing: _pick([('kg', 'kg'), ('lb', 'lb')], fit.units, fit.setUnits)),
                           _line(gc, t.lookSetting,
                               trailing: _pick([(true, t.darkTheme), (false, t.lightTheme)], fit.dark,
-                                  (v) => fit.setThemePref(v ? 'dark' : 'light'))),
+                                  (v) => v && fit.themePref == 'amoled' ? null : fit.setThemePref(v ? 'dark' : 'light'))),
                           for (final c in cats)
                             if (const {'data', 'about'}.contains(c.id)) _section(gc, c),
                         ]),

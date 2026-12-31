@@ -10,18 +10,22 @@ import 'glass.dart';
 import 'look_kit.dart';
 import 'ui_kit.dart';
 
-class HomeCardsPanel extends StatelessWidget {
-  const HomeCardsPanel({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    final rows = <(String, bool, VoidCallback)>[
+List<(String, bool, VoidCallback)> homeCardRows() => [
       (t.homeCardFocus, fit.showFocus, fit.toggleFocusCard),
       for (final id in kHomeBlocks)
         if (id != 'ready' || fit.readyToday != null)
           (_blockLabel(id), fit.homeCards.contains(id), () => fit.toggleHomeCard(id)),
     ];
+
+class HomeCardsPanel extends StatelessWidget {
+  const HomeCardsPanel({super.key, required this.found});
+
+  final Widget Function(String label, Widget row) found;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final rows = homeCardRows();
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 14, 14),
       decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(28)),
@@ -38,7 +42,7 @@ class HomeCardsPanel extends StatelessWidget {
               child: Column(children: [
                 for (final (i, (label, on, tap)) in rows.indexed) ...[
                   if (i > 0) const SizedBox(height: 8),
-                  Pressable(
+                  found(label, Pressable(
                     scale: 0.97,
                     onTap: () {
                       HapticFeedback.selectionClick();
@@ -59,7 +63,7 @@ class HomeCardsPanel extends StatelessWidget {
                         TinySwitch(on: on),
                       ]),
                     ),
-                  ),
+                  )),
                 ],
               ]),
             ),
@@ -68,7 +72,7 @@ class HomeCardsPanel extends StatelessWidget {
           ]),
         if (fit.homeCards.length > 1) ...[
         const SizedBox(height: 8),
-        Pressable(
+        found(t.homeOrderRow, Pressable(
           scale: 0.97,
           onTap: () {
             HapticFeedback.selectionClick();
@@ -89,7 +93,7 @@ class HomeCardsPanel extends StatelessWidget {
               Icon(PhosphorIconsRegular.arrowsDownUp, size: 17, color: gc.textSecondary),
             ]),
           ),
-        ),
+        )),
         ],
       ]),
     );

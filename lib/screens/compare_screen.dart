@@ -108,8 +108,8 @@ class _CompareScreenState extends State<CompareScreen> {
                 ],
               ),
             ),
-            _picker(gc, entries, pair.from.id, fit.setCompareFrom, gc.textSecondary),
-            _picker(gc, entries, pair.to.id, fit.setCompareTo, gc.accent),
+            _picker(gc, 'from', entries, pair.from.id, fit.setCompareFrom, gc.textSecondary),
+            _picker(gc, 'to', entries, pair.to.id, fit.setCompareTo, gc.accent),
             const SizedBox(height: 16),
           ],
         ),
@@ -119,6 +119,7 @@ class _CompareScreenState extends State<CompareScreen> {
 
   Widget _picker(
     GymColors gc,
+    String side,
     List<ProgressEntry> entries,
     String selectedId,
     ValueChanged<String> onPick,
@@ -127,7 +128,7 @@ class _CompareScreenState extends State<CompareScreen> {
       SizedBox(
         height: 44,
         child: ListView(
-          key: const PageStorageKey('h-compare_screen-127'),
+          key: PageStorageKey('h-compare-$side'),
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
           children: [

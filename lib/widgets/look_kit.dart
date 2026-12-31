@@ -516,7 +516,7 @@ class BigChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final ink = main ? gc.onEmber : gc.text;
-    return Semantics(
+    final button = Semantics(
       button: true,
       child: Pressable(
         onTap: () {
@@ -549,6 +549,7 @@ class BigChoice extends StatelessWidget {
         ),
       ),
     );
+    return main ? StayBright(child: button) : button;
   }
 }
 

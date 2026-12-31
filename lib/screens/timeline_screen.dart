@@ -42,7 +42,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         imageQuality: 88,
       );
       if (shot == null) return;
-      await fit.attachShot(day, pose, shot.path);
+      if (!await fit.attachShot(day, pose, shot.path) && mounted) showSaveTrouble(context);
     } catch (_) {
     } finally {
       if (mounted) setState(() => _busy = false);

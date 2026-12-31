@@ -8,6 +8,7 @@ import '../models/sleep_night.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../widgets/glass.dart';
 import '../widgets/health_cards.dart' show healthWhen;
 import '../widgets/sleep_graph.dart';
 import '../widgets/svg_icon.dart';
@@ -15,7 +16,7 @@ import '../widgets/ui_kit.dart';
 
 Future<void> openNight(BuildContext context, DateTime day) {
   HapticFeedback.selectionClick();
-  return Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
+  return Navigator.of(context, rootNavigator: true).push(StillPageRoute<void>(
     transitionDuration: const Duration(milliseconds: 200),
     reverseTransitionDuration: const Duration(milliseconds: 200),
     pageBuilder: (_, _, _) => NightScreen(day: day),

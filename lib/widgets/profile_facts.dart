@@ -16,12 +16,14 @@ import 'photo_source_sheet.dart';
 import 'profile_avatar.dart';
 import 'ui_kit.dart';
 
-Future<void> pickProfilePhoto(BuildContext context) async {
+Future<bool> pickProfilePhoto(BuildContext context) async {
   final source = await pickPhotoSource(context);
-  if (source == null) return;
+  if (source == null) return false;
   final shot =
       await ImagePicker().pickImage(source: source, maxWidth: 512, maxHeight: 512, imageQuality: 80);
-  if (shot != null) fit.setProfilePhoto(await shot.readAsBytes());
+  if (shot == null) return false;
+  fit.setProfilePhoto(await shot.readAsBytes());
+  return true;
 }
 
 Future<void> showPictureSheet(BuildContext context) => showAppSheet<void>(
@@ -67,8 +69,7 @@ Future<void> showPictureSheet(BuildContext context) => showAppSheet<void>(
           ],
           const SizedBox(height: 4),
           BigChoice(t.choosePhoto, icon: PhosphorIconsRegular.camera, main: true, onTap: () async {
-            await pickProfilePhoto(sheet);
-            if (sheet.mounted) Navigator.of(sheet).pop();
+            if (await pickProfilePhoto(sheet) && sheet.mounted) Navigator.of(sheet).pop();
           }),
           if (own) ...[
             const SizedBox(height: 8),
@@ -85,7 +86,7 @@ Future<void> showSexSheet(BuildContext context) => showAppSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (sheet) => AppSheet(children: [
-        SheetTitle(titleCase(t.sexLabel)),
+        SheetTitle(sentenceCase(t.sexLabel)),
         const SizedBox(height: 16),
         for (final (sex, label, icon) in [
           ('female', t.female, PhosphorIconsRegular.genderFemale),
@@ -117,7 +118,7 @@ class ProfileFacts extends StatelessWidget {
       _Fact(fit.weightLabel(p.weightKg), titleCase(t.weightLabel), () => editBodyWeight(context), _Dial(p.weightKg)),
       _Fact(
         female ? t.female : t.male,
-        titleCase(t.sexLabel),
+        sentenceCase(t.sexLabel),
         () => showSexSheet(context),
         Icon(female ? PhosphorIconsBold.genderFemale : PhosphorIconsBold.genderMale, size: 70, color: Place.train.tone),
       ),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -84,25 +86,33 @@ class WhenRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
       decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(22)),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.f(14.5, weight: FontWeight.w600, color: gc.text),
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              part(_dayName(at), PhosphorIconsBold.calendarBlank, _pickDay),
-              Ltr(child: part(t.clockTime(at), PhosphorIconsBold.clock, _pickTime)),
-            ],
-          ),
-        ],
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: math.max(0, box.maxWidth - 60)),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    part(_dayName(at), PhosphorIconsBold.calendarBlank, _pickDay),
+                    Ltr(child: part(t.clockTime(at), PhosphorIconsBold.clock, _pickTime)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
