@@ -543,6 +543,76 @@ void main() {
     });
   });
 
+  group('QA-089t breathing does not count the time the app was away', () {
+    void life(WidgetTester tester, List<AppLifecycleState> states) {
+      for (final s in states) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+    }
+
+    Future<void> away(WidgetTester tester, Duration time) async {
+      life(tester, const [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]);
+      life(tester, const [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]);
+      await tester.pump(time);
+    }
+
+    Future<void> start(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(412, 892) * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(
+          body: Builder(builder: (c) => TextButton(onPressed: () => showBreathSheet(c), child: const Text('go'))),
+        ),
+      ));
+      await tester.tap(find.text('go'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets('a paced session', (tester) async {
+      await start(tester);
+      await tester.tap(find.text('2 min'));
+      await tester.pump();
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pump();
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await away(tester, const Duration(minutes: 20));
+      expect(find.text(t.breathDone), findsNothing);
+      for (var i = 0; i < 81; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(find.text(t.breathDone), findsWidgets);
+      expect(fit.recovery.single.sec, closeTo(120, 1));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('a held breath is no record because the phone was put away', (tester) async {
+      await start(tester);
+      await tester.ensureVisible(find.text(t.breathRetention).first);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text(t.breathRetention).first);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pump();
+      for (var i = 0; i < 100; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(find.text(t.breathHoldOut), findsWidgets);
+      await away(tester, const Duration(minutes: 9));
+      await tester.tap(find.text(titleCase(t.recoveryFinish)));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fit.bestHoldSec, inInclusiveRange(1, 10));
+      expect(fit.recovery.single.sec, closeTo(100, 2));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
   group('#607 editar no cambia el tiempo', () {
     setUp(() => ProgressReminder.instance.enabled = false);
     tearDown(() {
