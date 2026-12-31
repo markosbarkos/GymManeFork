@@ -899,7 +899,7 @@ const Map<String, List<String>> _short = {
     'Go back slowly',
   ],
   'banded-dead-bug': [
-    'Lie on your back and hold the band above your chest',
+    'Lie down, band fixed low behind your head, arms up',
     'Lower one leg towards the floor',
     'Come back and switch legs',
   ],
@@ -1019,7 +1019,7 @@ const Map<String, List<String>> _short = {
     'Push the floor away to stand up',
   ],
   'heel-elevated-goblet-squat': [
-    'Heels on a plate, dumbbell at your chest',
+    'Heels on a plate or low step, dumbbell at your chest',
     'Sit straight down, back upright',
     'Push through your feet to stand up',
   ],
@@ -1549,7 +1549,7 @@ const Map<String, List<String>> _short = {
     'Lower it slowly',
   ],
   'banded-kickback': [
-    'Face the low band, loop around one ankle',
+    'Fix the band low, loop it around one ankle, face it',
     'Kick that leg straight back',
     'Let it come back slowly',
   ],
@@ -2154,8 +2154,8 @@ const Map<String, List<String>> _short = {
     'Lower it slowly',
   ],
   'band-reverse-fly': [
-    'Hold the band in front of you, arms almost straight',
-    'Open your arms out to the sides',
+    'Fix the band at chest height, closed door or post',
+    'Step back and open your arms out to the sides',
     'Bring them back slowly',
   ],
   'lying-rear-lateral-raise': [

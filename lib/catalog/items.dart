@@ -350,6 +350,10 @@ const Map<String, String> _needs = {
   'banded-woodchop': 'band door|pole',
   'banded-pallof-press': 'band door|pole',
   'band-chest-fly': 'band door|pole',
+  'band-reverse-fly': 'band door|pole',
+  'banded-dead-bug': 'band door|pole',
+  'banded-kickback': 'band door|pole',
+  'heel-elevated-goblet-squat': 'dumb plate|step|box',
   'towel-biceps-curl': 'chair|bench towel',
   'towel-twist': 'towel',
 };

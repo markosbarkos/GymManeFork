@@ -234,7 +234,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final last = [for (var r = _rungOf(s, slot); r >= 0; r--) ..._here(kCourseLadder[slot]![r], s)].firstOrNull;
     if (lap == 0) return last;
     final weights = _here(kCourseWeights[slot] ?? const [], s);
-    final top = math.max(_mainOwn(s, slot) * (1 + lap / 100), last == null ? 0 : hardnessOf(last) ?? 0);
+    final more = _gentle > 0 ? math.min(kMoveMost, 1 + lap / 100) : 1 + lap / 100;
+    final top = math.max(_mainOwn(s, slot) * more, last == null ? 0 : hardnessOf(last) ?? 0);
     List<Exercise> upTo(List<String> ids) => [for (final e in _here(ids, s)) if ((hardnessOf(e) ?? 0) <= top) e];
     var hard = upTo(kCourseLater[slot]!);
     if (hard.length < kLaterLeast) hard = {?last, ...hard, ...upTo(kCourseSeconds[slot]!)}.toList();

@@ -173,7 +173,7 @@ void main() {
         for (final step in [44, 65, 72, 76, 90, 130, 260, 600]) {
           _at(step);
           for (final m in fit.courseStepMoves(step)) {
-            final most = ownHardness(kCourseLadder[m.slot]![top].first)! * (1 + (step ~/ 20) / 100);
+            final most = ownHardness(kCourseLadder[m.slot]![top].first)! * (top == 4 ? 1 + (step ~/ 20) / 100 : 1.1);
             expect(_own(m.ex), lessThanOrEqualTo(most), reason: '$age years, BMI $bmi, step $step: ${m.ex.name}');
           }
           expect(fit.courseStepMoves(step).length, 5);
