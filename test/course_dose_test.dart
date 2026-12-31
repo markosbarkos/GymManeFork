@@ -770,6 +770,29 @@ void main() {
       }
     });
 
+    test('QA-436 how heavy a lift may get grows with the parts, and nothing falls', () {
+      for (final age in [14, 30, 70]) {
+        _begin(age: age);
+        final c = fit.course!..step = 10;
+        final first = _lift('one-arm-dumbbell-row', 1, says: (_) => 0).first.kg;
+        c.step = 10;
+        final all = <double>[];
+        for (var i = 0; i < 30; i++) {
+          c.step = 10;
+          all.add(_lift('one-arm-dumbbell-row', 1, says: (_) => 1).last.kg);
+        }
+        expect(all.last, inInclusiveRange(first, first * 1.5 + 0.01), reason: '$age');
+        c.step = 45;
+        for (var i = 0; i < 30; i++) {
+          c.step = 45;
+          all.add(_lift('one-arm-dumbbell-row', 1, says: (_) => 1).last.kg);
+        }
+        expect(all.last, greaterThan(first * 1.5), reason: '$age');
+        c.step = 10;
+        expect(next('one-arm-dumbbell-row').$1, all.last, reason: '$age');
+      }
+    });
+
     test('an assisted machine helps less over time, and more after too few reps', () {
       _begin();
       final id = fit.allExercises.firstWhere((e) => fit.isAssisted(e.id) && fit.takesWeight(e.id)).id;

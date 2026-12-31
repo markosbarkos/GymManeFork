@@ -1101,7 +1101,10 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   bool get _lightWeights => profile.age < 16 || profile.age >= 65;
 
-  double courseMostKg(Exercise e) => firstWeightKg(e) * (profile.age < 18 || _gentle > 0 ? 2.5 : 4);
+  double courseMostKg(Exercise e) => math.min(
+        firstWeightKg(e) * (profile.age < 18 || _gentle > 0 ? 2.5 : 4),
+        _firstKg(e) * (1.5 + course!.now.part),
+      );
 
   double _leastKg(Exercise e) => e.equipment == 'Barbell' ? fromDisplayWeight(barFor(e.id)) : 0;
 
