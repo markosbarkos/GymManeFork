@@ -1015,8 +1015,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     _elapsedBefore = 0;
     sessionPaused = false;
     final steered = guided && !s.manual;
-    _startTicking();
     session = s;
+    _startTicking();
     for (final e in s.exercises) {
       syncSides(e);
     }
@@ -1102,6 +1102,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
 
   void _startTicking({DateTime? from}) {
     _sessionTimer?.cancel();
+    _runningSince = null;
+    if (session?.manual ?? false) return;
     _runningSince = from ?? DateTime.now();
     _sessionTimer = Timer.periodic(const Duration(seconds: 1), (_) => clock.value++);
   }
@@ -1168,7 +1170,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
 
   void startNextRoutine() {
     final r = nextRoutineToday;
-    if (r == null) return;
+    if (r == null || !isSessionComplete) return;
     saveAndExit();
     startRoutine(r);
   }
@@ -2275,7 +2277,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
         }
       }
       final was = s.reopened, step = s.course?.step ?? was?.course;
-      final entry = LoggedSession(s.loggedAt ?? DateTime.now(), s.summaryDuration ?? 0, logged, routineId: s.routineId,
+      final entry = LoggedSession(_wentOn(s) ? DateTime.now() : s.loggedAt ?? DateTime.now(), s.summaryDuration ?? 0, logged, routineId: s.routineId,
           name: s.name,
           deload: s.deload,
           level: s.level ?? (guided && !s.manual && step == null ? level : null),
@@ -2283,17 +2285,20 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       if (s.manual) entry.band = BandHeart.none;
       _keepExtras(entry, was, whole: s.manual);
       _file(entry);
+      final later = [for (final x in sessions) if (x.date.isAfter(entry.date)) x];
       for (final e in logged) {
         _settleWave(e.id);
-        if (!s.fromHistory || was?.exercises.any((x) => x.id == e.id) != true) nextKg.remove(e.id);
+        final old = later.any((x) => x.exercises.any((l) => l.id == e.id));
+        if (!old && (!s.fromHistory || was?.exercises.any((x) => x.id == e.id) != true)) nextKg.remove(e.id);
       }
       _rotationBefore = (rotationNextId, rotationRestDay);
-      if (!s.fromHistory) _advanceRotation(entry.routineId, entry.dayKey);
+      if (!s.fromHistory && !later.any((x) => inRotation(x.routineId ?? ''))) _advanceRotation(entry.routineId, entry.dayKey);
       _filed = entry;
-      if (was != null) _moveMoments(was.date, entry.date);
-      s
-        ..reopened = null
-        ..fromHistory = false;
+      if (was != null) {
+        if (s.fromHistory && was.date != entry.date) healthForget(was);
+        _moveMoments(was.date, entry.date);
+      }
+      s.reopened = null;
       _computeSummaryHighlights(entry);
       _offerLevelUp(entry);
       healthSave(entry);
@@ -2310,6 +2315,13 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     persistNow();
     syncTrainReminder();
     notifyListeners();
+  }
+
+  bool _wentOn(WorkoutSession s) {
+    final was = s.reopened;
+    if (was == null || !s.fromHistory || s.manual) return false;
+    final had = {for (final e in was.exercises) ...e.spans};
+    return s.exercises.any((e) => e.sets.any((st) => st.done && st.span != null && !had.contains(st.span)));
   }
 
   List<SessionExercise> get _savable =>
@@ -2909,9 +2921,10 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   void renameSession(LoggedSession s, String name) {
     final clean = name.trim().isEmpty ? null : name.trim();
     if (!sessions.contains(s) || clean == s.name) return;
+    final own = !isWatchImport(s);
     s.name = clean;
     if (identical(s, _filed)) session?.name = clean;
-    healthSave(s);
+    if (own) healthSave(s);
     persistNow();
     notifyListeners();
   }
@@ -3015,7 +3028,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       ..reopened = ls
       ..fromHistory = true
       ..loggedAt = ls.date
-      ..manual = _dayKey(ls.date) != todayDate()
+      ..manual = ls.dayKey != todayDate()
       ..routineId = ls.routineId
       ..name = ls.name
       ..deload = ls.deload
@@ -3028,14 +3041,15 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
               e.sets
                   .map((x) => SessionSet(x.sided ? x.left! : x.reps, x.weight, true,
                       kind: x.kind, rpe: x.rpe, sec: x.sec, km: x.km, note: x.note, repsR: x.right)
+                    ..work = x.work
                     ..span = x.span)
                   .toList()))
           .toList();
     _restTimer?.cancel();
     _elapsedBefore = ls.durationSec;
     sessionPaused = false;
-    _startTicking();
     session = s;
+    _startTicking();
     _toSession();
     persistNow();
     notifyListeners();

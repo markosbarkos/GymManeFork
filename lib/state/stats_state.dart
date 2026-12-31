@@ -423,7 +423,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   }
 
   void _moveEnd(LoggedSession s, int seconds, DateTime end) {
-    final was = s.date, now = DateTime.now();
+    final was = s.date, now = DateTime.now(), own = !isWatchImport(s);
     final last = was.isAfter(now) ? was : now;
     healthForget(s);
     s
@@ -438,7 +438,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     _moveMoments(was, s.date);
     sessions.sort((a, b) => a.date.compareTo(b.date));
     _bandMoved(s);
-    healthSave(s);
+    if (own) healthSave(s);
     persistNow();
     notifyListeners();
   }
@@ -472,25 +472,28 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       r = right ?? r;
       reps = l! < r! ? l : r;
     }
-    e.sets[i] = LoggedSet(
-      reps ?? old.reps,
-      weight ?? old.weight,
-      kind: kind ?? old.kind,
-      rpe: old.rpe,
-      sec: sec ?? old.sec,
-      km: km ?? old.km,
-      note: old.note,
-      left: l,
-      right: r,
-      work: old.work,
-      span: old.span,
-    );
-    _exerciseEdited(e);
+    _changeLogged(
+        e,
+        () => e.sets[i] = LoggedSet(
+              reps ?? old.reps,
+              weight ?? old.weight,
+              kind: kind ?? old.kind,
+              rpe: old.rpe,
+              sec: sec ?? old.sec,
+              km: km ?? old.km,
+              note: old.note,
+              left: l,
+              right: r,
+              work: old.work,
+              span: old.span,
+            ));
   }
 
-  void _exerciseEdited(LoggedExercise e) {
+  void _changeLogged(LoggedExercise e, VoidCallback change) {
     final s = sessions.where((s) => s.exercises.any((x) => identical(x, e))).firstOrNull;
-    if (s != null) healthSave(s);
+    final own = s != null && !isWatchImport(s);
+    change();
+    if (own) healthSave(s);
     persistNow();
     notifyListeners();
   }
@@ -644,18 +647,20 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
 
   void addLoggedSet(LoggedExercise e) {
     final last = e.sets.isNotEmpty ? e.sets.last : LoggedSet(10, isRepsOnly(e.id) ? 0 : 20);
-    e.sets.add(LoggedSet(last.reps, last.weight, sec: last.sec, km: last.km, left: last.left, right: last.right));
-    _exerciseEdited(e);
+    _changeLogged(
+        e,
+        () => e.sets
+            .add(LoggedSet(last.reps, last.weight, sec: last.sec, km: last.km, left: last.left, right: last.right)));
   }
 
   void removeLoggedSet(LoggedSession s, LoggedExercise e, int i) {
     if (i < 0 || i >= e.sets.length) return;
-    e.sets.removeAt(i);
-    if (e.sets.isEmpty) {
+    if (e.sets.length == 1) {
+      e.sets.clear();
       deleteLoggedExercise(s, e);
       return;
     }
-    _exerciseEdited(e);
+    _changeLogged(e, () => e.sets.removeAt(i));
   }
 
   void deleteBodyweight(BodyweightEntry e) {

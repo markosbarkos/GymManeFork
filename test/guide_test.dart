@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/guide_moves.dart';
 import 'package:gymmane/figure/figure_data.dart';
 import 'package:gymmane/models/guide.dart';
+import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/progression.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/voice_coach.dart';
@@ -640,5 +641,31 @@ void main() {
       fit.saveAndExit();
       fit.sessions.clear();
     }
+  });
+
+  test('QA-075 ending while the sides change keeps the side that was done', () {
+    begin([plank]);
+    tick(5);
+    final whole = fit.guide!.seconds;
+    tick(whole);
+    expect((phase, fit.guide!.side, fit.guideDidWork), (Phase.turn, 1, true));
+    tick(2);
+    fit.endGuide(EndWhy.just);
+    expect((fit.isSessionComplete, fit.session!.summarySets), (true, 1));
+    expect([for (final s in fit.sessions) for (final e in s.exercises) for (final st in e.sets) (st.sec, st.span!.to.difference(st.span!.from).inSeconds)],
+        [(whole, whole)]);
+    fit.saveAndExit();
+    fit.sessions.clear();
+
+    begin([push]);
+    fit.toggleSidedReps(push);
+    expect(fit.sidesOf(fit.currentExercise!), 2);
+    tick(5);
+    tick(fit.guide!.seconds);
+    expect(phase, Phase.turn);
+    fit.endGuide(EndWhy.just);
+    final st = fit.sessions.single.exercises.single.sets.single;
+    expect((st.left! > 0, st.right), (true, 0));
+    fit.toggleSidedReps(push);
   });
 }
