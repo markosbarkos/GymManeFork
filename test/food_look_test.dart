@@ -488,6 +488,30 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('QA-179e a meal of the day that was removed comes back with its food', (tester) async {
+      for (final back in [0, 40]) {
+        fit.setNutritionDay(shiftDays(todayDate(), -back));
+        fit.logFood(food('banana'), meal: Meal.dinner);
+        fit.logFood(food('egg'), meal: Meal.lunch);
+      }
+      fit.saveMealPlan(
+          MealPlan(id: '', name: 'P', items: [fit.entryFor(food('rice'), meal: Meal.dinner)], guides: const {'dinner': ['Boil.']}),
+          const {1});
+      final before = jsonEncode(fit.nutritionJson());
+      await open(tester, phone, showTrackersSheet);
+      final bin = find.byIcon(PhosphorIconsBold.trash).at(2);
+      await Scrollable.ensureVisible(tester.element(bin), alignment: 0.5);
+      await settle(tester);
+      await tester.tap(bin);
+      await settle(tester);
+      expect(fit.slotOf(Meal.dinner), isNull);
+      expect(fit.foodLog.where((e) => e.meal == Meal.lunch), hasLength(4));
+      await tester.tap(find.text(t.undo));
+      await settle(tester);
+      expect(jsonEncode(fit.nutritionJson()), before);
+      await leave(tester);
+    });
+
     testWidgets('QA-174 sharing a plan shares what the page shows, also before it is saved', (tester) async {
       final plan = fit.saveMealPlan(MealPlan(id: '', name: 'Old', items: [fit.entryFor(food('banana'))]), const {1});
       final dir = Directory.systemTemp.createTempSync('share');

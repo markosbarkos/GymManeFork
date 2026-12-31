@@ -546,11 +546,34 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     notifyListeners();
   }
 
+  ({MealSlot slot, int at, Set<String> foods, Map<String, MealPlan> plans})? _goneSlot;
+
+  void restoreMealSlot() {
+    final gone = _goneSlot;
+    if (gone == null || slotOf(gone.slot.meal) != null) return;
+    _goneSlot = null;
+    mealSlots.insert(math.min(gone.at, mealSlots.length), gone.slot);
+    for (var k = 0; k < foodLog.length; k++) {
+      if (gone.foods.contains(foodLog[k].id)) foodLog[k] = foodLog[k].copyWith(meal: gone.slot.meal);
+    }
+    _foodByDay = null;
+    for (var k = 0; k < mealPlans.length; k++) {
+      mealPlans[k] = gone.plans[mealPlans[k].id] ?? mealPlans[k];
+    }
+    _persist();
+    notifyListeners();
+  }
+
   bool removeMealSlot(Meal m) {
     if (mealSlots.length <= 1) return false;
     final i = mealSlots.indexWhere((s) => s.meal == m);
     if (i < 0) return false;
-    mealSlots.removeAt(i);
+    _goneSlot = (
+      slot: mealSlots.removeAt(i),
+      at: i,
+      foods: {for (final e in foodLog) if (e.meal == m) e.id},
+      plans: {for (final p in mealPlans) if (p.items.any((e) => e.meal == m)) p.id: p},
+    );
     final into = mealSlots[math.max(0, i - 1)].meal;
     for (var k = 0; k < foodLog.length; k++) {
       if (foodLog[k].meal == m) foodLog[k] = foodLog[k].copyWith(meal: into);
@@ -2286,6 +2309,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       aiNotes = '';
       aiTags.clear();
       pickedMeal = null;
+      _goneSlot = null;
     }
     List<Map<String, dynamic>> list(String k) => [
           for (final e in (j?[k] as List?) ?? const [])
