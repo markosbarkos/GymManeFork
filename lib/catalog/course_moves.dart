@@ -152,10 +152,33 @@ const Map<CourseSlot, List<String>> kCourseLater = {
   ],
 };
 
+const kCourseBalance = ['one-leg-stand', 'heel-to-toe-walk'];
+
+const kWarmWhole = [
+  ['marching', 'shadow-boxing'],
+  ['shoulder-rolls', 'standing-knee-to-elbow'],
+  ['bodyweight-good-morning', 'QChZi3x', 'standing-knee-to-elbow'],
+];
+const kWarmUpper = [
+  ['shadow-boxing', 'marching'],
+  ['shoulder-rolls'],
+  ['standing-knee-to-elbow', 'bodyweight-good-morning'],
+];
+const kWarmLower = [
+  ['marching', 'shadow-boxing'],
+  ['bodyweight-good-morning'],
+  ['QChZi3x', 'standing-knee-to-elbow'],
+];
+
 const kLaterLeast = 4;
 const kWeightsLeast = 3;
 const kNearBest = 0.55;
 const kNearReach = 0.75;
+const kMoveMost = 1.1;
+const kExtraMost = 0.9;
+const kWishLeast = 0.85;
+const kFreeLifts = 2;
+const kSkillFrom = 4;
 const kFarFromBest = 0.3;
 
 const Map<CourseSlot, List<String>> kCourseSeconds = {
@@ -216,7 +239,17 @@ const Map<CourseSlot, List<String>> kCourseSeconds = {
     'bodyweight-romanian-deadlift',
     'bodyweight-good-morning',
   ],
+  CourseSlot.core: [
+    'side-plank-hold',
+    'plank-hip-dips',
+    'plank-hold',
+    'plank-shoulder-tap',
+    'bicycle-crunch',
+    'plank-leg-lift',
+  ],
 };
+
+const kCourseBackFloor = ['reverse-snow-angel', 'prone-w-raise', 'prone-y-raise'];
 
 const kCourseSpares = [
   'bird-dog',

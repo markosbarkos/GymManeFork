@@ -24,7 +24,9 @@ const kFarSets = 8;
 const kLastEasy = 7.0;
 const kCourseLongSide = 45;
 const kUnderweight = 18.5;
+const kUnderweightYoung = 15.0;
 const kObese = 30.0;
+const kCourseOld = 65;
 const _logMost = 400;
 
 enum CourseKind { learn, second, longer, shorter, sets, move, again, fresh, all }
@@ -98,7 +100,11 @@ CourseStep courseStep(int at) {
 }
 
 int courseGentle({required int age, required double bmi}) => math.min(
-    2, (age >= 65 ? 2 : (age >= 40 ? 1 : 0)) + (bmi >= kObese || bmi > 0 && bmi < kUnderweight ? 1 : 0));
+    2,
+    (age >= kCourseOld ? 2 : (age >= 40 ? 1 : 0)) +
+        (bmi >= kObese || bmi > 0 && bmi < (age < 18 ? kUnderweightYoung : kUnderweight) ? 1 : 0));
+
+int courseTop(int gentle) => const [kCourseRungs - 1, 3, 2][gentle];
 
 int courseMost({required int age, required int gentle}) => age < 18 || gentle > 1 ? 3 : 5 - gentle;
 
@@ -169,6 +175,7 @@ class Course {
   final Map<String, double> skill = {};
   final Map<String, int> skips = {};
   final Map<String, String> liked = {};
+  final Map<String, int> likedAt = {};
   final Set<String> learned = {};
   List<String> left = [];
   String spot = '';
@@ -358,6 +365,7 @@ class Course {
         if (skill.isNotEmpty) 'skill': skill,
         if (skips.isNotEmpty) 'skips': skips,
         if (liked.isNotEmpty) 'liked': liked,
+        if (likedAt.isNotEmpty) 'likedAt': likedAt,
         if (learned.isNotEmpty) 'known': [...learned],
         if (left.isNotEmpty) 'left': left,
         if (spot.isNotEmpty) 'spot': spot,
@@ -435,6 +443,10 @@ class Course {
     }
     for (final MapEntry(:key, :value) in map('liked').entries) {
       if (key is String && value is String) course.liked[key] = value;
+    }
+    final since = map('likedAt');
+    for (final id in course.liked.keys) {
+      course.likedAt[id] = since[id] is num ? (since[id] as num).toInt() : course.step;
     }
     course.learned.addAll(list('known').whereType<String>());
     for (final l in list('log')) {

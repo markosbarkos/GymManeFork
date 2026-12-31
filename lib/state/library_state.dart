@@ -471,14 +471,7 @@ mixin LibraryState on FitCore {
             if (e.sets.any((st) => st.weight > 0)) e.id,
       }).contains(id);
 
-  static const _sidedByDefault = {
-    'side-plank-hold',
-    'cable-pallof-hold',
-    'cross-body-shoulder-stretch',
-    'standing-quad-stretch',
-    'kneeling-hip-flexor-stretch',
-    'wall-calf-stretch',
-  };
+  static const _sidedByDefault = {...kOneSide, 'cable-pallof-hold', 'standing-side-stretch'};
 
   bool isEachSide(String id) {
     if (!isTimed(id)) return false;

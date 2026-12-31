@@ -284,6 +284,7 @@ void main() {
         ..back = 3
         ..off = true;
       c.liked['a'] = 'b';
+      c.likedAt['a'] = c.step;
       c.skips['x'] = 2;
       c.learned.add('y');
       for (final f in [1, 1, 1, -1, 0]) {
@@ -658,7 +659,9 @@ void main() {
     });
 
     test('tired abs: nothing that uses them, even a little, and the rest stays', () {
-      fit.finishSetup();
+      fit
+        ..toggleItem('home', 'bigtable')
+        ..finishSetup();
       fit.course!.step = 22;
       final normal = [for (final m in fit.courseMoves()) m.ex.id];
       expect(normal, containsAll(['incline-push-up', 'plank-hold', '6YUfHPL']));
@@ -697,15 +700,17 @@ void main() {
     test('a swap and a skip inside the workout are learned', () {
       fit.finishSetup();
       fit.startCourse();
+      expect(fit.guideSwapTo, isNull, reason: 'nothing for the chest is as easy as a wall push-up');
+      while (fit.currentExercise!.id != 'assisted-squat') {
+        fit.currentExercise!.id == 'vertical-row' ? fit.guidePass() : fit.guideSkip();
+      }
       final to = fit.guideSwapTo!;
       expect(canDoWith(to, fit.gear['home']!, 'home'), isTrue);
       fit.guideSwap();
       expect(fit.currentExercise!.id, to.id);
       expect(fit.currentExercise!.sets.length, 1);
       while (!fit.session!.complete) {
-        if (fit.currentExercise!.id == 'vertical-row') {
-          fit.guidePass();
-        } else if (fit.guide!.phase == Phase.work && !fit.guide!.counted) {
+        if (fit.guide!.phase == Phase.work && !fit.guide!.counted) {
           tick(fit.guide!.seconds + 1);
         } else {
           final g = fit.guide;
@@ -714,7 +719,7 @@ void main() {
         }
       }
       fit.courseAnswer(0);
-      expect(fit.course!.liked, {'wall-push-up': to.id});
+      expect(fit.course!.liked, {'assisted-squat': to.id});
       expect(fit.course!.skips, {'vertical-row': 1});
     });
 

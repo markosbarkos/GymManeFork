@@ -4,8 +4,8 @@ List<String> shortSteps(Exercise e) => _short[e.id] ?? const [];
 
 const Map<String, List<String>> _short = {
   'EIeI8Vf': [
-    'Lie on the bench, hands wider than your shoulders',
-    'Lower the bar to your chest',
+    'Safety bars or a helper, hands wide on the bar',
+    'Lie back and lower the bar to your chest',
     'Push it up until your arms are straight',
   ],
   'SpYC0Kp': [
@@ -14,8 +14,8 @@ const Map<String, List<String>> _short = {
     'Push them back up',
   ],
   '3TZduzM': [
-    'Lie on a sloped bench, hands wider than your shoulders',
-    'Lower the bar to your upper chest',
+    'Safety bars or a helper, hands wide on the bar',
+    'Lie back and lower the bar to your upper chest',
     'Push it back up',
   ],
   'ns0SIbU': [
@@ -24,7 +24,7 @@ const Map<String, List<String>> _short = {
     'Lower them to the sides of your chest',
   ],
   'GrO65fd': [
-    'Lie on the bench with your head low, feet locked',
+    'Safety bars or a helper, head low, feet locked',
     'Lower the bar to your lower chest',
     'Push it back up',
   ],
@@ -40,7 +40,7 @@ const Map<String, List<String>> _short = {
   ],
   '9WTm7dq': [
     'Hold yourself up on two bars, arms straight',
-    'Lean forward and lower until your elbows are bent',
+    'Lean forward, lower until your upper arms are level',
     'Push back up',
   ],
   '9XjtHvS': [
@@ -144,12 +144,12 @@ const Map<String, List<String>> _short = {
     'Lower until your arms are straight',
   ],
   'qXTaZnJ': [
-    'Rest the bar on your upper back',
+    'Set the safety bars, bar on your upper back',
     'Sit down and back until your thighs are level',
     'Push through your feet to stand up',
   ],
   'zG0zs85': [
-    'Rest the bar on the front of your shoulders',
+    'Safety bars set, bar on the front of your shoulders',
     'Sit down with your elbows and chest high',
     'Push through your feet to stand up',
   ],
@@ -166,7 +166,7 @@ const Map<String, List<String>> _short = {
   'RRWFUcw': [
     'Stand with a dumbbell in each hand',
     'Step forward and bend both knees',
-    'Push off the front foot to stand up',
+    'Push off the front foot, then switch legs',
   ],
   'qx4fgX7': [
     'Stand with one foot far in front, dumbbells at your sides',
@@ -244,12 +244,12 @@ const Map<String, List<String>> _short = {
     'Bend your elbows slowly',
   ],
   'X6C6i5Y': [
-    'Hands on the edge of a bench, legs out in front',
-    'Bend your elbows and lower your hips',
+    'Hands on a bench that can\'t slide, legs out',
+    'Lower until your upper arms are level, no deeper',
     'Push up until your arms are straight',
   ],
   'VBAWRPG': [
-    'Rest on your forearms and toes, plate on your back',
+    'Forearms and toes, extra weight on your back',
     'Keep a straight line from head to heels',
     'Hold still and keep breathing',
   ],
@@ -314,8 +314,8 @@ const Map<String, List<String>> _short = {
     'Lower until your arms are straight',
   ],
   'mExgrF9': [
-    'Hang under a low bar with a straight body',
-    'Pull your chest up to the bar',
+    'Hang under a low bar or heavy table, body straight',
+    'Pull your chest up to the bar or the edge',
     'Lower until your arms are straight',
   ],
   '7I6LNUG': [
@@ -339,7 +339,7 @@ const Map<String, List<String>> _short = {
     'Let your arms stretch out again',
   ],
   'one-arm-dumbbell-row': [
-    'One knee and one hand on the bench, back flat',
+    'One hand and one knee on a bench or chair, back flat',
     'Pull the dumbbell up to your hip',
     'Lower it until your arm is straight',
   ],
@@ -374,9 +374,9 @@ const Map<String, List<String>> _short = {
     'Hold still and keep breathing',
   ],
   'negative-pull-up': [
-    'Step up so your chin is over the bar',
+    'Step on a sturdy chair or hop up, chin over the bar',
     'Take your feet away and lower slowly',
-    'Step up again for the next one',
+    'Step or hop up again for the next one',
   ],
   'commando-pull-up': [
     'Stand under the bar, one hand in front of the other',
@@ -394,9 +394,9 @@ const Map<String, List<String>> _short = {
     'Lower until your arms are straight',
   ],
   'towel-row': [
-    'Hold both towel ends and lean back',
-    'Pull your chest to your hands',
-    'Straighten your arms slowly',
+    'Towel around both handles of an open door, or a post',
+    'Lean back slowly to test it, arms straight',
+    'Pull your chest to your hands, go back slowly',
   ],
   'scapular-push-up': [
     'Hold the top of a push-up, arms straight',
@@ -429,7 +429,7 @@ const Map<String, List<String>> _short = {
     'Come back slowly',
   ],
   'banded-face-pull': [
-    'Hold the band at head height, arms straight',
+    'Fix the band at head height, closed door or post',
     'Pull it to your face, elbows high',
     'Let your arms stretch out again',
   ],
@@ -439,8 +439,8 @@ const Map<String, List<String>> _short = {
     'Straighten your arms slowly',
   ],
   'banded-lat-pulldown': [
-    'Kneel under the band, arms overhead',
-    'Pull your hands down to your shoulders',
+    'Fix the band high in a closed door or on a post',
+    'Kneel below it, pull your hands to your shoulders',
     'Let them rise slowly',
   ],
   'cat-cow-stretch': [
@@ -489,12 +489,12 @@ const Map<String, List<String>> _short = {
     'Push up and go to the other side',
   ],
   'PSlvNMs': [
-    'Hold a push-up with a plate on your back',
+    'Hold a push-up, extra weight on your back',
     'Lower your chest to just above the floor',
     'Push back up, body straight',
   ],
   'hl8DUh8': [
-    'Lie with your head low, feet locked, hands wide',
+    'Safety bars or a helper, head low, hands wide',
     'Lower the bar to your chest',
     'Push it back up',
   ],
@@ -529,7 +529,7 @@ const Map<String, List<String>> _short = {
     'Next push-up, tap with the other hand',
   ],
   'trqKQv2': [
-    'Lie under the bar, hands wider than your shoulders',
+    'Set the stops, lie under the bar, hands wide',
     'Lower the bar to your chest',
     'Push it back up',
   ],
@@ -539,8 +539,8 @@ const Map<String, List<String>> _short = {
     'Clap, then land with soft elbows',
   ],
   'JsKq9so': [
-    'Lie on the bench with a wide grip',
-    'Lower the bar to your chest',
+    'Safety bars or a helper, hands very wide on the bar',
+    'Lie back and lower the bar to your chest',
     'Push it up until your arms are straight',
   ],
   'tBWXbIT': [
@@ -554,8 +554,8 @@ const Map<String, List<String>> _short = {
     'Open your arms slowly',
   ],
   'incline-push-up': [
-    'Hands on a bench, body straight',
-    'Lower your chest to the edge',
+    'Hands on a heavy table or a bench, higher is easier',
+    'Body straight, lower your chest to the edge',
     'Push up until your arms are straight',
   ],
   'knee-push-up': [
@@ -569,7 +569,7 @@ const Map<String, List<String>> _short = {
     'Push back up',
   ],
   'decline-push-up': [
-    'Feet on a bench, hands on the floor',
+    'Feet on a steady bench, hands on the floor',
     'Lower your chest towards the floor',
     'Push up until your arms are straight',
   ],
@@ -675,22 +675,22 @@ const Map<String, List<String>> _short = {
   ],
   'pike-push-up': [
     'Hands and feet on the floor, hips high',
-    'Lower the top of your head to the floor',
+    'Lower your head gently until it almost touches',
     'Push up until your arms are straight',
   ],
   'feet-elevated-pike-push-up': [
-    'Feet on a bench, hips high above your hands',
-    'Lower the top of your head to the floor',
+    'Feet on a bench that can\'t slide, hips high',
+    'Lower your head gently until it almost touches',
     'Push up until your arms are straight',
   ],
   'handstand-push-up': [
     'Hold a handstand with a straight body',
-    'Lower the top of your head to the floor',
+    'Lower your head gently until it almost touches',
     'Push up until your arms are straight',
   ],
   'wall-handstand-push-up': [
     'Hold a handstand against a wall',
-    'Lower the top of your head to the floor',
+    'Lower your head gently until it almost touches',
     'Push up until your arms are straight',
   ],
   'wall-walk': [
@@ -711,7 +711,7 @@ const Map<String, List<String>> _short = {
   'MvQPqVW': [
     'Stand sideways to the high cable, arms long',
     'Pull it down across your body to your knee',
-    'Go back slowly, then switch sides',
+    'Go back slowly',
   ],
   'CqhoytW': [
     'Upper back on the bench, bar over your hips',
@@ -889,27 +889,27 @@ const Map<String, List<String>> _short = {
     'Jump them in and stand up',
   ],
   'banded-pallof-press': [
-    'Stand sideways to the band, hands at your chest',
-    'Push your hands straight out, don\'t turn',
+    'Fix the band at chest height, closed door or post',
+    'Stand sideways, push your hands out, don\'t turn',
     'Bring them back slowly',
   ],
   'banded-woodchop': [
-    'Stand sideways to the high band, arms long',
-    'Pull it down across your body to your hip',
+    'Fix the band high in a closed door or on a post',
+    'Stand sideways, pull it down to your other hip',
     'Go back slowly',
   ],
   'banded-dead-bug': [
-    'Lie on your back and hold the band above your chest',
+    'Lie down, band fixed low behind your head, arms up',
     'Lower one leg towards the floor',
     'Come back and switch legs',
   ],
   'Y7YcmIJ': [
-    'Rest the bar on the front of your shoulders',
-    'Sit down with your elbows and chest high',
+    'Bench behind you, safety bars set',
+    'Bar on the front of your shoulders, sit down tall',
     'Push through your feet to stand up',
   ],
   'gFyFj9z': [
-    'Stand in front of a step with two dumbbells',
+    'Hold two dumbbells in front of a low, steady step',
     'Push through one foot and step up',
     'Step down and switch legs',
   ],
@@ -924,7 +924,7 @@ const Map<String, List<String>> _short = {
     'Push up to stand',
   ],
   'W9pFVv1': [
-    'Stand in front of a bench, bar on your upper back',
+    'Bench behind you, safety bars set, bar on your back',
     'Sit back until you touch the bench',
     'Push through your heels to stand up',
   ],
@@ -994,7 +994,7 @@ const Map<String, List<String>> _short = {
     'Lower your arms and squat again',
   ],
   's7HX1BY': [
-    'Bar on your upper back, feet wide, toes out',
+    'Set the safety bars, bar on your back, feet wide',
     'Sit down until your thighs are level',
     'Push through your feet to stand up',
   ],
@@ -1019,7 +1019,7 @@ const Map<String, List<String>> _short = {
     'Push the floor away to stand up',
   ],
   'heel-elevated-goblet-squat': [
-    'Heels on a plate, dumbbell at your chest',
+    'Heels on a plate or low step, dumbbell at your chest',
     'Sit straight down, back upright',
     'Push through your feet to stand up',
   ],
@@ -1036,12 +1036,12 @@ const Map<String, List<String>> _short = {
   'smith-machine-reverse-lunge': [
     'Stand with the bar on your upper back',
     'Step back and lower that knee',
-    'Push off the front foot to stand up',
+    'Push off the front foot, then switch legs',
   ],
   'reverse-lunge': [
     'Stand with a dumbbell in each hand',
     'Step back and lower that knee',
-    'Push through the front heel to stand up',
+    'Push through the front heel, then switch legs',
   ],
   'dumbbell-lateral-lunge': [
     'Stand with a dumbbell in each hand',
@@ -1084,23 +1084,23 @@ const Map<String, List<String>> _short = {
     'Pull your feet in and stand up',
   ],
   'pistol-squat': [
-    'Stand on one leg, other leg lifted forward',
-    'Sit all the way down on that leg',
+    'Stand on one leg next to something you can hold',
+    'Other leg forward, sit all the way down slowly',
     'Push through your whole foot to stand up',
   ],
   'assisted-pistol-squat': [
-    'Hold a post and stand on one leg',
+    'Hold a door frame or a pole, stand on one leg',
     'Sit down slowly, other leg lifted forward',
     'Push up and pull a little with your hands',
   ],
   'shrimp-squat': [
     'Stand on one leg and hold your other foot behind you',
-    'Lower until your back knee touches the floor',
+    'Lower slowly until your back knee touches the floor',
     'Push back up',
   ],
   'skater-squat': [
     'Stand on one leg, other knee bent behind you',
-    'Lower until your back knee touches the floor',
+    'Lower slowly until your back knee touches the floor',
     'Push through your heel to stand up',
   ],
   'single-leg-box-squat': [
@@ -1229,8 +1229,8 @@ const Map<String, List<String>> _short = {
     'Lower them slowly',
   ],
   'J6Dx1Mu': [
-    'Lie on the bench with your hands close',
-    'Lower the bar to your chest, elbows in',
+    'Safety bars or a helper, hands close on the bar',
+    'Lie back, lower the bar to your chest, elbows in',
     'Push it back up',
   ],
   '7jGOBF3': [
@@ -1239,13 +1239,13 @@ const Map<String, List<String>> _short = {
     'Push them back up',
   ],
   'RrLske5': [
-    'Hands on the edge of a bench, knees bent',
-    'Bend your elbows and lower your hips',
+    'Hands on a bench that can\'t slide, knees bent',
+    'Lower until your upper arms are level, no deeper',
     'Push up until your arms are straight',
   ],
   'MU9HnE7': [
     'Hands on one bench, heels on another, weight on your thighs',
-    'Bend your elbows and lower your hips',
+    'Lower until your upper arms are level, no deeper',
     'Push up until your arms are straight',
   ],
   'LMGXZn8': [
@@ -1264,13 +1264,13 @@ const Map<String, List<String>> _short = {
     'Let them come back slowly',
   ],
   'WcHl7ru': [
-    'Lie under the bar with your hands close',
+    'Set the stops, lie under the bar, hands close',
     'Lower it to your chest, elbows in',
     'Push it back up',
   ],
   'bZq4bwK': [
     'Hold yourself up on two bars with extra weight',
-    'Lower with your elbows close to your body',
+    'Lower until your upper arms are level, elbows close',
     'Push up until your arms are straight',
   ],
   'OTgkHwR': [
@@ -1289,7 +1289,7 @@ const Map<String, List<String>> _short = {
     'Straighten your arms again',
   ],
   'HEJ6DIX': [
-    'One knee and one hand on the bench, elbow bent',
+    'One hand and one knee on a bench or chair, elbow bent',
     'Straighten your arm behind you',
     'Bend it slowly',
   ],
@@ -1319,8 +1319,8 @@ const Map<String, List<String>> _short = {
     'Straighten your arm again',
   ],
   'chair-dip': [
-    'Hands on the edge of a chair, legs out in front',
-    'Bend your elbows and lower your hips',
+    'Chair against a wall, hands on its front edge',
+    'Lower until your upper arms are level, no deeper',
     'Push up until your arms are straight',
   ],
   'crab-walk': [
@@ -1364,7 +1364,7 @@ const Map<String, List<String>> _short = {
     'Push off the front foot to stand up',
   ],
   'u27Kcdz': [
-    'Sit with your upper back against a bench',
+    'Sit with your upper back against a bench or sofa',
     'Lift your hips until your body is level',
     'Lower them slowly',
   ],
@@ -1379,7 +1379,7 @@ const Map<String, List<String>> _short = {
     'Stand up when you feel your hamstrings stretch',
   ],
   'NNoHCEA': [
-    'Bar on your upper back, feet as wide as your shoulders',
+    'Set the stops, bar on your upper back',
     'Sit down until your thighs are level',
     'Push through your feet to stand up',
   ],
@@ -1404,7 +1404,7 @@ const Map<String, List<String>> _short = {
     'Lower them slowly',
   ],
   'dumbbell-hip-thrust': [
-    'Upper back on a bench, dumbbell on your hips',
+    'Upper back on a bench or sofa, dumbbell on your hips',
     'Lift your hips until your body is level',
     'Lower them slowly',
   ],
@@ -1466,7 +1466,7 @@ const Map<String, List<String>> _short = {
   'deficit-reverse-lunge': [
     'Stand on a low step with two dumbbells',
     'Step back and lower that knee',
-    'Push through the front foot to step up',
+    'Push through the front foot, then switch legs',
   ],
   'dumbbell-curtsy-lunge': [
     'Stand with a dumbbell in each hand',
@@ -1514,7 +1514,7 @@ const Map<String, List<String>> _short = {
     'Lower them slowly',
   ],
   'banded-hip-thrust': [
-    'Upper back on a bench, band over your hips',
+    'Upper back on a bench or sofa, band from hips to feet',
     'Lift your hips until your body is level',
     'Lower them slowly',
   ],
@@ -1549,7 +1549,7 @@ const Map<String, List<String>> _short = {
     'Lower it slowly',
   ],
   'banded-kickback': [
-    'Face the low band, loop around one ankle',
+    'Fix the band low, loop it around one ankle, face it',
     'Kick that leg straight back',
     'Let it come back slowly',
   ],
@@ -1594,7 +1594,7 @@ const Map<String, List<String>> _short = {
     'Lower your heels slowly',
   ],
   'bJYHBIN': [
-    'Stand tall and hold a wall',
+    'Stand tall and hold on to something',
     'Rise onto your toes',
     'Lower your heels slowly',
   ],
@@ -1604,7 +1604,7 @@ const Map<String, List<String>> _short = {
     'Lower your heels slowly',
   ],
   'iPm26QU': [
-    'Stand on a step with one leg',
+    'One foot on a step, hold on to something',
     'Bend your knee and lower the other heel',
     'Tap the floor and come back up',
   ],
@@ -1624,12 +1624,12 @@ const Map<String, List<String>> _short = {
     'Lower your heels slowly',
   ],
   '1kB3Wmk': [
-    'Stand on one foot on a step, dumbbell in one hand',
-    'Rise onto your toes',
+    'Dumbbell in one hand, hold on with the other',
+    'One foot on a step, rise onto your toes',
     'Lower your heel slowly',
   ],
   '0jp9Rlz': [
-    'Stand on one leg and hold a wall',
+    'Stand on one leg and hold on to something',
     'Rise onto your toes',
     'Lower your heel slowly',
   ],
@@ -1761,10 +1761,10 @@ const Map<String, List<String>> _short = {
   'kettlebell-reverse-lunge': [
     'Stand with a kettlebell in each hand',
     'Step back and lower that knee',
-    'Push through the front foot to stand up',
+    'Push through the front foot, then switch legs',
   ],
   'kettlebell-single-arm-row': [
-    'Lean on a bench with one hand, back flat',
+    'Lean on a bench or chair with one hand, back flat',
     'Pull the kettlebell to your hip',
     'Lower it until your arm is straight',
   ],
@@ -2154,8 +2154,8 @@ const Map<String, List<String>> _short = {
     'Lower it slowly',
   ],
   'band-reverse-fly': [
-    'Hold the band in front of you, arms almost straight',
-    'Open your arms out to the sides',
+    'Fix the band at chest height, closed door or post',
+    'Step back and open your arms out to the sides',
     'Bring them back slowly',
   ],
   'lying-rear-lateral-raise': [
@@ -2179,7 +2179,7 @@ const Map<String, List<String>> _short = {
     'Push up and pull a little with your hands',
   ],
   'bulgarian-split-squat': [
-    'Stand with your back foot on a bench',
+    'Back foot on a bench or sofa that can\'t slide',
     'Lower until your back knee is near the floor',
     'Push through the front heel',
   ],
@@ -2190,7 +2190,7 @@ const Map<String, List<String>> _short = {
   ],
   'intermediate-shrimp-squat': [
     'Stand on one leg, hold the other foot with one hand',
-    'Lower until your back knee touches the floor',
+    'Lower slowly until your back knee touches the floor',
     'Push back up',
   ],
   'weighted-shrimp-squat': [
@@ -2201,12 +2201,12 @@ const Map<String, List<String>> _short = {
   'barbell-lunge': [
     'Stand with the bar on your upper back',
     'Step forward and lower your back knee',
-    'Push off the front foot to stand up',
+    'Push off the front foot, then switch legs',
   ],
   'barbell-reverse-lunge': [
     'Stand with the bar on your upper back',
     'Step back and lower that knee',
-    'Push through the front foot to stand up',
+    'Push through the front foot, then switch legs',
   ],
   'dumbbell-squat': [
     'Stand with a dumbbell in each hand',
@@ -2225,7 +2225,7 @@ const Map<String, List<String>> _short = {
   ],
   'negative-dip': [
     'Start at the top of the bars, arms straight',
-    'Lower yourself as slowly as you can',
+    'Lower slowly until your upper arms are level',
     'Step back up for the next one',
   ],
   'bodyweight-romanian-deadlift': [
@@ -2234,33 +2234,33 @@ const Map<String, List<String>> _short = {
     'Stand up when you feel your hamstrings stretch',
   ],
   'bodyweight-single-leg-deadlift': [
-    'Stand on one leg, knee soft',
+    'Stand on one leg next to something you can hold',
     'Lean forward, other leg goes back',
     'Squeeze your glutes to stand up',
   ],
   'banded-nordic-curl-negative': [
-    'Kneel, ankles held down, band around your chest',
-    'Lower yourself forward as slowly as you can',
+    'Ankles held down, band from chest to a high point',
+    'Lower yourself slowly, hands ready to catch you',
     'Push back up with your hands',
   ],
   'banded-nordic-curl': [
-    'Kneel, ankles held down, band around your chest',
-    'Lower yourself forward, hips straight',
+    'Ankles held down, band from chest to a high point',
+    'Lower yourself slowly, hands ready to catch you',
     'Pull yourself back up with your legs',
   ],
   'nordic-curl': [
-    'Kneel on a pad with your ankles held down',
-    'Lower yourself forward slowly, hips straight',
-    'Pull yourself back up with your legs',
+    'Kneel, feet held under a heavy sofa or bar',
+    'Lower yourself slowly, hands ready to catch you',
+    'Pull back up with your legs, hands help',
   ],
   'vertical-row': [
-    'Hold a door frame at chest height',
+    'Hold a door frame or a pole at chest height',
     'Lean back a little with straight arms',
     'Pull your chest to your hands',
   ],
   'incline-row': [
-    'Hold a bar at waist height, body straight',
-    'Pull your chest up to the bar',
+    'Hold a waist-high bar or the edge of a heavy table',
+    'Body straight, pull your chest up to it',
     'Lower until your arms are straight',
   ],
   'wide-row': [
@@ -2269,8 +2269,8 @@ const Map<String, List<String>> _short = {
     'Lower until your arms are straight',
   ],
   'weighted-inverted-row': [
-    'Hang under a low bar with a weight on your chest',
-    'Pull your chest up to the bar',
+    'Under a low bar or heavy table, weight on your chest',
+    'Pull your chest up to the bar or the edge',
     'Lower until your arms are straight',
   ],
   'reverse-grip-lat-pulldown': [
@@ -2289,7 +2289,7 @@ const Map<String, List<String>> _short = {
     'Push back up, still leaning forward',
   ],
   'band-chest-fly': [
-    'Face away from the band, arms open wide',
+    'Fix the band behind you, closed door or post',
     'Bring your hands together in front of you',
     'Open your arms slowly',
   ],
@@ -2314,7 +2314,7 @@ const Map<String, List<String>> _short = {
     'Lower it without turning your body',
   ],
   'smith-incline-bench-press': [
-    'Lie on a sloped bench under the bar',
+    'Set the stops, lie on a sloped bench under the bar',
     'Lower the bar to your upper chest',
     'Push it back up',
   ],
@@ -2329,8 +2329,8 @@ const Map<String, List<String>> _short = {
     'Let them come back slowly',
   ],
   'reverse-grip-bench-press': [
-    'Lie on the bench, palms facing your head',
-    'Lower the bar to your lower chest',
+    'Safety bars or a helper, palms facing your head',
+    'Lie back and lower the bar to your lower chest',
     'Push it back up',
   ],
   'handgrip': [
@@ -2574,8 +2574,8 @@ const Map<String, List<String>> _short = {
     'Push up and switch sides',
   ],
   'eccentric-pistol-squat': [
-    'Stand on one leg, other leg lifted forward',
-    'Sit down slowly for 3 to 4 seconds',
+    'Stand on one leg next to something you can hold',
+    'Other leg forward, sit down for 3 to 4 seconds',
     'Use both feet to stand back up',
   ],
   'chair-squat': [
@@ -2624,7 +2624,7 @@ const Map<String, List<String>> _short = {
     'Step straight into the next lunge',
   ],
   'bodyweight-step-up': [
-    'Stand in front of a step',
+    'Stand in front of a low, steady step',
     'Push through one foot and step up',
     'Step down slowly',
   ],
@@ -2694,12 +2694,12 @@ const Map<String, List<String>> _short = {
     'Hold still, then switch legs',
   ],
   'standing-leg-kickback': [
-    'Stand tall and hold a chair',
+    'Stand tall and hold on to something steady',
     'Lift one straight leg behind you',
     'Lower it slowly',
   ],
   'standing-side-leg-lift': [
-    'Stand tall and hold a chair',
+    'Stand tall and hold on to something steady',
     'Lift one straight leg out to the side',
     'Lower it slowly',
   ],
@@ -2719,14 +2719,14 @@ const Map<String, List<String>> _short = {
     'Lower them slowly',
   ],
   'one-leg-stand': [
-    'Stand tall next to a wall',
+    'Stand tall next to something you can hold',
     'Lift one foot off the floor',
     'Hold still, then switch legs',
   ],
   'heel-to-toe-walk': [
     'Stand tall and look forward',
     'Put one foot right in front of the other',
-    'Walk slowly near a wall',
+    'Walk slowly next to something you can hold',
   ],
   'side-lying-inner-thigh-raise': [
     'Lie on your side, top foot in front of you',
@@ -2739,7 +2739,7 @@ const Map<String, List<String>> _short = {
     'Lower it and switch legs',
   ],
   'feet-elevated-glute-bridge': [
-    'Lie on your back, heels on a chair',
+    'Lie on your back, heels on a chair or sofa',
     'Push through your heels and lift your hips',
     'Lower them slowly',
   ],

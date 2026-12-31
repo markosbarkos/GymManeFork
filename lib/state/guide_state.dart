@@ -497,8 +497,8 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
   bool get guideDidWork {
     final s = session, g = guide, ex = currentExercise;
     if (s == null) return false;
-    if (s.exercises.any((e) => e.sets.any((st) => st.done))) return true;
-    if (g == null || ex == null) return false;
+    if (s.exercises.any((e) => e.sets.any((st) => st.done && (st.counts || s.course == null)))) return true;
+    if (g == null || ex == null || s.course != null && !ex.sets[g.set].counts) return false;
     return g.side > 0 || (g.phase == Phase.work && !g.counted && _counts(ex, g.goneMs ~/ 1000));
   }
 

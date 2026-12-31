@@ -8941,6 +8941,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemBar => 'Pull-up bar';
 
   @override
+  String get itemBigtable => 'Heavy table that can’t tip';
+
+  @override
   String get itemPbench => 'Park bench';
 
   @override

@@ -15787,6 +15787,12 @@ abstract class AppLocalizations {
   /// **'Pull-up bar'**
   String get itemBar;
 
+  /// No description provided for @itemBigtable.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy table that can’t tip'**
+  String get itemBigtable;
+
   /// No description provided for @itemPbench.
   ///
   /// In en, this message translates to:

@@ -90,7 +90,12 @@ mixin CoachState on FitCore, ToolsState, LibraryState, SettingsState, PlacesStat
 
   List<String> itemsToShow(String spot, String query) {
     final q = query.trim().toLowerCase();
-    if (q.isNotEmpty) return [for (final i in kItems) if (t.itemName(i).toLowerCase().contains(q)) i];
+    if (q.isNotEmpty) {
+      return [
+        for (final i in kItems)
+          if ((kOnlyAt[i] ?? spot) == spot && t.itemName(i).toLowerCase().contains(q)) i,
+      ];
+    }
     final has = gear[spot] ?? const {}, common = kSpotItems[spot]!, usual = kSpotStart[spot]!;
     return [
       for (final i in kItems)
