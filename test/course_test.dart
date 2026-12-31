@@ -1148,14 +1148,15 @@ void main() {
     });
 
     test('QA-067 a free time after midnight belongs to the evening before', () {
-      dayCutoffHour = 4;
+      dayCutoffHour = 6;
       addTearDown(() => dayCutoffHour = 0);
-      fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 2 * 60, to: 3 * 60)]]));
+      fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 5 * 60 + 55, to: 7 * 60)]]));
       fit.finishSetup();
       play(answer: 0);
-      final at = atClock(todayDate(), 2, 0);
-      if (at.isAfter(DateTime.now())) expect(fit.courseAsks, at);
-      expect(fit.courseNextLine, contains('2:00'));
+      final at = atClock(todayDate(), 5, 55), now = DateTime.now();
+      expect(at.day, isNot(todayDate().day));
+      if (at.isAfter(now)) expect(fit.courseAsks, at, reason: 'only skipped from 5:55 to 6:00');
+      expect(fit.courseNextLine, contains('5:55'));
     });
 
     test('every step works in every place, with nothing at all or with everything', () {
