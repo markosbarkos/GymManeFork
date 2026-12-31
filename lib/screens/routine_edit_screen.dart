@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gymmane/widgets/body_map.dart';
@@ -15,6 +17,7 @@ import '../widgets/exercise_media.dart';
 import '../widgets/exercise_preview.dart';
 import '../widgets/ruler_picker.dart';
 import '../widgets/glass.dart';
+import '../widgets/keyboard_guard.dart';
 import '../widgets/routine_folder.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/progression_sheet.dart';
@@ -40,10 +43,14 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
       TextEditingController(text: fit.activeRoutine?.name ?? '');
   final TextEditingController _search = TextEditingController();
   String _q = '';
+  Timer _tapped = Timer(_doubleTap, () {});
+
+  static const _doubleTap = Duration(milliseconds: 400);
   late final Set<String> _seen = {...?fit.activeRoutine?.exerciseIds};
 
   @override
   void dispose() {
+    _tapped.cancel();
     _name.dispose();
     _search.dispose();
     super.dispose();
@@ -87,7 +94,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
       return const SizedBox.shrink();
     }
     final list = _filtered;
-    final start = routine.exerciseIds.isNotEmpty && MediaQuery.viewInsetsOf(context).bottom == 0;
+    final start = routine.exerciseIds.isNotEmpty && KeyboardSpace.of(context) == 0;
     final create = _q.trim().isNotEmpty && list.isNotEmpty;
     return SafeArea(
       bottom: false,
@@ -252,7 +259,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
             label: t.duplicateRoutine,
             child: Pressable(
               scale: 0.85,
-              onTap: () => fit.openRoutine(fit.duplicateRoutine(_id)),
+              onTap: () => _once(() => fit.openRoutine(fit.duplicateRoutine(_id))),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
                 child: Icon(PhosphorIconsRegular.copySimple, size: 19, color: gc.textTertiary),
@@ -530,6 +537,12 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
     );
   }
 
+  void _once(VoidCallback act) {
+    if (_tapped.isActive) return;
+    _tapped = Timer(_doubleTap, () {});
+    act();
+  }
+
   void _remove(String slot, Exercise ex) {
     final undo = fit.removeRoutineExercise(_id, slot);
     if (undo == null) return;
@@ -798,7 +811,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
           label: t.removeFromRoutine,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => _remove(slot, ex),
+            onTap: () => _once(() => _remove(slot, ex)),
             child: SizedBox(
               width: 38,
               height: 44,

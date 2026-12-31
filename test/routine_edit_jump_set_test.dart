@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/screens/routine_edit_screen.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
+import 'package:gymmane/widgets/ui_kit.dart' show titleCase;
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -138,6 +140,57 @@ void main() {
       await tester.tap(find.text(t.delete));
       await tester.pumpAndSettle();
       expect(fit.routines, isEmpty);
+    });
+
+    testWidgets('QA-164 a double tap on the bin or on copy counts once, the keyboard slides the buttons away', (tester) async {
+      tester.view
+        ..devicePixelRatio = 2
+        ..physicalSize = const Size(768, 1664);
+      addTearDown(tester.view.reset);
+      final id = fit.createRoutine('Mine');
+      for (final ex in fit.allExercises.take(5)) {
+        fit.toggleRoutineExercise(id, ex.id);
+      }
+      fit.openRoutine(id);
+      await tester.pumpWidget(const GymManeApp());
+      Future<void> wait() async {
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      Future<void> twice(Finder what, int ms) async {
+        final at = tester.getCenter(what);
+        for (var i = 0; i < 2; i++) {
+          await tester.tapAt(at);
+          await tester.pump(Duration(milliseconds: ms));
+        }
+        await wait();
+      }
+
+      await wait();
+      for (final (i, ms) in [0, 70, 300].indexed) {
+        await twice(find.bySemanticsLabel(t.removeFromRoutine).at(1), ms);
+        expect(fit.routines.single.exerciseIds.length, 4 - i);
+      }
+      double seen() => tester
+          .widget<AnimatedOpacity>(
+              find.ancestor(of: find.text(titleCase(t.startWorkout)), matching: find.byType(AnimatedOpacity)).first)
+          .opacity;
+      expect(seen(), 1);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+      await tester.tap(find.byType(TextField).first);
+      await wait();
+      expect(seen(), 0);
+      FocusManager.instance.primaryFocus?.unfocus();
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await wait();
+      expect(seen(), 1);
+      await twice(find.bySemanticsLabel(t.duplicateRoutine), 80);
+      expect([for (final r in fit.routines) r.exerciseIds.length], [2, 2]);
+      expect(fit.activeRoutineId, fit.routines.last.id);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
     });
   });
 }
