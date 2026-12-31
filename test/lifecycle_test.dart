@@ -147,6 +147,15 @@ void main() {
     expect(made.length, 2, reason: 'one for the beeps and one that holds the sound');
   });
 
+  test('QA-152 a sentence that still waits for the speech engine is dropped when the workout stops', () {
+    final kotlin = File('android/app/src/main/kotlin/com/gymmane/app/VoiceBridge.kt').readAsStringSync();
+    String part(String from, String to) => kotlin.split('"$from" -> {')[1].split('"$to" -> {').first;
+    expect(part('stop', 'check'), contains('turn++'));
+    for (final said in [part('say', 'sayWait'), part('sayWait', 'stop')]) {
+      expect(said, stringContainsInOrder(['turn++', 'val mine = turn', 'ensure(app)', 'mine == turn', 'speak(']));
+    }
+  });
+
   testWidgets('QA-148 a drawing under another page does not keep the screen at its fastest', (tester) async {
     await tester.runAsync(Figures.load);
     final calls = <Object?>[];

@@ -19,6 +19,7 @@ object VoiceBridge {
     private var listening: MethodChannel.Result? = null
     private var testId = ""
     private var tests = 0
+    private var turn = 0
     private val main = Handler(Looper.getMainLooper())
 
     fun attach(context: Context, channel: MethodChannel) {
@@ -28,7 +29,11 @@ object VoiceBridge {
                 "say" -> {
                     val text = call.argument<String>("text") ?: ""
                     val lang = call.argument<String>("lang") ?: ""
-                    if (text.isNotEmpty()) ensure(app) { if (ready) speak(text, lang) }
+                    if (text.isNotEmpty()) {
+                        turn++
+                        val mine = turn
+                        ensure(app) { if (ready && mine == turn) speak(text, lang) }
+                    }
                     finish()
                     result.success(true)
                 }
@@ -43,10 +48,13 @@ object VoiceBridge {
                         tests++
                         val id = "gymmane-test-$tests"
                         testId = id
-                        ensure(app) { if (ready) speak(text, lang, id) else finish() }
+                        turn++
+                        val mine = turn
+                        ensure(app) { if (mine == turn) { if (ready) speak(text, lang, id) else finish() } }
                     }
                 }
                 "stop" -> {
+                    turn++
                     finish()
                     try {
                         tts?.stop()
