@@ -233,6 +233,8 @@ Map<String, Object?> _state() {
     'step': fit.trainStep,
     'muscles': fit.selectedMuscles.join(','),
     'picks': fit.sessionPicks.length,
+    'choosing': fit.choosing,
+    'own': [for (final r in fit.routines) r.name],
     'level': fit.level,
     'live': s != null && !s.complete,
     'over': s?.complete ?? false,

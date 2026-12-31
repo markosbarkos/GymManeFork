@@ -185,6 +185,7 @@ Text levels of the new look:
 | Dock button | height 70, side button flex 10, main button flex 19, gap 8 |
 | Top icon button (`TopKey`) | 46 × 46, icon 24 |
 | Bottom bar | height 78, 12 from the sides and the bottom, picked pill 62 × 33 at 10 from the top, icon 24 |
+| Bar for picked things (`PickBar`) | the same bar; Save and main key 54 high, main key 76 wide (62 below 350), X 48 |
 | Wide button | height 52 |
 | `GhostButton` | height 46 |
 | Search field | height 48 |
@@ -269,6 +270,7 @@ Use these before you write a new one. New screens use the first table. The secon
 
 | Shared (`ui_kit.dart`, `line_tile.dart`, `sheet_page.dart`) | What it is |
 |---|---|
+| `PickBar` in `BarSwitch`, on `BarGlass` (`pick_bar.dart`) | what the bottom bar turns into while several things are picked: how many, Save, the main key, X at the end. `BarSwitch` changes what is in the bar and ignores taps until the change is over; what goes keeps its last words and is not read aloud any more. A screen reader reads it from left to right. The small bar of a paused workout is hidden meanwhile |
 | `AppSheet` with `SheetTitle` | the body of every sheet, opened with `showAppSheet` |
 | `OptionGroup` with `OptionItem` | a list of actions or options |
 | `LineTile`, `NavTile` | a row with a coloured icon, value and optional caret |
@@ -298,6 +300,7 @@ Sheets, dialogs and messages:
 | Page change | 380 ms, new page after 30% with `easeOutCubic`; tabs slide 26 sideways, opened pages rise 22 and settle from 103% |
 | Cards of a page (`Rise`) | 560 ms `easeOutCubic`, start 40 ms plus 70 ms per card (at most 8), 22 up, from 97%; Home, Health and similar pages play it once a day |
 | Segmented control | 280 to 320 ms `easeOutCubic` |
+| Bottom bar to `PickBar` and back | 300 ms, the glass stays, only its content fades and moves a little |
 | Switch | 420 ms, `Cubic(0.34, 1.36, 0.64, 1)` |
 | Opening and closing parts | 180 to 260 ms `easeOutCubic` with `AnimatedSize` |
 | Colour of the workout card between phases | 500 ms |
@@ -329,7 +332,7 @@ Sheets, dialogs and messages:
 - `HapticFeedback.selectionClick` for picks and steps, `mediumImpact` for the big dock keys, `lightImpact` when something lands, `heavyImpact` when something can't be done (an empty name, nothing to save).
 - Holding a stepper key runs it: after 420 ms, every 90 ms.
 - Back always returns to the last page, at the same scroll position. From a workout, back pauses it and leaves a small bar that brings it back.
-- Long press opens the same menu as the three dots. Never hide a feature behind a long press only.
+- Long press opens the same menu as the three dots. In lists of things to pick it picks the first one (Exercises): a picked tile is the card colour with 15% `Place.train.tone` and a filled check mark, the others show an empty circle. Never hide a feature behind a long press only: "Pick exercises" does the same, and Help names it.
 - Swipe on the bottom bar moves between tabs.
 - In the workout the three buttons never change places, also not during the break: Back, Continue (or Pause), Pause (or Skip ahead).
 

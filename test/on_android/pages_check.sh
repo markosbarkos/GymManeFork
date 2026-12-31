@@ -134,6 +134,41 @@ is "back closes only that" '.sheets == 0'
 fine "an exercise page"
 no_errors "an exercise page"
 
+say "Several exercises"
+back 2
+is "the list is there again" '.route == "exercises" and (.choosing | not)'
+hold "Commando Pull-up" 2
+is "holding one picks it" '.choosing and .picks == 1'
+says "the bar for the picks" "1 picked" Save
+press "Search exercises" 2
+press "Search exercises" 2.5
+shell input text "tuck%sjump" > /dev/null
+sleep 2.5
+shell input keyevent BACK > /dev/null
+sleep 1
+is "searching keeps it" '.choosing and .picks == 1'
+press "Tuck Jump" 2
+is "a tap picks one more" '.choosing and .picks == 2'
+press Save 2.5
+press Save 3
+is "Save makes a workout of them" '(.own | length) >= 1 and (.choosing | not) and .route == "exercises"'
+value .own
+hold "Tuck Jump" 2
+press Cancel 2
+is "X ends it" '.route == "exercises" and (.choosing | not)'
+hold "Tuck Jump" 2
+back 2
+is "back ends it too" '.route == "exercises" and (.choosing | not)'
+hold "Tuck Jump" 2
+press "Start now" 3
+is "Play starts at once" '.route == "session" and .live and .many == 1 and .name == "Tuck Jump"'
+press "More options" 2
+press "End workout" 2
+press "Just stopping" 3
+is "and it can be ended" '.live | not'
+fine "several exercises"
+no_errors "several exercises"
+
 say "Nutrition"
 go_home
 press Food 3

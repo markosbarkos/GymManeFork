@@ -12,6 +12,7 @@ import '../l10n/l10n.dart';
 import '../models/exercise.dart';
 import '../services/media_store.dart';
 import '../state/fit_state.dart';
+import '../app/desktop.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/liquid_notch.dart';
@@ -20,6 +21,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/exercise_media.dart';
 import '../widgets/glass.dart';
 import '../widgets/look_kit.dart';
+import '../widgets/pick_bar.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/file_thumb.dart';
 
@@ -72,6 +74,12 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
       await _scroll.animateTo(0, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
     }
     if (mounted) _searchFocus.requestFocus();
+  }
+
+  void _pick(Exercise ex) {
+    _searchFocus.unfocus();
+    fit.choosing ? HapticFeedback.selectionClick() : HapticFeedback.mediumImpact();
+    fit.startChoosing(ex.id);
   }
 
   void _clearAll() {
@@ -131,6 +139,26 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
             ),
           ),
         ),
+        if (DesktopScope.of(context))
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 20,
+            child: IgnorePointer(
+              ignoring: !fit.choosing,
+              child: Center(
+                child: SizedBox(
+                  width: 420,
+                  height: BarGlass.height,
+                  child: BarSwitch(
+                    child: fit.choosing
+                        ? const Stack(key: ValueKey('picks'), fit: StackFit.expand, children: [BarGlass(), PickBar()])
+                        : const SizedBox.expand(key: ValueKey('none')),
+                  ),
+                ),
+              ),
+            ),
+          ),
       ]);
     });
   }
@@ -206,7 +234,8 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                     count: active),
                 const SizedBox(width: 8),
                 key(PhosphorIconsBold.plus, t.newExercise,
-                    () => showCreateExerciseSheet(context, initialName: _c.text)),
+                    () => showCreateExerciseSheet(context,
+                        initialName: _c.text, onCreated: fit.choosing ? fit.startChoosing : null)),
               ]),
             ),
           ]);
@@ -355,14 +384,22 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   Widget _tile(GymColors gc, Exercise ex) {
     final fav = fit.favorites[ex.id] ?? false;
     final name = exerciseName(ex);
+    final choosing = fit.choosing, picked = choosing && fit.isPicked(ex.id);
     return Semantics(
       button: true,
+      checked: choosing ? picked : null,
       label: name,
+      onLongPressHint: choosing ? null : t.pickSeveral,
       child: Pressable(
-        onTap: () => fit.openExercise(ex.id),
-        child: Container(
+        onTap: () => choosing ? _pick(ex) : fit.openExercise(ex.id),
+        onLongPress: () => _pick(ex),
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
           height: 176,
-          decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(32)),
+          decoration: BoxDecoration(
+            color: picked ? Color.alphaBlend(Place.train.tone.withValues(alpha: 0.15), gc.bgRaised) : gc.bgRaised,
+            borderRadius: BorderRadius.circular(32),
+          ),
           child: Stack(children: [
             Positioned.fill(
               child: Padding(
@@ -386,20 +423,28 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                 ]),
               ),
             ),
-            PositionedDirectional(
-              top: 0,
-              end: 0,
-              child: Semantics(
-                button: true,
-                selected: fav,
-                label: t.favouritesOnly,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => fit.toggleFavorite(ex.id),
-                  child: Padding(padding: const EdgeInsets.all(14), child: _star(gc, fav)),
+            if (choosing)
+              PositionedDirectional(
+                top: 11,
+                end: 11,
+                child: Icon(picked ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.circle,
+                    size: 25, color: picked ? Place.train.ink : gc.textTertiary),
+              )
+            else
+              PositionedDirectional(
+                top: 0,
+                end: 0,
+                child: Semantics(
+                  button: true,
+                  selected: fav,
+                  label: t.favouritesOnly,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => fit.toggleFavorite(ex.id),
+                    child: Padding(padding: const EdgeInsets.all(14), child: _star(gc, fav)),
+                  ),
                 ),
               ),
-            ),
           ]),
         ),
       ),

@@ -79,6 +79,13 @@ extension GymL10n on AppLocalizations {
         _ => actModerate,
       };
 
+  String family(String id) => switch (id) {
+        'push' => familyPush,
+        'pull' => familyPull,
+        'legs' => familyLegs,
+        _ => familyCore,
+      };
+
   String muscle(String id) => switch (id) {
         'chest' => muscleChest,
         'back' => muscleBack,

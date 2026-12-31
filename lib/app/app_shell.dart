@@ -59,6 +59,7 @@ import '../widgets/steps_card.dart';
 import '../widgets/glass.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/guide_kit.dart';
+import '../widgets/pick_bar.dart';
 import '../widgets/ui_kit.dart';
 import 'desktop.dart';
 
@@ -484,7 +485,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         final wide = DesktopScope.wideFor(MediaQuery.sizeOf(context).width);
         final cramped = MediaQuery.sizeOf(context).height < 480 &&
             (fit.route == 'make-course' || fit.route.startsWith('setup/'));
-        final parked = fit.sessionParked && !wide && fit.route != 'home' && !cramped;
+        final parked = fit.sessionParked && !wide && fit.route != 'home' && !cramped, pill = parked && !fit.choosing;
         final typing = MediaQuery.viewInsetsOf(context).bottom >= 60;
 
         return PopScope(
@@ -573,13 +574,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                       ? _CollapsedBar(progress: _collapse, title: _compactTitle())
                       : const SizedBox.shrink(),
                 ),
-                if (fit.showNav && !wide || parked && !typing)
+                if (fit.showNav && !wide || pill && !typing)
                   Positioned(
                     left: 0,
                     right: 0,
                     bottom: 0,
                     child: EdgeBlur(
-                        top: false, height: 128 + MediaQuery.viewPaddingOf(context).bottom + (parked && fit.showNav ? _pillSpace : 0)),
+                        top: false, height: 128 + MediaQuery.viewPaddingOf(context).bottom + (pill && fit.showNav ? _pillSpace : 0)),
                   ),
                 if (fit.showNav && !wide && !typing)
                   Positioned(
@@ -601,7 +602,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                     right: _navSide,
                     bottom: _navGap + (fit.showNav ? _NavBarState.height + 8 : 0) + MediaQuery.viewPaddingOf(context).bottom,
                     child: IgnorePointer(
-                      ignoring: !parked,
+                      ignoring: !pill,
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 320),
                         switchInCurve: Curves.easeOutCubic,
@@ -613,7 +614,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                             child: child,
                           ),
                         ),
-                        child: parked ? const _ParkedPill() : const SizedBox(width: double.infinity),
+                        child: pill ? const _ParkedPill() : const SizedBox(width: double.infinity),
                       ),
                     ),
                   ),
@@ -1014,7 +1015,7 @@ class _NavBar extends StatefulWidget {
 }
 
 class _NavBarState extends State<_NavBar> {
-  static const height = 78.0;
+  static const height = BarGlass.height;
   static const _pillW = 62.0;
   static const _pillH = 33.0;
   static const _pillTop = 10.0;
@@ -1086,24 +1087,23 @@ class _NavBarState extends State<_NavBar> {
     ];
     return SizedBox(
       height: height,
-      child: LayoutBuilder(builder: (context, c) {
+      child: Stack(clipBehavior: Clip.none, children: [
+        const Positioned.fill(child: BarGlass()),
+        Positioned.fill(
+          child: BarSwitch(
+            child: fit.choosing
+                ? const PickBar(key: ValueKey('picks'))
+                : KeyedSubtree(key: const ValueKey('tabs'), child: _tabRow(gc)),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _tabRow(GymColors gc) => LayoutBuilder(builder: (context, c) {
         _iw = (c.maxWidth - 16) / _tabs.length;
         final drag = _dragX;
         return Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(height / 2),
-                boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 28, offset: Offset(0, 10))],
-              ),
-              child: GlassSurface(
-                radius: height / 2,
-                blur: 30,
-                tint: fit.dark ? const Color(0xFF131313).withValues(alpha: 0.72) : null,
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ),
           Positioned(
             left: 8,
             right: 8,
@@ -1133,9 +1133,7 @@ class _NavBarState extends State<_NavBar> {
             ),
           ),
         ]);
-      }),
-    );
-  }
+      });
 
   Widget _item(GymColors gc, int index) {
     final tab = _tabs[index];

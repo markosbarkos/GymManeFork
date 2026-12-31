@@ -6142,6 +6142,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get helpPickQ => 'Can I pick several exercises at once?';
+
+  @override
+  String get helpPickA =>
+      'Yes: in Exercises, hold one, then tap the others. Play starts them, Save keeps them as a workout.';
+
+  @override
   String get helpCustomQ => 'Can I create my own exercise?';
 
   @override
@@ -9411,6 +9418,9 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n picked', one: '1 picked');
     return '$_temp0';
   }
+
+  @override
+  String get pickSeveral => 'Pick several';
 
   @override
   String get howHard => 'How hard';

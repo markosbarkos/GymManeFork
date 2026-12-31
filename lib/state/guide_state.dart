@@ -481,8 +481,8 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     return null;
   }
 
-  void _slideTrail(WorkoutSession s, int at) =>
-      s.trail = [for (final p in s.trail) p.ex >= at ? (ex: p.ex + 1, set: p.set) : p];
+  void _slideTrail(WorkoutSession s, int at, [int by = 1]) =>
+      s.trail = [for (final p in s.trail) p.ex >= at ? (ex: p.ex + by, set: p.set) : p];
 
   void guideJump(int ex) {
     final s = session;
@@ -593,14 +593,15 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
   }
 
   @override
-  void addExerciseToSession(String id) {
-    final many = session?.exercises.length ?? 0;
-    super.addExerciseToSession(id);
+  void addExercisesToSession(List<String> ids) {
+    if (ids.isEmpty) return;
+    final many = session?.exercises.length ?? 0, first = _firstNew(ids);
+    super.addExercisesToSession(ids);
     final s = session;
     if (s == null || !guiding) return;
-    final at = s.exercises.indexWhere((e) => e.id == id);
+    final at = s.exercises.indexWhere((e) => e.id == first);
     if (at < 0) return;
-    if (s.exercises.length > many) _slideTrail(s, at);
+    if (s.exercises.length > many) _slideTrail(s, at, s.exercises.length - many);
     guideJump(at);
   }
 
