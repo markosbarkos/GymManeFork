@@ -951,6 +951,7 @@ class SettingsScreen extends StatelessWidget {
       title: t.clearWorkoutsTitle(fit.sessions.length),
       body: t.clearWorkoutsBody,
       confirmLabel: t.clearWorkoutsConfirm,
+      danger: true,
     );
     if (!ok) return;
     fit.clearWorkouts();
@@ -963,6 +964,7 @@ class SettingsScreen extends StatelessWidget {
       title: t.resetTitle,
       body: t.resetBody,
       confirmLabel: t.resetConfirm,
+      danger: true,
     );
     if (!ok) return;
     fit.resetAllData();
@@ -1317,31 +1319,27 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 const SheetHandle(),
                 const SizedBox(height: 16),
-                Stack(
-                  alignment: Alignment.center,
-                  clipBehavior: Clip.none,
-                  children: [
-                    const SizedBox(height: 36, width: double.infinity),
-                    SheetTitle(t.trainReminder),
-                    if (!smart)
-                      Positioned(
-                        left: 0,
-                        child: RoundAction(
-                          label: t.reminderExactTime,
-                          onTap: () async {
-                            final picked = await showTimePicker(
-                              context: sheet,
-                              initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
-                              initialEntryMode: TimePickerEntryMode.inputOnly,
-                              helpText: t.reminderExactTime,
-                            );
-                            if (picked != null) setSheet(() => minutes = picked.hour * 60 + picked.minute);
-                          },
-                          child: Icon(PhosphorIconsRegular.pencilSimple, size: 16, color: gc.text),
-                        ),
-                      ),
-                  ],
-                ),
+                Row(children: [
+                  Expanded(child: SheetTitle(t.trainReminder)),
+                  if (smart)
+                    const SizedBox(height: 36)
+                  else
+                    RoundAction(
+                      label: t.reminderExactTime,
+                      onTap: () async {
+                        final picked = await showTimePicker(
+                          context: sheet,
+                          initialTime: TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
+                          initialEntryMode: TimePickerEntryMode.inputOnly,
+                          helpText: t.reminderExactTime,
+                        );
+                        if (picked != null && sheet.mounted) {
+                          setSheet(() => minutes = picked.hour * 60 + picked.minute);
+                        }
+                      },
+                      child: Icon(PhosphorIconsRegular.pencilSimple, size: 16, color: gc.text),
+                    ),
+                ]),
                 const SizedBox(height: 16),
                 Center(
                   child: SegToggle([

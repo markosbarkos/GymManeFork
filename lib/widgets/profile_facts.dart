@@ -86,7 +86,7 @@ Future<void> showSexSheet(BuildContext context) => showAppSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (sheet) => AppSheet(children: [
-        SheetTitle(titleCase(t.sexLabel)),
+        SheetTitle(sentenceCase(t.sexLabel)),
         const SizedBox(height: 16),
         for (final (sex, label, icon) in [
           ('female', t.female, PhosphorIconsRegular.genderFemale),
@@ -118,7 +118,7 @@ class ProfileFacts extends StatelessWidget {
       _Fact(fit.weightLabel(p.weightKg), titleCase(t.weightLabel), () => editBodyWeight(context), _Dial(p.weightKg)),
       _Fact(
         female ? t.female : t.male,
-        titleCase(t.sexLabel),
+        sentenceCase(t.sexLabel),
         () => showSexSheet(context),
         Icon(female ? PhosphorIconsBold.genderFemale : PhosphorIconsBold.genderMale, size: 70, color: Place.train.tone),
       ),

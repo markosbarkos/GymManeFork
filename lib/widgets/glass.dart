@@ -105,7 +105,7 @@ Future<T?> showAppSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool isScrollControlled = false,
-  Color? backgroundColor,
+  Color backgroundColor = Colors.transparent,
   ShapeBorder? shape,
   bool isDismissible = true,
   bool enableDrag = true,

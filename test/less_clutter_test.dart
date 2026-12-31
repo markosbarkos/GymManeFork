@@ -14,7 +14,7 @@ import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/body_rulers.dart';
-import 'package:gymmane/widgets/ui_kit.dart' show Pressable;
+import 'package:gymmane/widgets/ui_kit.dart' show Pressable, RoundAction, SheetTitle, measured;
 import 'package:gymmane/widgets/when_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -227,5 +227,37 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('QA-128 the pencil of the training reminder stands next to its title', (tester) async {
+    await tester.runAsync(loadFonts);
+    await open(tester, 'preferences/alerts');
+    tester.view.physicalSize = const Size(384 * 3, 832 * 3);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text(t.trainReminder));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text(t.reminderFixed));
+    await tester.pump(const Duration(seconds: 1));
+    final pencil = tester.getRect(find.byWidgetPredicate((w) => w is RoundAction && w.label == t.reminderExactTime));
+    final title = find.descendant(of: find.byType(SheetTitle), matching: find.text(t.trainReminder));
+    final words = measured(t.trainReminder, tester.widget<Text>(title).style!);
+    expect(tester.getTopLeft(title).dx + words.width, lessThan(pencil.left));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-128 no second sheet looks out behind the ruler', (tester) async {
+    late BuildContext ctx;
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: Builder(builder: (c) {
+      ctx = c;
+      return const SizedBox();
+    })));
+    unawaited(editHeight(ctx));
+    await tester.pumpAndSettle();
+    final sheet = tester.widget<Material>(
+        find.descendant(of: find.byType(BottomSheet), matching: find.byType(Material)).first);
+    expect(sheet.color, Colors.transparent);
+    Navigator.of(ctx).pop();
+    await tester.pumpAndSettle();
   });
 }
