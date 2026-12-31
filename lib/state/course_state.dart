@@ -1015,7 +1015,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   void countForCourse() {
     final c = course;
     if (c == null || !couldCount) return;
+    final done = {for (final e in _filed!.exercises) if (e.workingSets.isNotEmpty) e.id};
     _filed!.course = c.step;
+    c.learned.addAll([for (final m in courseStepMoves(c.step)) if (done.contains(m.ex.id)) m.ex.id]);
     c
       ..finish((answer: null, share: 1, early: false, badNight: false, hungry: _hungry, did: const {}),
           pace: level, now: DateTime.now())
@@ -1183,16 +1185,16 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
             null => false,
           }).firstOrNull;
 
-  bool _hasMains(WorkoutSession s, {double least = 0}) {
+  bool _didMains(WorkoutSession s) {
     final mains = _mains, there = [for (final want in mains) ?_mainIn(s, want)];
-    return there.length * 5 >= mains.length * 3 && there.every((e) => least == 0 || (_didOf(e) ?? 0) >= least);
+    return there.length * 5 >= mains.length * 3 && there.every((e) => (_didOf(e) ?? 0) >= _wellDone);
   }
 
   void _settle(WorkoutSession s) {
     final c = course, run = s.course;
     if (c == null || run == null) return;
     final now = DateTime.now(), day = _filed?.dayKey ?? run.day;
-    final full = s.ended == null && _hasMains(s, least: _wellDone);
+    final full = s.ended == null && _didMains(s);
     final did = {for (final e in s.exercises) if (_didOf(e) case final part?) e.id: part};
     final sets = s.exercises.fold(0, (n, e) => n + e.sets.where((st) => st.counts && st.done).length);
     final share = run.sets <= 0 ? 0.0 : math.min(1.0, sets / run.sets);

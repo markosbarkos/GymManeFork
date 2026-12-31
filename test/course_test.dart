@@ -747,6 +747,7 @@ void main() {
       expect(fit.couldCount, isTrue);
       fit.countForCourse();
       expect((fit.couldCount, fit.course!.good, fit.courseDay), (false, 1, CourseDay.done));
+      expect(fit.course!.learned, {for (final m in moves.take(4)) m.ex.id});
       fit.saveAndExit();
       expect(fit.course!.count, 1);
     });

@@ -136,7 +136,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
         final plan = coursePlan();
         if (plan.exercises.isEmpty) return null;
         return Today(TodayKind.course,
-            title: _hasMains(plan) ? courseTitle : t.courseWorkout,
+            title: courseTitle,
             line: '${t.exerciseCount(plan.exercises.length)} · ${minutesLabel(plan)}',
             exercise: exerciseById(plan.exercises.first.id),
             plan: plan);
