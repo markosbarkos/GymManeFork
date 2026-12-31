@@ -330,8 +330,10 @@ behaviour() {
     wrong "after the answer the first one is on the next day of the course" "alarm ${days:-none}, course $to"
   do_it off
   sleep 3
-  n=$(rings ScheduledNotificationReceiver)
-  [ "$n" = 0 ] && right "paused: no reminder is left" || wrong "paused: no reminder is left" "$n"
+  ring=$(first_ring)
+  hour=$(shell date -d "@$((${ring:-0} / 1000))" +%H%M)
+  [ "$hour" = 1800 ] && right "paused: the reminder for own workouts goes on" ||
+    wrong "paused: the reminder for own workouts goes on" "$hour"
   do_it on
   sleep 3
   n=$(rings ScheduledNotificationReceiver)
