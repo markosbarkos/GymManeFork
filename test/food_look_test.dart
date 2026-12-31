@@ -481,6 +481,117 @@ void main() {
       }
     });
 
+    Finder dial(String text) => find.byWidgetPredicate((w) => w is RollingText && w.text == text);
+
+    testWidgets('QA-090 a serving that is no whole number of grams is logged exactly', (tester) async {
+      final cookie = fit.saveFood(name: 'Cookie', serving: '1 cookie', grams: 12.5, macros: const Macros(kcal: 60));
+      await open(tester, phone, (c) => showLogFoodSheet(c, cookie, Meal.lunch));
+      expect(dial('12.5'), findsOneWidget);
+      await press(tester, find.byType(PrimaryButton));
+      expect(fit.foodLog.last.total.kcal, closeTo(60, 0.001));
+      await leave(tester);
+
+      final dish = fit.saveRecipe('Plate', [fit.entryFor(cookie), fit.entryFor(food('banana'))])!;
+      await open(tester, phone, (c) => showRecipeSheet(c, dish, Meal.lunch));
+      await press(tester, find.text('Cookie'));
+      await press(tester, find.byType(PrimaryButton));
+      expect(fit.recipes.single.items.first.total.kcal, closeTo(60, 0.001), reason: 'opened and saved without a change');
+      await leave(tester);
+    });
+
+    testWidgets('QA-091 the amount on the sheet is the amount that was typed', (tester) async {
+      await open(tester, phone, (c) => showLogFoodSheet(c, food('broccoli'), Meal.lunch));
+      await typeAmount(tester, '2,5');
+      expect(dial('2.5'), findsOneWidget);
+      await press(tester, find.byType(PrimaryButton));
+      expect(fit.foodLog.last.shownGrams, closeTo(2.5, 0.001));
+      final e = fit.foodLog.last;
+      await leave(tester);
+      await open(tester, phone, (c) => showEntrySheet(c, e));
+      expect(dial('2.5'), findsOneWidget);
+      await typeAmount(tester, '0.7');
+      expect(dial('0.7'), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('QA-092 raw and back to cooked leaves the amount as it was', (tester) async {
+      await open(tester, phone, (c) => showLogFoodSheet(c, food('rice'), Meal.lunch));
+      expect(dial('150'), findsOneWidget);
+      await press(tester, find.text(t.rawLabel));
+      expect(dial('150'), findsNothing);
+      await press(tester, find.text(t.cookedLabel));
+      expect(dial('150'), findsOneWidget);
+      await typeAmount(tester, '62');
+      await press(tester, find.text(t.rawLabel));
+      await press(tester, find.text(t.cookedLabel));
+      expect(dial('62'), findsOneWidget);
+      await press(tester, find.byType(PrimaryButton));
+      expect(fit.foodLog.last.shownGrams, closeTo(62, 0.001));
+      await leave(tester);
+    });
+
+    for (final what in const ['duplicate', 'archive']) {
+      testWidgets('QA-093 $what a plan with unsaved changes asks first', (tester) async {
+        final plan = fit.createMealPlan(name: 'Old');
+        fit.addPlanItem(plan.id, fit.entryFor(food('banana'), meal: Meal.lunch));
+        await open(tester, phone, (c) => showMealPlanEditor(c, plan: fit.mealPlans.single));
+        await tester.enterText(find.widgetWithText(TextField, 'Old'), 'New name');
+        await tester.pump();
+        final more = find.text(what == 'duplicate' ? t.planDuplicate : t.dishArchive);
+        await press(tester, find.bySemanticsLabel(t.mealOptions));
+        await press(tester, more);
+        expect(find.text(t.planDiscardBody), findsOneWidget);
+        await tester.tap(find.text(t.cancel).last);
+        await settle(tester);
+        expect(fit.mealPlans, hasLength(1));
+        expect(fit.archivedPlans, isEmpty);
+        expect(find.widgetWithText(TextField, 'New name'), findsOneWidget);
+        await press(tester, find.byType(PrimaryButton));
+        expect(fit.mealPlans.single.name, 'New name');
+        await leave(tester);
+
+        await open(tester, phone, (c) => showMealPlanEditor(c, plan: fit.mealPlans.single));
+        await press(tester, find.bySemanticsLabel(t.mealOptions));
+        await press(tester, more);
+        expect(find.text(t.planDiscardBody), findsNothing);
+        expect((fit.mealPlans.length, fit.archivedPlans.length), what == 'duplicate' ? (2, 0) : (1, 1));
+        await leave(tester);
+      });
+    }
+
+    testWidgets('QA-094 a recipe picked far down the list shows the shaker, not its steps', (tester) async {
+      for (var i = 0; i < 8; i++) {
+        fit.setShakeFood(fit.saveFood(name: 'Mix $i', grams: 300, macros: const Macros(kcal: 300)).id);
+      }
+      await open(tester, phone, showShakeBuilder);
+      await press(tester, find.text(t.shakeRecipes));
+      final last = fit.shakeRecipes.last;
+      await tester.scrollUntilVisible(find.text(last.name), 300, scrollable: find.byType(Scrollable).last);
+      await settle(tester);
+      await tester.tap(find.text(last.name));
+      await settle(tester);
+      final big = find.byWidgetPredicate((w) => w is PhotoVessel && w.height > 150);
+      final sheet = tester.getRect(find.byType(CustomScrollView).last);
+      expect(tester.getRect(big).top, greaterThan(sheet.top));
+      await leave(tester);
+    });
+
+    testWidgets('QA-089f the end shown for a fast from the last meal is the end it gets', (tester) async {
+      final now = DateTime.now();
+      final end = now.subtract(const Duration(hours: 4));
+      fit.saveFast(now.subtract(const Duration(hours: 20)), end);
+      fit.foodLog.add(FoodEntry(
+          id: 'x', at: now.subtract(const Duration(hours: 6, seconds: 1)), meal: Meal.lunch, name: 'x', per: const Macros(kcal: 9)));
+      fit.setTracker(Tracker.fasting, true);
+      await open(tester, phone, showFastLength);
+      await press(tester, find.text(t.fastFromMeal));
+      expect(find.text(t.fastUntil(t.clockTime(end.add(Duration(hours: fit.fastGoalHours))))), findsOneWidget);
+      await press(tester, find.byType(PrimaryButton));
+      expect(fit.fastStart, end);
+      fit.cancelFast();
+      await leave(tester);
+    });
+
     testWidgets('QA-089c a portion for the last day that can be picked shows that day', (tester) async {
       final b = fit.saveBatch(name: 'Chili', items: [fit.entryFor(food('rice'), servings: 10)])!;
       final last = shiftDays(todayDate(), 7);

@@ -479,6 +479,7 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
   void _load(Recipe r) {
     HapticFeedback.selectionClick();
     fit.fillShake(r.items);
+    if (_page.hasClients) _page.jumpTo(0);
     setState(() {
       _from = r;
       _recipes = false;

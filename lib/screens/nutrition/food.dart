@@ -1141,11 +1141,11 @@ class _AmountDial extends StatelessWidget {
     if (v != null && v > 0) onChanged((v * k).clamp(math.max(min, liquid == null ? 0.01 : 0.1), max * 4).toDouble());
   }
 
-  double _round(double v) => decimals && !_oz
-      ? (v * 100).round() / 100
-      : _oz || v < 1
-          ? (v * 10).round() / 10
-          : v.roundToDouble();
+  double _round(double v) {
+    if (decimals && !_oz) return (v * 100).round() / 100;
+    final tenth = (v * 10).round() / 10;
+    return _oz || v < 1 || (v - tenth).abs() < 1e-6 ? tenth : v.roundToDouble();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1541,20 +1541,35 @@ class _LogFoodSheetState extends State<_LogFoodSheet> {
     if (!f.byWeight) return 0;
     final e = widget.initial;
     if (_pieces case final c?) {
-      final g = e != null ? e.totalGrams : c.portionGrams;
-      return _exact ? g.roundToDouble() : g;
+      return e != null
+          ? e.totalGrams
+          : _exact
+              ? c.portionGrams.roundToDouble()
+              : c.portionGrams;
     }
     final spoon = !_exact && f.isLibrary && f.portionGrams > 0 && FoodMeasure.spoonsOf(f.portion, f.portionGrams) != null;
-    if (e != null) {
-      final g = _cooked ? e.shownGrams : e.totalGrams;
-      return spoon ? g : g.roundToDouble();
-    }
+    if (e != null) return _cooked ? e.shownGrams : e.totalGrams;
     if (f.isLibrary) {
       if (!_cooked && f.portion != null && f.portionGrams > 0) return spoon ? f.portionGrams : f.portionGrams.roundToDouble();
       final usual = _cooked ? 150.0 : _gramSteps(f)[1];
       return _exact ? usual : _snapAmt(usual, f.liquid);
     }
-    return f.grams.roundToDouble();
+    return f.grams;
+  }
+
+  (double, double)? _swapped;
+
+  void _setCooked(bool on) {
+    if (on == _cooked) return;
+    final back = _swapped;
+    final to = back != null && back.$2 == _grams
+        ? back.$1
+        : _round(on ? _grams * _food.cookedYield : _grams / _food.cookedYield);
+    setState(() {
+      _swapped = (_grams, to);
+      _grams = to;
+      _cooked = on;
+    });
   }
 
   double get _rawGrams => _cooked ? _grams / _food.cookedYield : _grams;
@@ -1594,7 +1609,7 @@ class _LogFoodSheetState extends State<_LogFoodSheet> {
         out.add(('${portionName(f.portion!, n)} · ${_amount(f.portionGrams * n, f.liquid)}', (f.portionGrams * n).roundToDouble()));
       }
     } else if (!f.isLibrary && f.grams > 0) {
-      out.add(('${f.serving.isEmpty ? t.servingsLabel : f.serving} · ${_amount(f.grams, f.liquid)}', f.grams.roundToDouble()));
+      out.add(('${f.serving.isEmpty ? t.servingsLabel : f.serving} · ${_amount(f.grams, f.liquid)}', f.grams));
     }
     for (final raw in _gramSteps(f)) {
       final g = _fineGrams(f) ? raw : _snapAmt(raw, f.liquid);
@@ -1650,14 +1665,8 @@ class _LogFoodSheetState extends State<_LogFoodSheet> {
       if (food.canCook) ...[
         Center(
           child: SegToggle([
-            SegOption(t.rawLabel, !_cooked, () => setState(() {
-                  if (_cooked) _grams = _round(_grams / _food.cookedYield);
-                  _cooked = false;
-                })),
-            SegOption(t.cookedLabel, _cooked, () => setState(() {
-                  if (!_cooked) _grams = _round(_grams * _food.cookedYield);
-                  _cooked = true;
-                })),
+            SegOption(t.rawLabel, !_cooked, () => _setCooked(false)),
+            SegOption(t.cookedLabel, _cooked, () => _setCooked(true)),
           ]),
         ),
         const SizedBox(height: 4),
@@ -1847,7 +1856,7 @@ class _EntrySheetState extends State<_EntrySheet> {
       const SizedBox(height: 14),
       if (e.grams > 0)
         _AmountDial(
-          value: (_servings * e.grams * _scale).roundToDouble(),
+          value: _servings * e.grams * _scale,
           unit: unit,
           liquid: exact ? null : e.liquid,
           min: 0,
