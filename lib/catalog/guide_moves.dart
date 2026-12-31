@@ -25,6 +25,69 @@ const Set<String> kFastMoves = {
   'cross-body-mountain-climber',
 };
 
+const Set<String> kJumps = {
+  'jumping-jack', 'seal-jack', 'plank-jack', 'squat-jack', 'skater-hop', 'jumping-lunge', 'tuck-jump', 'star-jump',
+  'broad-jump', 'side-hops', 'pogo-hops', 'butt-kicks', 'high-knees', 'half-burpee', 'squat-thrust', 'sprawl',
+  'burpee', 'jump-rope', 'lateral-shuffle', 'mweqJin', 'wigSg76', 'wfotm7S', 'high-pull-up',
+};
+
+const Set<String> kSkillMoves = {
+  'xHKN2s8', 'gfk9kD4', 'SGY8Zui', 'vR1vold', '1bQkKZK', '7M66AVi', '0lQnxMZ', 'xdYPUtE', 'reverse-nordic-curl',
+  'Zwiw7XR', 'J74XlNf', '2NImIAG', 'stork-stance-curl', '6bOA1Oi', 'kettlebell-swing', 'kettlebell-snatch',
+  'kettlebell-clean-and-press', 'kettlebell-push-press', 'kettlebell-high-pull', 'kettlebell-halo',
+  'kettlebell-turkish-get-up', 'kettlebell-windmill', 'kettlebell-lunge-pass-through',
+  'kettlebell-one-arm-military-press', 'hip-airplane', 'dragon-flag', 'one-arm-push-up', 'handstand-push-up',
+  'wall-handstand-push-up', 'wall-handstand-hold', 'freestanding-handstand', 'wall-walk', 'frog-stand',
+  'planche-lean', 'tuck-planche', 'adv-tuck-planche', 'straddle-planche', 'full-planche', 'pseudo-planche-push-up',
+  'tuck-front-lever', 'adv-tuck-front-lever', 'one-leg-front-lever', 'straddle-front-lever', 'full-front-lever',
+  'skin-the-cat', 'tuck-back-lever', 'adv-tuck-back-lever', 'straddle-back-lever', 'full-back-lever',
+  'tuck-human-flag', 'human-flag-hold', 'band-muscle-up', 'bar-muscle-up', 'rNGemus', 'rNG1dip', 'rNG3fly',
+  'rNG4tri', 'rNGbrol', 'rNGclsi', 'rNGdsup', 'FkBIE6a', 'tate-press', 'single-dumbbell-skullcrusher', 'iZop9xO',
+  'LMGXZn8', 'yg8Totb', 'ZsiqXYa',
+};
+
+const Set<String> kOverheadLifts = {
+  'A6wtbuL', '3d7wHyd', 'Xy4jlWA', '903mzG8', 'PdmaD0N', '2IxROQ1', 'landmine-press', 'kettlebell-overhead-press',
+  'kettlebell-arnold-press', 'kettlebell-seated-military-press', 'kettlebell-two-arm-military-press',
+  'kettlebell-overhead-tricep-extension', 'single-arm-dumbbell-shoulder-press',
+  'single-arm-dumbbell-tricep-extension',
+};
+
+const Set<String> kHeadLow = {
+  'pike-push-up', 'feet-elevated-pike-push-up', 'dolphin-push-up', 'handstand-push-up', 'wall-handstand-push-up',
+  'wall-handstand-hold', 'freestanding-handstand', 'wall-walk', 'EZeDVzO', 'DwhEmmE', 'xXm4nYq', 'OTgkHwR',
+  'GrO65fd', 'hl8DUh8', 'Hj4FOCd', 'LMGXZn8',
+};
+
+const Set<String> kDips = {
+  '9WTm7dq', 'negative-dip', 'X6C6i5Y', 'bZq4bwK', 'RrLske5', 'MU9HnE7', 'chair-dip', 'floor-triceps-dip', 'rNG1dip',
+};
+
+const Set<String> kUnsteady = {
+  '1kB3Wmk', 'gFyFj9z', 'iPm26QU', 'barbell-step-up', 'uKyN64F', '6HiHHe0', 'single-leg-romanian-deadlift',
+  'kettlebell-single-leg-deadlift', 'curtsy-lunge', 'dumbbell-curtsy-lunge', 'squat-side-leg-lift', 'skater-squat',
+  'pistol-squat', 'eccentric-pistol-squat', 'shrimp-squat', 'beginner-shrimp-squat', 'intermediate-shrimp-squat',
+  'weighted-shrimp-squat', 'single-leg-box-squat', 'deficit-reverse-lunge', 'front-foot-elevated-split-squat',
+  'QChZi3x',
+};
+
+const Map<String, String> kPlainOf = {
+  'PSlvNMs': 'I4hDWkc',
+  'HMzLjXx': 'lBDjFxJ',
+  'Gk1r408': 'T2mxWqc',
+  'weighted-inverted-row': 'mExgrF9',
+  'weighted-shrimp-squat': 'shrimp-squat',
+  '0lQnxMZ': 'xdYPUtE',
+  'GWoKnIm': 'cossack-squat',
+  'bZq4bwK': 'X6C6i5Y',
+  'MU9HnE7': 'RrLske5',
+  'VBAWRPG': 'plank-hold',
+  'EZeDVzO': 'sit-up',
+  'fZFZ704': 'XVDdcoj',
+  's8nrDXF': 'TFqbd8t',
+  'LmaFNZS': 'u5ESqzH',
+};
+
 const Set<String> kUncounted = {
   'mweqJin',
   'high-knees',
