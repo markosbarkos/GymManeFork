@@ -1263,14 +1263,21 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> with TapOnce {
   }
 
   Widget _restRow(BuildContext sheet, GymColors gc, Routine routine, String slot, Exercise ex) {
-    final own = fit.routineRest(routine.id, slot);
-    final seconds = own ?? fit.breakIn(routine, slot);
+    final round = fit.roundOf(routine, slot), at = round.last;
+    final own = round.any((s) => fit.routineRest(routine.id, s) != null);
+    final seconds = fit.routineRest(routine.id, at) ?? fit.breakIn(routine, slot);
+    void undo() {
+      for (final s in round) {
+        fit.setRoutineRest(routine.id, s, null);
+      }
+    }
+
     String label(int s) => s == 0 ? t.restOff : clockLabel(s);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
       child: Row(children: [
-        Icon(PhosphorIconsRegular.timer, size: 19, color: own != null ? gc.text : gc.textSecondary),
+        Icon(PhosphorIconsRegular.timer, size: 19, color: own ? gc.text : gc.textSecondary),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -1279,12 +1286,12 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> with TapOnce {
               Text(titleCase(t.restInRoutine), style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: own != null ? () => fit.setRoutineRest(routine.id, slot, null) : null,
+                onTap: own ? undo : null,
                 child: Padding(
-                  padding: EdgeInsets.only(top: 3, bottom: own != null ? 8 : 0),
-                  child: Text(own != null ? t.restInRoutineReset : t.restInRoutineHint,
+                  padding: EdgeInsets.only(top: 3, bottom: own ? 8 : 0),
+                  child: Text(own ? t.restInRoutineReset : t.restInRoutineHint,
                       style: AppTheme.f(11.5,
-                          weight: FontWeight.w500, color: own != null ? gc.accent : gc.textSecondary, height: 1.3)),
+                          weight: FontWeight.w500, color: own ? gc.accent : gc.textSecondary, height: 1.3)),
                 ),
               ),
             ],
@@ -1298,8 +1305,8 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> with TapOnce {
           gap: 3,
           fontSize: 14,
           btnRadius: 10,
-          onDec: () => fit.setRoutineRest(routine.id, slot, seconds - 15),
-          onInc: () => fit.setRoutineRest(routine.id, slot, seconds + 15),
+          onDec: () => fit.setRoutineRest(routine.id, at, seconds - 15),
+          onInc: () => fit.setRoutineRest(routine.id, at, seconds + 15),
           onEdit: () async {
             final v = await askRuler(sheet,
                 title: t.restInRoutine,
@@ -1310,7 +1317,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> with TapOnce {
                 majorEvery: 6,
                 format: (v) => clockLabel(v.round()),
                 tickLabel: (v) => clockLabel(v.round()));
-            if (v != null) fit.setRoutineRest(routine.id, slot, v.round());
+            if (v != null) fit.setRoutineRest(routine.id, at, v.round());
           },
         ),
       ]),
