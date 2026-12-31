@@ -361,6 +361,7 @@ const _microKeys = [
   ['zincmg', 'zinc'],
   ['seleniumug', 'seleniummcg', 'selenium', 'selenio'],
 ];
+const _bigMicros = {Micro.vitA, Micro.folate, Micro.calcium, Micro.magnesium, Micro.phosphorus};
 const _microNestKeys = ['vitamins', 'minerals', 'micronutrients', 'vitaminsandminerals', 'vitaminsminerals'];
 const _nestedKeys = ['macros', 'nutrition', 'nutrients', 'nutrientes', 'nutritionalvalues', 'valoresnutricionales', 'totals', 'total', 'values'];
 const _per100Keys = ['per100', 'per100g', 'per100grams', 'porcada100g', 'per100ml'];
@@ -597,7 +598,10 @@ AiFood? _food(Object? raw, String defaultMeal) {
     poly: macro(_polyKeys),
     iron: _mgOf(_first(src, _ironKeys), thousands: false),
     potassium: _mgOf(_first(src, _potassiumKeys)),
-    micro: [for (final keys in _microKeys) _numOf(_first(src, keys))],
+    micro: [
+      for (final (i, keys) in _microKeys.indexed)
+        _numOf(_first(src, keys), thousands: _bigMicros.contains(Micro.values[i])),
+    ],
     per100: isPer100,
     meal: meal is String && meal.trim().isNotEmpty ? meal.trim() : defaultMeal,
   );

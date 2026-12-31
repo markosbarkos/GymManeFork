@@ -586,5 +586,14 @@ void main() {
       expect(one('"amount":"2 x 150 g","kcal":600').grams, 300);
       expect(one('"amount":"3 × 200 ml","kcal":600').grams, 600);
     });
+
+    test('QA-096 vitamins that are needed in small amounts have no thousands', () {
+      double of(String field, Micro m) => one('"grams":100,"kcal":100,$field').micro[m.index] ?? 0;
+      expect(of('"vitaminB12_ug":"2.400"', Micro.b12), 2.4);
+      expect(of('"zinc_mg":"1.125 mg"', Micro.zinc), 1.125);
+      expect(of('"thiamin_mg":"1,125"', Micro.thiamin), 1.125);
+      expect(of('"calcium_mg":"1,250 mg"', Micro.calcium), 1250);
+      expect(of('"vitaminA_ug":"1,250"', Micro.vitA), 1250);
+    });
   });
 }
