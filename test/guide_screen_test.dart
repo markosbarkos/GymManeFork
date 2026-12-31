@@ -10,6 +10,7 @@ import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/figure_view.dart';
 import 'package:gymmane/widgets/guide_art.dart';
 import 'package:gymmane/widgets/guide_kit.dart';
+import 'package:gymmane/widgets/ui_kit.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 const fly = 'yz9nUhF';
@@ -190,6 +191,32 @@ void main() {
     expect((done(), fit.guide!.phase), (2, Phase.work));
     await tap(tester, find.text('Continue'), 0.1);
     expect((done(), fit.guide!.phase), (2, Phase.work), reason: 'the break ended just before the tap that should end it');
+    await close(tester);
+  });
+
+  testWidgets('QA-078 a second quick tap on Start or on the last Continue does nothing on the next page', (tester) async {
+    await open(tester, size: const Size(412, 892), sets: true);
+    Future<void> twiceAt(Finder what) async {
+      final at = tester.getCenter(what);
+      for (var i = 0; i < 2; i++) {
+        await tester.tapAt(at);
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      await wait(tester, 0.6);
+    }
+
+    fit.startPicking();
+    fit.togglePick(push);
+    await show(tester);
+    await twiceAt(find.text(t.circuitStart));
+    expect((fit.guide!.phase, fit.guide!.set, fit.guideDidWork), (Phase.work, 0, false), reason: 'no set is done yet');
+    while (fit.session!.exercises.single.sets.where((st) => st.open).length > 1 || fit.guide!.phase != Phase.work) {
+      await tap(tester, find.text('Continue'), 0.4);
+    }
+    await twiceAt(find.text('Continue'));
+    expect((fit.isSessionComplete, fit.sessions.length), (true, 1), reason: 'the end is still there to look at');
+    await tap(tester, find.text(titleCase(t.done)));
+    expect((fit.session, fit.sessions.length), (null, 1));
     await close(tester);
   });
 

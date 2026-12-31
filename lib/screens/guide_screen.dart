@@ -44,6 +44,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
+    _fresh = Timer(_doubleTap, () {});
     _ticker = createTicker((_) => _beat.value++);
     fit.addListener(_follow);
     if (fit.guide?.running ?? false) _ticker.start();

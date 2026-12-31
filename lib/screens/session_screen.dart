@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -41,7 +42,7 @@ class SessionScreen extends StatelessWidget {
     final asks = s.course != null && s.ended == null && (s.summarySets ?? 0) > 0;
     return _Celebrate(
       active: (s.summarySets ?? 0) > 0 && s.ended == null && !asks,
-      child: SafeArea(
+      child: _FirstLook(child: SafeArea(
         bottom: false,
         child: Center(
           child: ConstrainedBox(
@@ -61,7 +62,7 @@ class SessionScreen extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -684,6 +685,35 @@ class SessionScreen extends StatelessWidget {
 
 void _cheer(BuildContext context, GymColors gc) =>
     celebrate(context, colors: [gc.accent, gc.brass, gc.sage, gc.text]);
+
+class _FirstLook extends StatefulWidget {
+  const _FirstLook({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_FirstLook> createState() => _FirstLookState();
+}
+
+class _FirstLookState extends State<_FirstLook> {
+  late final Timer _wait;
+  bool _seen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _wait = Timer(const Duration(milliseconds: 500), () => setState(() => _seen = true));
+  }
+
+  @override
+  void dispose() {
+    _wait.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AbsorbPointer(absorbing: !_seen, child: widget.child);
+}
 
 class _Celebrate extends StatefulWidget {
   const _Celebrate({required this.active, required this.child});
