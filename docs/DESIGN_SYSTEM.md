@@ -1,6 +1,6 @@
 # Design system
 
-> Updated by Codex on 2026-12-30 for `next-update`, version 1.1.1+29. Changes since the APK are in `6c03e1e` and `ff94e36`.
+> Updated by Claude (QA audit) on 2026-12-31 for the update after 1.1.3 (Custom workouts, sections 4, 5 and 10).
 > Every value below was read from the source file named next to it. If the code and this file ever disagree, the code shows what is live and this file must be corrected in the same change.
 
 Read this before you change anything that a person can see.
@@ -145,6 +145,7 @@ Text levels of the new look:
 | Coloured line under it | 16.5, 800, 23/16.5, `place.ink` | `CardHead`, guide header |
 | Sheet title | 22, 800, 1.2 | `SheetTitle` |
 | Line under a sheet title | 14.5, 700, 1.35, `textSecondary` | `SheetTitle` |
+| Label of a way tile | 23, 800, 1.15, in two lines when narrow | `WayTile` |
 | Tile or choice label | 17 to 18.5, 800 | `PickTile`, `BigChoice` |
 | Row label | 17, 700 | `LookRow`, `TickRow` |
 | Row in a list of options | 14.5, 600 (800 when picked), detail 12, 500 | `OptionGroup` |
@@ -171,7 +172,8 @@ Text levels of the new look:
 | Big card of a page (`LookCard`, workout page, exercise page) | 42 |
 | Sheet (`kSheetRadius`) | 38 |
 | Bottom bar | 39 (height 78 / 2) |
-| Big choice tile (`PickTile`) | 32 |
+| Way tile (`WayTile`) | 42 |
+| Big choice tile (`PickTile`), a list of own workouts | 32 |
 | Dock buttons, `NavTile`, desktop sheets and dialogs | 28 |
 | Grouped rows (`OptionGroup`, `ToolGroup`, settings cards, `LineTile`) | 26 |
 | `BigChoice` | 24 |
@@ -193,6 +195,8 @@ Text levels of the new look:
 | Stepper, new look (`BigStepper`) | circles 46, or 58 when big |
 | Row, new look | at least 60 high (`TickRow` 56, `OptionGroup` 50, `ToolRow` 56) |
 | `PickTile` | at least 84 high, icon 38 |
+| `WayTile` | 176 high, up to 420 on an empty page, icon 44 |
+| `WorkoutRow` | at least 72 high, drawing 58, play key 46 |
 | Workout ring | 122, 104 on screens narrower than 350, stroke 10/122 |
 | Sheet handle | 40 × 4 |
 
@@ -257,11 +261,15 @@ Use these before you write a new one. New screens use the first table. The secon
 | `TabHead`, `BigTitle`, `TopKey` | header of a tab page: title on the left, icon keys on the right |
 | `Dock`, `DockKey` | the big buttons at the bottom of a card: side, **main**, side |
 | `PickTile`, `TickRow` | one choice of a few, or several |
+| `WayTile` | the one or two big ways a page offers, side by side. The first one is filled with the tone, the second has the colour of the card |
 | `BigChoice` | an answer in a sheet ("Too easy", "Not yet") |
 | `BigStepper` | minus, value, plus; hold to run |
 | `LookSeg` | two or three options in one pill |
 | `LookRow` | a label with a control on the right |
 | `StepBars` | step counter of a setup |
+| `SetupSteps` (`onboarding_screen.dart`) | a page with steps: back, "1 of 2", one question on one card, one main button. Introduction, "Create custom", "Generate with AI" |
+| `ExercisePickList` (`exercise_picker.dart`) | search, muscles and list to pick exercises, in a sheet or on a page |
+| `WorkoutRow` (`routine_folder.dart`) | an own workout: drawing, name, one play key |
 | `StepLine` | a numbered step |
 | `DoneCheck` | the check mark that draws itself |
 | `PlaceTheme` | tints a page and its sheets |

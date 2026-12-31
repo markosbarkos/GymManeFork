@@ -138,7 +138,7 @@ Where everything is. How it works together is in [ARCHITECTURE.md](ARCHITECTURE.
 | Progress (`progress`) | `lib/screens/progress_screen.dart` with parts `progress/cards.dart`, `progress/sheets.dart` | `feats_sheet.dart`, `report_sheet.dart`, `muscle_goals_sheet.dart` |
 | History (`history`), one logged workout (`workout`) | `history_screen.dart`, `workout_view_screen.dart` | |
 | Recap | `recap_screen.dart` | `share_cards.dart` |
-| Routines (`routines`), editor (`routine-edit`), AI plan (`ai-plan`), circuits | `routines_screen.dart`, `routine_edit_screen.dart`, `ladder_sheet.dart`, `plan_import_sheet.dart`, `ai_plan_screen.dart`, `circuit_screen.dart` | |
+| Custom workouts (`routines`), Create custom (`make-workout`), Generate with AI (`ai-plan`), Your week (`week-plan`), editor (`routine-edit`), circuits | `routines_screen.dart`, `make_workout_screen.dart`, `week_plan_screen.dart`, `routine_edit_screen.dart`, `ladder_sheet.dart`, `plan_import_sheet.dart`, `ai_plan_screen.dart`, `circuit_screen.dart` | |
 | Photos (`timeline`, `compare`, `moments`) | `timeline_screen.dart`, `compare_screen.dart`, `moments_screen.dart`, `session_photos.dart` | |
 | Profile (`settings`) | `profile_screen.dart` | `profile_facts.dart` |
 | Settings (`preferences`, `preferences/<section>`) | `settings_screen.dart` | one sheet file per bigger setting in `lib/widgets/` |
