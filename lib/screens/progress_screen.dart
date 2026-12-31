@@ -1057,16 +1057,17 @@ class _DaySheet extends StatelessWidget {
   }
 
   Future<void> _editDuration(BuildContext context, LoggedSession s) async {
+    final now = s.durationSec > 0 ? (s.durationSec / 60).roundToDouble() : 60.0;
     final v = await askRuler(
       context,
       title: t.editDuration,
-      value: s.durationSec > 0 ? (s.durationSec / 60).roundToDouble() : 60,
+      value: now,
       min: 1,
-      max: 300,
+      max: math.max(300, now),
       step: 1,
       unit: 'min',
     );
-    if (v != null) fit.setSessionDuration(s, v.round() * 60);
+    if (v != null && (v != now || s.durationSec <= 0)) fit.setSessionDuration(s, v.round() * 60);
   }
 
   Future<void> _confirmDeleteWorkout(BuildContext context, LoggedSession s) async {

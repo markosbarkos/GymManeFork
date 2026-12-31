@@ -12,7 +12,7 @@ import 'package:gymmane/services/report_content.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/entrance.dart' show RollIn;
-import 'package:gymmane/widgets/ui_kit.dart' show titleCase;
+import 'package:gymmane/widgets/ui_kit.dart' show PrimaryButton, titleCase;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../tool/robot/filled.dart' show loadFonts;
@@ -413,6 +413,27 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.textContaining('/${t.weekShort}'), findsWidgets);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('QA-169n confirming the length without changing it leaves the workout alone', (tester) async {
+    await tester.runAsync(loadFonts);
+    for (final (sec, shown) in [(1590, 27), (24000, 400)]) {
+      fit.resetAllData();
+      fit.completeOnboarding();
+      final s = log(daysAgo: 1)
+        ..durationSec = sec
+        ..kcal = 210;
+      await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Scaffold(body: SizedBox.expand())));
+      showDaySheet(tester.element(find.byType(Scaffold)), s.dayKey);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('${shown}m'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(PrimaryButton).last);
+      await tester.pumpAndSettle();
+      expect((s.durationSec, s.kcal), (sec, 210));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
+    }
   });
 
   testWidgets('QA-164c a double tap on the x of a saved set takes away one set', (tester) async {
