@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'host.dart';
 import 'server/transport_stub.dart' if (dart.library.js_interop) 'server/transport_web.dart' as net;
 
 class ShareItem {
@@ -30,7 +31,15 @@ Future<void> shareFiles(List<ShareItem> items, {String? subject, String? text}) 
     await file.writeAsBytes(f.bytes, flush: true);
     files.add(XFile(file.path, mimeType: f.mime));
   }
-  await SharePlus.instance.share(ShareParams(files: files, subject: subject, text: text));
+  try {
+    await SharePlus.instance.share(ShareParams(files: files, subject: subject, text: text));
+  } finally {
+    if (onAndroid) {
+      for (final f in files) {
+        await File(f.path).delete().then<void>((_) {}, onError: (_) {});
+      }
+    }
+  }
 }
 
 Future<void> shareFile(String name, Uint8List bytes, {String? mime, String? subject, String? text}) =>

@@ -13,6 +13,7 @@ import 'package:gymmane/services/alarm_store.dart';
 import 'package:gymmane/services/auto_backup.dart';
 import 'package:gymmane/services/backup_zip.dart';
 import 'package:gymmane/services/band_job.dart';
+import 'package:gymmane/services/file_share.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/media_store.dart';
@@ -506,6 +507,27 @@ void main() {
       expect(rig.files.keys.toSet().difference(before.keys.toSet()), {'exercise_media/fresh-3.png'});
       expect(before.keys.toSet().difference(rig.files.keys.toSet()), isEmpty);
     });
+  });
+
+  test('QA-117 a shared backup does not stay behind in the app', () async {
+    const channel = MethodChannel('dev.fluttercommunity.plus/share');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final handed = <List<int>>[];
+    var fail = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      for (final path in (call.arguments as Map)['paths'] as List) {
+        handed.add(File(path as String).readAsBytesSync());
+      }
+      if (fail) throw PlatformException(code: 'busy');
+      return 'dev.fluttercommunity.plus/share/unavailable';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final before = Directory(rig.dir.path).listSync().length;
+    await shareFile('gymmane-backup.zip', Uint8List.fromList([1, 2, 3]), mime: 'application/zip');
+    fail = true;
+    await expectLater(shareFile('gymmane-backup.zip', Uint8List.fromList([4]), mime: 'application/zip'), throwsA(anything));
+    expect(handed, [[1, 2, 3], [4]]);
+    expect(Directory(rig.dir.path).listSync(), hasLength(before));
   });
 
   test('QA-113 steps that arrive while a backup is unpacked do not stop the restore', () async {
