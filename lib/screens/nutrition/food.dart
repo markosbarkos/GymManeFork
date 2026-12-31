@@ -664,7 +664,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
               ],
             ),
           ),
-          if (back && !_focus.hasFocus && _added.values.any((x) => x.isNotEmpty)) ...[
+          if (back && !tight && !_focus.hasFocus && _added.values.any((x) => x.isNotEmpty)) ...[
             const SizedBox(height: 12),
             side(PrimaryButton(label: t.done, height: 58, onTap: () => Navigator.of(context).pop())),
           ],
