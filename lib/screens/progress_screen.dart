@@ -35,6 +35,7 @@ import '../widgets/nutrition_art.dart' show ValueLineChart;
 import '../widgets/rolling_text.dart';
 import '../widgets/ruler_picker.dart';
 import '../widgets/set_kind.dart';
+import '../widgets/tap_once.dart';
 import '../widgets/tones.dart';
 import '../widgets/ui_kit.dart';
 import 'exercise_picker.dart';
@@ -1306,7 +1307,7 @@ void showEditLoggedSheet(BuildContext context, LoggedSession s, LoggedExercise e
     backgroundColor: Colors.transparent,
     builder: (sheetCtx) {
       final gc = sheetCtx.gc;
-      return AnimatedBuilder(
+      return OnceArea(child: AnimatedBuilder(
         animation: fit,
         builder: (sheetCtx, _) {
           if (!s.exercises.contains(e)) {
@@ -1375,7 +1376,7 @@ void showEditLoggedSheet(BuildContext context, LoggedSession s, LoggedExercise e
             ),
           );
         },
-      );
+      ));
     },
   );
 }
@@ -1583,7 +1584,8 @@ Widget _editSetRow(BuildContext context, GymColors gc, LoggedSession s, LoggedEx
           label: t.removeSet,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => e.sets.length > 1 ? fit.removeLoggedSet(s, e, i) : _dropLogged(context, s, e),
+            onTap: () => OnceArea.tap(
+                context, () => e.sets.length > 1 ? fit.removeLoggedSet(s, e, i) : _dropLogged(context, s, e)),
             child: SizedBox(
               width: 36,
               height: 40,

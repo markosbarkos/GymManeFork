@@ -10,6 +10,7 @@ import 'package:gymmane/screens/strava_sheet.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/report_content.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/entrance.dart' show RollIn;
 import 'package:gymmane/widgets/ui_kit.dart' show titleCase;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -368,6 +369,23 @@ void main() {
     expect(report, contains('26 min'));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-164c a double tap on the x of a saved set takes away one set', (tester) async {
+    final s = log(sets: [for (var i = 0; i < 4; i++) LoggedSet(10 + i, 60)]);
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Scaffold(body: SizedBox.expand())));
+    showEditLoggedSheet(tester.element(find.byType(Scaffold)), s, s.exercises.single);
+    await tester.pumpAndSettle();
+    final at = tester.getCenter(find.bySemanticsLabel(t.removeSet).at(1));
+    for (var i = 0; i < 2; i++) {
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 70));
+    }
+    await tester.pump(const Duration(milliseconds: 500));
+    expect([for (final x in s.exercises.single.sets) x.reps], [10, 12, 13]);
+    await tester.tap(find.bySemanticsLabel(t.removeSet).at(1));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect([for (final x in s.exercises.single.sets) x.reps], [10, 13], reason: 'the next one works again');
   });
 
   testWidgets('QA-161c the recap, the month and the Strava list round the minutes like the workout', (tester) async {

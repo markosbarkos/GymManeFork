@@ -10,6 +10,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/exercise_media.dart';
 import '../widgets/glass.dart';
+import '../widgets/tap_once.dart';
 import '../widgets/ui_kit.dart';
 
 Future<void> showLadderSheet(BuildContext context, String routineId, Exercise ex) => showAppSheet<void>(
@@ -29,7 +30,7 @@ class _LadderSheet extends StatefulWidget {
   State<_LadderSheet> createState() => _LadderSheetState();
 }
 
-class _LadderSheetState extends State<_LadderSheet> {
+class _LadderSheetState extends State<_LadderSheet> with TapOnce {
   late final Routine? _routine = fit.routineById(widget.routineId);
   late List<String> _steps = [
     ...?fit.ladderIn(_routine, widget.ex.id) ?? fit.builtInLadder(widget.ex.id),
@@ -173,7 +174,7 @@ class _LadderSheetState extends State<_LadderSheet> {
           if (!here)
             GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => _commit([..._steps]..removeAt(i)),
+              onTap: () => once(() => _commit([..._steps]..removeAt(i))),
               child: SizedBox(
                 width: 36,
                 height: 40,

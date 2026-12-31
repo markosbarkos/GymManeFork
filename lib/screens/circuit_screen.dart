@@ -21,6 +21,7 @@ import '../widgets/glass.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/rolling_text.dart';
 import '../widgets/ruler_picker.dart';
+import '../widgets/tap_once.dart';
 import '../widgets/timer_panel.dart' show clockLabel;
 import '../widgets/ui_kit.dart';
 
@@ -161,7 +162,7 @@ class _CircuitEditor extends StatefulWidget {
   State<_CircuitEditor> createState() => _CircuitEditorState();
 }
 
-class _CircuitEditorState extends State<_CircuitEditor> {
+class _CircuitEditorState extends State<_CircuitEditor> with TapOnce {
   late final Circuit _c = widget.circuit == null ? fit.newCircuit() : fit.copyCircuit(widget.circuit!);
   late final TextEditingController _name = TextEditingController(text: _c.name);
   final List<int> _keys = [];
@@ -282,13 +283,13 @@ class _CircuitEditorState extends State<_CircuitEditor> {
           label: t.planDuplicate,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () {
+            onTap: () => once(() {
               HapticFeedback.selectionClick();
               setState(() {
                 _c.steps.insert(i + 1, step.copy());
                 _keys.insert(i + 1, _nextKey++);
               });
-            },
+            }),
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Icon(PhosphorIconsRegular.copy, size: 17, color: gc.textSecondary),
@@ -300,13 +301,13 @@ class _CircuitEditorState extends State<_CircuitEditor> {
           label: t.delete,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () {
+            onTap: () => once(() {
               HapticFeedback.selectionClick();
               setState(() {
                 _c.steps.removeAt(i);
                 _keys.removeAt(i);
               });
-            },
+            }),
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Icon(PhosphorIconsRegular.x, size: 16, color: gc.textTertiary),

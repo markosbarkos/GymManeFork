@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/l10n/l10n.dart';
+import 'package:gymmane/models/circuit.dart';
 import 'package:gymmane/models/workout.dart';
+import 'package:gymmane/screens/circuit_screen.dart';
+import 'package:gymmane/screens/ladder_sheet.dart';
 import 'package:gymmane/screens/routine_edit_screen.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -189,6 +192,63 @@ void main() {
       await twice(find.bySemanticsLabel(t.duplicateRoutine), 80);
       expect([for (final r in fit.routines) r.exerciseIds.length], [2, 2]);
       expect(fit.activeRoutineId, fit.routines.last.id);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('QA-164b a double tap takes away one set, one step of a progression, one step of a circuit', (tester) async {
+      tester.view
+        ..devicePixelRatio = 2
+        ..physicalSize = const Size(768, 1664);
+      addTearDown(tester.view.reset);
+      final id = fit.createRoutine('Mine'), ex = fit.allExercises.first;
+      fit.toggleRoutineExercise(id, ex.id);
+      final steps = [ex.id, for (final e in fit.allExercises.skip(1).take(4)) e.id];
+      fit
+        ..setPlannedSets(id, ex.id, [for (var i = 0; i < 5; i++) PlannedSet(reps: 6 + i)])
+        ..setLadder(id, ex.id, steps)
+        ..openRoutine(id);
+      await tester.pumpWidget(const GymManeApp());
+      Future<void> wait() async {
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      Future<void> twice(Finder what) async {
+        final at = tester.getCenter(what);
+        for (var i = 0; i < 2; i++) {
+          await tester.tapAt(at);
+          await tester.pump(const Duration(milliseconds: 70));
+        }
+        await wait();
+      }
+
+      final r = fit.routines.single;
+      BuildContext page() => tester.element(find.byType(RoutineEditScreen));
+      await wait();
+      await tester.tap(find.byIcon(PhosphorIconsRegular.slidersHorizontal).first);
+      await wait();
+      await twice(find.bySemanticsLabel(t.removeSet).at(1));
+      expect([for (final p in fit.plannedSets(r, ex.id)) p.reps], [6, 8, 9, 10]);
+      Navigator.of(page()).pop();
+      await wait();
+      showLadderSheet(page(), id, ex);
+      await wait();
+      await twice(find.byIcon(PhosphorIconsRegular.x).first);
+      expect(r.ladders.single.length, 4);
+      Navigator.of(page()).pop();
+      await wait();
+      final c = fit.newCircuit()..name = 'Mix';
+      c.steps.addAll([for (final step in steps) CircuitStep(step)]);
+      fit.saveCircuit(c);
+      showCircuitEditor(page(), circuit: c);
+      await wait();
+      await twice(find.byIcon(PhosphorIconsRegular.x).first);
+      await twice(find.byIcon(PhosphorIconsRegular.copy).first);
+      await tester.tap(find.text(titleCase(t.save)).last);
+      await wait();
+      expect(fit.circuits.single.steps.length, 5);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
     });
