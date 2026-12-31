@@ -140,6 +140,43 @@ void main() {
     }
   });
 
+  test('QA-488 nor with the days on which another main move has its turn', () {
+    for (final MapEntry(key: name, value: (spot, items, _)) in _places.entries) {
+      _at(spot, items ?? kSpotStart[spot]!.toSet());
+      final c = fit.course!, loads = <double>[];
+      for (var part = 0; part < 50; part++) {
+        final all = <double>[];
+        for (var n = part * kPartSteps + 1; n <= (part + 1) * kPartSteps; n++) {
+          c.step = n;
+          final now = c.now;
+          c.learned.addAll([for (final slot in CourseSlot.values) fit.courseMoveOf(now, slot)!.id]);
+          for (var k = 0; k < 4; k++) {
+            c.count = n * 4 + k;
+            final moves = fit.courseMoves(tired: const {}), seen = <CourseSlot>{};
+            for (final m in moves) {
+              final own = ownHardness(m.ex.id);
+              if (m.slot == CourseSlot.core || !seen.add(m.slot) || own == null) continue;
+              final long = longestSet(own, hold: fit.isTimed(m.ex.id), sided: fit.isEachSide(m.ex.id) || fit.isSidedReps(m.ex.id));
+              all.add(hardnessToday(own: own, seconds: math.min(long, now.secondsOf(m.slot)), sets: m.sets, rest: m.rest));
+            }
+          }
+        }
+        if (all.isNotEmpty) loads.add(all.reduce((a, b) => a + b) / all.length);
+      }
+      for (var p = 1; p < kCourseRungs; p++) {
+        expect(loads[p], greaterThan(loads[p - 1] * 0.95), reason: '$name, part $p: $loads');
+      }
+      if (items == null || items.contains('dumb')) continue;
+      for (var p = kCourseRungs; p < 50; p++) {
+        expect(loads[p], greaterThan(loads[p - 1] * 0.88), reason: '$name, part $p: $loads');
+      }
+      final five = [for (var p = 0; p < 50; p += 5) loads.sublist(p, p + 5).reduce((a, b) => a + b)];
+      for (var i = 1; i < five.length; i++) {
+        expect(five[i], greaterThan(five[i - 1] * 0.95), reason: '$name, parts ${i * 5} to ${i * 5 + 4}: $five');
+      }
+    }
+  });
+
   group('the weights', () {
     double kg(String id, List<(double, int)> last, {int? felt, int ago = 3}) {
       _at('gym', kSpotStart['gym']!.toSet());

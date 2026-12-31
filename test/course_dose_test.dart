@@ -360,6 +360,7 @@ void main() {
       }
       c
         ..step = 30
+        ..count = 0
         ..learned.addAll([for (final m in fit.courseStepMoves(30)) m.ex.id]);
       final m = push();
       var last = 8;
@@ -373,7 +374,9 @@ void main() {
       expect(last, 20);
       did(m, 9, ago: 1);
       c.finish(_said(0, did: {m.ex.id: 0.45}), pace: 1, now: DateTime.now());
-      c.step = 30;
+      c
+        ..step = 30
+        ..count = 0;
       expect((push().seconds / 3).round(), lessThanOrEqualTo(11), reason: 'asked 20, done 9');
     });
 
@@ -401,6 +404,7 @@ void main() {
       did(m, 8);
       c
         ..finish(_said(0), pace: 1, now: DateTime.now().subtract(const Duration(days: 2)))
+        ..count = 0
         ..say = null;
       expect((push().seconds / 3).round(), greaterThanOrEqualTo(14));
     });
@@ -1346,7 +1350,12 @@ void main() {
               c.learned.addAll([for (final m in fit.courseMoves(tired: const {})) m.ex.id]);
             }
             c.count = 0;
-            final mains = {for (final m in fit.courseStepMoves(step)) m.ex.id};
+            final all = fit.courseMoves(tired: const {}), mains = <String>{};
+            for (final m in fit.courseStepMoves(step)) {
+              final same = all.where((x) => x.slot == m.slot && !kCourseBalance.contains(x.ex.id));
+              if (same.isEmpty) continue;
+              mains.add((m.slot == CourseSlot.core ? same.last : same.first).ex.id);
+            }
             final real = fit.courseToday().where((m) => !mains.contains(m.ex.id)).length;
             expect(fit.courseExtras(step) - real, inInclusiveRange(-1, 1), reason: '$spot $age $minutes min, step $step');
           }
@@ -1828,6 +1837,7 @@ void main() {
         ..felt = 0);
       c
         ..finish(_said(0, did: {push: part, press: part}), pace: 0, now: at.add(const Duration(minutes: 1)))
+        ..count = 0
         ..step = 30;
       fit.notifyListeners();
     }

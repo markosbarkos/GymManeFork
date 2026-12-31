@@ -78,13 +78,15 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 - **What:** a timeline of small steps without an end. Part names are Start, Base, Build, Grow, Advanced, Advanced 2 and so on. A tap on a step shows its muscles, moves, sets and break. The three dots hold "Your training", "Pause the course" and "Start over".
 - **Behaviour:** the course changes by itself after every workout and never says so. The rules with all numbers are in [ARCHITECTURE.md](ARCHITECTURE.md), section 7.
 - **Variety and growth:** main moves, second moves and small moves keep changing after step 80 too, and weights go up. Up to 1.1.2 nothing new came after step 80.
+- **Two days of a kind are not the same:** from step 5 on each main move takes turns with another one for the same muscles that is about as hard. The page of a step shows the main move of the step; the list of today shows whose turn it is. A swap of the main move ends its turns, a favourite comes on every second turn of the second and small moves.
+- **Nearly every strength exercise that fits the person and the things can come.** What stays out, by name and with its reason, stands in [ARCHITECTURE.md](ARCHITECTURE.md) section 7.
 - **Warm-up:** from the second part on one to three easy moves come first. They are marked "Warm-up" and count nowhere.
 - **Today's list:** each move can be swapped for another one that trains the same muscles ("Same muscles, so your course stays on track"). Only moves that suit the person and the step are offered, the known ones first.
 - **The day** on Home, the reminder and the summary always name the same day.
 - **Start over** keeps the parts that were already finished for the achievements.
 - **Own workouts count too:** if someone trained by themselves and did at least 60% of today's moves, the summary offers "Count for your course".
 - **Inside:** `course.dart` (pure rules), `course_state.dart`, `course_moves.dart`, `hardness.dart`, `course_screen.dart`, `course_sheets.dart`.
-- **Check when changing:** `muscle_rest.dart` (tired muscles), `guide_state.dart` (what counts as done), `today_state.dart`, reminders. Tests: `course`, `course_dose` (how much), `course_moves` (which move), `course_when` (which day), `course_pages`, `course_growth` (1,000 steps), `course_screen`, `coach_inside`, `muscle_rest`, `test/on_android/coach_check.sh`.
+- **Check when changing:** `muscle_rest.dart` (tired muscles), `guide_state.dart` (what counts as done), `today_state.dart`, reminders. Tests: `course`, `course_dose` (how much), `course_moves` (which move), `course_when` (which day), `course_pages`, `course_growth` (1,000 steps), `course_variety` (turns, pools, safety), `course_screen`, `coach_inside`, `muscle_rest`, `test/on_android/coach_check.sh`.
 
 ## 5. Exercises (Works)
 

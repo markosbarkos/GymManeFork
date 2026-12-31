@@ -55,7 +55,7 @@ For a real Android check use a disposable API 36 image, signed synthetic upgrade
 | Saved data | `persistence_test.dart`, `backup_*_test.dart`, `continue_session_test.dart`, `save_guard_test.dart` | restart, backup, damaged data |
 | Import | `import_test.dart`, `import_backups_test.dart`, `garmin_import_test.dart` and others | files of other apps, damaged ones too |
 | Drawings | `figure_test.dart`, `exercise_art_test.dart` | every exercise has one that moves |
-| The course | `course_dose_test` (how much), `course_moves_test` (which move), `course_when_test` (which day), `course_pages_test` (words), `course_growth_test` (1,000 steps, 90 s), `coach_inside_test` (work of the phone) | each found fault of the long coach test, QA-231 and up |
+| The course | `course_dose_test` (how much), `course_moves_test` (which move), `course_when_test` (which day), `course_pages_test` (words), `course_growth_test` (1,000 steps, 90 s), `course_variety_test` (turns of the main moves, pools, safety, about 80 s), `coach_inside_test` (work of the phone) | each found fault of the long coach test, QA-231 and up |
 | Robot | [`tool/robot/`](../tool/robot/README.md) | random taps with made-up data and the real fonts; random actions with saving and opening in between |
 | Real Android | `test/on_android/`, started on GitHub | see section 4 |
 
