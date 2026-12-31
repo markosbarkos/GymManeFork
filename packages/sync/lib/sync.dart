@@ -263,7 +263,8 @@ const _none = _Out(false, null);
 
 SyncMerge mergeTracked(Map<String, dynamic> local, Map<String, dynamic> incoming,
     {required bool incomingNewer, SyncLedger? mine, SyncLedger? theirs}) {
-  final m = _Merger(incomingNewer, mine, theirs, _courseAhead(local, incoming));
+  final course = _courseFrom(local, incoming, mine, theirs);
+  final m = _Merger(incomingNewer, mine, theirs, course);
   final out = <String, dynamic>{};
   for (final k in m.keys(local, incoming)) {
     if (_localOnly.contains(k)) {
@@ -285,10 +286,14 @@ SyncMerge mergeTracked(Map<String, dynamic> local, Map<String, dynamic> incoming
     final r = m.node('.$k', k, local.containsKey(k), local[k], incoming.containsKey(k), incoming[k]);
     if (r.has) out[k] = r.value;
   }
+  if (out['course'] case final Map merged when course != null && course.more > 0) {
+    merged['n'] = _numOf(merged['n']) + course.more;
+    m.stamps['$_course.n'] = (m.stamps['$_course.n'] ?? 0) + 1;
+  }
   if (local['onboarded'] == true || incoming['onboarded'] == true) out['onboarded'] = true;
   final present = syncRecords(out);
   final gone = <String, int>{};
-  for (final g in [mine?.gone, theirs?.gone]) {
+  for (final g in [mine?.gone, theirs?.gone, m.gone]) {
     g?.forEach((p, at) {
       if (present.containsKey(p)) return;
       if (at > (gone[p] ?? -1)) gone[p] = at;
@@ -301,20 +306,68 @@ SyncMerge mergeTracked(Map<String, dynamic> local, Map<String, dynamic> incoming
 const String _course = '.course$_sep';
 const String _weekGoal = '.profile$_sep.goal';
 
-({bool incoming, bool goal})? _courseAhead(Map<String, dynamic> local, Map<String, dynamic> incoming) {
-  final mine = local['course'], theirs = incoming['course'];
-  if (mine is! Map || theirs is! Map || mine['made'] != theirs['made']) return null;
-  final a = mine['n'], b = theirs['n'];
-  if (a is! num || b is! num || a == b) return null;
-  Set<String> missed(Map course) => {
-        if (course['log'] case final List log)
-          for (final e in log)
-            if (e is List && e.length > 1 && e[1] == 'missed') '${e.first}',
+const Set<String> _courseWishes = {'off', 'spot', 'liked', 'sick'};
+
+typedef _CourseFrom = ({bool incoming, bool goal, bool wishes, int more});
+
+_CourseFrom? _courseFrom(
+    Map<String, dynamic> local, Map<String, dynamic> incoming, SyncLedger? mine, SyncLedger? theirs) {
+  final a = local['course'], b = incoming['course'];
+  if (a is! Map || b is! Map) return null;
+  final na = _numOf(a['n']), nb = _numOf(b['n']);
+  _CourseFrom from(bool theirsWins, {bool wishes = false, int more = 0}) {
+    final late = theirsWins ? a : b, profile = (theirsWins ? local : incoming)['profile'];
+    return (
+      incoming: theirsWins,
+      goal: profile is Map && profile['goal'] == late['goal'],
+      wishes: wishes,
+      more: more,
+    );
+  }
+
+  if (a['made'] != b['made']) {
+    const made = '$_course.made';
+    final order = [
+      (theirs?.stamps[made] ?? 0) - (mine?.stamps[made] ?? 0),
+      nb - na,
+      '${b['made']}'.compareTo('${a['made']}'),
+    ];
+    return from(order.firstWhere((n) => n != 0) > 0);
+  }
+  final onlyMine = _courseDaysOnlyIn(local, incoming, theirs), onlyTheirs = _courseDaysOnlyIn(incoming, local, mine);
+  if (onlyMine > 0 && onlyTheirs > 0) {
+    final order = [
+      nb - na,
+      '${b['due']}'.compareTo('${a['due']}'),
+      _numOf(b['at']) - _numOf(a['at']),
+      _setKey(b).compareTo(_setKey(a)),
+    ];
+    final theirsWins = (order.where((n) => n != 0).firstOrNull ?? 0) > 0;
+    return from(theirsWins, wishes: true, more: theirsWins ? onlyMine : onlyTheirs);
+  }
+  if (na == nb) return null;
+  final late = nb > na ? a : b, far = nb > na ? b : a;
+  return _daysMissed(late).difference(_daysMissed(far)).isEmpty ? null : from(nb > na);
+}
+
+int _numOf(Object? v) => v is num && v.isFinite ? v.toInt() : 0;
+
+Set<String> _daysMissed(Map course) => {
+      if (course['log'] case final List log)
+        for (final e in log)
+          if (e is List && e.length > 1 && e[1] == 'missed') '${e.first}',
+    };
+
+int _courseDaysOnlyIn(Map<String, dynamic> here, Map<String, dynamic> there, SyncLedger? theirs) {
+  Set<String> keys(Map<String, dynamic> state) => {
+        if (state['sessions'] case final List all)
+          for (final s in all)
+            if (s is Map && s['cs'] != null) ?_keyOf(s),
       };
-  final late = b > a ? mine : theirs, far = b > a ? theirs : mine;
-  if (missed(late).difference(missed(far)).isEmpty) return null;
-  final profile = (b > a ? local : incoming)['profile'];
-  return (incoming: b > a, goal: profile is Map && profile['goal'] == late['goal']);
+  return keys(here)
+      .difference(keys(there))
+      .where((key) => !(theirs?.gone.containsKey('.sessions$_sep#$key') ?? false))
+      .length;
 }
 
 class _Merger {
@@ -325,12 +378,13 @@ class _Merger {
         theirGone = theirs?.gone ?? const {};
 
   final bool incomingNewer;
-  final ({bool incoming, bool goal})? course;
+  final _CourseFrom? course;
   final Map<String, int> myStamps;
   final Map<String, int> myGone;
   final Map<String, int> theirStamps;
   final Map<String, int> theirGone;
   final Map<String, int> stamps = {};
+  final Map<String, int> gone = {};
 
   List<String> keys(Map l, Map r) {
     final first = incomingNewer ? r : l;
@@ -365,7 +419,8 @@ class _Merger {
     final sR = hasR ? (theirStamps[path] ?? 0) : (theirGone[path] ?? -1);
     final bool takeR;
     final ahead = course;
-    final whole = ahead != null && (path.startsWith(_course) || ahead.goal && path == _weekGoal);
+    final whole = ahead != null &&
+        (path.startsWith(_course) && !(ahead.wishes && _isWish(path)) || ahead.goal && path == _weekGoal);
     if (whole) {
       takeR = ahead.incoming;
     } else if (sL != sR) {
@@ -380,11 +435,17 @@ class _Merger {
       takeR = false;
     }
     final has = takeR ? hasR : hasL;
-    if (!has) return _none;
-    final s = whole ? (sL > sR ? sL : sR) : (takeR ? sR : sL);
+    final last = sL > sR ? sL : sR, turned = whole && (hasL != hasR || !sameValue(l, r));
+    if (!has) {
+      if (turned) gone[path] = last + 1;
+      return _none;
+    }
+    final s = turned ? last + 1 : (whole ? last : (takeR ? sR : sL));
     if (s > 0) stamps[path] = s;
     return _Out(true, takeR ? r : l);
   }
+
+  static bool _isWish(String path) => _courseWishes.contains(path.substring(_course.length).split(_sep).first.substring(1));
 
   _Out _map(String path, bool hasL, Object? l, bool hasR, Object? r) {
     final lm = l is Map ? l : const {};

@@ -382,6 +382,129 @@ void _syncTests() {
       expect((fresh.state['course'] as Map)['n'], 44);
     });
 
+    group('QA-345 two phones that both trained', () {
+      Map<String, dynamic> workout(int day, [int? step]) =>
+          {'d': '2026-02-${'$day'.padLeft(2, '0')}T18:00:00.000', 'dur': 900, 'cs': ?step};
+      Map<String, dynamic> phone(Map<String, dynamic> course, List<Map<String, dynamic>> sessions) => {
+            ..._base(),
+            'profile': {'goal': 2},
+            'sessions': sessions,
+            'course': {'made': '2026-01-01', 'goal': 2, ...course},
+          };
+      final start = phone({
+        'at': 5,
+        'n': 10,
+        'good': 1,
+        'cut': 1,
+        'due': '2026-02-03',
+        'skill': {'a': 1.0},
+      }, [workout(1, 5)]);
+      final long = phone({
+        'at': 6,
+        'n': 12,
+        'due': '2026-02-09',
+        'skill': {'a': 1.1, 'b': 0.9},
+      }, [workout(1, 5), workout(3, 5), workout(6, 6)]);
+      final short = phone({
+        'at': 5,
+        'n': 11,
+        'good': 2,
+        'cut': 1,
+        'due': '2026-02-12',
+        'skill': {'a': 0.8, 'c': 1.0},
+      }, [workout(1, 5), workout(4, 5)]);
+
+      ({_Device a, _Device b}) pair(Map<String, dynamic> x, Map<String, dynamic> y) {
+        Map<String, dynamic> copy(Map<String, dynamic> m) => jsonDecode(jsonEncode(m)) as Map<String, dynamic>;
+        final a = _Device(copy(start))..ledger.observe(start, 1000), b = _Device(copy(start))..ledger.observe(start, 1000);
+        a
+          ..state = copy(x)
+          ..ledger.observe(x, 2000);
+        b
+          ..state = copy(y)
+          ..ledger.observe(y, 3000);
+        return (a: a, b: b);
+      }
+
+      Map course(_Device d) => d.state['course'] as Map;
+
+      test('go on with the whole course of the one that is further, and count every workout', () {
+        for (final turn in [false, true]) {
+          final (:a, :b) = turn ? pair(short, long) : pair(long, short);
+          _settle([a, b], 9000);
+          for (final d in [a, b]) {
+            expect(sameValue(course(d), {...long['course'] as Map, 'n': 13}), isTrue, reason: '${course(d)}');
+            expect(d.state['sessions'], hasLength(4));
+          }
+        }
+      });
+
+      test('agree when both read the other at the same moment', () {
+        final (:a, :b) = pair(short, long);
+        final x = a.write(9000), y = b.write(9000);
+        a.pull(y, 9100);
+        b.pull(x, 9100);
+        expect(sameState(a.state, b.state), isTrue);
+        expect(course(a)['n'], 13);
+        _settle([a, b], 20000);
+        expect(sameState(a.state, b.state), isTrue);
+        expect(course(b)['n'], 13);
+      });
+
+      test('with as many workouts each take the one whose next day is later', () {
+        final other = phone({'at': 5, 'n': 12, 'due': '2026-02-10', 'left': ['x']}, [workout(1, 5), workout(2, 5), workout(7, 5)]);
+        final (:a, :b) = pair(long, other);
+        _settle([a, b], 9000);
+        for (final d in [a, b]) {
+          expect((course(d)['due'], '${course(d)['left']}', course(d)['n']), ('2026-02-10', '[x]', 14));
+        }
+      });
+
+      test('keep a pause, a place and a wish of either phone', () {
+        final paused = jsonDecode(jsonEncode(short)) as Map<String, dynamic>;
+        (paused['course'] as Map<String, dynamic>).addAll({'off': true, 'spot': 'gym', 'liked': {'a': 'c'}});
+        final (:a, :b) = pair(long, paused);
+        _settle([a, b], 9000);
+        for (final d in [a, b]) {
+          expect((course(d)['off'], course(d)['spot'], '${course(d)['liked']}', course(d)['at'], course(d)['n']),
+              (true, 'gym', '{a: c}', 6, 13));
+        }
+      });
+
+      test('do not count a workout that was deleted, or an own one', () {
+        final deleted = phone({'at': 6, 'n': 12, 'due': '2026-02-09'}, [workout(3, 5), workout(6, 6)]);
+        final own = phone({'at': 5, 'n': 10, 'good': 1, 'due': '2026-02-03'}, [workout(1, 5), workout(4)]);
+        final (:a, :b) = pair(deleted, own);
+        _settle([a, b], 9000);
+        for (final d in [a, b]) {
+          expect((course(d)['at'], course(d)['n']), (6, 12));
+          expect(d.state['sessions'], hasLength(3));
+        }
+      });
+
+      test('a course that was started over on one phone is not mixed with the old one', () {
+        final over = phone({'made': '2026-02-20', 'at': 1, 'n': 0, 'due': '2026-02-20'}, [workout(1, 5)]);
+        for (final turn in [false, true]) {
+          final (:a, :b) = turn ? pair(over, long) : pair(long, over);
+          _settle([a, b], 9000);
+          for (final d in [a, b]) {
+            expect(sameValue(course(d), over['course']), isTrue, reason: '${course(d)}');
+            expect(d.state['sessions'], hasLength(3));
+          }
+        }
+      });
+
+      test('a new phone takes the long course, whoever writes first', () {
+        for (final turn in [false, true]) {
+          final fresh = _Device(phone({'made': '2026-03-01', 'at': 1, 'n': 0, 'due': '2026-03-01'}, []));
+          final old = _Device(jsonDecode(jsonEncode(long)) as Map<String, dynamic>);
+          _settle(turn ? [fresh, old] : [old, fresh], 9000);
+          expect(sameValue(course(fresh), long['course']), isTrue, reason: '${course(fresh)}');
+          expect(sameValue(course(old), long['course']), isTrue);
+        }
+      });
+    });
+
     test('device settings stay on each device', () {
       final local = {'hz': true, 'textSize': 'large', 'units': 'kg'};
       final incoming = {'hz': false, 'calm': true, 'units': 'kg'};
