@@ -5,12 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
+import 'package:gymmane/l10n/l10n.dart';
+import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/services/beeper.dart';
 import 'package:gymmane/services/heart_rate.dart';
 import 'package:gymmane/services/live_channel.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/exercise_art.dart';
 import 'package:gymmane/widgets/figure_view.dart';
+import 'package:gymmane/widgets/stopwatch_card.dart';
+import 'package:gymmane/widgets/ui_kit.dart' show titleCase;
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
@@ -164,5 +168,36 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     expect(calls, [true, false, true, false]);
+  });
+
+  testWidgets('QA-148b the stopwatch counts the time the phone slept', (tester) async {
+    var now = DateTime(2026, 6, 15, 18);
+    guideNow = () => now;
+    addTearDown(() => guideNow = DateTime.now);
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Scaffold(body: StopwatchCard())));
+    Finder key(String what) => find.bySemanticsLabel('${t.stopwatch}, $what');
+    Future<void> pass(int ms) async {
+      now = now.add(Duration(milliseconds: ms));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    await tester.tap(key(t.liveResume));
+    await pass(1500);
+    expect(find.text('00:01'), findsOneWidget);
+    await pass(88700);
+    expect(find.text('01:30'), findsOneWidget);
+    await tester.tap(key(t.livePause));
+    await pass(60000);
+    expect(find.text('01:30'), findsOneWidget);
+    await tester.tap(key(t.liveResume));
+    await pass(10000);
+    expect(find.text('01:40'), findsOneWidget);
+    now = now.subtract(const Duration(hours: 1));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('01:30'), findsOneWidget);
+    await tester.tap(find.text(titleCase(t.reset)));
+    await pass(5000);
+    expect(find.text('00:00'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }
