@@ -95,13 +95,14 @@ class _EndSheetState extends State<_EndSheet> {
         child: _sick
             ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const SizedBox(height: 6),
-                Icon(PhosphorIconsRegular.bed, size: 46, color: gc.text),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Icon(PhosphorIconsRegular.bed, size: 46, color: gc.text),
+                ),
                 const SizedBox(height: 14),
                 SheetTitle(t.endGetWell),
                 const SizedBox(height: 10),
-                Text(t.endDoctor,
-                    textAlign: TextAlign.center,
-                    style: AppTheme.f(16, weight: FontWeight.w700, color: gc.text, height: 1.4)),
+                Text(t.endDoctor, style: AppTheme.f(16, weight: FontWeight.w700, color: gc.text, height: 1.4)),
                 const SizedBox(height: 24),
                 BigChoice(t.breathDone, main: true, onTap: () => pick(EndWhy.sick)),
               ])

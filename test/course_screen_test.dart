@@ -18,6 +18,7 @@ import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/do_row.dart';
 import 'package:gymmane/widgets/look_kit.dart';
 import 'package:gymmane/widgets/ui_kit.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -312,14 +313,14 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('QA-078 a second quick tap on the last Continue does not answer "Too hard"', (tester) async {
+  testWidgets('QA-078 a second quick tap on the last button does not answer "Too hard"', (tester) async {
     fit.startCourse();
     while (fit.session!.exercises.expand((e) => e.sets).where((st) => st.open).length > 1 || fit.guide!.phase != Phase.work) {
       final g = fit.guide!;
       g.counted || g.phase != Phase.work ? fit.guideSkip() : fit.guidePass();
     }
     await show(tester, const Size(412, 892));
-    final at = tester.getCenter(find.text(titleCase(t.continueBtn)));
+    final at = tester.getCenter(find.byIcon(PhosphorIconsFill.skipForward));
     for (var i = 0; i < 2; i++) {
       await tester.tapAt(at);
       await tester.pump(const Duration(milliseconds: 80));

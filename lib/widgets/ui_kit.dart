@@ -235,7 +235,7 @@ class _ScrollFadeState extends State<ScrollFade> {
 
   void _measure(ScrollMetrics m) {
     if (m.axis != Axis.vertical) return;
-    final top = (m.pixels / widget.fade).clamp(0.0, 1.0);
+    final top = ((m.pixels - m.minScrollExtent) / widget.fade).clamp(0.0, 1.0);
     final bottom = ((m.maxScrollExtent - m.pixels) / widget.fade).clamp(0.0, 1.0);
     final (above, below) = _bright.isEmpty ? (widget.fade, widget.fade) : _room();
     if ((top - _top).abs() < 0.01 &&

@@ -41,7 +41,7 @@ class SessionScreen extends StatelessWidget {
     if (!s.complete) return s.manual ? const LogScreen() : const GuideScreen();
     final asks = s.course != null && s.ended == null && (s.summarySets ?? 0) > 0;
     return _Celebrate(
-      active: (s.summarySets ?? 0) > 0 && s.ended == null && !asks,
+      active: (s.summarySets ?? 0) > 0 && s.ended == null,
       child: FirstLook(wait: const Duration(milliseconds: 500), child: SafeArea(
         bottom: false,
         child: Center(
@@ -56,7 +56,7 @@ class SessionScreen extends StatelessWidget {
                 ]),
                 const SizedBox(height: 10),
                 Expanded(
-                  child: asks ? _howWasIt(context, context.gc) : _card(context, context.gc, s),
+                  child: asks ? _howWasIt(context, context.gc, s) : _card(context, context.gc, s),
                 ),
               ]),
             ),
@@ -66,45 +66,44 @@ class SessionScreen extends StatelessWidget {
     );
   }
 
-  void _answer(BuildContext context, GymColors gc, int felt) {
-    _cheer(context, gc);
-    fit.courseAnswer(felt);
-  }
+  bool _didAll(WorkoutSession s) => s.exercises.every((e) => e.sets.every((st) => st.done || !st.counts));
 
-  Widget _howWasIt(BuildContext context, GymColors gc) => LookCard(
-        child: CustomScrollView(physics: const ClampingScrollPhysics(), slivers: [
-          SliverToBoxAdapter(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              CardHead(t.courseWorkout, line: t.allMovesDone),
-              if (_feats(context) case final feats when feats.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-                  child: Wrap(spacing: 8, runSpacing: 8, children: [for (final chip in feats) _chip(gc, chip)]),
-                ),
-            ]),
-          ),
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(t.howWasIt, style: AppTheme.f(40, weight: FontWeight.w900, color: gc.text, height: 1.1)),
+  Widget _howWasIt(BuildContext context, GymColors gc, WorkoutSession s) => LookCard(
+        child: ScrollFade(
+          child: CustomScrollView(physics: const ClampingScrollPhysics(), slivers: [
+            SliverToBoxAdapter(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                CardHead(t.courseWorkout, line: _didAll(s) ? t.allMovesDone : t.endCounts),
+                if (_feats(context) case final feats when feats.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+                    child: Wrap(spacing: 8, runSpacing: 8, children: [for (final chip in feats) _chip(gc, chip)]),
+                  ),
+              ]),
+            ),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(t.howWasIt, style: AppTheme.f(40, weight: FontWeight.w900, color: gc.text, height: 1.1)),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              for (final (i, (label, felt)) in [(t.wasEasy, 1), (t.wasRight, 0), (t.wasHard, -1)].indexed) ...[
-                if (i > 0) const SizedBox(height: 8),
-                BigChoice(label, onTap: () => _answer(context, gc, felt)),
-              ],
-            ]),
-          ),
-        ]),
+                for (final (i, (label, felt)) in [(t.wasEasy, 1), (t.wasRight, 0), (t.wasHard, -1)].indexed) ...[
+                  if (i > 0) const SizedBox(height: 8),
+                  BigChoice(label, onTap: () => fit.courseAnswer(felt)),
+                ],
+              ]),
+            ),
+          ]),
+        ),
       );
 
   Widget _card(BuildContext context, GymColors gc, WorkoutSession s) {
@@ -692,9 +691,6 @@ class SessionScreen extends StatelessWidget {
   }
 }
 
-void _cheer(BuildContext context, GymColors gc) =>
-    celebrate(context, colors: [gc.accent, gc.brass, gc.sage, gc.text]);
-
 class _Celebrate extends StatefulWidget {
   const _Celebrate({required this.active, required this.child});
 
@@ -707,6 +703,7 @@ class _Celebrate extends StatefulWidget {
 
 class _CelebrateState extends State<_Celebrate> {
   static Object? _shownFor;
+  VoidCallback? _stop;
 
   @override
   void initState() {
@@ -715,8 +712,16 @@ class _CelebrateState extends State<_Celebrate> {
     if (!widget.active || s == null || identical(_shownFor, s)) return;
     _shownFor = s;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _cheer(context, context.gc);
+      if (!mounted) return;
+      final gc = context.gc;
+      _stop = celebrate(context, colors: [gc.accent, gc.brass, gc.sage, gc.text]);
     });
+  }
+
+  @override
+  void dispose() {
+    _stop?.call();
+    super.dispose();
   }
 
   @override

@@ -78,7 +78,8 @@ String guideLine(GuideClock g, SessionExercise e, int at) {
       return seat.warm ? t.nextWarmup(seat.n, seat.of) : t.nextSet(seat.n, seat.of);
     case Phase.work:
       if (seat.of == 1 && fit.isCardio(e.id)) return t.cardioFocus;
-      if (seat.of == 1 && kWarmupIds.contains(e.id) && fit.sidesOf(e) == 1) return t.warmupFocus;
+      final warms = seat.warm || fit.session?.course == null && kWarmupIds.contains(e.id);
+      if (seat.of == 1 && warms && fit.sidesOf(e) == 1) return t.warmupFocus;
       final kind = e.sets[g.set].kind;
       return [
         seat.warm ? t.warmupNow(seat.n, seat.of) : t.setNow(seat.n, seat.of),
