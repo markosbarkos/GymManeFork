@@ -117,6 +117,7 @@ mixin StepsState on FitCore, XiaomiState {
     final band = await HealthSteps.read(days, band: true);
     if (quick && (band?[today] ?? 0) == 0) return;
     final all = await HealthSteps.read(days);
+    if (!stepsOn) return;
     if (band == null && all == null) {
       if (changed) notifyListeners();
       return;
@@ -136,7 +137,7 @@ mixin StepsState on FitCore, XiaomiState {
       fromBand ? stepsBandDays.add(key) : stepsBandDays.remove(key);
       dirty = true;
     });
-    final oldest = _sk(shiftDays(today, -HealthState.healthKept));
+    final oldest = HealthState.oldestKept(stepsByDay.keys, today);
     final before = stepsByDay.length;
     stepsByDay.removeWhere((k, _) => k.compareTo(oldest) < 0);
     stepsBandDays.removeWhere((k) => k.compareTo(oldest) < 0);

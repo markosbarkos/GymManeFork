@@ -282,8 +282,7 @@ class FitState extends FitCore
       loadSteps((data['steps'] as Map?)?.cast<String, dynamic>());
       loadRecovery((data['recovery'] as Map?)?.cast<String, dynamic>());
       loadHealth((data['health'] as Map?)?.cast<String, dynamic>());
-      final retries = Store.instance.note(HealthState._retryNote);
-      if (hcWrite && retries != null && retries.isNotEmpty) _pendingWorkouts.addAll(retries.split(','));
+      _loadWorkoutRetries();
       loadCircuits(data['circuits'] as List?);
       loadCoach(data['coach']);
       loadCourse(data['course']);

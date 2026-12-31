@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 enum XiaomiTrouble { offline, signIn, busy, failed }
 
@@ -231,7 +232,7 @@ class XiaomiRow {
 class XiaomiCloud {
   XiaomiCloud(this._keys,
       {required this.keep, XiaomiSend? send, DateTime Function()? now, math.Random? random, String Function()? country})
-      : _send = send ?? _web,
+      : _send = send ?? web,
         _now = now ?? DateTime.now,
         _random = random ?? math.Random.secure(),
         _country = country ?? _phoneCountry;
@@ -247,6 +248,9 @@ class XiaomiCloud {
   DateTime? _kicked;
 
   XiaomiKeys get keys => _keys;
+
+  @visibleForTesting
+  static XiaomiSend web = _web;
 
   static const sid = 'miothealth';
   static const callback = 'https://sts-hlth.io.mi.com/healthapp/sts';
