@@ -202,13 +202,19 @@ class _GuidedTimerState extends State<GuidedTimer> {
     setState(() {});
   }
 
+  DateTime? _wentOn;
+
   void _next() {
+    final now = DateTime.now(), last = _wentOn;
+    if (last != null && now.difference(last).inMilliseconds.abs() < 600) return;
+    _wentOn = now;
     HapticFeedback.selectionClick();
     fit.skipRecoveryPhase();
     _onTick();
   }
 
   void _finish() {
+    if (!(_tick?.isActive ?? false)) return;
     _tick?.cancel();
     widget.onFinish();
   }
@@ -305,7 +311,7 @@ class _BreathSheet extends StatefulWidget {
 
 enum _Step { idle, paced, fast, hold, recover, done }
 
-class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderStateMixin {
+class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   static const _lengths = [2, 5, 10];
   static const _breaths = 30;
   static const _breathMs = 3200;
@@ -323,6 +329,9 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   late final Ticker _ticker;
   late _Step _step = widget.minute ? _Step.paced : _Step.idle;
   Duration _elapsed = Duration.zero;
+  Duration _raw = Duration.zero;
+  Duration _gone = Duration.zero;
+  bool _away = false;
   Duration _stepFrom = Duration.zero;
   int _round = 0;
   final List<int> _holds = [];
@@ -338,6 +347,7 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   void initState() {
     super.initState();
     _ticker = createTicker(_onTick);
+    WidgetsBinding.instance.addObserver(this);
     if (widget.minute) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _start();
@@ -346,7 +356,13 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) _away = true;
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     ScreenAwake.keepOn(fit.screenStaysOn);
     super.dispose();
@@ -363,8 +379,13 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
     }
   }
 
-  void _onTick(Duration d) {
-    _elapsed = d;
+  void _onTick(Duration now) {
+    if (_away) {
+      _gone += now - _raw;
+      _away = const {AppLifecycleState.hidden, AppLifecycleState.paused}.contains(WidgetsBinding.instance.lifecycleState);
+    }
+    _raw = now;
+    final d = _elapsed = now - _gone;
     switch (_step) {
       case _Step.paced:
         if (d >= Duration(minutes: _minutes)) {
@@ -423,7 +444,8 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
     if (_retention) fit.seeRecoveryTip();
     ScreenAwake.keepOn(true);
     setState(() {
-      _elapsed = Duration.zero;
+      _elapsed = _raw = _gone = Duration.zero;
+      _away = false;
       _round = 0;
       _holds.clear();
       _phase = '';
@@ -435,11 +457,13 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   }
 
   void _breatheAgain() {
+    if (_step != _Step.hold) return;
     _holds.add(_inStep.inSeconds);
     setState(() => _go(_Step.recover));
   }
 
   void _end() {
+    if (!_ticker.isActive) return;
     _ticker.stop();
     if (_step == _Step.hold) _holds.add(_inStep.inSeconds);
     final sec = _elapsed.inSeconds;

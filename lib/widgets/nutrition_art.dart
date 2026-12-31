@@ -342,17 +342,21 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
   final _phase = ValueNotifier<double>(0);
   final _streams = <ImageStream>[];
   final _listeners = <ImageStreamListener>[];
-  ui.Image? _image;
-  ui.Image? _mask;
-  ui.Image? _texture;
+  final _loaded = <String, ImageInfo>{};
+  String get _maskAsset => widget.asset.replaceFirst('.webp', '-mask.webp');
+  ui.Image? get _image => _loaded[widget.asset]?.image;
+  ui.Image? get _mask => _loaded[_maskAsset]?.image;
+  ui.Image? get _texture => _loaded[widget.texture]?.image;
   ValueListenable<bool>? _scrolling;
   bool _front = true;
   Duration _last = Duration.zero;
   ui.Image? _still;
   double _stillLevel = -1;
+  double _stillScale = 1;
   double _level = 0;
   Size _size = Size.zero;
   bool _active = true;
+  Animation<double>? _entering;
 
   @override
   void initState() {
@@ -385,20 +389,24 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
         liquid: widget.liquid,
       );
 
-  void _freeze() {
-    if (_image == null || _mask == null || _size.isEmpty) return;
+  bool get _arrived => _entering?.isCompleted ?? true;
+
+  void _drawStill() {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..scale(dpr);
     _painter(_level).paint(canvas, _size);
     final picture = recorder.endRecording();
-    final still = picture.toImageSync((_size.width * dpr).ceil(), (_size.height * dpr).ceil());
+    _still?.dispose();
+    _still = picture.toImageSync((_size.width * dpr).ceil(), (_size.height * dpr).ceil());
+    _stillLevel = _level;
+    _stillScale = dpr;
     picture.dispose();
-    setState(() {
-      _still?.dispose();
-      _still = still;
-      _stillLevel = _level;
-    });
+  }
+
+  void _freeze() {
+    if (_image == null || _mask == null || _size.isEmpty) return;
+    setState(_drawStill);
   }
 
   void _thaw() {
@@ -425,7 +433,7 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
 
   void _sync() {
     if (!mounted || !_active) return;
-    final run = widget.animate && _front && !(_scrolling?.value ?? false) && _onScreen;
+    final run = widget.animate && _front && _arrived && !(_scrolling?.value ?? false) && _onScreen;
     if (run && !_spin.isAnimating) {
       _thaw();
       _spin.repeat();
@@ -433,6 +441,10 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
       _spin.stop(canceled: false);
       _freeze();
     }
+  }
+
+  void _cameIn(AnimationStatus status) {
+    if (status.isCompleted) _sync();
   }
 
   void _unlisten() {
@@ -452,13 +464,20 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
       _scrolling?.removeListener(_sync);
       _scrolling = scrolling?..addListener(_sync);
     }
+    final entering = ModalRoute.of(context)?.animation;
+    if (entering != _entering) {
+      _entering?.removeStatusListener(_cameIn);
+      _entering = entering?..addStatusListener(_cameIn);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
     _unlisten();
     final config = createLocalImageConfiguration(context);
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    void watch(String asset, void Function(ui.Image) set, {bool fit = true}) {
+    void watch(String asset, {bool fit = true}) {
       final l = ImageStreamListener((info, _) {
-        if (mounted) setState(() => set(info.image));
+        final old = _loaded[asset];
+        setState(() => _loaded[asset] = info);
+        if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
       });
       final provider = fit
           ? ResizeImage(AssetImage(asset), height: (widget.height * dpr).round(), policy: ResizeImagePolicy.fit)
@@ -467,16 +486,21 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
       _listeners.add(l);
     }
 
-    watch(widget.asset, (i) => _image = i);
-    watch(widget.asset.replaceFirst('.webp', '-mask.webp'), (i) => _mask = i);
-    final texture = widget.texture;
-    if (texture != null) watch(texture, (i) => _texture = i, fit: false);
+    watch(widget.asset);
+    watch(_maskAsset);
+    if (widget.texture case final texture?) watch(texture, fit: false);
   }
 
   @override
   void didUpdateWidget(PhotoVessel old) {
     super.didUpdateWidget(old);
-    if (old.animate != widget.animate || old.level != widget.level) {
+    final recolored = old.liquid != widget.liquid;
+    if (recolored) {
+      final still = _still;
+      _still = null;
+      if (still != null) WidgetsBinding.instance.addPostFrameCallback((_) => still.dispose());
+    }
+    if (recolored || old.animate != widget.animate || old.level != widget.level) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!widget.animate) {
           Future.delayed(const Duration(milliseconds: 1150), _sync);
@@ -491,7 +515,11 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
   void dispose() {
     _unlisten();
     _scrolling?.removeListener(_sync);
+    _entering?.removeStatusListener(_cameIn);
     _still?.dispose();
+    for (final info in _loaded.values) {
+      info.dispose();
+    }
     _spin.dispose();
     _phase.dispose();
     super.dispose();
@@ -504,6 +532,11 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
       return SizedBox(height: widget.height);
     }
     final width = widget.height * image.width / image.height;
+    if (_size.isEmpty && !(widget.animate && _arrived)) {
+      _level = widget.level.clamp(0.0, 1.0);
+      _size = Size(width, widget.height);
+      _drawStill();
+    }
     return SizedBox(
       width: width,
       height: widget.height,
@@ -517,7 +550,14 @@ class _PhotoVesselState extends State<PhotoVessel> with SingleTickerProviderStat
             _size = Size(width, widget.height);
             final still = _still;
             if (still != null && (level - _stillLevel).abs() < 0.0005) {
-              return RawImage(image: still, width: width, height: widget.height, fit: BoxFit.fill);
+              return RawImage(
+                image: still,
+                scale: _stillScale,
+                width: width,
+                height: widget.height,
+                fit: BoxFit.none,
+                alignment: Alignment.topLeft,
+              );
             }
             return CustomPaint(painter: _painter(level));
           },
@@ -572,8 +612,9 @@ class _VesselPainter extends CustomPainter {
     ]);
   }
 
-  void _wrapped(Canvas canvas, ui.Image tex, double w, double y0, double y1, double turn, ColorFilter? filter) {
+  void _wrapped(Canvas canvas, ui.Image tex, double w, double y0, double y1, double turn) {
     const strips = 24;
+    canvas.saveLayer(Rect.fromLTRB(-0.4, y0, w + 0.4, y1), Paint()..colorFilter = _flavor);
     final r = w / 2;
     final tile = tex.width / 4;
     final k = w * 0.92 / tile;
@@ -591,10 +632,10 @@ class _VesselPainter extends CustomPainter {
         Rect.fromLTRB(xa - 0.4, y0, xb + 0.4, y1),
         Paint()
           ..filterQuality = FilterQuality.low
-          ..colorFilter = filter
           ..shader = ImageShader(tex, TileMode.clamp, TileMode.clamp, m.storage),
       );
     }
+    canvas.restore();
   }
 
   void _water(Canvas canvas, double w, double h, double surface, double floor, double eh, Rect body) {
@@ -713,7 +754,7 @@ class _VesselPainter extends CustomPainter {
         ..lineTo(0, h)
         ..close());
       if (tex != null) {
-        _wrapped(canvas, tex, w, surface - reach, h, phase * 2, _flavor);
+        _wrapped(canvas, tex, w, surface - reach, h, phase * 2);
         canvas.drawRect(
           body,
           Paint()
@@ -749,7 +790,7 @@ class _VesselPainter extends CustomPainter {
       canvas.save();
       canvas.clipPath(Path()..addOval(face));
       if (tex != null) {
-        _wrapped(canvas, tex, w, face.top, face.bottom, phase + 0.37, _flavor);
+        _wrapped(canvas, tex, w, face.top, face.bottom, phase + 0.37);
         canvas.drawOval(
           face,
           Paint()

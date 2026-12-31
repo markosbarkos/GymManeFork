@@ -8,6 +8,7 @@ import 'package:gymmane/models/nutrition.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/food_library.dart';
 import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/services/shake_mix.dart';
 import 'package:gymmane/services/sticker_cutout.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1063,11 +1064,12 @@ void main() {
 
     test('un ayuno terminado se guarda y cuenta para la racha', () {
       fit.setFastGoal(16);
-      fit.startFast(at: DateTime.now().subtract(const Duration(hours: 17)));
+      fit.startFast(at: DateTime.now().subtract(const Duration(hours: 21)));
       expect(fit.fasting, true);
       expect(fit.fastEndsAt!.isBefore(DateTime.now()), true);
-      fit.endFast();
+      final first = fit.endFast()!;
       expect(fit.fasting, false);
+      fit.saveFast(first.start, first.end.subtract(const Duration(hours: 4)), replacing: first);
       expect(fit.fasts.single.reached, true);
       expect(fit.fastStreak, 1);
       fit.startFast(at: DateTime.now().subtract(const Duration(hours: 3)));
@@ -1325,6 +1327,196 @@ void main() {
       expect(fit.hcFoodChanges(DateTime.now()).put, isEmpty);
       expect(fit.hcFoodChanges(DateTime.now().add(const Duration(days: 2))).put, hasLength(1));
       fit.hcFood = false;
+    });
+  });
+
+  void restart() => fit.loadFromStore(jsonDecode(jsonEncode(Store.finite(fit.toJson()))) as Map<String, dynamic>);
+
+  group('QA-086 the shaker keeps foods apart', () {
+    FoodEntry own(String name, double grams, double kcal) =>
+        fit.entryFor(FoodItem(id: '', name: name, grams: 100, macros: Macros(kcal: kcal)), servings: grams / 100);
+
+    test('two foods from an answer of an AI are not mixed up', () {
+      expect(fit.pourShake(own('Oat drink', 200, 45)), isTrue);
+      expect(fit.pourShake(own('Hemp hearts', 30, 550)), isTrue);
+      expect([for (final e in fit.shakeMix) e.name], ['Oat drink', 'Hemp hearts']);
+      expect(ShakeMix.grams(fit.shakeMix), closeTo(230, 0.01));
+      expect(ShakeMix.total(fit.shakeMix).kcal, closeTo(90 + 165, 0.01));
+      expect(fit.pourShake(own('Oat drink', 100, 45)), isTrue);
+      expect(fit.shakeMix, hasLength(2));
+      expect(fit.shakeMix.first.totalGrams, closeTo(300, 0.01));
+      restart();
+      fit.takeFromShake(fit.shakeMix.last);
+      expect(fit.shakeMix.single.name, 'Oat drink');
+      expect(ShakeMix.total(fit.shakeMix).kcal, closeTo(135, 0.01));
+    });
+  });
+
+  group('QA-088 the steps of a dish go where the dish goes', () {
+    late Recipe dish;
+    setUp(() => dish = fit.dishRecipe(FoodLibrary.dishes.firstWhere((d) => d.steps.length > 1 && !d.shaken)));
+    List<String> names(Meal m) => [for (final g in fit.guidesFor(m)) g.name];
+
+    test('move the meal, move one food to another day', () {
+      final added = fit.logRecipe(dish, meal: Meal.lunch);
+      final moved = fit.moveMeal(Meal.lunch, Meal.dinner);
+      expect(names(Meal.lunch), isEmpty);
+      expect(names(Meal.dinner), [dish.name]);
+      restart();
+      expect(names(Meal.dinner), [dish.name]);
+      fit.moveEntries(moved, Meal.lunch);
+      expect(names(Meal.lunch), [dish.name]);
+      for (final e in added) {
+        fit.moveEntryToDay(e.id, shiftDays(todayDate(), -1));
+      }
+      expect(names(Meal.lunch), isEmpty);
+      fit.setNutritionDay(shiftDays(todayDate(), -1));
+      expect(names(Meal.lunch), [dish.name]);
+    });
+
+    test('empty the meal and undo it', () {
+      fit.logRecipe(dish, meal: Meal.lunch);
+      final gone = fit.clearMeal(Meal.lunch);
+      fit.logQuick('Apple', const Macros(kcal: 80), meal: Meal.lunch);
+      expect(names(Meal.lunch), isEmpty);
+      fit.restoreEntries(gone);
+      expect(names(Meal.lunch), [dish.name]);
+    });
+
+    test('undo the second of two', () {
+      fit.logRecipe(dish, meal: Meal.lunch);
+      final again = fit.logRecipe(dish, meal: Meal.lunch);
+      fit.undoLogged(again, guide: dish.name);
+      expect(fit.foodLog, hasLength(dish.items.length));
+      expect(names(Meal.lunch), [dish.name]);
+      fit.undoLogged(fit.entriesOn(todayDate()), guide: dish.name);
+      expect(names(Meal.lunch), isEmpty);
+    });
+
+    test('undo the second of two after the first went to another day', () {
+      final first = fit.logRecipe(dish, meal: Meal.lunch);
+      for (final e in first) {
+        fit.moveEntryToDay(e.id, shiftDays(todayDate(), -1));
+      }
+      fit.undoLogged(fit.logRecipe(dish, meal: Meal.lunch), guide: dish.name);
+      expect(names(Meal.lunch), isEmpty);
+      fit.setNutritionDay(shiftDays(todayDate(), -1));
+      expect(names(Meal.lunch), [dish.name]);
+    });
+
+    test('a dish that was taken out again can be suggested again', () {
+      fit.setNutritionGoals(const NutritionGoals(kcal: 2400, protein: 150));
+      final first = fit.mealsThatFit(Meal.lunch).first;
+      for (final e in fit.logRecipe(first, meal: Meal.lunch)) {
+        fit.removeEntry(e.id);
+      }
+      expect(fit.mealsThatFit(Meal.lunch).first.name, first.name);
+    });
+
+    test('steps saved before this version still show with their meal', () {
+      fit.logQuick('Bowl', const Macros(kcal: 400), meal: Meal.lunch);
+      fit.mealGuides.add(MealGuide(
+          day: todayDate().toIso8601String().substring(0, 10), meal: Meal.lunch, name: 'Bowl', steps: const ['Stir']));
+      restart();
+      expect(names(Meal.lunch), ['Bowl']);
+    });
+  });
+
+  test('QA-089u a food moved to another day and back stays at its place in the meal', () {
+    final at = todayDate().add(const Duration(hours: 13, minutes: 5, seconds: 7));
+    for (final (i, name) in ['A', 'B', 'C'].indexed) {
+      fit.foodLog.add(FoodEntry(
+          id: name, at: at.add(Duration(milliseconds: 100 * i, microseconds: 3)), meal: Meal.lunch, name: name));
+    }
+    fit.notifyListeners();
+    fit.moveEntryToDay('C', shiftDays(todayDate(), -1));
+    fit.moveEntryToDay('C', todayDate());
+    expect([for (final e in fit.entriesOn(todayDate())) e.name], ['A', 'B', 'C']);
+    expect(fit.foodLog.last.at, at.add(const Duration(milliseconds: 200, microseconds: 3)));
+  });
+
+  test('QA-089n a favourite that was archived is a favourite again after undo', () {
+    final cake = fit.saveFood(name: 'Cake', macros: const Macros(kcal: 300));
+    fit.toggleFavoriteFood('${kLibraryPrefix}banana');
+    fit.toggleFavoriteFood(cake.id);
+    fit.toggleFavoriteFood('${kLibraryPrefix}egg');
+    final before = [for (final f in fit.favoriteFoodItems) f.id];
+    fit.setFoodArchived(cake.id, true);
+    expect([for (final f in fit.favoriteFoodItems) f.id], isNot(contains(cake.id)));
+    restart();
+    fit.setFoodArchived(cake.id, false);
+    expect([for (final f in fit.favoriteFoodItems) f.id], before);
+  });
+
+  test('QA-089o the steps of a plan stay when its meal is removed or the plan is shared', () {
+    final pre = fit.addMealSlot('Late bite')!;
+    final plan = fit.saveMealPlan(
+        MealPlan(id: '', name: 'Day', items: [
+          fit.entryFor(lib('Banana'), meal: Meal.lunch),
+          fit.entryFor(lib('Rice'), meal: pre.meal),
+        ], guides: {
+          'lunch': const ['Peel.'],
+          pre.meal.id: const ['Boil.'],
+        }),
+        const {1});
+    final shared = fit.exportMealPlansJson([plan]);
+    fit.moveMealSlot(pre.meal, -1);
+    fit.moveMealSlot(pre.meal, -1);
+    fit.removeMealSlot(pre.meal);
+    final into = fit.mealPlans.single.items.last.meal;
+    expect(into, Meal.lunch);
+    expect(fit.mealPlans.single.guides, {'lunch': ['Peel.', 'Boil.']});
+    fit.deleteMealPlan(plan.id);
+    fit.importMealPlans(shared);
+    final late = fit.mealSlots.firstWhere((s) => s.name == 'Late bite').meal;
+    expect(fit.mealPlans.single.guides, {'lunch': ['Peel.'], late.id: ['Boil.']});
+    restart();
+    expect(fit.mealPlans.single.guides[late.id], ['Boil.']);
+    fit.importMealPlans('{"kind":"gymmane-meal-plans","plans":[{"n":"A","st":["x"],"i":[{"n":"Rice","ml":"lunch"}]}]}');
+    expect(fit.mealPlans.last.guides, isEmpty);
+  });
+
+  group('QA-089 the shake of the card', () {
+    test('delete the food behind it and the next shake takes over, not only after a restart', () {
+      final a = fit.saveFood(name: 'Berry', macros: const Macros(kcal: 200));
+      final b = fit.saveFood(name: 'Mango', macros: const Macros(kcal: 300));
+      fit.setShakeFood(a.id);
+      fit.setShakeFood(b.id);
+      fit.deleteFood(b.id);
+      expect(fit.shakeFood?.id, a.id);
+      restart();
+      expect(fit.shakeFood?.id, a.id);
+    });
+  });
+
+  test('QA-089l a running fast stays as long as it is after a flight and a restart', () {
+    final start = DateTime.now().subtract(const Duration(hours: 2));
+    fit.startFast(at: start);
+    final saved = jsonDecode(jsonEncode(fit.nutritionJson())) as Map<String, dynamic>;
+    final abroad = start.add(const Duration(hours: 5));
+    (saved['fast'] as Map)['on'] = abroad.toIso8601String();
+    fit.loadNutrition(saved);
+    expect(fit.fastStart?.difference(start).inSeconds, 0);
+    (saved['fast'] as Map)
+      ..remove('us')
+      ..['on'] = start.toIso8601String();
+    fit.loadNutrition(saved);
+    expect(fit.fastStart, start, reason: 'saved before this version');
+    fit.cancelFast();
+  });
+
+  group('QA-089f fasts do not lie on top of each other', () {
+    test('a fast that starts from the last meal cannot reach into the one before', () {
+      final now = DateTime.now();
+      fit.saveFast(now.subtract(const Duration(hours: 20)), now.subtract(const Duration(hours: 4)));
+      fit.startFast(at: now.subtract(const Duration(hours: 6)));
+      expect(fit.fastStart, fit.fasts.single.end);
+      fit.moveFastStart(now.subtract(const Duration(hours: 10)));
+      expect(fit.fastStart, fit.fasts.single.end);
+      final saved = fit.endFast()!;
+      expect(saved.length.inMinutes, 240);
+      expect(fit.fastProblem(saved.start, saved.end, editing: saved), isNull);
+      expect(fit.fastWeek!.avg.inMinutes, (16 * 60 + 240) ~/ 2);
     });
   });
 

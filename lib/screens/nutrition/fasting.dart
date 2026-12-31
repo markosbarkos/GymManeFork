@@ -33,7 +33,7 @@ Future<DateTime?> _pickFastStart(BuildContext context, DateTime initial) async {
   if (picked == null) return null;
   final now = DateTime.now();
   var at = DateTime(now.year, now.month, now.day, picked.hour, picked.minute);
-  if (at.isAfter(now)) at = at.subtract(const Duration(days: 1));
+  if (at.isAfter(now)) at = DateTime(now.year, now.month, now.day - 1, picked.hour, picked.minute);
   return at;
 }
 
@@ -332,7 +332,7 @@ class _FastLength extends StatefulWidget {
 class _FastLengthState extends State<_FastLength> {
   late int _hours = fit.fastGoalHours;
   final DateTime? _running = fit.fastStart;
-  final DateTime? _meal = fit.lastMealAt;
+  final DateTime? _meal = switch (fit.lastMealAt) { null => null, final at => fit.fastStartFrom(at) };
   bool _fromMeal = false;
   Timer? _tick;
 

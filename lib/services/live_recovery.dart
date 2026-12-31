@@ -52,7 +52,7 @@ class LiveRecovery {
     final detail = clock.paused
         ? titleCase(t.paused)
         : ended
-            ? recoverySummary(recoveryDone(plan, clock.elapsedAt(now)))
+            ? recoverySummary(live.doneAt(now))
             : !running
                 ? t.recoveryOvertime
                 : [recoveryPhaseName(plan[at.index].$1), if (next != null) t.liveUpNext(next)].join(' · ');

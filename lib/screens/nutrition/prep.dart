@@ -71,7 +71,8 @@ class _BatchEditor extends StatefulWidget {
 
 class _BatchEditorState extends State<_BatchEditor> {
   late final _name = TextEditingController(text: widget.batch?.name ?? '');
-  late final _cooked = TextEditingController(text: _seed((widget.batch?.cookedGrams ?? 0) / _k));
+  final _kept = _Kept();
+  late final _cooked = _kept.field((widget.batch?.cookedGrams ?? 0) / _k);
 
   double get _k => fit.isLb ? _ozOf(false) : 1;
   late final List<FoodEntry> _items = [...?widget.batch?.items];
@@ -93,7 +94,7 @@ class _BatchEditorState extends State<_BatchEditor> {
       id: widget.batch?.id,
       name: _name.text.trim().isEmpty ? t.prepDefaultName : _name.text,
       items: _items,
-      cookedGrams: (_read(_cooked) * _k).clamp(0, 50000).toDouble(),
+      cookedGrams: _round6(_kept.read(_cooked) * _k).clamp(0, 50000).toDouble(),
     );
     if (saved == null) {
       HapticFeedback.heavyImpact();
@@ -203,6 +204,11 @@ class _BatchLogSheetState extends State<_BatchLogSheet> {
 
   double get _gramStep => fit.isLb ? _ozOf(false) : 25;
 
+  void _setGrams(double grams, [double least = 5]) {
+    final left = _b.leftGrams;
+    setState(() => _grams = grams.clamp(math.min(least, left), left).toDouble());
+  }
+
   double get _portion {
     final b = _b;
     final one = b.totalGrams / b.portions;
@@ -269,7 +275,7 @@ class _BatchLogSheetState extends State<_BatchLogSheet> {
                   _grams = _take.roundToDouble();
                   _mode = 2;
                 })),
-          ]),
+          ], hPad: fit.textSize == 'large' ? 3 : 8),
         ),
         const SizedBox(height: 12),
         if (_mode == 0)
@@ -294,13 +300,13 @@ class _BatchLogSheetState extends State<_BatchLogSheet> {
             control: StepperControl(
               value: _amount(_grams, false),
               minWidth: 86,
-              onDec: () => setState(() => _grams = (_grams - _gramStep).clamp(5, b.leftGrams).toDouble()),
-              onInc: () => setState(() => _grams = (_grams + _gramStep).clamp(5, b.leftGrams).toDouble()),
+              onDec: () => _setGrams(_grams - _gramStep),
+              onInc: () => _setGrams(_grams + _gramStep),
               onEdit: () async {
                 final k = fit.isLb ? _ozOf(false) : 1.0;
                 final v = await askNumber(context,
                     title: t.amountIn(_amtUnit(false)), initial: fmt((_grams / k * 10).round() / 10), decimal: true);
-                if (v != null && v > 0 && mounted) setState(() => _grams = (v * k).clamp(1, b.leftGrams).toDouble());
+                if (v != null && v > 0 && mounted) _setGrams(v * k, 1);
               },
             ),
           ),
@@ -346,7 +352,7 @@ class _DayStrip extends StatelessWidget {
     final today = todayDate();
     final days = [
       if (value.isBefore(today)) value,
-      for (var i = 0; i < 7; i++) shiftDays(today, i),
+      for (var i = 0; i <= NutritionState.kNutritionDaysAhead; i++) shiftDays(today, i),
     ];
     String label(DateTime d) {
       if (d == today) return t.nutritionToday;

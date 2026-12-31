@@ -43,7 +43,7 @@ String muscleNames(List<String> ids) {
 
 String restWhen(DateTime at, DateTime now, {bool inside = false}) {
   final late = at.hour < 5;
-  final day = shiftDays(dayOf(at), late ? -1 : 0);
+  final day = shiftDays(at, late ? -1 : 0);
   final days = daysBetween(dayOf(now), day);
   final night = late || at.hour >= 21;
   final part = night

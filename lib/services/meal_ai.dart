@@ -361,6 +361,7 @@ const _microKeys = [
   ['zincmg', 'zinc'],
   ['seleniumug', 'seleniummcg', 'selenium', 'selenio'],
 ];
+const _bigMicros = {Micro.vitA, Micro.folate, Micro.calcium, Micro.magnesium, Micro.phosphorus};
 const _microNestKeys = ['vitamins', 'minerals', 'micronutrients', 'vitaminsandminerals', 'vitaminsminerals'];
 const _nestedKeys = ['macros', 'nutrition', 'nutrients', 'nutrientes', 'nutritionalvalues', 'valoresnutricionales', 'totals', 'total', 'values'];
 const _per100Keys = ['per100', 'per100g', 'per100grams', 'porcada100g', 'per100ml'];
@@ -373,7 +374,7 @@ const _stepTextKeys = ['text', 'step', 'instruction', 'description', 'paso', 'te
 const _minuteKeys = ['minutes', 'mins', 'min', 'totaltime', 'preptime', 'cooktime', 'time', 'minutos', 'tiempo'];
 const _daysKeys = ['meals', 'comidas', 'day', 'dia', 'plan', 'menu', 'schedule'];
 
-double? _numOf(Object? v) {
+double? _numOf(Object? v, {bool thousands = true}) {
   if (v is num) {
     final d = v.toDouble();
     return d.isFinite ? d.abs() : null;
@@ -382,9 +383,9 @@ double? _numOf(Object? v) {
     final m = RegExp(r'(\d+(?:[.,]\d+)*)').firstMatch(v);
     if (m == null) return null;
     var t = m.group(1)!;
-    if (RegExp(r'^[1-9]\d{0,2}(,\d{3})+$').hasMatch(t)) {
+    if (thousands && RegExp(r'^[1-9]\d{0,2}(,\d{3})+$').hasMatch(t)) {
       t = t.replaceAll(',', '');
-    } else if (RegExp(r'^[1-9]\d{0,2}(\.\d{3})+$').hasMatch(t) && v.contains('.') && !v.contains(',')) {
+    } else if (thousands && RegExp(r'^[1-9]\d{0,2}(\.\d{3})+$').hasMatch(t) && v.contains('.') && !v.contains(',')) {
       t = t.replaceAll('.', '');
     } else {
       t = t.replaceAll(',', '.');
@@ -407,9 +408,10 @@ double? _energyOf(Object? v) {
   return _numOf(v);
 }
 
-double? _mgOf(Object? v) {
-  final n = _numOf(v);
-  return n != null && v is String && RegExp(r'\d\s*g', caseSensitive: false).hasMatch(v) ? n * 1000 : n;
+double? _mgOf(Object? v, {bool thousands = true}) {
+  final inGrams = v is String && RegExp(r'\d\s*g', caseSensitive: false).hasMatch(v);
+  final n = _numOf(v, thousands: thousands && !inGrams);
+  return n != null && inGrams ? n * 1000 : n;
 }
 
 class _Amount {
@@ -486,7 +488,9 @@ _Amount _amountOf(Object? v, String unitHint) {
   if (metric != null) {
     final n = double.tryParse(metric.group(1)!) ?? 0;
     final u = _unitGrams[metric.group(2)!];
-    if (u != null && n > 0) return _Amount(grams: n * u.$1, liquid: u.$2);
+    final times = RegExp(r'(\d+(?:\.\d+)?)\s*[x×]\s*$').firstMatch(text.substring(0, metric.start))?.group(1);
+    final each = double.tryParse(times ?? '') ?? 1;
+    if (u != null && n > 0 && each > 0) return _Amount(grams: n * u.$1 * each, liquid: u.$2);
   }
   final loose = RegExp(r'(\d+)\s+(\d+)\s*/\s*(\d+)|(\d+)\s*/\s*(\d+)|(\d+(?:\.\d+)?)\s*([a-z]*)').firstMatch(text);
   if (loose == null) return const _Amount();
@@ -544,7 +548,7 @@ AiFood? _food(Object? raw, String defaultMeal) {
     final v = src[k];
     if (v is Map) src.addAll(_norm(v));
   }
-  double? macro(List<String> keys) => _numOf(_first(src, keys));
+  double? macro(List<String> keys) => _numOf(_first(src, keys), thousands: false);
   final unitHint = _first(nm, _unitKeys);
   final unit = unitHint is String ? unitHint : '';
   double? grams;
@@ -592,9 +596,12 @@ AiFood? _food(Object? raw, String defaultMeal) {
     trans: macro(_transKeys),
     mono: macro(_monoKeys),
     poly: macro(_polyKeys),
-    iron: _mgOf(_first(src, _ironKeys)),
+    iron: _mgOf(_first(src, _ironKeys), thousands: false),
     potassium: _mgOf(_first(src, _potassiumKeys)),
-    micro: [for (final keys in _microKeys) macro(keys)],
+    micro: [
+      for (final (i, keys) in _microKeys.indexed)
+        _numOf(_first(src, keys), thousands: _bigMicros.contains(Micro.values[i])),
+    ],
     per100: isPer100,
     meal: meal is String && meal.trim().isNotEmpty ? meal.trim() : defaultMeal,
   );

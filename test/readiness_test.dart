@@ -18,7 +18,7 @@ void main() {
 
   LoggedSession bench(int daysAgo, double kg) {
     final s = LoggedSession(
-      DateTime.now().subtract(Duration(days: daysAgo)),
+      shiftDays(DateTime.now(), -daysAgo).add(const Duration(hours: 18)),
       3600,
       [LoggedExercise('EIeI8Vf', 'Barbell Bench Press', 'chest', [LoggedSet(5, kg)])],
     );
@@ -53,7 +53,7 @@ void main() {
   });
 
   void sleep(int daysAgo, int minutes) {
-    final day = DateTime.now().subtract(Duration(days: daysAgo));
+    final day = shiftDays(DateTime.now(), -daysAgo);
     final end = DateTime(day.year, day.month, day.day, 7);
     final start = end.subtract(Duration(minutes: minutes));
     fit.healthNights[HealthMetrics.dayKey(end)] =

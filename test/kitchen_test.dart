@@ -207,9 +207,9 @@ void main() {
     test('taking out removes one portion, then the food', () {
       fit.pourShake(part('banana'));
       fit.pourShake(part('banana'));
-      fit.takeFromShake(id('banana'));
+      fit.takeFromShake(fit.shakeMix.single);
       expect(fit.shakeMix.single.totalGrams, closeTo(120, 0.01));
-      fit.takeFromShake(id('banana'));
+      fit.takeFromShake(fit.shakeMix.single);
       expect(fit.shakeMix, isEmpty);
     });
 
@@ -226,6 +226,26 @@ void main() {
       expect(fit.shakeFood?.id, shake.id);
       fit.blendShake('Peanut butter banana shake');
       expect(fit.foods.where((f) => f.name == 'Peanut butter banana shake'), hasLength(1));
+    });
+
+    test('QA-089p blending the same shake again keeps what you set for it', () {
+      fit.pourShake(part('2-milk'));
+      fit.pourShake(part('banana'));
+      final shake = fit.blendShake('Banana shake')!;
+      fit.saveFood(
+          id: shake.id,
+          name: shake.name,
+          photo: shake.photo,
+          serving: '1 bottle',
+          grams: shake.grams,
+          liquid: shake.liquid,
+          macros: shake.macros,
+          cat: shake.cat,
+          water: 200);
+      final again = fit.blendShake('Banana shake')!;
+      expect((again.id, again.serving, again.water), (shake.id, '1 bottle', 200));
+      fit.logFood(again);
+      expect(fit.waterOn(DateTime.now()), 200);
     });
 
     test('a shake without milk is weighed in grams', () {

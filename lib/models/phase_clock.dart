@@ -87,16 +87,21 @@ class PhaseClock {
       for (final (kind, sec) in plan) [kind, sec],
     ],
     's': startedAt.toIso8601String(),
+    'su': startedAt.microsecondsSinceEpoch,
     if (openEnd) 'o': true,
     if (pausedMs > 0) 'pm': pausedMs,
-    if (pausedAt != null) 'pa': pausedAt!.toIso8601String(),
+    if (pausedAt case final at?) ...{'pa': at.toIso8601String(), 'pu': at.microsecondsSinceEpoch},
     if (skipSec > 0) 'sk': skipSec,
   };
 
   static PhaseClock? fromJson(Map<String, dynamic> j) {
-    DateTime? time(Object? v) => v is String ? DateTime.tryParse(v) : null;
+    DateTime? time(Object? v, Object? us) => switch ((v, us)) {
+      (String _, final num us) => DateTime.fromMicrosecondsSinceEpoch(us.toInt()),
+      (final String v, _) => DateTime.tryParse(v),
+      _ => null,
+    };
     int count(Object? v) => v is num ? math.max(0, v.toInt()) : 0;
-    final started = time(j['s']);
+    final started = time(j['s'], j['su']);
     final plan = <(String, int)>[
       for (final p in j['p'] is List ? j['p'] as List : const [])
         if (p is List && p.length == 2 && p[0] is String && count(p[1]) > 0) (p[0] as String, count(p[1])),
@@ -107,7 +112,7 @@ class PhaseClock {
       startedAt: started,
       openEnd: j['o'] == true,
       pausedMs: count(j['pm']),
-      pausedAt: time(j['pa']),
+      pausedAt: time(j['pa'], j['pu']),
       skipSec: count(j['sk']),
     );
   }

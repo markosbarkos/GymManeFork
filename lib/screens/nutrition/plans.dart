@@ -296,9 +296,7 @@ class _PlanEditorState extends State<_PlanEditor> {
       });
 
   void _edit(FoodEntry e) {
-    final food = fit.foodById(e.foodId);
-    if (food == null) return;
-    showLogFoodSheet(context, food, e.meal, initial: e, onPick: (n) {
+    showLogFoodSheet(context, _foodOf(e), e.meal, initial: e, onPick: (n) {
       if (!mounted) return;
       _setItems([for (final x in _plan.items) x.id == e.id ? n.copyWith(id: e.id, meal: e.meal) : x]);
     });
@@ -323,11 +321,8 @@ class _PlanEditorState extends State<_PlanEditor> {
     );
   }
 
-  Future<void> _close() async {
-    if (!_dirty) {
-      Navigator.of(context).pop();
-      return;
-    }
+  Future<bool> _mayLeave() async {
+    if (!_dirty) return true;
     final ok = await askConfirm(
       context,
       title: t.planDiscardTitle,
@@ -335,10 +330,13 @@ class _PlanEditorState extends State<_PlanEditor> {
       confirmLabel: t.planDiscard,
       danger: true,
     );
-    if (ok && mounted) {
-      _dirty = false;
-      Navigator.of(context).pop();
-    }
+    if (!ok || !mounted) return false;
+    _dirty = false;
+    return true;
+  }
+
+  Future<void> _close() async {
+    if (await _mayLeave() && mounted) Navigator.of(context).pop();
   }
 
   Future<void> _more() => _sheet<void>(context, (sheet) {
@@ -351,9 +349,10 @@ class _PlanEditorState extends State<_PlanEditor> {
               Navigator.of(sheet).pop();
               shareMealPlans([plan]);
             }),
-            OptionItem(t.planDuplicate, icon: PhosphorIconsRegular.copy, onTap: () {
-              final copy = fit.duplicateMealPlan(plan.id);
+            OptionItem(t.planDuplicate, icon: PhosphorIconsRegular.copy, onTap: () async {
               Navigator.of(sheet).pop();
+              if (!await _mayLeave() || !mounted) return;
+              final copy = fit.duplicateMealPlan(plan.id);
               Navigator.of(context).pop();
               if (copy != null) showMealPlanEditor(context, plan: copy);
             }),
@@ -369,12 +368,12 @@ class _PlanEditorState extends State<_PlanEditor> {
               }),
             OptionItem(fit.archivedPlans.contains(plan.id) ? t.dishUnarchive : t.dishArchive,
                 icon: fit.archivedPlans.contains(plan.id) ? PhosphorIconsRegular.arrowUUpLeft : PhosphorIconsRegular.archive,
-                onTap: () {
+                onTap: () async {
+              Navigator.of(sheet).pop();
+              if (!await _mayLeave() || !mounted) return;
               final on = !fit.archivedPlans.contains(plan.id);
               final days = fit.setPlanArchived(plan.id, on);
-              _dirty = false;
-              Navigator.of(sheet).pop();
-              if (mounted) Navigator.of(context).pop();
+              Navigator.of(context).pop();
               if (on) {
                 showNotchToast(context, t.planArchivedToast,
                     subtitle: plan.name,
@@ -460,7 +459,9 @@ class _PlanEditorState extends State<_PlanEditor> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             TextField(
               controller: _name,
-              onChanged: (_) => _dirty = true,
+              onChanged: (_) {
+                if (!_dirty) setState(() => _dirty = true);
+              },
               textCapitalization: TextCapitalization.sentences,
               style: AppTheme.f(21, weight: FontWeight.w800, color: gc.text),
               cursorColor: gc.accent,
@@ -783,6 +784,7 @@ class _PlannedMeal extends StatelessWidget {
         Pressable(
           scale: 0.94,
           onTap: () {
+            if (fit.entriesOn(fit.nutritionDay).any((e) => e.meal == meal)) return;
             HapticFeedback.lightImpact();
             fit.logPlanMeal(plan, meal);
           },

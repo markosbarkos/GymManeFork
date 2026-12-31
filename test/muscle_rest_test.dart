@@ -371,6 +371,29 @@ void main() {
       expect(fit.muscleRests(now: plus(10))['chest']!.protein, isNull);
     });
 
+    test('QA-089i with an own start of the day the food of the evening still counts after midnight', () {
+      dayCutoffHour = 4;
+      addTearDown(() => dayCutoffHour = 0);
+      fit.profile.heightCm = 190;
+      fit.addBodyweight(80);
+      fit.setNutritionGoals(const NutritionGoals(kcal: 2000, protein: 140));
+      fit.sessions.add(session(DateTime(2026, 9, 14, 18), [(bench, sets(3))], level: 0));
+      void eat(DateTime at, double kcal, double protein) {
+        fit.foodLog.add(FoodEntry(
+            id: '$at', at: at, meal: Meal.dinner, name: 'x', per: Macros(kcal: kcal, protein: protein)));
+        fit.notifyListeners();
+      }
+
+      int hours(DateTime now) => fit.muscleRests(now: now)['chest']!.hours;
+      eat(DateTime(2026, 9, 14, 13), 1900, 60);
+      expect(hours(DateTime(2026, 9, 15, 1)), 48, reason: 'the day ends at four');
+      eat(DateTime(2026, 9, 15, 1, 30), 300, 50);
+      expect(hours(DateTime(2026, 9, 15, 5)), 48, reason: '110 g is over 96 g');
+      fit.foodLog.removeLast();
+      fit.notifyListeners();
+      expect(hours(DateTime(2026, 9, 15, 5)), 60);
+    });
+
     test('age sets the sleep goal', () {
       fit.sessions.add(session(end, [(bench, sets(3))], level: 0));
       night(plus(13), 7 * 60 + 20);
@@ -465,6 +488,19 @@ void main() {
       expect(muscleNames(['chest', 'triceps']), 'Chest, triceps');
       expect(muscleNames(['biceps', 'triceps', 'forearm', 'chest']), 'Chest, arms');
       expect(muscleNames(['chest', 'shoulders', 'biceps', 'quads', 'back']), '5 muscles');
+    });
+
+    test('QA-089j the day is right with an own start of the day too', () {
+      dayCutoffHour = 6;
+      addTearDown(() => dayCutoffHour = 0);
+      final now = DateTime(2026, 12, 23, 9);
+      String at(int day, int hour, [int minute = 30]) => restWhen(DateTime(2026, 12, day, hour, minute), now);
+      expect(at(24, 2), 'Tonight');
+      expect(at(24, 5), 'Tomorrow morning');
+      expect(at(25, 1), 'Tomorrow night');
+      expect(at(26, 5), 'Saturday morning');
+      expect(at(26, 14), 'Saturday afternoon');
+      expect(restWhen(DateTime(2026, 12, 23, 20), DateTime(2026, 12, 23, 1)), 'Tomorrow evening');
     });
 
     test('the day reads like a person says it', () {

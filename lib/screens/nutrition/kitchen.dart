@@ -67,6 +67,7 @@ class _PickRow extends StatelessWidget {
             label: '${t.addShort} ${r.name}',
             child: Pressable(
               onTap: () {
+                if (_again('dish')) return;
                 final to = meal ?? fit.openMeal;
                 _recipeToast(context, r, to, fit.logRecipe(r, meal: to));
                 onLogged?.call();
@@ -358,6 +359,18 @@ class _Drop {
   final double size;
 }
 
+class _ShakeCard {
+  _ShakeCard(this.recipe)
+      : total = recipe.total,
+        level = ShakeMix.level(recipe.items),
+        color = ShakeMix.color(recipe.items, milky: 0.2);
+
+  final Recipe recipe;
+  final Macros total;
+  final double level;
+  final Color color;
+}
+
 class _ShakeBuilder extends StatefulWidget {
   const _ShakeBuilder();
 
@@ -375,6 +388,8 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
   final _tiles = <String, GlobalKey>{};
   final _drops = <_Drop>[];
   final _chips = ScrollController();
+  final _page = ScrollController();
+  final _shakes = <String, _ShakeCard>{};
   int _seq = 0;
   bool _recipes = false;
   Recipe? _from;
@@ -386,13 +401,14 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
   @override
   void initState() {
     super.initState();
-    _whenLoaded(this, () {});
+    _whenLoaded(this, _shakes.clear);
   }
 
   @override
   void dispose() {
     _blend.dispose();
     _chips.dispose();
+    _page.dispose();
     super.dispose();
   }
 
@@ -450,7 +466,7 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
   void _take(FoodEntry e) {
     if (_blend.isAnimating) return;
     HapticFeedback.selectionClick();
-    fit.takeFromShake(e.foodId);
+    fit.takeFromShake(e);
     setState(_settle);
   }
 
@@ -463,6 +479,7 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
   void _load(Recipe r) {
     HapticFeedback.selectionClick();
     fit.fillShake(r.items);
+    if (_page.hasClients) _page.jumpTo(0);
     setState(() {
       _from = r;
       _recipes = false;
@@ -663,13 +680,15 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
       );
 
   Widget _shakeRow(GymColors gc,
-          {required String name,
+          {required Key key,
+          required String name,
           required String detail,
           required double level,
           required Color color,
           required VoidCallback onTap,
           Widget? end}) =>
       Padding(
+        key: key,
         padding: const EdgeInsets.only(bottom: 8),
         child: Pressable(
           scale: 0.97,
@@ -702,6 +721,7 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
 
   Widget _saved(GymColors gc, FoodItem f) => _shakeRow(
         gc,
+        key: ValueKey(f.id),
         name: f.name,
         detail: '${f.macros.protein.round()} g ${t.macroProtein.toLowerCase()}',
         level: 0.75,
@@ -729,17 +749,24 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
         ),
       );
 
-  List<Widget> _recipeList(GymColors gc) => [
-        for (final r in fit.shakeRecipes)
-          _shakeRow(
-            gc,
-            name: r.name,
-            detail: t.nutritionHomeDetail(_kcalOf(r.total), r.total.protein.round()),
-            level: ShakeMix.level(r.items),
-            color: ShakeMix.color(r.items, milky: 0.2),
-            onTap: () => _load(r),
-          ),
-      ];
+  Widget _recipeList(GymColors gc) {
+    final dishes = [for (final d in FoodLibrary.dishes) if (d.shaken) d];
+    return SliverList.builder(
+      itemCount: dishes.length,
+      itemBuilder: (context, i) {
+        final card = _shakes[dishes[i].id] ??= _ShakeCard(fit.dishRecipe(dishes[i]));
+        return _shakeRow(
+          gc,
+          key: ValueKey(card.recipe.id),
+          name: card.recipe.name,
+          detail: t.nutritionHomeDetail(_kcalOf(card.total), card.total.protein.round()),
+          level: card.level,
+          color: card.color,
+          onTap: () => _load(card.recipe),
+        );
+      },
+    );
+  }
 
   Widget _flying(_Drop d) => Positioned(
         left: 0,
@@ -785,70 +812,74 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
           value: _recipes, height: 54, onPick: (v) => setState(() => _recipes = v)),
       const SizedBox(height: 16),
     ];
-    if (_recipes) return _sheetFrame(context, [...head, ..._recipeList(gc)]);
-    return _sheetFrame(context, [
-      ...head,
-      LayoutBuilder(builder: (context, box) {
-        final glass = (box.maxWidth * 0.34).clamp(96.0, 150.0);
-        final rest = box.maxWidth - glass - 16;
-        final columns = rest >= 330 ? 4 : 3;
-        final side = (rest - 9 * (columns - 1)) / columns;
-        return Stack(key: _board, clipBehavior: Clip.none, children: [
-          Row(children: [
-            _shaker(glass),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Wrap(spacing: 9, runSpacing: 9, children: [
-                  for (final p in kShakeParts) _partTile(gc, p, side, counts[p.id] ?? 0),
-                  _tile(
-                    gc,
-                    side,
-                    t.addShort,
-                    _FoodSquare(child: Icon(PhosphorIconsBold.plus, size: 19, color: gc.accent)),
-                    () => showAddFoodSheet(context, fit.openMeal, onPick: (e) {
-                      if (mounted) _pour(e);
-                    }),
-                    label: t.prepAddIngredient,
-                  ),
+    Widget part(List<Widget> children) =>
+        SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children));
+    if (_recipes) return _sheetSlivers(context, _page, [part(head), _recipeList(gc)]);
+    return _sheetSlivers(context, _page, [
+      part(head),
+      part([
+        LayoutBuilder(builder: (context, box) {
+          final glass = (box.maxWidth * 0.34).clamp(96.0, 150.0);
+          final rest = box.maxWidth - glass - 16;
+          final columns = rest >= 330 ? 4 : 3;
+          final side = (rest - 9 * (columns - 1)) / columns;
+          return Stack(key: _board, clipBehavior: Clip.none, children: [
+            Row(children: [
+              _shaker(glass),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Wrap(spacing: 9, runSpacing: 9, children: [
+                    for (final p in kShakeParts) _partTile(gc, p, side, counts[p.id] ?? 0),
+                    _tile(
+                      gc,
+                      side,
+                      t.addShort,
+                      _FoodSquare(child: Icon(PhosphorIconsBold.plus, size: 19, color: gc.accent)),
+                      () => showAddFoodSheet(context, fit.openMeal, onPick: (e) {
+                        if (mounted) _pour(e);
+                      }),
+                      label: t.prepAddIngredient,
+                    ),
+                  ]),
+                  const SizedBox(height: 14),
+                  _numbers(gc, total),
                 ]),
-                const SizedBox(height: 14),
-                _numbers(gc, total),
-              ]),
-            ),
-          ]),
-          for (final d in _drops) _flying(d),
-        ]);
-      }),
-      const SizedBox(height: 14),
-      SizedBox(
-        height: 12 + MediaQuery.textScalerOf(context).scale(14).clamp(26, 60),
-        child: SingleChildScrollView(
-          controller: _chips,
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          child: Row(children: [
-            for (final (i, e) in mix.indexed) ...[if (i > 0) const SizedBox(width: 7), _inside(gc, e)],
-          ]),
+              ),
+            ]),
+            for (final d in _drops) _flying(d),
+          ]);
+        }),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 12 + MediaQuery.textScalerOf(context).scale(14).clamp(26, 60),
+          child: SingleChildScrollView(
+            controller: _chips,
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(children: [
+              for (final (i, e) in mix.indexed) ...[if (i > 0) const SizedBox(width: 7), _inside(gc, e)],
+            ]),
+          ),
         ),
-      ),
-      const SizedBox(height: 16),
-      PrimaryButton(
-        label: t.shakeBlend,
-        bg: mix.isEmpty ? gc.bgRaised2 : null,
-        fg: mix.isEmpty ? gc.textTertiary : null,
-        onTap: _mix,
-      ),
-      if (from != null) ...[
-        const SizedBox(height: 10),
-        _StepsCard(steps: from.steps, minutes: from.minutes, title: from.name, about: whyRecipe(from)),
-      ],
-      if (saved.isNotEmpty) ...[
-        const SizedBox(height: 20),
-        _kicker(gc, t.shakeSaved.toUpperCase()),
-        const SizedBox(height: 10),
-        for (final f in saved) _saved(gc, f),
-      ],
+        const SizedBox(height: 16),
+        PrimaryButton(
+          label: t.shakeBlend,
+          bg: mix.isEmpty ? gc.bgRaised2 : null,
+          fg: mix.isEmpty ? gc.textTertiary : null,
+          onTap: _mix,
+        ),
+        if (from != null) ...[
+          const SizedBox(height: 10),
+          _StepsCard(steps: from.steps, minutes: from.minutes, title: from.name, about: whyRecipe(from)),
+        ],
+        if (saved.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          _kicker(gc, t.shakeSaved.toUpperCase()),
+          const SizedBox(height: 10),
+        ],
+      ]),
+      SliverList.builder(itemCount: saved.length, itemBuilder: (context, i) => _saved(gc, saved[i])),
     ]);
   }
 }

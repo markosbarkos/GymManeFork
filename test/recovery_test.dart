@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
@@ -206,6 +208,17 @@ void main() {
     });
   });
 
+  test('QA-089h with an own start of the day a sauna after midnight is in the bar of its day', () {
+    dayCutoffHour = 4;
+    addTearDown(() => dayCutoffHour = 0);
+    final start = fit.weekStartDate;
+    fit.addRecovery(kind: 'sauna', sec: 600, date: DateTime(start.year, start.month, start.day + 1, 1));
+    expect(fit.recoveryWeekDays, [600, 0, 0, 0, 0, 0, 0]);
+    fit.addRecovery(kind: 'cold', sec: 120, date: DateTime(start.year, start.month, start.day + 7, 2));
+    expect(fit.recoveryWeekDays, [600, 0, 0, 0, 0, 0, 120]);
+    expect(fit.recoveryWeek.sessions, 2);
+  });
+
   group('#565 el temporizador sobrevive a que maten la app', () {
     setUp(() => ProgressReminder.instance.enabled = false);
     tearDown(() => ProgressReminder.instance.enabled = true);
@@ -276,6 +289,62 @@ void main() {
       expect(fit.recoveryLive, isNull);
       expect(fit.recovery.single.kind, 'cold');
       expect(fit.finishRecoveryLive(), isNull);
+    });
+
+    test('QA-097 a running or paused timer keeps its time after a change of the time zone and a restart', () {
+      startedAgo('sauna', recoveryPlan('sauna', heat: 900, rest: 300, rounds: 2), const Duration(seconds: 480));
+      Map<String, dynamic> abroad(int hours) {
+        final saved = jsonDecode(jsonEncode(fit.recoveryLive!.toJson())) as Map<String, dynamic>;
+        final c = saved['c'] as Map<String, dynamic>;
+        for (final k in ['s', 'pa']) {
+          if (c[k] case final String at) c[k] = DateTime.parse(at).add(Duration(hours: hours)).toIso8601String();
+        }
+        return saved;
+      }
+
+      for (final hours in const [5, -3]) {
+        fit.restoreRecoveryLive(abroad(hours));
+        expect(fit.recoveryLive!.clock.elapsedAt(DateTime.now()), closeTo(480, 2), reason: '$hours h');
+      }
+      fit.pauseRecoveryLive();
+      fit.restoreRecoveryLive(abroad(5));
+      expect(fit.recoveryLive!.clock.paused, isTrue);
+      expect(fit.recoveryLive!.clock.elapsedAt(DateTime.now()), closeTo(480, 2));
+      final old = abroad(0);
+      (old['c'] as Map)
+        ..remove('su')
+        ..remove('pu');
+      fit.restoreRecoveryLive(old);
+      expect(fit.recoveryLive!.clock.elapsedAt(DateTime.now()), closeTo(480, 2), reason: 'saved before this version');
+    });
+
+    test('QA-089g a phase that was skipped only counts for as long as it lasted', () {
+      startedAgo('sauna', recoveryPlan('sauna', heat: 900, rest: 300, rounds: 2), const Duration(seconds: 480));
+      final now = DateTime.now();
+      DateTime ago(int sec) => now.subtract(Duration(seconds: sec));
+      fit.skipRecoveryPhase(at: ago(180));
+      fit.skipRecoveryPhase(at: ago(120));
+      killAndReopen();
+      final result = fit.finishRecoveryLive(at: now)!;
+      expect(result.done.heat, closeTo(300 + 120, 2));
+      expect(result.done.rest, closeTo(60, 2));
+      expect(result.done.rounds, 2);
+      expect(result.entry!.sec, closeTo(420, 2));
+      expect(result.entry!.restSec, closeTo(60, 2));
+      killAndReopen();
+      expect(fit.recoveryWeek.heat, result.entry!.sec);
+    });
+
+    test('QA-089g a round that was skipped at once is no round', () {
+      startedAgo('contrast', recoveryPlan('contrast', heat: 600, cold: 60, rounds: 3), const Duration(seconds: 660));
+      final now = DateTime.now();
+      for (var i = 0; i < 3; i++) {
+        fit.skipRecoveryPhase(at: now);
+      }
+      final done = fit.finishRecoveryLive(at: now)!.done;
+      expect(done.heat, closeTo(600, 2));
+      expect(done.cold, closeTo(60, 2));
+      expect(done.rounds, 1);
     });
 
     test('la pantalla sigue encendida mientras corre, también tras pausar o saltar', () {
@@ -500,6 +569,132 @@ void main() {
       expect(find.text(t.recoveryTooShort), findsOneWidget);
       expect(find.text(t.recoveryFeel), findsNothing);
       await close(tester);
+    });
+  });
+
+  group('QA-095 two quick taps in a recovery sheet', () {
+    setUp(() => ProgressReminder.instance.enabled = false);
+    tearDown(() => ProgressReminder.instance.enabled = true);
+
+    testWidgets('Next goes on by one phase, not by two', (tester) async {
+      fit.startRecoveryLive('sauna', recoveryPlan('sauna', heat: 600, rest: 120, rounds: 3));
+      await openSheet(tester, 'sauna');
+      int phase() => fit.recoveryLive!.clock.phase(DateTime.now()).index;
+      for (final gap in const [0, 60]) {
+        final before = phase();
+        final next = find.text(t.recoveryNext);
+        await tester.tap(next);
+        if (gap > 0) await tester.pump(Duration(milliseconds: gap));
+        await tester.tap(next);
+        await settle(tester, 2);
+        expect(phase(), before + 1, reason: '$gap ms');
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 900)));
+      }
+      await close(tester);
+    });
+
+    testWidgets('Finish shows the result of the timer', (tester) async {
+      fit.recoveryLive = RecoverySession(
+        kind: 'sauna',
+        clock: PhaseClock(
+            plan: recoveryPlan('sauna', heat: 600, rest: 120, rounds: 2),
+            startedAt: DateTime.now().subtract(const Duration(seconds: 60))),
+      );
+      await openSheet(tester, 'sauna');
+      final finish = find.text(t.recoveryFinish);
+      await tester.tap(finish);
+      await tester.tap(finish);
+      await settle(tester, 4);
+      expect(fit.recovery, hasLength(1));
+      expect(find.text(t.breathDone), findsWidgets);
+      await close(tester);
+    });
+
+    testWidgets('Finish after breathing saves one entry', (tester) async {
+      await openSheet(tester, 'sauna');
+      Navigator.of(tester.element(find.text(t.recoveryJustLog))).pop();
+      await settle(tester, 4);
+      showBreathSheet(tester.element(find.byType(Scaffold).last), minute: true);
+      await settle(tester, 4);
+      for (var i = 0; i < 35; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      final finish = find.text(titleCase(t.recoveryFinish));
+      await tester.tap(finish);
+      await tester.tap(finish);
+      await settle(tester, 2);
+      expect(fit.recovery, hasLength(1));
+      await close(tester);
+    });
+  });
+
+  group('QA-089t breathing does not count the time the app was away', () {
+    void life(WidgetTester tester, List<AppLifecycleState> states) {
+      for (final s in states) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+    }
+
+    Future<void> away(WidgetTester tester, Duration time) async {
+      life(tester, const [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]);
+      life(tester, const [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]);
+      await tester.pump(time);
+    }
+
+    Future<void> start(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(412, 892) * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(
+          body: Builder(builder: (c) => TextButton(onPressed: () => showBreathSheet(c), child: const Text('go'))),
+        ),
+      ));
+      await tester.tap(find.text('go'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets('a paced session', (tester) async {
+      await start(tester);
+      await tester.tap(find.text('2 min'));
+      await tester.pump();
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pump();
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await away(tester, const Duration(minutes: 20));
+      expect(find.text(t.breathDone), findsNothing);
+      for (var i = 0; i < 81; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(find.text(t.breathDone), findsWidgets);
+      expect(fit.recovery.single.sec, closeTo(120, 1));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('a held breath is no record because the phone was put away', (tester) async {
+      await start(tester);
+      await tester.ensureVisible(find.text(t.breathRetention).first);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text(t.breathRetention).first);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pump();
+      for (var i = 0; i < 100; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(find.text(t.breathHoldOut), findsWidgets);
+      await away(tester, const Duration(minutes: 9));
+      await tester.tap(find.text(titleCase(t.recoveryFinish)));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(fit.bestHoldSec, inInclusiveRange(1, 10));
+      expect(fit.recovery.single.sec, closeTo(100, 2));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
     });
   });
 

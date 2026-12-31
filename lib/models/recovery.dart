@@ -173,10 +173,12 @@ List<(String, int)> recoveryPlan(String kind, {required int heat, int cold = 0, 
     };
 
 class RecoverySession {
-  const RecoverySession({required this.kind, required this.clock, this.tempC, this.note = ''});
+  const RecoverySession(
+      {required this.kind, required this.clock, this.tempC, this.note = '', this.skipped = const {}});
 
   RecoverySession.start(this.kind, List<(String, int)> plan, DateTime at, {this.tempC, this.note = ''})
-      : clock = PhaseClock(
+      : skipped = const {},
+        clock = PhaseClock(
           plan: plan,
           startedAt: DateTime.fromMillisecondsSinceEpoch(at.millisecondsSinceEpoch),
           openEnd: kind == 'cold',
@@ -186,14 +188,26 @@ class RecoverySession {
   final PhaseClock clock;
   final double? tempC;
   final String note;
+  final Map<int, int> skipped;
 
-  RecoverySession withClock(PhaseClock c) => RecoverySession(kind: kind, clock: c, tempC: tempC, note: note);
+  RecoverySession withClock(PhaseClock c, {Map<int, int>? skipped}) =>
+      RecoverySession(kind: kind, clock: c, tempC: tempC, note: note, skipped: skipped ?? this.skipped);
+
+  RecoverySession skip(DateTime at) {
+    final now = clock.phase(at);
+    if (now.index >= clock.plan.length) return this;
+    return withClock(clock.skip(at), skipped: {...skipped, now.index: now.left});
+  }
+
+  ({int heat, int cold, int rest, int rounds}) doneAt(DateTime at) =>
+      recoveryDone(clock.plan, clock.elapsedAt(at), skipped: skipped);
 
   Map<String, dynamic> toJson() => {
         'k': kind,
         'c': clock.toJson(),
         if (tempC != null) 't': tempC,
         if (note.isNotEmpty) 'n': note,
+        if (skipped.isNotEmpty) 'x': [for (final e in skipped.entries) [e.key, e.value]],
       };
 
   static RecoverySession? fromJson(Map<String, dynamic> j) {
@@ -207,14 +221,19 @@ class RecoverySession {
       clock: clock,
       tempC: switch (j['t']) { final num v => v.toDouble(), _ => null },
       note: switch (j['n']) { final String v => v, _ => '' },
+      skipped: {
+        for (final e in j['x'] is List ? j['x'] as List : const [])
+          if (e case [final num phase, final num sec]) phase.toInt(): sec.toInt(),
+      },
     );
   }
 }
 
-({int heat, int cold, int rest, int rounds}) recoveryDone(List<(String, int)> plan, int elapsed) {
+({int heat, int cold, int rest, int rounds}) recoveryDone(List<(String, int)> plan, int elapsed,
+    {Map<int, int> skipped = const {}}) {
   var heat = 0, cold = 0, rest = 0, heats = 0, colds = 0, at = 0;
-  for (final (kind, len) in plan) {
-    final spent = (elapsed - at).clamp(0, len);
+  for (final (i, (kind, len)) in plan.indexed) {
+    final spent = (elapsed - at).clamp(0, len) - (skipped[i] ?? 0);
     at += len;
     if (spent <= 0) continue;
     switch (kind) {

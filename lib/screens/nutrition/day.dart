@@ -405,10 +405,7 @@ class _DayTile extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 16, 16, 15),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(17, weight: FontWeight.w800, color: gc.text, height: 1.3)),
+                FitText(title, style: AppTheme.f(17, weight: FontWeight.w800, color: gc.text, height: 1.3)),
                 const Spacer(),
                 const SizedBox(height: 6),
                 ...foot,
@@ -503,7 +500,7 @@ class _ShakeTile extends StatelessWidget {
       onTap: () {
         if (shake == null) {
           showShakeBuilder(context);
-        } else {
+        } else if (!_again('shake')) {
           _loggedToast(context, fit.logFood(shake, meal: fit.openMeal));
         }
       },

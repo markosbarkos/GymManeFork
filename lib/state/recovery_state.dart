@@ -103,7 +103,12 @@ mixin RecoveryState on FitCore, StatsState {
 
   void resumeRecoveryLive({DateTime? at}) => _moveRecoveryClock((c, when) => c.resume(when), at);
 
-  void skipRecoveryPhase({DateTime? at}) => _moveRecoveryClock((c, when) => c.skip(when), at);
+  void skipRecoveryPhase({DateTime? at}) {
+    final live = recoveryLive;
+    if (live == null) return;
+    recoveryLive = live.skip(at ?? DateTime.now());
+    _recoveryLiveChanged();
+  }
 
   void _moveRecoveryClock(PhaseClock Function(PhaseClock c, DateTime when) move, DateTime? at) {
     final live = recoveryLive;
@@ -119,7 +124,7 @@ mixin RecoveryState on FitCore, StatsState {
     var when = at ?? DateTime.now();
     final end = live.clock.end;
     if (!live.clock.openEnd && end != null && end.isBefore(when)) when = end;
-    final done = recoveryDone(live.clock.plan, live.clock.elapsedAt(when));
+    final done = live.doneAt(when);
     recoveryLive = null;
     final sec = live.kind == 'cold' ? done.cold : done.heat;
     final entry = sec < 10
@@ -223,7 +228,7 @@ mixin RecoveryState on FitCore, StatsState {
     final start = weekStartDate;
     final out = List.filled(7, 0);
     for (final e in _recoveryFrom(start)) {
-      final i = daysBetween(start, e.date);
+      final i = daysBetween(start, _dayKey(e.date));
       if (i >= 0 && i < 7) out[i] += e.totalSec;
     }
     return out;
