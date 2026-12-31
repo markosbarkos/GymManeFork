@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import '../app/desktop.dart';
-import '../widgets/body_map.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../app/desktop.dart';
 import '../catalog/program_templates.dart';
 import '../l10n/l10n.dart';
 import '../models/workout.dart';
@@ -18,7 +17,6 @@ import '../widgets/glass.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/routine_folder.dart';
-import '../widgets/svg_icon.dart';
 import '../widgets/ui_kit.dart';
 import 'circuit_screen.dart';
 import 'plan_import_sheet.dart';
@@ -26,1004 +24,177 @@ import 'plan_import_sheet.dart';
 class RoutinesScreen extends StatelessWidget {
   const RoutinesScreen({super.key});
 
+  bool get _none => fit.routines.isEmpty && fit.circuits.isEmpty && !_planned;
+
+  bool get _planned => fit.rotating || fit.weeklyPlan.isNotEmpty;
+
   @override
   Widget build(BuildContext context) {
-    final gc = context.gc;
-    final header = <Widget>[
-      Row(children: [
-        TopKey(PhosphorIconsRegular.caretLeft, size: 22, label: t.back, onTap: fit.backFromRoutines),
-        const SizedBox(width: 4),
-        Expanded(child: BigTitle(t.myWorkouts)),
-        if (fit.activeRoutines.isNotEmpty)
-          TopKey(PhosphorIconsRegular.shareNetwork, size: 23, label: t.shareWeek, onTap: () => _shareMenu(context)),
-      ]),
-    ];
-    final plan = <Widget>[
-      Row(children: [
-        Expanded(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            transitionBuilder: (child, a) => FadeTransition(
-              opacity: a.drive(CurveTween(curve: const Interval(0.45, 1))),
-              child: child,
+    final wide = DesktopScope.of(context);
+    final head = Row(children: [
+      TopKey(PhosphorIconsRegular.caretLeft, size: 22, label: t.back, onTap: fit.backFromRoutines),
+      const SizedBox(width: 4),
+      Expanded(child: BigTitle(t.myWorkouts)),
+      TopKey(PhosphorIconsBold.dotsThree, label: t.moreOptions, onTap: () => _showMore(context)),
+    ]);
+    if (wide) return _desktop(context, head);
+    return RiseScope(
+      id: 'routines',
+      child: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, room) => SingleChildScrollView(
+            key: const PageStorageKey('routines'),
+            clipBehavior: Clip.none,
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 40),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: riseAll([
+                head,
+                const SizedBox(height: 12),
+                _ways(_none ? (room.maxHeight * 0.5).clamp(176, fit.aiOn ? 420 : 220) : 176),
+                ..._saved(context),
+              ]),
             ),
-            layoutBuilder: (current, previous) =>
-                Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
-            child: Padding(
-              key: ValueKey(fit.rotation),
-              padding: EdgeInsets.zero,
-              child: _heading(gc, fit.rotation ? titleCase(t.rotationTitle) : t.yourWeek),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        SizedBox(
-          width: 184,
-          child: LookSeg(
-            [(false, t.planFixedWeek), (true, t.planRotation)],
-            value: fit.rotation,
-            onPick: fit.setRotation,
-            height: 40,
-            size: 13.5,
-          ),
-        ),
-      ]),
-      const SizedBox(height: 10),
-      AnimatedSize(
-        duration: const Duration(milliseconds: 380),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.topCenter,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 320),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          layoutBuilder: (current, previous) =>
-              Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
-          transitionBuilder: (child, a) => FadeTransition(
-            opacity: a.drive(CurveTween(curve: const Interval(0.45, 1))),
-            child: SlideTransition(
-              position: Tween(
-                begin: Offset(child.key == const ValueKey(true) ? 0.06 : -0.06, 0),
-                end: Offset.zero,
-              ).animate(a),
-              child: child,
-            ),
-          ),
-          child: KeyedSubtree(
-            key: ValueKey(fit.rotation),
-            child: fit.rotation
-                ? _rotationCard(context, gc)
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SoftCard(
-                        radius: 32,
-                        borderColor: Colors.transparent,
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                        child: Column(children: [for (int i = 0; i < 7; i++) _dayRow(context, gc, i)]),
-                      ),
-                      if (fit.activeRoutines.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        _plansRow(context, gc),
-                      ],
-                    ],
-                  ),
           ),
         ),
       ),
-    ];
-    final mine = <Widget>[
-      for (final group in fit.routineGroups) ...[
-        _groupBlock(context, gc, group),
-        const SizedBox(height: 10),
-      ],
-      _folders(context, fit.routinesInGroup(''), adds: [
-        _add(gc, PhosphorIconsRegular.plus, t.makeOne, fit.makeRoutine),
-        if (fit.aiOn) _add(gc, PhosphorIconsRegular.sparkle, t.makeOneAi, fit.goAiPlan),
-      ]),
-      if (fit.archivedRoutines.isNotEmpty) ...[
-        const SizedBox(height: 6),
-        _archivedHeader(gc),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 340),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 260),
-            opacity: fit.showArchivedRoutines ? 0.6 : 0,
-            child: fit.showArchivedRoutines
-                ? _folders(context, fit.archivedRoutines)
-                : const SizedBox(width: double.infinity),
-          ),
-        ),
-      ],
-    ];
-    final quick = <Widget>[
-      _heading(gc, t.orPickOne),
-      const SizedBox(height: 10),
-      Row(children: [
-        for (final (i, (label, id, muscles)) in [
-          (t.familyPush, 'I4hDWkc', ['chest', 'shoulders', 'triceps']),
-          (t.familyPull, 'lBDjFxJ', ['back', 'biceps', 'trapezius']),
-          (t.familyLegs, '6YUfHPL', ['quads', 'hamstrings', 'glutes']),
-          (t.familyCore, 'plank-hold', ['abdomen', 'obliques']),
-        ].indexed) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(child: _kind(gc, label, id, () => fit.startWorkout(muscles))),
-        ],
-      ]),
-      const SizedBox(height: 8),
-      Row(children: [
-        Expanded(child: _way(gc, PhosphorIconsRegular.listPlus, t.pickExercisesOption, fit.startPicking)),
-        const SizedBox(width: 8),
-        Expanded(child: _way(gc, PhosphorIconsRegular.person, t.pickMuscles, fit.startWorkout)),
-      ]),
-    ];
-    final acts = <Widget>[
-      _heading(gc, t.moreWays),
-      const SizedBox(height: 10),
-      Row(children: [
-        Expanded(child: _way(gc, PhosphorIconsRegular.stack, t.templates, () => _openTemplates(context))),
-        const SizedBox(width: 8),
-        Expanded(
-            child: _way(gc, PhosphorIconsRegular.downloadSimple, t.importShort, () => showPlanImportSheet(context))),
-      ]),
-      const SizedBox(height: 22),
-      CircuitSection(),
-    ];
-    if (DesktopScope.of(context)) {
-      return RiseScope(
+    );
+  }
+
+  Widget _desktop(BuildContext context, Widget head) => RiseScope(
         id: 'routines',
         child: SingleChildScrollView(
           key: const PageStorageKey('routines'),
           clipBehavior: Clip.none,
           padding: const EdgeInsets.fromLTRB(32, 30, 32, 48),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            ...riseAll(header),
+            ...riseAll([head]),
             const SizedBox(height: 22),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(
-                width: 400,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: riseAll([...plan, const SizedBox(height: 22), ...acts], from: 1)),
-              ),
-              const SizedBox(width: 32),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: riseAll([...mine, const SizedBox(height: 22), ...quick], from: 2)),
-              ),
-            ]),
-          ]),
-        ),
-      );
-    }
-    return RiseScope(
-      id: 'routines',
-      child: SafeArea(
-      bottom: false,
-      child: SingleChildScrollView(
-        key: const PageStorageKey('routines'),
-        clipBehavior: Clip.none,
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 40),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: riseAll([
-            ...header,
-            const SizedBox(height: 12),
-            ...mine,
-            const SizedBox(height: 14),
-            ...quick,
-            const SizedBox(height: 24),
-            ...plan,
-            const SizedBox(height: 24),
-            ...acts,
-          ]),
-        ),
-      ),
-      ),
-    );
-  }
-
-  Widget _heading(GymColors gc, String text) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Text(text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTheme.f(21, weight: FontWeight.w800, color: gc.text, height: 1.2)),
-      );
-
-  Widget _add(GymColors gc, IconData icon, String label, VoidCallback onTap) => Semantics(
-        button: true,
-        child: Pressable(
-          scale: 0.975,
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 132),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(32)),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, size: 34, color: Place.train.ink),
-              const SizedBox(height: 14),
-              Text(label,
-                  textAlign: TextAlign.center,
-                  style: AppTheme.f(16.5, weight: FontWeight.w800, color: gc.text, height: 1.2)),
-            ]),
-          ),
-        ),
-      );
-
-  Widget _kind(GymColors gc, String label, String id, VoidCallback onTap) => Semantics(
-        button: true,
-        child: Pressable(
-          scale: 0.96,
-          onTap: onTap,
-          child: Container(
-            height: 116,
-            padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
-            decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(26)),
-            child: Column(children: [
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (_, box) => ExerciseMedia(
-                      ex: fit.exerciseById(id)!, height: box.maxHeight, radius: 12, bordered: false, plain: true),
-                ),
-              ),
-              const SizedBox(height: 6),
-              FitText(label, style: AppTheme.f(15.5, weight: FontWeight.w800, color: gc.text)),
-            ]),
-          ),
-        ),
-      );
-
-  void _shareMenu(BuildContext context) {
-    final planned = fit.activeRoutines.where((r) => [for (var d = 1; d <= 7; d++) ...fit.planIdsOn(d)].contains(r.id)).toList();
-    showAppSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (sheet) {
-        final gc = sheet.gc;
-        return Container(
-          padding: sheetPad(sheet),
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.85),
-          decoration: sheetDecoration(gc),
-          child: SheetScroll(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SheetHandle(),
-                const SizedBox(height: 18),
-                _shareOption(gc, PhosphorIconsRegular.calendarDots, t.shareWeek, t.shareWeekHint, () {
-                  Navigator.pop(sheet);
-                  sharePlan(planned.isEmpty ? fit.activeRoutines : [
-                    ...planned,
-                    ...fit.activeRoutines.where((r) => !planned.contains(r)),
-                  ], title: t.weeklyPlan);
-                }),
-                _shareOption(gc, PhosphorIconsRegular.filePdf, t.pdfPlan, t.pdfPlanHint, () {
-                  Navigator.pop(sheet);
-                  sharePlanPdf(planned.isEmpty ? fit.activeRoutines : [
-                    ...planned,
-                    ...fit.activeRoutines.where((r) => !planned.contains(r)),
-                  ], week: true);
-                }),
-                const SizedBox(height: 14),
-                Text(t.shareRoutine.toUpperCase(),
-                    style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
-                const SizedBox(height: 8),
-                for (final r in [
-                  for (final group in fit.routineGroups) ...fit.routinesInGroup(group),
-                  ...fit.routinesInGroup(''),
-                ])
-                  _shareOption(
-                    gc,
-                    PhosphorIconsRegular.listChecks,
-                    fit.routineTitle(r),
-                    [if (r.group.isNotEmpty) r.group, t.exerciseCount(r.exerciseIds.length)].join(' · '),
-                    () {
-                      Navigator.pop(sheet);
-                      sharePlan([r]);
-                    },
+            if (_none)
+              Center(
+                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: Rise(index: 1, child: _ways(320))),
+              )
+            else
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 400, child: Rise(index: 1, child: _ways(260))),
+                const SizedBox(width: 24),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: riseAll(_saved(context, top: 0), from: 2),
                   ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _plansRow(BuildContext context, GymColors gc) {
-    Widget chip(String label, bool active, VoidCallback onTap, {IconData? icon}) => GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-            decoration: BoxDecoration(
-              color: active ? gc.ember : gc.bgRaised,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: active ? gc.ember : gc.border),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) ...[
-                Icon(icon, size: 13, color: gc.textSecondary),
-                const SizedBox(width: 5),
-              ],
-              Text(label,
-                  style: AppTheme.f(12.5,
-                      weight: FontWeight.w600, color: active ? gc.onEmber : (icon != null ? gc.textSecondary : gc.text))),
-            ]),
-          ),
-        );
-
-    return SingleChildScrollView(
-      key: const PageStorageKey('h-routines_screen-331'),
-      scrollDirection: Axis.horizontal,
-      child: Row(children: [
-        for (final p in fit.savedPlans) ...[
-          chip(p.name, p.id == fit.currentPlanId, () {
-            if (p.id == fit.currentPlanId) return _planMenu(context, p);
-            HapticFeedback.selectionClick();
-            fit.switchPlan(p.id);
-          }),
-          const SizedBox(width: 8),
-        ],
-        chip(t.planNew, false, () => _newPlanSheet(context), icon: PhosphorIconsBold.plus),
-      ]),
-    );
-  }
-
-  Future<void> _namePlan(BuildContext context, {required bool empty}) async {
-    final name = await askText(context, title: t.planName, hint: t.planNameHint);
-    if (name != null && name.trim().isNotEmpty) fit.savePlanAs(name, empty: empty);
-  }
-
-  void _newPlanSheet(BuildContext context) {
-    showAppSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (sheet) {
-        final gc = sheet.gc;
-        return Container(
-          decoration: sheetDecoration(gc),
-          clipBehavior: Clip.antiAlias,
-          child: SheetScroll(padding: sheetPad(sheet), child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SheetHandle(),
-              const SizedBox(height: 16),
-              SheetTitle(t.planNew, subtitle: t.plansHint),
-              const SizedBox(height: 14),
-              _shareOption(gc, PhosphorIconsRegular.floppyDisk, t.planSaveWeek, t.planSaveWeekHint, () {
-                Navigator.pop(sheet);
-                _namePlan(context, empty: false);
-              }, trailing: PhosphorIconsRegular.caretRight),
-              _shareOption(gc, PhosphorIconsRegular.calendarBlank, t.planEmptyWeek, t.planEmptyWeekHint, () {
-                Navigator.pop(sheet);
-                _namePlan(context, empty: true);
-              }, trailing: PhosphorIconsRegular.caretRight),
-            ],
-          )),
-        );
-      },
-    );
-  }
-
-  void _planMenu(BuildContext context, SavedPlan p) {
-    showAppSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (sheet) {
-        final gc = sheet.gc;
-        return Container(
-          decoration: sheetDecoration(gc),
-          clipBehavior: Clip.antiAlias,
-          child: SheetScroll(padding: sheetPad(sheet), child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SheetHandle(),
-              const SizedBox(height: 16),
-              SheetTitle(p.name, subtitle: t.plansHint),
-              const SizedBox(height: 14),
-              OptionGroup([
-                OptionItem(t.planRename, icon: PhosphorIconsRegular.pencilSimple, onTap: () async {
-                  Navigator.pop(sheet);
-                  final name = await askText(context, title: t.planName, initial: p.name, hint: t.planNameHint);
-                  if (name != null) fit.renamePlan(p.id, name);
-                }),
-                OptionItem(t.planDelete, icon: PhosphorIconsRegular.trash, danger: true, onTap: () async {
-                  Navigator.pop(sheet);
-                  final ok = await askConfirm(context,
-                      title: t.planDelete, body: t.planDeleteBody, confirmLabel: t.delete, danger: true);
-                  if (ok) fit.deletePlan(p.id);
-                }),
+                ),
               ]),
-            ],
-          )),
-        );
-      },
-    );
-  }
+          ]),
+        ),
+      );
 
-  Widget _shareOption(GymColors gc, IconData icon, String title, String hint, VoidCallback onTap,
-      {IconData trailing = PhosphorIconsRegular.shareNetwork}) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
-        child: Row(children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(color: gc.emberSoft, borderRadius: BorderRadius.circular(11)),
-            child: Icon(icon, size: 19, color: gc.ember),
-          ),
-          const SizedBox(width: 12),
+  Widget _ways(double height) => Row(children: [
+        Expanded(
+          child: WayTile(t.createCustom,
+              icon: PhosphorIconsRegular.plus, height: height, main: true, onTap: fit.goMakeWorkout),
+        ),
+        if (fit.aiOn) ...[
+          const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
-                const SizedBox(height: 2),
-                Text(hint,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary)),
-              ],
-            ),
+            child: WayTile(t.generateWithAi,
+                icon: PhosphorIconsRegular.sparkle, height: height, onTap: fit.goAiPlan),
           ),
-          Icon(trailing, size: 16, color: gc.textSecondary),
-        ]),
-      ),
-    );
-  }
-
-  void _openTemplates(BuildContext context) {
-    showAppSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (sheet) {
-        final gc = sheet.gc;
-        return Container(
-          padding: sheetPad(sheet),
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.85),
-          decoration: sheetDecoration(gc),
-          child: SheetScroll(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SheetHandle(),
-                const SizedBox(height: 16),
-                SheetTitle(t.templates, subtitle: t.templatesHint),
-                const SizedBox(height: 16),
-                for (final template in kProgramTemplates)
-                  _templateCard(context, gc, sheet, template),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _templateCard(
-      BuildContext context, GymColors gc, BuildContext sheet, ProgramTemplate template) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        final made = fit.applyTemplate(template);
-        Navigator.pop(sheet);
-        if (made == 0 || !context.mounted) return;
-        showNotchToast(context, t.templateAdded(made),
-            subtitle: template.name, icon: PhosphorIconsFill.stack, accent: context.gc.sage);
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: gc.bgRaised2,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(color: gc.emberSoft, borderRadius: BorderRadius.circular(12)),
-              child: Icon(PhosphorIconsRegular.stack, size: 20, color: gc.ember),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(template.name,
-                      style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text, letterSpacing: 0.5)),
-                  const SizedBox(height: 2),
-                  Text(t.templateBlurb(template.id),
-                      style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary, height: 1.35)),
-                  const SizedBox(height: 4),
-                  Text(t.dayCount(template.days.length),
-                      style: AppTheme.f(11, weight: FontWeight.w500, color: gc.textTertiary)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(PhosphorIconsRegular.plus, size: 16, color: gc.textSecondary),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _rotationCard(BuildContext context, GymColors gc) {
-    final list = fit.rotationSteps;
-    final step = fit.rotationStep;
-    final routines = fit.rotationRoutines;
-    return SoftCard(
-      radius: 22,
-      borderColor: Colors.transparent,
-      padding: const EdgeInsets.fromLTRB(6, 14, 6, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text(routines.isEmpty ? t.rotationEmpty : t.rotationHint,
-                style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary, height: 1.35)),
-          ),
-          if (list.length > 1) ...[
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Row(children: [
-                for (var i = 0; i < list.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 4),
-                  Expanded(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 260),
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: i < step
-                            ? gc.sage
-                            : i == step
-                                ? gc.ember
-                                : gc.bgRaised2,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                  ),
-                ],
-              ]),
-            ),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Text(t.rotationProgress(step, list.length),
-                  style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary)),
-            ),
-          ],
-          const SizedBox(height: 8),
-          ReorderableListView(
-            shrinkWrap: true,
-            buildDefaultDragHandles: false,
-            physics: const NeverScrollableScrollPhysics(),
-            proxyDecorator: liftedRow(14),
-            onReorderStart: reorderPicked,
-            onReorderEnd: reorderDropped,
-            onReorder: fit.reorderRotation,
-            children: [
-              for (var i = 0; i < list.length; i++)
-                if (RoutinesState.isRestStep(list[i]))
-                  _rotationRestRow(context, gc, list[i], i, i == step)
-                else
-                  _rotationRow(context, gc, list[i], fit.rotationStepRoutine(list[i])!, i, i == step,
-                      routines.indexWhere((r) => r.id == RoutinesState.routineOfStep(list[i]))),
-            ],
-          ),
-          _rotationAddRow(gc, PhosphorIconsBold.plus, t.rotationAdd, () => _pickRotation(context)),
-          if (routines.isNotEmpty)
-            _rotationAddRow(gc, PhosphorIconsRegular.bed, t.rotationAddRest, () {
-              HapticFeedback.selectionClick();
-              fit.addRotationRest();
-            }),
-          if (list.length > 1) ...[
-            Divider(height: 1, thickness: 1, indent: 12, endIndent: 12, color: gc.border.withValues(alpha: 0.6)),
-            Row(children: [
-              Expanded(child: _rotationAction(gc, PhosphorIconsRegular.skipForward, t.rotationSkip, fit.skipRotation)),
-              Container(width: 1, height: 18, color: gc.border),
-              Expanded(
-                child: _rotationAction(
-                    gc, PhosphorIconsRegular.arrowCounterClockwise, t.rotationRestart, fit.restartRotation),
-              ),
-            ]),
-          ],
         ],
-      ),
-    );
+      ]);
+
+  List<Widget> _saved(BuildContext context, {double top = 10}) {
+    final gc = context.gc;
+    final loose = fit.routinesInGroup('');
+    return [
+      if (_planned) ...[SizedBox(height: top), _weekRow(gc)],
+      for (final group in fit.routineGroups) ...[
+        const SizedBox(height: 10),
+        _groupBlock(context, gc, group),
+      ],
+      if (loose.isNotEmpty) ...[
+        SizedBox(height: _planned || fit.routineGroups.isNotEmpty ? 10 : top),
+        _rows(context, loose),
+      ],
+      if (fit.circuits.isNotEmpty) ...[const SizedBox(height: 22), const CircuitSection()],
+      if (fit.archivedRoutines.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        _archivedHeader(gc),
+        AnimatedSize(
+          duration: Duration(milliseconds: fit.calmMotion ? 1 : 340),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: fit.showArchivedRoutines
+              ? Opacity(opacity: 0.6, child: _rows(context, fit.archivedRoutines))
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
+    ];
   }
 
-  Widget _rotationAddRow(GymColors gc, IconData icon, String label, VoidCallback onTap) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: Row(children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: gc.border, width: 1.5),
-              ),
-              child: Icon(icon, size: 13, color: gc.textSecondary),
-            ),
-            const SizedBox(width: 12),
-            Text(label, style: AppTheme.f(14, weight: FontWeight.w600, color: gc.textSecondary)),
-          ]),
-        ),
+  Widget _rows(BuildContext context, List<Routine> list) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: BoxDecoration(color: context.gc.bgRaised, borderRadius: BorderRadius.circular(32)),
+        child: Column(children: [
+          for (final r in list) WorkoutRow(routine: r, onMenu: () => showRoutineMenu(context, r)),
+        ]),
       );
 
-  Widget _rotationRestRow(BuildContext context, GymColors gc, String id, int i, bool isNext) {
-    final done = i < fit.rotationStep;
-    final today = isNext && fit.restingToday;
-    return Container(
-      key: ValueKey('rot-$id'),
-      margin: const EdgeInsets.symmetric(vertical: 2),
-      decoration: BoxDecoration(
-        color: isNext ? gc.sageSoft : gc.bgRaised,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(children: [
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _rotationRestMenu(context, id, isNext),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
-              child: Row(children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: isNext ? gc.sage : (done ? gc.sageSoft : gc.bgRaised2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: done
-                      ? Icon(PhosphorIconsBold.check, size: 13, color: gc.sage)
-                      : Icon(PhosphorIconsFill.bed, size: 14, color: isNext ? gc.bg : gc.textSecondary),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(t.restDayShort,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
-                      const SizedBox(height: 1),
-                      Text(
-                        [
-                          if (today) t.rotationRestToday else if (isNext) t.rotationNext,
-                          t.rotationRestHint,
-                        ].join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.f(11.5,
-                            weight: isNext ? FontWeight.w700 : FontWeight.w500,
-                            color: isNext ? gc.sage : gc.textTertiary),
-                      ),
-                    ],
-                  ),
-                ),
-              ]),
-            ),
-          ),
-        ),
-        ReorderableDragStartListener(
-          index: i,
-          child: Semantics(
-            label: t.reorderHandle(t.restDayShort),
-            child: SizedBox(
-              width: 40,
-              height: 48,
-              child: Icon(PhosphorIconsRegular.dotsSixVertical, size: 18, color: gc.textTertiary),
-            ),
-          ),
-        ),
-      ]),
-    );
+  String get _weekLine {
+    if (fit.rotating) {
+      final next = fit.rotationUpcoming, place = t.introOf(fit.rotationStep + 1, fit.rotationSteps.length);
+      return [
+        fit.restingToday ? t.restDayShort : place,
+        if (next != null) t.rotationRestUpNext(fit.routineTitle(next)),
+      ].join(' · ');
+    }
+    final today = todayDate();
+    final now = fit.pendingRoutinesOn(today);
+    if (now.isNotEmpty) return t.planOn(t.rotationRestToday, now.map(fit.routineTitle).join(' + '));
+    final next = fit.nextPlannedAfter(today);
+    if (next == null) return t.planFixedWeek;
+    final day = next.day == shiftDays(today, 1) ? t.tomorrow : titleCase(t.weekday(next.day.weekday));
+    return t.planOn(day, fit.routineTitle(next.routine));
   }
 
-  void _rotationRestMenu(BuildContext context, String id, bool isNext) {
-    showAppSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (sheet) {
-        final gc = sheet.gc;
-        return Container(
-          decoration: sheetDecoration(gc),
-          clipBehavior: Clip.antiAlias,
-          child: SheetScroll(padding: sheetPad(sheet), child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SheetHandle(),
-              const SizedBox(height: 16),
-              SheetTitle(t.restDayShort, subtitle: t.rotationRestHint),
-              const SizedBox(height: 14),
-              OptionGroup([
-                if (isNext)
-                  OptionItem(t.rotationSkipRest, icon: PhosphorIconsRegular.skipForward, onTap: () {
-                    Navigator.pop(sheet);
-                    fit.skipRotation();
-                  })
-                else
-                  OptionItem(t.rotationMakeNext, icon: PhosphorIconsRegular.flagPennant, onTap: () {
-                    Navigator.pop(sheet);
-                    fit.setRotationNext(id);
-                  }),
-                OptionItem(t.rotationRemove, icon: PhosphorIconsRegular.minusCircle, danger: true, onTap: () {
-                  Navigator.pop(sheet);
-                  fit.removeRotationRest(id);
-                }),
-              ]),
-            ],
-          )),
-        );
-      },
-    );
-  }
-
-  Widget _rotationAction(GymColors gc, IconData icon, String label, VoidCallback onTap) => Semantics(
+  Widget _weekRow(GymColors gc) => Semantics(
         button: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onTap();
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, size: 14, color: gc.textSecondary),
-              const SizedBox(width: 6),
-              Flexible(
-                child: FitText(label, style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
+        child: Pressable(
+          scale: 0.98,
+          onTap: fit.goWeekPlan,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 68),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 11, 18, 11),
+            decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(28)),
+            child: Row(children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(15)),
+                child: Icon(
+                    fit.rotating ? PhosphorIconsRegular.arrowsClockwise : PhosphorIconsRegular.calendarDots,
+                    size: 25,
+                    color: Place.train.ink),
               ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(fit.rotating ? t.planRotation : t.yourWeek,
+                      style: AppTheme.f(16, weight: FontWeight.w700, color: gc.text)),
+                  const SizedBox(height: 2),
+                  Text(_weekLine,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.textSecondary)),
+                ]),
+              ),
+              const SizedBox(width: 12),
+              Icon(PhosphorIconsBold.caretRight, size: 14, color: gc.textTertiary),
             ]),
           ),
         ),
       );
-
-  Widget _rotationRow(BuildContext context, GymColors gc, String stepId, Routine r, int i, bool isNext, int order) {
-    final letter = String.fromCharCode(65 + order % 26);
-    final done = i < fit.rotationStep;
-    return Container(
-      key: ValueKey('rot-$stepId'),
-      margin: const EdgeInsets.symmetric(vertical: 2),
-      decoration: BoxDecoration(
-        color: isNext ? gc.emberSoft : gc.bgRaised,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(children: [
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _rotationMenu(context, stepId, r, isNext),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
-              child: Row(children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: isNext ? gc.ember : (done ? gc.sageSoft : gc.bgRaised2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: done
-                      ? Icon(PhosphorIconsBold.check, size: 13, color: gc.sage)
-                      : Text(letter,
-                          style: AppTheme.f(13, weight: FontWeight.w800, color: isNext ? gc.onEmber : gc.text)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(fit.routineTitle(r),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
-                      const SizedBox(height: 1),
-                      Text(
-                        [
-                          if (isNext) t.rotationNext,
-                          t.exerciseCount(r.exerciseIds.length),
-                        ].join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.f(11.5,
-                            weight: isNext ? FontWeight.w700 : FontWeight.w500,
-                            color: isNext ? gc.ember : gc.textTertiary),
-                      ),
-                    ],
-                  ),
-                ),
-                if (r.exerciseIds.isNotEmpty && fit.showMiniBody) ...[
-                  const SizedBox(width: 8),
-                  MiniBody(sets: fit.routineMuscleSets(r), height: 38),
-                ],
-              ]),
-            ),
-          ),
-        ),
-        ReorderableDragStartListener(
-          index: i,
-          child: Semantics(
-            label: t.reorderHandle(fit.routineTitle(r)),
-            child: SizedBox(
-              width: 40,
-              height: 48,
-              child: Icon(PhosphorIconsRegular.dotsSixVertical, size: 18, color: gc.textTertiary),
-            ),
-          ),
-        ),
-      ]),
-    );
-  }
-
-  void _rotationMenu(BuildContext context, String stepId, Routine r, bool isNext) {
-    showAppSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (sheet) {
-        final gc = sheet.gc;
-        return Container(
-          decoration: sheetDecoration(gc),
-          clipBehavior: Clip.antiAlias,
-          child: SheetScroll(padding: sheetPad(sheet), child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SheetHandle(),
-              const SizedBox(height: 16),
-              SheetTitle(fit.routineTitle(r), subtitle: t.exerciseCount(r.exerciseIds.length)),
-              const SizedBox(height: 14),
-              OptionGroup([
-                if (!isNext)
-                  OptionItem(t.rotationMakeNext, icon: PhosphorIconsRegular.flagPennant, onTap: () {
-                    Navigator.pop(sheet);
-                    fit.setRotationNext(stepId);
-                  }),
-                if (r.exerciseIds.isNotEmpty)
-                  OptionItem(titleCase(t.startWorkout), icon: PhosphorIconsRegular.play, onTap: () {
-                    Navigator.pop(sheet);
-                    fit.startRoutine(r);
-                  }),
-                OptionItem(t.editEntry, icon: PhosphorIconsRegular.pencilSimple, onTap: () {
-                  Navigator.pop(sheet);
-                  fit.openRoutine(r.id);
-                }),
-                OptionItem(t.routineAddAgain, icon: PhosphorIconsRegular.copySimple, onTap: () {
-                  Navigator.pop(sheet);
-                  fit.repeatRotationStep(stepId);
-                }),
-                OptionItem(t.rotationRemove, icon: PhosphorIconsRegular.minusCircle, danger: true, onTap: () {
-                  Navigator.pop(sheet);
-                  fit.removeRotationStep(stepId);
-                }),
-              ]),
-            ],
-          )),
-        );
-      },
-    );
-  }
-
-  void _pickRotation(BuildContext context) {
-    final routines = [
-      for (final group in fit.routineGroups) ...fit.routinesInGroup(group),
-      ...fit.routinesInGroup(''),
-    ];
-    if (routines.isEmpty) {
-      fit.makeRoutine();
-      return;
-    }
-    showAppSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheet) {
-        final gc = sheet.gc;
-        return AnimatedBuilder(
-          animation: fit,
-          builder: (sheet, _) => Container(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.72),
-            padding: sheetPad(sheet),
-            decoration: sheetDecoration(gc),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SheetHandle(),
-                const SizedBox(height: 16),
-                SheetTitle(t.rotationAdd, subtitle: t.rotationPickHint),
-                const SizedBox(height: 14),
-                Flexible(
-                  child: OptionGroup(
-                    scroll: true,
-                    [
-                      for (final r in routines)
-                        OptionItem(
-                          fit.routineTitle(r),
-                          detail: fit.inRotation(r.id)
-                              ? String.fromCharCode(65 + fit.rotationRoutines.indexOf(r) % 26)
-                              : (r.group.isEmpty ? null : r.group),
-                          selected: fit.inRotation(r.id),
-                          onTap: () => fit.toggleRotationRoutine(r.id),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                PrimaryButton(label: t.done, onTap: () => Navigator.pop(sheet)),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _dayRow(BuildContext context, GymColors gc, int i) {
-    final weekday = fit.weekdayAt(i);
-    final day = fit.dateForWeekday(i);
-    final assigned = fit.routinesOn(day);
-    final isToday = todayDate().weekday == weekday;
-    final moved = fit.movedOn(day);
-    return Pressable(
-      scale: 0.98,
-      onTap: () => _pickRoutine(context, weekday, day),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-        child: Row(
-          children: [
-            Text(t.weekdayShort(weekday),
-                maxLines: 1,
-                softWrap: false,
-                style: AppTheme.f(14, weight: FontWeight.w600, color: isToday ? gc.ember : gc.text)),
-            const SizedBox(width: 14),
-            if (moved) ...[
-              Icon(PhosphorIconsBold.arrowsLeftRight, size: 12, color: gc.brass),
-              const SizedBox(width: 6),
-            ],
-            Expanded(
-              child: Text(assigned.isEmpty ? t.restDayShort : assigned.map(fit.routineTitle).join(' + '),
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.f(14, weight: FontWeight.w500, color: assigned.isNotEmpty ? gc.text : gc.textTertiary)),
-            ),
-            const SizedBox(width: 8),
-            SvgPathIcon(Ic.chevronRight, size: 14, color: gc.textTertiary),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _archivedHeader(GymColors gc) {
     final open = fit.showArchivedRoutines;
@@ -1035,19 +206,19 @@ class RoutinesScreen extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: fit.toggleArchivedRoutines,
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 8, left: 4, top: 4),
+          padding: const EdgeInsets.fromLTRB(12, 13, 13, 13),
           child: Row(
             children: [
-              Icon(PhosphorIconsRegular.archive, size: 15, color: gc.textTertiary),
+              Icon(PhosphorIconsRegular.archive, size: 19, color: gc.textSecondary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(t.archivedRoutines,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary, letterSpacing: 1)),
+                    style: AppTheme.f(15.5, weight: FontWeight.w800, color: gc.textSecondary)),
               ),
               Text('${fit.archivedRoutines.length}',
-                  style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary)),
+                  style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary)),
               const SizedBox(width: 6),
               AnimatedRotation(
                 turns: open ? 0.5 : 0,
@@ -1064,24 +235,17 @@ class RoutinesScreen extends StatelessWidget {
   Widget _groupBlock(BuildContext context, GymColors gc, String name) {
     final list = fit.routinesInGroup(name);
     final open = !fit.collapsedGroups.contains(name);
-    return SoftCard(
-      color: Colors.transparent,
-      radius: 26,
-      padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _groupHeader(context, gc, name, list.length, open),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 340),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: open
-                ? Padding(padding: const EdgeInsets.only(top: 2), child: _folders(context, list))
-                : const SizedBox(width: double.infinity),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _groupHeader(context, gc, name, list.length, open),
+        AnimatedSize(
+          duration: Duration(milliseconds: fit.calmMotion ? 1 : 340),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: open ? _rows(context, list) : const SizedBox(width: double.infinity),
+        ),
+      ],
     );
   }
 
@@ -1097,19 +261,19 @@ class RoutinesScreen extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: () => fit.toggleGroupCollapsed(name),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 14, 0, 14),
+                padding: const EdgeInsets.fromLTRB(12, 13, 0, 13),
                 child: Row(
                   children: [
-                    Icon(PhosphorIconsRegular.folderSimple, size: 15, color: gc.brass),
+                    Icon(PhosphorIconsRegular.folderSimple, size: 19, color: gc.textSecondary),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTheme.f(13, weight: FontWeight.w700, color: gc.text, letterSpacing: 1)),
+                          style: AppTheme.f(15.5, weight: FontWeight.w800, color: gc.text)),
                     ),
                     const SizedBox(width: 8),
-                    Text('$count', style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary)),
+                    Text('$count', style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary)),
                     const SizedBox(width: 6),
                     AnimatedRotation(
                       turns: open ? 0.5 : 0,
@@ -1129,7 +293,7 @@ class RoutinesScreen extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: () => _groupMenu(context, name, count),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 14, 6, 14),
+              padding: const EdgeInsets.fromLTRB(13, 13, 13, 13),
               child: Icon(PhosphorIconsBold.dotsThree, size: 18, color: gc.textTertiary),
             ),
           ),
@@ -1188,130 +352,254 @@ class RoutinesScreen extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _folders(BuildContext context, List<Routine> list, {List<Widget> adds = const []}) {
-    final tiles = [
-      for (final r in list) WorkoutTile(routine: r, onMenu: () => showRoutineMenu(context, r)),
-      ...adds,
-    ];
-    return LayoutBuilder(builder: (context, box) {
-      final n = (box.maxWidth / 250).floor().clamp(2, 4);
-      return Column(children: [
-        for (var i = 0; i < tiles.length; i += n)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: IntrinsicHeight(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                for (var k = 0; k < n; k++) ...[
-                  if (k > 0) const SizedBox(width: 10),
-                  Expanded(child: i + k < tiles.length ? tiles[i + k] : const SizedBox.shrink()),
-                ],
-              ]),
-            ),
-          ),
-      ]);
-    });
-  }
-
-  void _pickRoutine(BuildContext context, int weekday, DateTime day) {
-    final routines = [
-      for (final group in fit.routineGroups) ...fit.routinesInGroup(group),
-      ...fit.routinesInGroup(''),
-    ];
-    showAppSheet<void>(
+void _showMore(BuildContext context) => showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheet) {
-        final gc = sheet.gc;
-        return AnimatedBuilder(
-          animation: fit,
-          builder: (sheet, _) => Container(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.72),
-          padding: sheetPad(sheet),
-          decoration: sheetDecoration(gc),
+        void go(VoidCallback act) {
+          Navigator.pop(sheet);
+          act();
+        }
+
+        return AppSheet(children: [
+          SheetTitle(t.startNowTitle),
+          const SizedBox(height: 14),
+          Row(children: [
+            for (final (i, (label, id, muscles)) in [
+              (t.familyPush, 'I4hDWkc', ['chest', 'shoulders', 'triceps']),
+              (t.familyPull, 'lBDjFxJ', ['back', 'biceps', 'trapezius']),
+              (t.familyLegs, '6YUfHPL', ['quads', 'hamstrings', 'glutes']),
+              (t.familyCore, 'plank-hold', ['abdomen', 'obliques']),
+            ].indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: _kind(sheet.gc, label, id, () => go(() => fit.startWorkout(muscles)))),
+            ],
+          ]),
+          const SizedBox(height: 10),
+          OptionGroup([
+            OptionItem(t.pickExercisesOption,
+                icon: PhosphorIconsRegular.listPlus, onTap: () => go(fit.startPicking)),
+            OptionItem(t.pickMuscles, icon: PhosphorIconsRegular.person, onTap: () => go(fit.startWorkout)),
+          ]),
+          const SizedBox(height: 22),
+          OptionGroup([
+            OptionItem(t.yourWeek, icon: PhosphorIconsRegular.calendarDots, onTap: () => go(fit.goWeekPlan)),
+            OptionItem(t.templates,
+                icon: PhosphorIconsRegular.stack, onTap: () => go(() => _showTemplates(context))),
+            OptionItem(t.newTimedCircuit,
+                icon: PhosphorIconsRegular.timer, onTap: () => go(() => showCircuitEditor(context))),
+            OptionItem(t.importRoutines,
+                icon: PhosphorIconsRegular.downloadSimple, onTap: () => go(() => showPlanImportSheet(context))),
+            if (fit.activeRoutines.isNotEmpty)
+              OptionItem(t.shareWeek,
+                  icon: PhosphorIconsRegular.shareNetwork, onTap: () => go(() => showShareWeek(context))),
+          ]),
+        ]);
+      },
+    );
+
+Widget _kind(GymColors gc, String label, String id, VoidCallback onTap) => Semantics(
+      button: true,
+      child: Pressable(
+        scale: 0.96,
+        onTap: onTap,
+        child: Container(
+          height: 116,
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+          decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(26)),
+          child: Column(children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (_, box) => ExerciseMedia(
+                    ex: fit.exerciseById(id)!, height: box.maxHeight, radius: 12, bordered: false, plain: true),
+              ),
+            ),
+            const SizedBox(height: 6),
+            FitText(label, style: AppTheme.f(15.5, weight: FontWeight.w800, color: gc.text)),
+          ]),
+        ),
+      ),
+    );
+
+void showShareWeek(BuildContext context) {
+  final planned = fit.activeRoutines.where((r) => [for (var d = 1; d <= 7; d++) ...fit.planIdsOn(d)].contains(r.id)).toList();
+  showAppSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (sheet) {
+      final gc = sheet.gc;
+      return Container(
+        padding: sheetPad(sheet),
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.85),
+        decoration: sheetDecoration(gc),
+        child: SheetScroll(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetHandle(),
+              const SizedBox(height: 18),
+              sheetOption(gc, PhosphorIconsRegular.calendarDots, t.shareWeek, t.shareWeekHint, () {
+                Navigator.pop(sheet);
+                sharePlan(planned.isEmpty ? fit.activeRoutines : [
+                  ...planned,
+                  ...fit.activeRoutines.where((r) => !planned.contains(r)),
+                ], title: t.weeklyPlan);
+              }),
+              sheetOption(gc, PhosphorIconsRegular.filePdf, t.pdfPlan, t.pdfPlanHint, () {
+                Navigator.pop(sheet);
+                sharePlanPdf(planned.isEmpty ? fit.activeRoutines : [
+                  ...planned,
+                  ...fit.activeRoutines.where((r) => !planned.contains(r)),
+                ], week: true);
+              }),
+              const SizedBox(height: 14),
+              Text(t.shareRoutine.toUpperCase(),
+                  style: AppTheme.f(10.5, weight: FontWeight.w700, color: gc.textTertiary, letterSpacing: 1.4)),
+              const SizedBox(height: 8),
+              for (final r in [
+                for (final group in fit.routineGroups) ...fit.routinesInGroup(group),
+                ...fit.routinesInGroup(''),
+              ])
+                sheetOption(
+                  gc,
+                  PhosphorIconsRegular.listChecks,
+                  fit.routineTitle(r),
+                  [if (r.group.isNotEmpty) r.group, t.exerciseCount(r.exerciseIds.length)].join(' · '),
+                  () {
+                    Navigator.pop(sheet);
+                    sharePlan([r]);
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Widget sheetOption(GymColors gc, IconData icon, String title, String hint, VoidCallback onTap,
+    {IconData trailing = PhosphorIconsRegular.shareNetwork}) {
+  return GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
+      child: Row(children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(color: gc.emberSoft, borderRadius: BorderRadius.circular(11)),
+          child: Icon(icon, size: 19, color: gc.ember),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text)),
+              const SizedBox(height: 2),
+              Text(hint,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary)),
+            ],
+          ),
+        ),
+        Icon(trailing, size: 16, color: gc.textSecondary),
+      ]),
+    ),
+  );
+}
+
+void _showTemplates(BuildContext context) {
+  showAppSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (sheet) {
+      final gc = sheet.gc;
+      return Container(
+        padding: sheetPad(sheet),
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.85),
+        decoration: sheetDecoration(gc),
+        child: SheetScroll(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SheetHandle(),
               const SizedBox(height: 16),
-              SheetTitle(titleCase(t.setDay(t.weekday(weekday).toUpperCase()))),
-              if (fit.multiPlan) ...[
-                const SizedBox(height: 4),
-                Text(t.multiPlanHint, style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textSecondary)),
-              ],
-              if (fit.movedOn(day)) ...[
-                const SizedBox(height: 14),
-                OptionGroup([
-                  OptionItem(
-                    t.backToPlan,
-                    icon: PhosphorIconsRegular.arrowCounterClockwise,
-                    detail: fit.routinesOn(day).map(fit.routineTitle).join(' + '),
-                    onTap: () {
-                      fit.undoMoves(day);
-                      Navigator.pop(sheet);
-                    },
-                  ),
-                ]),
-              ],
-              const SizedBox(height: 14),
-              Flexible(
-                child: OptionGroup(
-                  scroll: true,
-                  [
-                    OptionItem(
-                      t.restDayShort,
-                      icon: PhosphorIconsRegular.moonStars,
-                      selected: fit.planIdsOn(weekday).isEmpty,
-                      onTap: () {
-                        fit.assignRoutineToDay(weekday, null);
-                        Navigator.pop(sheet);
-                      },
-                    ),
-                    for (final r in routines)
-                      OptionItem(
-                        fit.routineTitle(r),
-                        detail: r.group.isEmpty ? null : r.group,
-                        selected: fit.plannedOn(weekday, r.id),
-                        onTap: () {
-                          if (fit.multiPlan) return fit.togglePlanDay(weekday, r.id);
-                          fit.assignRoutineToDay(weekday, r.id);
-                          Navigator.pop(sheet);
-                        },
-                      ),
-                  ],
-                ),
-              ),
+              SheetTitle(t.templates, subtitle: t.templatesHint),
+              const SizedBox(height: 16),
+              for (final template in kProgramTemplates)
+                _templateCard(context, gc, sheet, template),
             ],
           ),
         ),
-        );
-      },
-    );
-  }
+      );
+    },
+  );
+}
 
-  Widget _way(GymColors gc, IconData icon, String label, VoidCallback onTap) => Semantics(
-        button: true,
-        child: Pressable(
-          onTap: onTap,
-          scale: 0.96,
-          child: Container(
-            height: 60,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(28)),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 21, color: gc.text),
-                const SizedBox(width: 9),
-                Text(label, maxLines: 1, style: AppTheme.f(15.5, weight: FontWeight.w700, color: gc.text)),
-              ]),
+Widget _templateCard(
+    BuildContext context, GymColors gc, BuildContext sheet, ProgramTemplate template) {
+  return GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: () {
+      final made = fit.applyTemplate(template);
+      Navigator.pop(sheet);
+      if (made == 0 || !context.mounted) return;
+      showNotchToast(context, t.templateAdded(made),
+          subtitle: template.name, icon: PhosphorIconsFill.stack, accent: context.gc.sage);
+    },
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: gc.bgRaised2,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(color: gc.emberSoft, borderRadius: BorderRadius.circular(12)),
+            child: Icon(PhosphorIconsRegular.stack, size: 20, color: gc.ember),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(template.name,
+                    style: AppTheme.f(15, weight: FontWeight.w700, color: gc.text, letterSpacing: 0.5)),
+                const SizedBox(height: 2),
+                Text(t.templateBlurb(template.id),
+                    style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary, height: 1.35)),
+                const SizedBox(height: 4),
+                Text(t.dayCount(template.days.length),
+                    style: AppTheme.f(11, weight: FontWeight.w500, color: gc.textTertiary)),
+              ],
             ),
           ),
-        ),
-      );
+          const SizedBox(width: 8),
+          Icon(PhosphorIconsRegular.plus, size: 16, color: gc.textSecondary),
+        ],
+      ),
+    ),
+  );
 }
 
 void showTodayPlanMenu(BuildContext context, Routine r) {
@@ -1349,7 +637,7 @@ void showTodayPlanMenu(BuildContext context, Routine r) {
               OptionItem(fit.rotating ? t.planRotation : sentenceCase(t.weeklyPlan),
                   icon: PhosphorIconsRegular.listChecks, onTap: () {
                 Navigator.pop(sheet);
-                fit.goRoutines();
+                fit.goWeekPlan();
               }),
             ]),
           ],
@@ -1415,8 +703,9 @@ void showMoveDaySheet(BuildContext context, Routine r) {
   );
 }
 
-void showRoutineMenu(BuildContext context, Routine r) {
+void showRoutineMenu(BuildContext context, Routine r, {bool editing = false}) {
   final host = Navigator.of(context).context;
+  final own = const ['my-workout', 'routine-edit'].contains(fit.route) && fit.activeRoutineId == r.id;
   showAppSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -1428,10 +717,11 @@ void showRoutineMenu(BuildContext context, Routine r) {
             SheetTitle(fit.routineTitle(r), subtitle: t.exerciseCount(r.exerciseIds.length)),
             const SizedBox(height: 14),
             OptionGroup([
-              OptionItem(t.editEntry, icon: PhosphorIconsRegular.pencilSimple, onTap: () {
-                Navigator.pop(sheet);
-                fit.openRoutine(r.id);
-              }),
+              if (!editing)
+                OptionItem(t.editEntry, icon: PhosphorIconsRegular.pencilSimple, onTap: () {
+                  Navigator.pop(sheet);
+                  fit.openRoutine(r.id);
+                }),
               if (r.exerciseIds.isNotEmpty)
                 OptionItem(titleCase(t.startWorkout), icon: PhosphorIconsRegular.play, onTap: () {
                   Navigator.pop(sheet);
@@ -1446,10 +736,11 @@ void showRoutineMenu(BuildContext context, Routine r) {
                   Navigator.pop(sheet);
                   sharePlanPdf([r]);
                 }),
-              OptionItem(t.duplicateRoutine, icon: PhosphorIconsRegular.copy, onTap: () {
-                Navigator.pop(sheet);
-                fit.duplicateRoutine(r.id);
-              }),
+              if (!editing)
+                OptionItem(t.duplicateRoutine, icon: PhosphorIconsRegular.copy, onTap: () {
+                  Navigator.pop(sheet);
+                  fit.duplicateRoutine(r.id);
+                }),
               if (!r.archived && fit.routinesInGroup(r.group).length > 1)
                 OptionItem(t.routinesOrder, icon: PhosphorIconsRegular.arrowsDownUp, onTap: () {
                   Navigator.pop(sheet);
@@ -1460,6 +751,7 @@ void showRoutineMenu(BuildContext context, Routine r) {
                 Navigator.pop(sheet);
                 final undo = fit.archiveRoutine(r.id, !r.archived);
                 if (undo == null) return;
+                if (own) fit.popRoute(fallback: 'routines');
                 showNotchToast(
                   host,
                   t.routineArchived,
@@ -1470,17 +762,20 @@ void showRoutineMenu(BuildContext context, Routine r) {
                   duration: const Duration(milliseconds: 3600),
                 );
               }),
-              OptionItem(t.delete, icon: PhosphorIconsRegular.trash, danger: true, onTap: () async {
-                Navigator.pop(sheet);
-                final ok = await askConfirm(
-                  host,
-                  title: t.deleteRoutine,
-                  body: fit.routineTitle(r),
-                  confirmLabel: t.delete,
-                  danger: true,
-                );
-                if (ok) fit.deleteRoutine(r.id);
-              }),
+              if (!editing)
+                OptionItem(t.delete, icon: PhosphorIconsRegular.trash, danger: true, onTap: () async {
+                  Navigator.pop(sheet);
+                  final ok = await askConfirm(
+                    host,
+                    title: t.deleteRoutine,
+                    body: fit.routineTitle(r),
+                    confirmLabel: t.delete,
+                    danger: true,
+                  );
+                  if (!ok) return;
+                  fit.deleteRoutine(r.id);
+                  if (own) fit.popRoute(fallback: 'routines');
+                }),
             ]),
           ],
       );

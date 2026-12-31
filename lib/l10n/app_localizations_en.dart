@@ -60,7 +60,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startWorkout => 'START WORKOUT';
 
   @override
-  String get routines => 'MY WORKOUTS';
+  String get routines => 'CUSTOM WORKOUTS';
 
   @override
   String get tools => 'TOOLS';
@@ -544,7 +544,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeCardWeek => 'This week';
 
   @override
-  String get homeCardRoutines => 'My workouts';
+  String get homeCardRoutines => 'Custom workouts';
 
   @override
   String get homeCardRecommended => 'Suggested';
@@ -1560,9 +1560,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get planNothing => 'No exercise in that file matched your library';
 
   @override
-  String get planFailed => 'That file is not a workout we can read';
-
-  @override
   String get routineGroup => 'Group';
 
   @override
@@ -1639,7 +1636,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveAsRoutine => 'SAVE AS A WORKOUT';
 
   @override
-  String get savedAsRoutine => 'Saved in My workouts';
+  String get savedAsRoutine => 'Saved in Custom workouts';
 
   @override
   String get templates => 'Ready-made plans';
@@ -1711,9 +1708,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jumpSetLink => 'Make it a jump set';
-
-  @override
-  String get aiRoutine => 'Workout with AI';
 
   @override
   String aiMissing(int n) {
@@ -2114,7 +2108,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get useTheirScheduleHint => 'Replaces what you have on those days';
 
   @override
-  String get addToMyRoutines => 'Add to My workouts';
+  String get addToMyRoutines => 'Add to Custom workouts';
 
   @override
   String routinesAdded(int n) {
@@ -2131,16 +2125,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nothingToImport => 'Nothing here GymMane can import';
 
   @override
-  String get aiStepCopy => 'Copy your exercise list';
+  String get aiStepCopy => 'Copy the request';
 
   @override
   String get aiStepAsk => 'Paste it into any AI and say what you want';
-
-  @override
-  String get aiStepPaste => 'Paste the answer here';
-
-  @override
-  String get copyForAi => 'Copy for the AI';
 
   @override
   String get copiedDone => 'Copied';
@@ -3583,9 +3571,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get planRotation => 'Rotation';
 
   @override
-  String get rotationTitle => 'ROTATION';
-
-  @override
   String get rotationHint => 'What’s next follows your last workout, not the day.';
 
   @override
@@ -4428,10 +4413,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get circuits => 'Timed circuits';
 
   @override
-  String get circuitsHint => 'Work and rest by the clock';
+  String get newCircuit => 'New circuit';
 
   @override
-  String get newCircuit => 'New circuit';
+  String get newTimedCircuit => 'New timed circuit';
 
   @override
   String get editCircuit => 'Edit circuit';
@@ -4633,7 +4618,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearWorkoutsBody =>
-      'Your history and records go. My workouts, exercises, photos, nutrition and settings stay. Export a backup first if you might want them back.';
+      'Your history and records go. Custom workouts, exercises, photos, nutrition and settings stay. Export a backup first if you might want them back.';
 
   @override
   String get clearWorkoutsConfirm => 'Delete workouts';
@@ -6873,7 +6858,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get strainLevel5 => 'All out';
 
   @override
-  String get inYourRoutines => 'In My workouts';
+  String get inYourRoutines => 'In Custom workouts';
 
   @override
   String get progEffortCap => 'Max effort';
@@ -9236,7 +9221,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yourCourse => 'Your course';
 
   @override
-  String get myWorkouts => 'My workouts';
+  String get myWorkouts => 'Custom workouts';
 
   @override
   String hoursMinutes(int h, int m) {
@@ -9432,22 +9417,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get closeSearch => 'Close search';
 
   @override
-  String get makeOne => 'Make one';
+  String get createCustom => 'Create custom';
 
   @override
-  String get makeOneAi => 'Make one with AI';
+  String get generateWithAi => 'Generate with AI';
 
   @override
-  String get orPickOne => 'Or just pick one';
+  String get startNowTitle => 'Start right away';
 
   @override
   String get pickMuscles => 'Pick muscles';
 
   @override
-  String get moreWays => 'More';
+  String get whichExercises => 'Which exercises?';
 
   @override
-  String get importShort => 'Import';
+  String get nameIt => 'What’s it called?';
+
+  @override
+  String planOn(String day, String name) {
+    return '$day: $name';
+  }
+
+  @override
+  String get askAnyAi => 'Ask any AI';
+
+  @override
+  String get askAnyAiLine => 'It makes your workouts';
+
+  @override
+  String get aiStepBack => 'Come back with its answer';
+
+  @override
+  String get pasteAnswer => 'Paste its answer';
 
   @override
   String get yourWeek => 'Your week';

@@ -91,7 +91,7 @@ With reasons: [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md).
 
 1. **The check of the whole app** is done. What was found and fixed, and what could not be checked: [QA_REPORT.md](QA_REPORT.md).
 2. **The owner's own phone.** Prioritize the Galaxy S26+. GitHub emulators cannot verify the physical Mi Band or Samsung's background restrictions. Keep host and device observations separate.
-3. **Wishes on hold**, not to be started without a word: weekly recap with months and journal, vitamin pills, more exercises without equipment, the rest of "My workouts" in the new look.
+3. **Wishes on hold**, not to be started without a word: weekly recap with months and journal, vitamin pills, more exercises without equipment, the workout editor in the new look.
 4. **New fixes of the original project** after 2.10.0, if there are any: [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md) says how.
 
 ## 7. Your first hour

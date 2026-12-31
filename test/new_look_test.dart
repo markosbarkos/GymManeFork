@@ -244,7 +244,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('My workouts: a page for each, and a quick start on the tile', (tester) async {
+  testWidgets('Custom workouts: a page for each, and a quick start in the row', (tester) async {
     final r = routine('Pull', ['lBDjFxJ', bench]);
     fit.goRoutines();
     await open(tester);
@@ -344,6 +344,9 @@ void main() {
         'exercises',
         'progress',
         'routines',
+        'week-plan',
+        'make-workout',
+        'ai-plan',
         'my-workout',
         'preferences',
         'preferences/home',

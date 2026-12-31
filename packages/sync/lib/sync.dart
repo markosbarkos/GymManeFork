@@ -11,6 +11,7 @@ const Set<String> _localOnly = {
   'liveSpent',
   'livePaused',
   'recoveryLive',
+  'newWorkout',
   'alarmSound',
   'alarmSoundName',
   'notifSounds',

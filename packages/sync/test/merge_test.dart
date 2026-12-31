@@ -515,7 +515,7 @@ void _syncTests() {
     });
 
     test('the live workout never counts as a change to sync', () {
-      for (final k in ['live', 'liveStart', 'liveElapsed', 'livePaused', 'recoveryLive', 'hz', 'textSize']) {
+      for (final k in ['live', 'liveStart', 'liveElapsed', 'livePaused', 'recoveryLive', 'newWorkout', 'hz', 'textSize']) {
         expect(syncLocalOnly(k), isTrue, reason: k);
       }
       expect(syncLocalOnly('sessions'), isFalse);

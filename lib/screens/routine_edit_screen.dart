@@ -28,6 +28,7 @@ import 'circuit_screen.dart' show pickCircuitExercise;
 import 'exercises_screen.dart';
 import 'ladder_sheet.dart';
 import 'plan_import_sheet.dart';
+import 'routines_screen.dart' show showRoutineMenu;
 
 class RoutineEditScreen extends StatefulWidget {
   const RoutineEditScreen({super.key});
@@ -280,6 +281,21 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> with TapOnce {
               ),
             ),
           ),
+          if (routine.exerciseIds.isEmpty) ...[
+            const SizedBox(width: 4),
+            Semantics(
+              button: true,
+              label: t.moreOptions,
+              child: Pressable(
+                scale: 0.85,
+                onTap: () => showRoutineMenu(context, routine, editing: true),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+                  child: Icon(PhosphorIconsBold.dotsThree, size: 20, color: gc.textTertiary),
+                ),
+              ),
+            ),
+          ],
         ]),
         const SizedBox(height: 18),
         _colors(gc, routine),

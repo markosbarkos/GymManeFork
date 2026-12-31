@@ -284,11 +284,12 @@ void main() {
     fit.discardSession();
     fit.goRoutines();
     await wait(tester, 1);
-    final make = tester.getCenter(find.text(t.makeOne));
+    final depth = fit.routeDepth;
+    final make = tester.getCenter(find.bySemanticsLabel(t.createCustom));
     await tester.tapAt(make);
     await tester.tapAt(make);
     await wait(tester, 0.6);
-    expect((fit.routines.length, fit.route), (1, 'routine-edit'));
+    expect((fit.routines.length, fit.route, fit.routeDepth), (0, 'make-workout', depth + 1));
     await close(tester);
   });
 

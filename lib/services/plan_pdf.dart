@@ -215,7 +215,7 @@ class _PlanDoc {
     final minutes = routines.isEmpty ? 0 : (routines.fold<int>(0, (n, r) => n + _minutesOf(r)) / routines.length / 5).round() * 5;
     final stats = <(String, String)>[
       if (trainDays > 0) ('$trainDays', t.pdfStatDays),
-      if (week) ('${routines.length}', t.routines),
+      if (week) ('${routines.length}', t.reportWorkouts),
       ('$exercises', t.exercisesCaps),
       ('$sets', t.setsCaps),
       if (minutes > 0) ('$minutes', t.pdfStatMinutes),

@@ -1,6 +1,6 @@
 # Feature reference
 
-> Updated by Claude (QA audit) on 2026-12-31 for `next-update`, version 1.1.2+30.
+> Updated by Claude (QA audit) on 2026-12-31 for the update after 1.1.3 (section 8).
 
 What the app does today, how each part should behave, where it lives and what else to check when you change it. Labels in quotes are the words on the screen. File names without a folder are in `lib/screens/`.
 
@@ -21,7 +21,7 @@ No version has been tested by the developer on the owner's own phone. "Works" me
 flowchart TD
   INTRO[Introduction, 7 steps] --> HOME
   HOME[Home: today] --> COURSE[Your course]
-  HOME --> ROUT[My workouts]
+  HOME --> ROUT[Custom workouts]
   HOME --> PROG[Progress]
   HOME --> SET[Settings]
   HOME -->|Start| WORK[Workout]
@@ -51,7 +51,7 @@ The optional week row counts a past day with a workout even if a second routine 
 
 Tap the Home body map to open the logged workout when one is shown, or Recovery otherwise. The screen reader label includes the destination.
 
-- **What:** one big card for today, two doors under it ("Your course", "My workouts"), and in the top row Progress (with the streak) and Settings.
+- **What:** one big card for today, two doors under it ("Your course", "Custom workouts"), and in the top row Progress (with the streak) and Settings.
 - **The card** has one of ten states (`TodayKind` in `lib/state/today_state.dart`):
 
 | State | Shown when | Buttons |
@@ -69,7 +69,7 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 - "Yes" asks how hard: "Go easy", "Go normal", "A little harder". "Not yet" offers more hours, a rest day ("Still tired, rest until …"), another day, or "I'm sick, pause my course".
 - "Light week" stands on the card when today really has fewer sets than usual.
 - The card's middle is the moving drawing of the first exercise, or the body map with resting muscles. The small body map lights what the workout trains. A tap opens the list.
-- **More blocks** (week with day marks, Ready to train, today at a glance, this week, my workouts, activity, suggested exercises) exist and are **off by default**. They are turned on and sorted in Settings › Home › "Home cards". Keep them: the owner wants options kept.
+- **More blocks** (week with day marks, Ready to train, today at a glance, this week, custom workouts, activity, suggested exercises) exist and are **off by default**. They are turned on and sorted in Settings › Home › "Home cards". Keep them: the owner wants options kept.
 - **Inside:** `home_screen.dart`, `today_card.dart`, `today_state.dart`, `course_sheets.dart`. The order of priority is: parked, course, rest day, own plan, done, free.
 - **Tests:** `home`, `new_look`, `course`, `rotation`, `weekly_plan`.
 
@@ -88,8 +88,8 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 
 ## 5. Exercises (Works)
 
-- **The list:** 606 built-in exercises plus own ones. 17 of them are sports, they show an icon instead of a drawing and are used for cardio and workouts from the band. Search understands other names, typos and equipment. Filters: area (Push, Pull, Legs, Core), muscle, equipment, level, type, place, favourites, own, in My workouts, archived. Hold a filter to pin it to the bar.
-- **Pick several:** hold an exercise and it is picked, from then on a tap picks or takes away. A green tile with a check mark is picked, the stars are hidden meanwhile. The picks stay while searching, filtering and changing the area; an exercise made with "+" is picked too. The bottom bar becomes a bar with how many are picked, **Save**, **Play** and X (on the web it floats at the bottom of the page). Play starts them at once in the order they were picked, with the usual amounts. With a workout open the key is a plus: the new ones go into that workout behind the exercise that is on, and it goes on with the first of them; the small bar of the paused workout is hidden while picking and comes back right after. Save asks only for a name, with one filled in from the muscles ("Chest and triceps", "Push", "Full body"; "Cardio" when it is cardio only, beside other work cardio does not count; with a number if the name is taken), and puts them into the own workouts. Save, X, back, taking the last one away and leaving the page end it. A screen reader says "Pick several" for holding, and whether a tile is picked. Settings › Help explains it.
+- **The list:** 606 built-in exercises plus own ones. 17 of them are sports, they show an icon instead of a drawing and are used for cardio and workouts from the band. Search understands other names, typos and equipment. Filters: area (Push, Pull, Legs, Core), muscle, equipment, level, type, place, favourites, own, in Custom workouts, archived. Hold a filter to pin it to the bar.
+- **Pick several:** hold an exercise and it is picked, from then on a tap picks or takes away. A green tile with a check mark is picked, the stars are hidden meanwhile. The picks stay while searching, filtering and changing the area; an exercise made with "+" is picked too. The bottom bar becomes a bar with how many are picked, **Save**, **Play** and X (on the web it floats at the bottom of the page). Play starts them at once in the order they were picked, with the usual amounts. With a workout open the key is a plus: the new ones go into that workout behind the exercise that is on, and it goes on with the first of them; the small bar of the paused workout is hidden while picking and comes back right after. Save asks only for a name, with one filled in from the muscles ("Chest and triceps", "Push", "Full body"; "Cardio" when it is cardio only, beside other work cardio does not count; with a number if the name is taken), and puts them into Custom workouts. Save, X, back, taking the last one away and leaving the page end it. A screen reader says "Pick several" for holding, and whether a tile is picked. Settings › Help explains it.
 - **One exercise:** a page with the moving drawing, its muscle map and three buttons: "?" (three short steps, "More about it" for the full text), **play** (starts this exercise alone, or adds it to an open workout), and "+" (adds it to one of your workouts). The three dots hold sets or time, number of sets, reps or seconds, weight, rest, progress, notes, similar exercises, stopwatch and all settings of the exercise.
 - **The muscle map** has Most, Some and "A little". "A little" only appears where a study measured it (165 exercises). Tap a muscle to read its name and share.
 - **Own exercises:** name is enough. Muscle, equipment, level, how it is logged, steps, other names and an own picture, GIF or video are optional. Two exercises can be merged, one can be archived.
@@ -129,14 +129,18 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 - The watch still uses this older way of logging set by set.
 - **Tests:** `logged_edit`, `set_kinds`, `rpe`, `sided_volume`, `reps_only`.
 
-## 8. My workouts (Original, new look on the first page)
+## 8. Custom workouts (Works)
 
-- **What:** own routines, a week with a day for each, or a rotation (A, B, C). Groups, archive, supersets, rep ranges, rest per exercise, steps up to harder versions, backups for a busy machine.
-- **Ways to get one:** make it, "Make one with AI" (copy a text, paste the answer), 13 ready-made plans (`program_templates.dart`), import from another person's file, or a quick workout from Push, Pull, Legs, Core, picked muscles or picked exercises.
-- **Timed circuits** are a section at the bottom of the page (`CircuitSection` in `circuit_screen.dart`).
-- **Inside:** `routines_screen.dart`, `routine_edit_screen.dart`, `ladder_sheet.dart`, `plan_import_sheet.dart`, `ai_plan_screen.dart`, `routines_state.dart`, `circuit_state.dart`, `plan_share.dart`, `plan_pdf.dart`.
-- With a course running, the course owns Home. An own routine planned for a course rest day still shows up.
-- **Tests:** `routines`, `rotation`, `weekly_plan`, `routine_groups`, `supersets`, `level_up`, `plan_share`, `plan_import_export`, `circuit`, `program_templates`.
+- **What:** own workouts, a week with a day for each, or a rotation (A, B, C). Groups, archive, supersets, rep ranges, rest per exercise, steps up to harder versions, backups for a busy machine.
+- **The page:** two big tiles, **"Create custom"** on the left and **"Generate with AI"** on the right (with AI switched off only the first, full width). Under them, only when there is something: the row "Your week" or "Rotation" while a plan runs ("Today: Push", "2 of 4 · Next: Pull"), the own workouts as one quiet list (folders first), circuits, "Archived".
+- **A row:** play starts the workout with one tap. A tap on the row opens its page, holding it opens the same menu as the three dots there. A workout without exercises opens the editor, which then has three dots with share, order and archive. Archive and delete on such a page lead back to the list. The workout that is planned today says "Today".
+- **"Create custom"** leads like the introduction: 1 "Which exercises?", 2 "What’s it called?" with a name filled in from the muscles (`workoutNameFor`). No workout is made before the last step. Unfinished picks and a typed name wait for the next time, also after the app was closed (`newPicks`, `newName`); Save clears them. An own exercise made here stands first in the list. It ends on the page of the new workout, where the pencil opens the editor for sets, days, groups and everything else.
+- **"Generate with AI":** 1 "Ask any AI" copies the request, 2 "Paste its answer". Coming back with the answer copied fills it in by itself. The copied request is never taken for an answer. After an answer that did not work the main button says "Paste" again and the next one is read on return; the one that failed is not read twice. The three dots hold "Share as a file", "Choose file" and "See the format".
+- **The three dots** hold the rest: Push, Pull, Legs, Core, "Pick exercises", "Pick muscles", "Your week", 13 ready-made plans (`program_templates.dart`), "New timed circuit", "Import workouts", "Share my week".
+- **"Your week"** (`week-plan`) is its own page: fixed week or rotation, saved plans, share.
+- **Inside:** `routines_screen.dart`, `make_workout_screen.dart`, `week_plan_screen.dart`, `ai_plan_screen.dart`, `routine_edit_screen.dart`, `ladder_sheet.dart`, `plan_import_sheet.dart`, `circuit_screen.dart`, `routines_state.dart`, `circuit_state.dart`, `plan_share.dart`, `plan_pdf.dart`. In the code the page is still called `routines`.
+- With a course running, the course owns Home. An own workout planned for a course rest day still shows up.
+- **Tests:** `custom_workouts`, `routines`, `rotation`, `weekly_plan`, `routine_groups`, `supersets`, `level_up`, `plan_share`, `plan_import_export`, `circuit`, `program_templates`.
 
 ## 9. Health (Works)
 

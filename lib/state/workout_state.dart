@@ -125,6 +125,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     return [...all.where((e) => focus.contains(e.primary)), ...all.where((e) => !focus.contains(e.primary))];
   }
 
+  List<Exercise> get usualPicks => _usualPicks();
+
   bool suggests(String id) => !noSuggest.contains(id);
 
   void toggleSuggest(String id) {
@@ -332,36 +334,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
 
   void playChosen() => startWithExercises(sessionPicks.toList());
 
-  String get chosenName {
-    final count = <String, int>{};
-    var cardio = false;
-    for (final id in sessionPicks) {
-      final ex = exerciseById(id);
-      if (ex == null) continue;
-      if (isCardio(id)) {
-        cardio = true;
-      } else {
-        count[ex.primary] = (count[ex.primary] ?? 0) + 1;
-      }
-    }
-    final seat = {for (final (i, m) in count.keys.indexed) m: i};
-    final muscles = count.keys.toList()
-      ..sort((a, b) => count[a] == count[b] ? seat[a]!.compareTo(seat[b]!) : count[b]!.compareTo(count[a]!));
-    if (muscles.isEmpty && !cardio) return t.newRoutineName;
-    final family = {for (final m in muscles) muscleFamily(m)};
-    final name = muscles.isEmpty
-        ? t.cardioFocus
-        : muscles.length > 2 && family.length == 1
-            ? t.family(family.first)
-            : musclesTitle(muscles);
-    final taken = {for (final r in routines) r.name};
-    if (!taken.contains(name)) return name;
-    var n = 2;
-    while (taken.contains('$name $n')) {
-      n++;
-    }
-    return '$name $n';
-  }
+  String get chosenName => workoutNameFor(sessionPicks);
 
   String saveChosen(String name) {
     final ids = [for (final id in sessionPicks) if (exerciseById(id) != null) id];

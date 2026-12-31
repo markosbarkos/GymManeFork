@@ -85,9 +85,9 @@ Pills next to the vitamins from food. No details were agreed. Powders and other 
 
 91 were added in 1.0.5. The owner said that this is enough for now and that it can grow later. Each needs a drawing.
 
-### 6.4 The rest of "My workouts" in the new look (on hold)
+### 6.4 The workout editor in the new look (on hold)
 
-The first page has it. The editor, plan sharing and AI pages still have the older look. The feature itself stays.
+Custom workouts, its two ways to a new workout and the AI page have it. The editor, the week with its rotation and the import sheet still use older parts. The feature itself stays.
 
 ### 6.5 Pairing the band with GymMane itself (only an idea)
 

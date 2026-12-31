@@ -83,6 +83,35 @@ mixin RoutinesState on FitCore, LibraryState {
 
   void goRoutines() => pushRoute('routines');
 
+  void goWeekPlan() => pushRoute('week-plan');
+
+  void goMakeWorkout() => pushRoute('make-workout');
+
+  final List<String> newPicks = [];
+
+  String newName = '';
+
+  void resumeNewWorkout() {
+    newPicks.removeWhere((id) => exerciseById(id) == null);
+    if (newPicks.isEmpty) newName = '';
+  }
+
+  void keepNewWorkout(List<String> ids, String name) {
+    newPicks
+      ..clear()
+      ..addAll(ids);
+    newName = name;
+    _persist();
+  }
+
+  void _loadNewWorkout(Object? kept) {
+    final (ids, name) = kept is Map ? (kept['ids'], kept['name']) : (null, null);
+    newPicks
+      ..clear()
+      ..addAll([if (ids is List) ...ids.whereType<String>().toSet()]);
+    newName = name is String ? name : '';
+  }
+
   void goAiPlan() => pushRoute('ai-plan');
 
   void backFromAiPlan() => popRoute(fallback: 'routines');
@@ -1193,8 +1222,47 @@ mixin RoutinesState on FitCore, LibraryState {
     notifyListeners();
   }
 
-  void makeRoutine() {
-    if (route != 'routine-edit') openRoutine(createRoutine());
+  String workoutNameFor(Iterable<String> ids) {
+    final count = <String, int>{};
+    var cardio = false;
+    for (final id in ids) {
+      final ex = exerciseById(id);
+      if (ex == null) continue;
+      if (isCardio(id)) {
+        cardio = true;
+      } else {
+        count[ex.primary] = (count[ex.primary] ?? 0) + 1;
+      }
+    }
+    final seat = {for (final (i, m) in count.keys.indexed) m: i};
+    final muscles = count.keys.toList()
+      ..sort((a, b) => count[a] == count[b] ? seat[a]!.compareTo(seat[b]!) : count[b]!.compareTo(count[a]!));
+    if (muscles.isEmpty && !cardio) return t.newRoutineName;
+    final family = {for (final m in muscles) muscleFamily(m)};
+    final name = muscles.isEmpty
+        ? t.cardioFocus
+        : muscles.length > 2 && family.length == 1
+            ? t.family(family.first)
+            : musclesTitle(muscles);
+    final taken = {for (final r in routines) r.name};
+    if (!taken.contains(name)) return name;
+    var n = 2;
+    while (taken.contains('$name $n')) {
+      n++;
+    }
+    return '$name $n';
+  }
+
+  void finishMakeWorkout(List<String> ids, String name) {
+    if (route != 'make-workout' || ids.isEmpty) return;
+    final id = createRoutine(name.trim().isEmpty ? workoutNameFor(ids) : name);
+    for (final ex in ids) {
+      addRoutineSlot(id, ex);
+    }
+    keepNewWorkout(const [], '');
+    persistNow();
+    _stepBack('routines');
+    openMyWorkout(id);
   }
 
   void openRoutine(String id) {

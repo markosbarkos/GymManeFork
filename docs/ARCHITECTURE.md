@@ -84,10 +84,10 @@ Rules that can be tested alone live in `lib/services/` and `lib/models/` as plai
 ## 4. Navigation
 
 - `fit.route` names the page, `AppShell._screen()` maps it to a widget. Tabs: `home`, `exercises`, `health`, `nutrition` (`FitCore.tabs`).
-- Other routes: `progress`, `train`, `session`, `exercise-detail`, `settings` (this is the **profile** page), `preferences` (this is **Settings**), `preferences/<general|training|alerts|home|data>`, `about`, `moments`, `passes`, `routines`, `ai-plan`, `routine-edit`, `my-workout`, `places`, `timeline`, `compare`, `history`, `workout`, `recovery`, `ready`, `course`, `make-course`, `setup/<step>`.
+- Other routes: `progress`, `train`, `session`, `exercise-detail`, `settings` (this is the **profile** page), `preferences` (this is **Settings**), `preferences/<general|training|alerts|home|data>`, `about`, `moments`, `passes`, `routines` (**Custom workouts**), `make-workout`, `ai-plan`, `week-plan`, `routine-edit`, `my-workout`, `places`, `timeline`, `compare`, `history`, `workout`, `recovery`, `ready`, `course`, `make-course`, `setup/<step>`.
 - `pushRoute(r)` opens a page and remembers the last one with its `PageStorageBucket`, so back returns to the same page **at the same scroll position**. `popRoute()` goes back. `_openTab` switches tabs without piling up duplicates. At most 24 entries are kept.
 - A page that shows an object (an exercise, a routine, a logged workout, a month) also stores that object: `pageOf(route)` and `pageBack(route, of)` in `fit_state.dart`. If the object is gone, that entry is skipped.
-- Android back: `PopScope` in `app_shell.dart`. A running workout is paused and parked. A finished one is saved. Then the setup page's own back, then `fit.handleBack()`. On Home with an empty stack the app closes.
+- Android back: `PopScope` in `app_shell.dart`. A running workout is paused and parked. A finished one is saved. Then the own back of a page with steps (`setupBack`: introduction, `make-workout`, `ai-plan`), then `fit.handleBack()`. On Home with an empty stack the app closes.
 - Sheets and dialogs are real routes on the root `Navigator` (`showAppSheet`, `showAppDialog` in `lib/widgets/glass.dart`).
 
 **To add a page:** add the route in `_screen()`, a `go…()` in the right mixin that calls `pushRoute`, a title in `_compactTitle()` if the page scrolls, and `pageOf`/`pageBack` if it depends on an object.
