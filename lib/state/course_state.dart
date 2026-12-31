@@ -25,6 +25,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   static const _noStrength = {'cardio', 'stretch', 'sport'};
   static const _twoDays = 48;
   static const _lightRest = 0.6;
+  static const _mostRest = 0.8;
   static const _barSlack = 1.1;
 
   static const _slots = {
@@ -523,15 +524,19 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   static final Set<String> _mainMuscles = {for (final all in _bigMuscles.values) ...all};
 
-  bool _nearlyFresh(Exercise e, Map<String, double> tired) {
+  int? _setsLessWhenNearlyFresh(Exercise e, Map<String, double> tired) {
     final now = DateTime.now();
-    return muscleShares(e).entries.every(
-              (m) => (tired[m.key] ?? 0) + kJustRight * _lightRest * m.value <= kCourseLimit,
-            ) &&
-        !sessions.any((s) =>
+    bool room(double part) => muscleShares(e)
+        .entries
+        .every((m) => (tired[m.key] ?? 0) + kJustRight * part * m.value <= kCourseLimit);
+    if (!room(_lightRest) ||
+        sessions.any((s) =>
             now.difference(s.date).inHours < _twoDays &&
             s.exercises.any((x) =>
-                x.workingSets.isNotEmpty && (muscleShares(exerciseById(x.id) ?? e)[e.primary] ?? 0) >= kSome));
+                x.workingSets.isNotEmpty && (muscleShares(exerciseById(x.id) ?? e)[e.primary] ?? 0) >= kSome))) {
+      return null;
+    }
+    return room(_mostRest) ? 0 : 1;
   }
 
   Exercise? _instead(Exercise e, CourseStep s, Set<String> not, Map<String, double> tired, Map<String, double> planned,
@@ -564,9 +569,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       if (taken.contains(e.id)) e = base;
       if (taken.contains(e.id)) return false;
       if (!_fresh(e, left)) {
-        if (seconds != null && _nearlyFresh(e, left)) {
-          many = math.max(1, s.sets - 1);
-        } else {
+        final less = seconds == null ? null : _setsLessWhenNearlyFresh(e, left);
+        if (less == 1) many = math.max(1, s.sets - 1);
+        if (less == null) {
           final other = to == small ? null : _instead(e, s, taken, left, planned, main: seconds != null);
           if (other == null) return false;
           own = other.id;
