@@ -7,6 +7,14 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ---
 
+## 2026-12-31 · version 1.1.1+29 · Claude (QA audit), work in progress
+
+A second, deeper bug hunt by several agents, each with its own part of the app. The fixes of the first round are joined here. **Not ready for the phone yet:** a second round checks them at this moment. The full list follows with the last entry of this work.
+
+- Profile: the picture stays in its place when the page is pulled down. "Copy request" is no longer half grey.
+- The shake builder and the shake recipes open smoothly.
+- Workouts, food, backups, sync, double taps and memory: many smaller faults, each with its own test.
+
 ## 2026-12-31 · version 1.1.1+29 · Claude (QA audit)
 
 Only documents. New on the list for the next update: the shake builder and the shake recipes lag when they open (item 22 in [`docs/NEXT_UPDATES.md`](docs/NEXT_UPDATES.md)).
