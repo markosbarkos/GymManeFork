@@ -194,6 +194,24 @@ void main() {
       expect(fit.places.any((p) => p.id == old), isTrue, reason: 'a place of yours is never thrown away');
     });
 
+    test('QA-165 taking a place away and back by mistake keeps its dumbbells, plates and bar', () {
+      fit.toggleSpot('home');
+      final id = fit.places.single.id;
+      fit
+        ..toggleDumbbell(id, 10)
+        ..toggleDumbbell(id, 20)
+        ..setPlatePairs(id, 5, 2)
+        ..setPlaceBar(id, 15)
+        ..toggleItem('home', 'band')
+        ..toggleSpot('home');
+      expect((fit.places.length, fit.activePlaceId), (0, ''));
+      fit.toggleSpot('home');
+      final p = fit.places.single;
+      expect((p.id, p.bar, fit.activePlaceId), (id, 15.0, id));
+      expect((p.dumbbells.length, p.plates[5]), (2, 2));
+      expect(p.equipment, contains('Band'));
+    });
+
     test('it all comes back from a copy', () {
       fit.toggleSpot('home');
       fit.toggleItem('home', 'kettle');

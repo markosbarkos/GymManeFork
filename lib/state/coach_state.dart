@@ -4,6 +4,7 @@ mixin CoachState on FitCore, ToolsState, LibraryState, SettingsState, PlacesStat
   FreeWeek freeWeek = const FreeWeek();
   final Map<String, Set<String>> gear = {};
   final Map<String, Set<String>> _gearBefore = {};
+  final Map<String, GymPlace> _placesBefore = {};
   final Set<String> _madePlaces = {};
 
   List<String> get spots => [
@@ -43,6 +44,7 @@ mixin CoachState on FitCore, ToolsState, LibraryState, SettingsState, PlacesStat
     freeWeek = FreeWeek.fromJson(j['free']);
     final kept = j['gear'] is Map ? j['gear'] as Map : const {};
     _gearBefore.clear();
+    _placesBefore.clear();
     gear
       ..clear()
       ..addAll({
@@ -97,14 +99,20 @@ mixin CoachState on FitCore, ToolsState, LibraryState, SettingsState, PlacesStat
       ];
 
   void _savePlaces() {
-    places.removeWhere((p) => _madePlaces.contains(p.id) && !gear.containsKey(p.kind));
+    places.removeWhere((p) {
+      final off = _madePlaces.contains(p.id) && !gear.containsKey(p.kind);
+      if (off && p.kind != null) _placesBefore[p.kind!] = p;
+      return off;
+    });
     if (activePlace == null) activePlaceId = '';
     for (final spot in spots) {
       final equipment = gearOfItems(gear[spot]!);
       final name = t.placePresetName(spot);
       final at = places.indexWhere((p) => p.kind == spot || p.kind == null && p.name == name);
       if (at < 0) {
-        final id = addPlace(name, equipment: equipment, kind: spot);
+        final kept = _placesBefore.remove(spot);
+        if (kept != null) places.add(kept.copyWith(equipment: equipment));
+        final id = kept?.id ?? addPlace(name, equipment: equipment, kind: spot);
         _madePlaces.add(id);
         if (activePlaceId.isEmpty) activePlaceId = id;
       } else {
