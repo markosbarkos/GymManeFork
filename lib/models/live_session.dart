@@ -125,12 +125,15 @@ class SessionExercise {
 enum EndWhy { hard, time, sick, just }
 
 class CourseRun {
-  CourseRun(this.step, this.sets, this.day, {Map<String, String>? bases}) : bases = {...?bases};
+  CourseRun(this.step, this.sets, this.day, {Map<String, String>? bases, Map<String, double>? kg})
+      : bases = {...?bases},
+        kg = {...?kg};
 
   final int step;
   final int sets;
   final DateTime day;
   final Map<String, String> bases;
+  final Map<String, double> kg;
   final Map<String, int> tough = {};
   int rests = 0;
   int cuts = 0;
@@ -141,6 +144,7 @@ class CourseRun {
         'n': sets,
         'd': day.toIso8601String(),
         'b': bases,
+        if (kg.isNotEmpty) 'kg': kg,
         if (tough.isNotEmpty) 't': tough,
         if (rests > 0) 'r': rests,
         if (cuts > 0) 'c': cuts,
@@ -152,11 +156,15 @@ class CourseRun {
     final day = DateTime.tryParse('${raw['d']}');
     if (day == null) return null;
     int n(String k) => raw[k] is num ? (raw[k] as num).toInt() : 0;
-    final bases = raw['b'], tough = raw['t'];
+    final bases = raw['b'], kg = raw['kg'], tough = raw['t'];
     return CourseRun(n('s'), n('n'), day, bases: {
       if (bases is Map)
         for (final e in bases.entries)
           if (e.key is String && e.value is String) e.key as String: e.value as String,
+    }, kg: {
+      if (kg is Map)
+        for (final MapEntry(:key, :value) in kg.entries)
+          if (key is String && value is num && value.isFinite) key: value.toDouble(),
     })
       ..rests = n('r')
       ..cuts = n('c')

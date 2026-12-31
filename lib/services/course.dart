@@ -38,6 +38,8 @@ const _easeStays = 0.9;
 const _easeLeast = 0.25;
 const _leastSkill = 0.7;
 const _softMost = 20;
+const _ownedMost = 60;
+const _ownedReps = 30;
 const _softFor = Duration(hours: 12);
 const kCourseLongSide = 45;
 const kUnderweight = 18.5;
@@ -46,6 +48,7 @@ const kObese = 30.0;
 const kCourseMid = 40;
 const kCourseOld = 65;
 const kNextMost = 9;
+const kOwnedDays = 84;
 const _logMost = 400;
 const _stepMost = 100000;
 const _workoutNotes = {'step', 'stay', 'good', 'balance'};
@@ -200,6 +203,8 @@ double hardnessToday({required double own, required num seconds, required int se
 
 double _nine(double v) => (v * 1e9).roundToDouble() / 1e9;
 
+typedef CourseOwned = ({double kg, int reps, DateTime at, String spot});
+
 class CourseEase {
   const CourseEase(this.from, this.by, {this.steps});
 
@@ -262,6 +267,7 @@ class Course {
   final Set<String> learned = {};
   final Map<String, (DateTime, int)> short = {};
   final Map<CourseSlot, (int, int)> down = {};
+  final Map<String, CourseOwned> owned = {};
   final List<int> felts = [];
   final List<DateTime> soft = [];
   DateTime? exact;
@@ -574,6 +580,13 @@ class Course {
     shifts.removeWhere((s) => !identical(s, next) && waits.contains(s));
   }
 
+  void owns(String id, CourseOwned most) {
+    owned
+      ..remove(id)
+      ..[id] = most;
+    if (owned.length > _ownedMost) owned.remove(owned.keys.first);
+  }
+
   static int _farGone(int days) => days <= 7 ? 0 : (days <= 28 ? 1 : (days <= 90 ? 2 : 3));
 
   void missed(int days, DateTime now) {
@@ -616,6 +629,7 @@ class Course {
     if (ahead(askAt)) askAt = null;
     if (up?.isAfter(soon) ?? false) up = now;
     if (sick?.isAfter(soon) ?? false) sick = now;
+    owned.removeWhere((_, most) => most.at.isAfter(soon));
   }
 
   void _undoAhead(DateTime soon) {
@@ -664,6 +678,10 @@ class Course {
         if (short.isNotEmpty)
           'short': {for (final MapEntry(key: id, value: (at, times)) in short.entries) id: [at.toIso8601String(), times]},
         if (down.isNotEmpty) 'down': {for (final MapEntry(key: s, value: (n, rung)) in down.entries) s.name: [n, rung]},
+        if (owned.isNotEmpty)
+          'owned': {
+            for (final MapEntry(key: id, value: o) in owned.entries) id: [o.kg, o.reps, o.at.toIso8601String(), o.spot],
+          },
         if (felts.isNotEmpty) 'felt': felts,
         if (soft.isNotEmpty) 'soft': [for (final t in soft) t.toIso8601String()],
         if (left.isNotEmpty) 'left': left,
@@ -771,6 +789,13 @@ class Course {
       final slot = CourseSlot.values.where((s) => s.name == key).firstOrNull;
       if (slot == null || value is! List || value.length != 2) continue;
       course.down[slot] = (math.min(whole(value[0]), course.count + kDownWorkouts), whole(value[1]).clamp(0, kCourseRungs - 1));
+    }
+    for (final MapEntry(:key, :value) in map('owned').entries.take(_ownedMost)) {
+      if (key is! String || value is! List || value.length != 4) continue;
+      final [kg, reps, on, spot] = value;
+      final at = DateTime.tryParse('$on');
+      if (kg is! num || !kg.isFinite || kg <= 0 || at == null || !at.isBefore(latest) || spot is! String) continue;
+      course.owned[key] = (kg: math.min(1000.0, kg.toDouble()), reps: whole(reps).clamp(0, _ownedReps), at: at, spot: spot);
     }
     course.soft.addAll([for (final t in list('soft')) ?DateTime.tryParse('$t')].take(_softMost));
     course.felts.addAll([for (final f in list('felt')) if (f is num && f.isFinite) f.toInt().clamp(-1, 1)].take(3));
