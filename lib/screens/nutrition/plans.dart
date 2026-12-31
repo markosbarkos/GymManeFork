@@ -296,9 +296,7 @@ class _PlanEditorState extends State<_PlanEditor> {
       });
 
   void _edit(FoodEntry e) {
-    final food = fit.foodById(e.foodId);
-    if (food == null) return;
-    showLogFoodSheet(context, food, e.meal, initial: e, onPick: (n) {
+    showLogFoodSheet(context, _foodOf(e), e.meal, initial: e, onPick: (n) {
       if (!mounted) return;
       _setItems([for (final x in _plan.items) x.id == e.id ? n.copyWith(id: e.id, meal: e.meal) : x]);
     });

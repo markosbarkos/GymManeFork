@@ -1088,6 +1088,18 @@ Future<bool?> showLogFoodSheet(BuildContext context, FoodItem food, Meal meal,
         {ValueChanged<FoodEntry>? onPick, FoodEntry? initial}) =>
     _sheet<bool>(context, (_) => _LogFoodSheet(food: food, meal: meal, onPick: onPick, initial: initial));
 
+FoodItem _foodOf(FoodEntry e) =>
+    fit.foodById(e.foodId) ??
+    FoodItem(
+      id: e.foodId,
+      name: e.name,
+      grams: e.grams,
+      liquid: e.liquid,
+      cookedYield: e.cooked,
+      macros: e.per,
+      water: e.water,
+    );
+
 class _AmountDial extends StatelessWidget {
   const _AmountDial({
     required this.value,

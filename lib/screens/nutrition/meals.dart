@@ -305,9 +305,7 @@ class _RecipeSheetState extends State<_RecipeSheet> {
 
   void _edit(int i) {
     final e = _items[i];
-    final food = fit.foodById(e.foodId);
-    if (food == null) return;
-    showLogFoodSheet(context, food, _meal, initial: e, onPick: (n) {
+    showLogFoodSheet(context, _foodOf(e), _meal, initial: e, onPick: (n) {
       if (!mounted) return;
       _set([..._items]..[i] = n.copyWith(id: e.id));
     });
@@ -725,9 +723,7 @@ class _DishEditorState extends State<_DishEditor> {
 
   void _edit(int i) {
     final e = _items[i];
-    final food = fit.foodById(e.foodId);
-    if (food == null) return;
-    showLogFoodSheet(context, food, widget.meal, initial: e, onPick: (n) {
+    showLogFoodSheet(context, _foodOf(e), widget.meal, initial: e, onPick: (n) {
       if (mounted) _set([..._items]..[i] = n.copyWith(id: e.id));
     });
   }

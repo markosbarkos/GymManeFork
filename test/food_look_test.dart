@@ -391,6 +391,35 @@ void main() {
       });
     }
 
+    testWidgets('QA-089m the amount of a food that is in no list can be changed in a dish and a plan', (tester) async {
+      final now = DateTime.now();
+      final dip = FoodEntry(
+          id: 'x', at: now, meal: Meal.lunch, name: 'House dip', grams: 30, per: const Macros(kcal: 168, fat: 18, guess: true));
+      final snack = FoodEntry(id: 'y', at: now, meal: Meal.lunch, name: 'Snack', per: const Macros(kcal: 100));
+      final r = fit.saveRecipe('Plate', [dip, snack])!;
+      await open(tester, phone, (c) => showRecipeSheet(c, r, Meal.lunch));
+      await press(tester, find.text('House dip'));
+      await typeAmount(tester, '60');
+      await press(tester, find.byType(PrimaryButton));
+      await press(tester, find.text('Snack'));
+      await typeAmount(tester, '2');
+      await press(tester, find.byType(PrimaryButton));
+      final items = fit.recipes.single.items;
+      expect([for (final e in items) (e.name, e.totalGrams.round(), e.total.kcal.round())],
+          [('House dip', 60, 336), ('Snack', 0, 200)]);
+      expect(items.first.per.guess, isTrue);
+      await leave(tester);
+
+      final plan = fit.saveMealPlan(MealPlan(id: '', name: 'P', items: [dip]), {1});
+      await open(tester, phone, (c) => showMealPlanEditor(c, plan: plan));
+      await press(tester, find.text('House dip'));
+      await typeAmount(tester, '15');
+      await press(tester, find.byType(PrimaryButton));
+      await press(tester, find.byType(PrimaryButton));
+      expect(fit.mealPlans.single.items.single.total.kcal, closeTo(84, 0.01));
+      await leave(tester);
+    });
+
     testWidgets('QA-089c a portion for the last day that can be picked shows that day', (tester) async {
       final b = fit.saveBatch(name: 'Chili', items: [fit.entryFor(food('rice'), servings: 10)])!;
       final last = shiftDays(todayDate(), 7);

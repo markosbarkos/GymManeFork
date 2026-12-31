@@ -484,6 +484,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   bool exactGrams(String foodId) => exactFoods.isNotEmpty && foodId.isNotEmpty && exactFoods.contains(_exactKey(foodId));
 
   void setExactGrams(String foodId, bool on) {
+    if (foodId.isEmpty) return;
     final key = _exactKey(foodId);
     on ? exactFoods.add(key) : exactFoods.remove(key);
     _persist();
