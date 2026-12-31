@@ -244,6 +244,43 @@ void main() {
       expect(alive, isEmpty);
     });
 
+    testWidgets('QA-143 a cut that ends under another page can be made again', (tester) async {
+      await crop(tester, 900, 600);
+      await tester.tap(find.text('Use'));
+      await tester.pump();
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(nav.push(PageRouteBuilder<void>(opaque: false, pageBuilder: (_, _, _) => const Text('above'))));
+      await settle(tester, real: true);
+      await settle(tester);
+      expect(find.text('above'), findsOneWidget);
+      nav.pop();
+      await settle(tester);
+      expect(out, 'open');
+      await tester.tap(find.text('Use'));
+      await until(tester, () => out != 'open');
+      await settle(tester);
+      expect(out, isA<Uint8List>());
+      expect(alive, isEmpty);
+    });
+
+    testWidgets('QA-150 a line drawn after Done is neither in the sticker nor in its saved outline', (tester) async {
+      final path = await photo(tester, 300, 260);
+      final below = await home(tester);
+      final draft = (await tester.runAsync(() => prepareCutout(File(path).readAsBytesSync())))!;
+      ({Uint8List png, Uint8List mask})? got;
+      unawaited(showCutoutEditor(below, draft).then((v) => got = v));
+      await until(tester, () => board.evaluate().isNotEmpty);
+      await settle(tester);
+      await tester.tap(find.text('Done'));
+      await tester.pump();
+      await tester.timedDragFrom(
+          tester.getCenter(board) - const Offset(60, 0), const Offset(120, 0), const Duration(milliseconds: 100));
+      await until(tester, () => got != null);
+      await settle(tester);
+      expect(got!.mask, draft.mask);
+      expect(alive, isEmpty);
+    });
+
     testWidgets('QA-145b a line drawn while a tap is worked out stays visible', (tester) async {
       final path = await photo(tester, 300, 260);
       final below = await home(tester);

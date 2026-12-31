@@ -78,6 +78,14 @@ void main() {
       expect(calls.last, 'stop');
     });
 
+    test('QA-140 starts for a new workout although the last one ended before its start was sent', () async {
+      final first = sync(Object(), live: true), ended = sync(null, live: false);
+      final second = sync(Object(), live: true);
+      await Future.wait([first, ended, second]);
+      expect(calls.where((c) => c == 'start').length, 1);
+      expect(calls.last, 'start');
+    });
+
     test('QA-140 a beat that arrives after the end is not shown', () async {
       Future<void> beat() => messenger.handlePlatformMessage(
           channel.name, channel.codec.encodeMethodCall(const MethodCall('bpm', 99)), (_) {});

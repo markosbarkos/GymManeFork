@@ -130,7 +130,11 @@ class _PhotoCropState extends State<_PhotoCrop> {
     if (_busy) return;
     setState(() => _busy = true);
     final png = await cropToPng(_image, _crop);
-    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
+    if (!mounted) return;
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      setState(() => _busy = false);
+      return;
+    }
     HapticFeedback.mediumImpact();
     Navigator.of(context).pop(png);
   }
