@@ -1009,6 +1009,83 @@ void main() {
       expect((fit.session, fit.sessions.length, fit.course!.count), (null, 1, 1));
     });
 
+    test('QA-200 "Keep training" goes on when a folder sync or a restore comes in between', () {
+      fit
+        ..finishSetup()
+        ..startCourse();
+      walk();
+      fit
+        ..continueSession()
+        ..addExerciseToSession('jump-rope');
+      tick(30);
+      fit.toggleSessionPause();
+      final live = fit.session!;
+      Map<String, dynamic> copy() => jsonDecode(jsonEncode(fit.backupState())) as Map<String, dynamic>;
+      final sets = live.exercises.fold<int>(0, (n, e) => n + e.sets.where((x) => x.done).length);
+      expect(sets, greaterThan(4));
+      fit.applyBackup(copy());
+      expect((identical(fit.session, live), fit.route, fit.sessions.length), (true, 'session', 0));
+      fit.parkSession();
+      fit.applyBackup(copy());
+      expect((identical(fit.session, live), fit.sessions.length, fit.toJson().containsKey('live')), (true, 0, true));
+      fit
+        ..resumeSession()
+        ..endGuide(EndWhy.just)
+        ..saveAndExit();
+      expect((fit.sessions.length, fit.sessions.single.course, fit.course!.count), (1, 1, 1));
+      expect(fit.sessions.single.exercises.length, 6);
+    });
+
+    test('QA-200b a backup of the end of a workout, restored while you keep training, does not double it', () {
+      fit
+        ..finishSetup()
+        ..startCourse();
+      walk();
+      final asked = jsonDecode(jsonEncode(fit.backupState())) as Map<String, dynamic>;
+      fit
+        ..continueSession()
+        ..addExerciseToSession('jump-rope');
+      tick(30);
+      fit
+        ..parkSession()
+        ..applyBackup(asked);
+      expect((fit.midWorkout, fit.sessions.length), (true, 1));
+      fit
+        ..resumeSession()
+        ..endGuide(EndWhy.just)
+        ..saveAndExit();
+      expect((fit.sessions.length, fit.sessions.single.exercises.length, fit.course!.count), (1, 6, 1));
+    });
+
+    test('QA-201 "How was it?" answered on another device closes here and counts once', () {
+      fit
+        ..finishSetup()
+        ..startCourse();
+      walk();
+      Map<String, dynamic> copy() => jsonDecode(jsonEncode(fit.backupState())) as Map<String, dynamic>;
+      final asked = copy();
+      fit.courseAnswer(1);
+      final answered = copy(), right = jsonEncode(fit.course!.toJson());
+      fit.resetAllData();
+      fit.applyBackup(asked);
+      expect((fit.isSessionComplete, fit.course!.count), (true, 0));
+      fit.applyBackup(answered);
+      expect((fit.session, fit.filedSession, fit.route), (null, null, 'home'));
+      expect((fit.sessions.length, fit.sessions.single.felt, jsonEncode(fit.course!.toJson())), (1, 1, right));
+
+      fit.resetAllData();
+      fit.applyBackup(asked);
+      final other = copy();
+      (other['course'] as Map)
+        ..remove('open')
+        ..['spot'] = 'home';
+      fit.applyBackup(other);
+      expect((fit.isSessionComplete, fit.course!.count), (true, 0), reason: 'nobody answered it yet');
+      expect(fit.course!.toJson().containsKey('open'), isTrue);
+      fit.courseAnswer(1);
+      expect((fit.session, fit.sessions.length, fit.course!.count), (null, 1, 1));
+    });
+
     test('QA-079b a workout started from a shortcut while "How was it?" is open does not lose the course workout', () {
       fit
         ..finishSetup()
