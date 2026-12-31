@@ -191,6 +191,15 @@ void main() {
     }
 
     Object? out;
+    final board = find.byWidgetPredicate((w) => w is CustomPaint && '${w.painter.runtimeType}' == '_CutoutPainter');
+
+    Future<void> until(WidgetTester tester, bool Function() done) async {
+      for (var i = 0; i < 200 && !done(); i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+      }
+      expect(done(), isTrue);
+    }
 
     Future<void> crop(WidgetTester tester, int w, int h) async {
       final path = await photo(tester, w, h);
@@ -198,8 +207,8 @@ void main() {
       out = 'open';
       await tester.runAsync(() async {
         unawaited(showPhotoCrop(below, path).then((v) => out = v));
-        await Future<void>.delayed(const Duration(milliseconds: 300));
       });
+      await until(tester, () => find.text('Use').evaluate().isNotEmpty);
       await settle(tester);
     }
 
@@ -222,7 +231,7 @@ void main() {
       final draft = (await tester.runAsync(() => prepareCutout(File(path).readAsBytesSync())))!;
       out = 'open';
       unawaited(showCutoutEditor(below, draft).then((v) => out = v));
-      await settle(tester, real: true);
+      await until(tester, () => board.evaluate().isNotEmpty);
       await settle(tester);
       await tester.tap(find.text('Done'));
       await tester.pump();
@@ -240,9 +249,8 @@ void main() {
       final below = await home(tester);
       final draft = (await tester.runAsync(() => prepareCutout(File(path).readAsBytesSync())))!;
       unawaited(showCutoutEditor(below, draft));
-      await settle(tester, real: true);
+      await until(tester, () => board.evaluate().isNotEmpty);
       await settle(tester);
-      final board = find.byWidgetPredicate((w) => w is CustomPaint && '${w.painter.runtimeType}' == '_CutoutPainter');
       int lines() => ((tester.widget<CustomPaint>(board).painter as dynamic).strokes as List).length;
       final middle = tester.getCenter(board);
       await tester.tapAt(middle);
@@ -256,8 +264,7 @@ void main() {
       await settle(tester, real: true);
       expect(lines(), 1);
       await finger.up();
-      await settle(tester, real: true);
-      expect(lines(), 0);
+      await until(tester, () => lines() == 0);
       await tester.binding.handlePopRoute();
       await settle(tester);
       expect(alive, isEmpty);
@@ -270,10 +277,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         expect(alive.values, [i.isEven ? '600x900' : '900x600']);
       }
-      await tester.runAsync(() async {
-        await tester.tap(find.text('Use'));
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-      });
+      await tester.tap(find.text('Use'));
+      await until(tester, () => out != 'open');
       await settle(tester);
       expect(out, isA<Uint8List>());
       expect(alive, isEmpty);
