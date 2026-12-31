@@ -404,6 +404,32 @@ void main() {
     }
   });
 
+  test('QA-119 a deleted band workout does not return through the other source', () async {
+    final at = day(1).add(const Duration(hours: 9));
+    rig.granted.add('workouts');
+    rig.health['workouts'] = (_) => [
+          [at.millisecondsSinceEpoch.toDouble(), at.add(const Duration(minutes: 30)).millisecondsSinceEpoch.toDouble(), 0],
+        ];
+    final x = FakeXiaomi(DateTime.now());
+    XiaomiCloud.web = x.send;
+    rig.keys = jsonEncode(x.keys.toJson());
+    await fit.startXiaomi();
+    await fit.setHcWorkouts(true);
+    await fit.refreshHealth();
+    await fit.syncHealthExtras();
+    expect(fit.sessions, hasLength(1));
+    fit.deleteSession(fit.sessions.single);
+    x.putSport('outdoor_running', at.add(const Duration(seconds: 130)), 28, {'calories': 300, 'distance': 5000});
+    await fit.refreshXiaomi(force: true);
+    await rig.settle();
+    expect(fit.xiaomi.workouts, hasLength(1));
+    expect(fit.sessions, isEmpty);
+    x.putSport('outdoor_running', at.add(const Duration(minutes: 40)), 20, {'calories': 200, 'distance': 3000});
+    await fit.refreshXiaomi(force: true);
+    await rig.settle();
+    expect(fit.sessions, hasLength(1), reason: 'a real second one still comes');
+  });
+
   group('Auto backup', () {
     final b = AutoBackup.instance;
     void put(String device, DateTime at, List<int> zip) =>

@@ -345,7 +345,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
 
   bool _newWorkout(DateTime start, DateTime end) {
     final minute = start.millisecondsSinceEpoch ~/ 60000;
-    if ([minute - 1, minute, minute + 1].any(hcSeenWorkouts.contains)) return false;
+    if (hcSeenWorkouts.any((m) => (m - minute).abs() * 60 < _shortest)) return false;
     hcSeenWorkouts.add(minute);
     final half = end.difference(start).inSeconds ~/ 2;
     return !sessions.any((s) {
