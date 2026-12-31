@@ -55,7 +55,7 @@ void _trained(String id, List<LoggedSet> sets, DateTime at, {int? felt, int? ste
 }
 
 CourseResult _said(int? answer, {Map<String, double> did = const {}}) =>
-    (answer: answer, share: 1, early: false, badNight: false, hungry: false, did: did);
+    (answer: answer, early: false, badNight: false, hungry: false, did: did);
 
 typedef _Did = ({double kg, int asked, int reps, int felt});
 
@@ -1015,7 +1015,7 @@ void main() {
         ..step = 23
         ..felts.addAll([-1, -1, 0]);
       for (var i = 0; i < 12; i++) {
-        c.finish((answer: 0, share: 1, early: false, badNight: false, hungry: hungry, did: const {}), pace: 1, now: _day);
+        c.finish((answer: 0, early: false, badNight: false, hungry: hungry, did: const {}), pace: 1, now: _day);
         expect(c.good, lessThan(c.needed(1)), reason: '$hungry $i');
       }
       expect(c.step, greaterThan(24), reason: 'a week with little food only holds it once per step');

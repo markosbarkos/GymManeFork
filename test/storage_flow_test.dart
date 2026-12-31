@@ -19,6 +19,7 @@ import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/media_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
+import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/services/rest_alarm.dart';
 import 'package:gymmane/services/xiaomi_cloud.dart';
 import 'package:gymmane/services/xiaomi_health.dart';
@@ -185,7 +186,8 @@ void main() {
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     ProgressReminder.instance.enabled = true;
-    addTearDown(() => ProgressReminder.instance.enabled = false);
+    TrainReminder.instance.enabled = true;
+    addTearDown(() => ProgressReminder.instance.enabled = TrainReminder.instance.enabled = false);
 
     final later = noon.add(const Duration(hours: 1));
     x.put('steps', later, {'steps': 500, 'time': later.millisecondsSinceEpoch ~/ 1000});
@@ -193,6 +195,8 @@ void main() {
     await BandJob.run();
     await rig.settle(500);
     expect(notices, isEmpty);
+    expect((ProgressReminder.instance.enabled, TrainReminder.instance.enabled), (false, false),
+        reason: 'QA-407 the hourly job leaves the planned reminders alone');
     expect(rig.saves, saves);
     expect(jsonEncode(rig.disk), jsonEncode(disk));
     final inbox = File('${rig.dir.path}/xiaomi_inbox.json');

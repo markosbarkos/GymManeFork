@@ -16,8 +16,8 @@ import 'package:gymmane/state/fit_state.dart';
 
 final _noon = DateTime(2026, 6, 15, 12);
 
-CourseResult result({int? answer = 0, double share = 1, bool early = false, bool badNight = false, bool hungry = false, Map<String, double> did = const {}}) =>
-    (answer: answer, share: share, early: early, badNight: badNight, hungry: hungry, did: did);
+CourseResult result({int? answer = 0, bool early = false, bool badNight = false, bool hungry = false, Map<String, double> did = const {}}) =>
+    (answer: answer, early: early, badNight: badNight, hungry: hungry, did: did);
 
 Course fresh() => Course(made: _noon);
 
@@ -217,7 +217,7 @@ void main() {
       final c = fresh()
         ..finish(result(answer: -1), pace: 1, now: _noon)
         ..finish(result(early: true), pace: 1, now: _noon)
-        ..finish(result(share: 0.7), pace: 1, now: _noon);
+        ..finish(result(early: true), pace: 1, now: _noon);
       expect((c.step, c.good), (1, 0));
       c.finish(result(answer: 1), pace: 1, now: _noon);
       expect((c.good, c.needed(1)), (1, 2));
@@ -267,7 +267,7 @@ void main() {
 
         for (var w = 0; w < 4; w++) {
           final f = felt() + (dice.nextDouble() - 0.5) * 0.04;
-          c.finish(result(answer: f < 0.7 ? 1 : (f > 0.88 ? -1 : 0), share: 0.5), pace: 1, now: _noon);
+          c.finish(result(answer: f < 0.7 ? 1 : (f > 0.88 ? -1 : 0), early: true), pace: 1, now: _noon);
         }
         if ((felt() - kJustRight).abs() < 0.12) found++;
       }

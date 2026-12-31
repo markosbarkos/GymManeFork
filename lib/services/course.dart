@@ -182,9 +182,9 @@ int courseTop(int gentle) => const [kCourseRungs - 1, 3, 2][gentle];
 
 int courseMost({required int age, required int gentle}) => age < 18 || gentle > 1 ? 3 : 5 - gentle;
 
-int courseDays(CourseStep step, int free) {
+int courseDays(CourseStep step, int free, {int gentle = 0}) {
   final late = step.inPart >= kPartSteps ~/ 2;
-  final want = switch (step.part) { 0 => 2, 1 => 3, 2 => late ? 4 : 3, _ => 4 };
+  final want = switch (step.part) { 0 => 2, 1 => late || gentle < 1 ? 3 : 2, 2 => late ? 4 : 3, _ => 4 };
   return math.min(want, math.max(1, free));
 }
 
@@ -223,7 +223,6 @@ typedef CourseCheck = bool Function(int n, CourseStep step, CourseStep was);
 
 typedef CourseResult = ({
   int? answer,
-  double share,
   bool early,
   bool badNight,
   bool hungry,
@@ -408,7 +407,7 @@ class Course {
       if (felts.length > 3) felts.removeAt(0);
       _balance(f, _halved(f, r.badNight), now, did: r.did);
     }
-    if (r.early || r.share < 0.8 || (r.answer ?? 0) < 0) {
+    if (r.early || (r.answer ?? 0) < 0) {
       note(now, 'stay', step);
       return;
     }
@@ -425,7 +424,9 @@ class Course {
       note(now, 'wait', step);
       return;
     }
+    final part = stepAt(step).part;
     step++;
+    if (stepAt(step).part > part) brisk = true;
     up = now;
     good = cut = 0;
     waited = false;
@@ -478,6 +479,7 @@ class Course {
       if (at < 1) continue;
       down[slot] = (count + kDownWorkouts, at - 1);
       learned.remove(id);
+      skips.remove(base);
       note(now, 'down', base);
       return;
     }

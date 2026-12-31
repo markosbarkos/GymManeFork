@@ -131,6 +131,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   int get _courseMost => courseMost(age: profile.age, gentle: _gentle);
 
+  bool get _restsLong => _gentle > 1;
+
   void loadCourse(Object? raw) {
     final asked = course?.open, counted = course?.count ?? 0;
     course = Course.fromJson(raw);
@@ -204,6 +206,14 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     _persist();
     syncTrainReminder();
     notifyListeners();
+  }
+
+  @override
+  void _seedCalculatorsFromProfile() {
+    super._seedCalculatorsFromProfile();
+    final goal = course?.goal;
+    _courseGoal();
+    if (!_loading && course?.goal != goal) syncTrainReminder();
   }
 
   void _courseGoal() {
@@ -377,12 +387,12 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   Map<String, double> courseTired({DateTime? now}) {
-    final at = now ?? DateTime.now();
+    final at = now ?? DateTime.now(), most = _restsLong ? kRestMost : kRestBase;
     final out = <String, double>{};
     List<RestNight>? nights;
     List<RestDay>? days;
     for (final s in sessions) {
-      if (s.date.isAfter(at) || at.difference(s.date).inHours >= kRestMost) continue;
+      if (s.date.isAfter(at) || at.difference(s.date).inHours >= most) continue;
       final rests = _restsOf(s, nights ??= _restNights, days ??= _restDays(at));
       for (final e in s.exercises) {
         final felt = hardnessFelt(s, e);
@@ -498,21 +508,24 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   int _daysWanted(CourseStep step) {
     final free = _week.days.length, quick = profile.age < 18 || level == 2 && _gentle == 0;
     final steady = course?.brisk == false && step.part <= course!.now.part;
-    final want = math.min(courseDays(step, free), steady ? _splitDays - 1 : _courseMost);
+    final most = steady ? math.min(_courseMost, math.max(_splitDays - 1, course!.goal)) : _courseMost;
+    final want = math.min(courseDays(step, free, gentle: _gentle), most);
     return !steady && quick && step.part == 0 && step.at >= _briskStep ? math.min(free, want + 1) : want;
   }
 
   bool _restsBetween(List<int> days, {required bool halves}) {
-    final rest = MuscleRest(start: DateTime(2000), effort: 1, age: profile.age, bmi: bodyMass).hours;
-    final short = days.length > 2 ? _shortRest : _shortRest * 2, apart = halves ? 2 : 1;
-    final need = rest * 60 * _restedPart + _workoutMinutes - short.inMinutes;
+    final rest = _restsLong
+        ? MuscleRest(start: DateTime(2000), effort: 1, age: profile.age, bmi: bodyMass).hours * _restedPart
+        : kRestBase;
+    final short = _restsLong && days.length < 3 ? _shortRest * 2 : _shortRest, apart = halves ? 2 : 1;
+    final need = rest * 60 + _workoutMinutes - short.inMinutes;
     int at(int i) => (days[i % days.length] + 7 * (i ~/ days.length)) * kDayMinutes + _week.best(days[i % days.length])!.from;
     return [for (var i = 0; i < days.length; i++) at(i + apart) - at(i)].every((gap) => gap >= need);
   }
 
   List<int> _daysFor(CourseStep step) =>
       _remember(('courseDays', step.part, _daysWanted(step)), () => _restedDays(step),
-          (freeWeek, profile.age, level, bodyMass, course?.brisk, course?.now.part));
+          (freeWeek, profile.age, level, bodyMass, course?.brisk, course?.now.part, course?.goal));
 
   List<int> _restedDays(CourseStep step) {
     List<int> pick(int n) => _week.spread(n, fits: (days) => _restsBetween(days, halves: n >= _splitDays));
@@ -1298,7 +1311,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final today = todayDate(), due = course!.due ?? today;
     if (due.isAfter(today)) return due;
     if (courseDoneToday) return _nextCourseDay(today);
-    return _heldBack && _trainedOn(today) ? shiftDays(today, 1) : today;
+    return today;
   }
 
   bool get _chosen {
@@ -1315,7 +1328,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   bool get _heldBack {
     final c = course!, due = c.due, today = todayDate();
-    if (c.count == 0 || due == null || daysBetween(due, today) < _waitMost) return false;
+    if (due == null || daysBetween(due, today) < _waitMost) return false;
     return _remember('courseHeld', () => courseMoves(tired: _tiredBy(_startOn(today))).length >= _heldLeast, (today, due));
   }
 
@@ -1372,7 +1385,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     if (courseDoneToday) return CourseDay.done;
     if (_saidLater) return CourseDay.later;
     if (c.saidOn == today) return CourseDay.ready;
-    if (c.count == 0 && c.wait == null) return CourseDay.ready;
+    if (c.count == 0 && c.wait == null && !_tiredAt(DateTime.now())) return CourseDay.ready;
     if (_planned.isAfter(today)) {
       return switch (c.wait) {
         CourseWait.tired => CourseDay.tired,
@@ -1393,7 +1406,6 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       ..saidOn = today
       ..wait = null
       ..askAt = null;
-    if (c.due?.isAfter(today) ?? true) c.due = today;
     _courseMoved();
   }
 
@@ -1655,7 +1667,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     _filed!.course = c.step;
     c.learned.addAll([for (final m in courseStepMoves(c.step)) if (done.contains(m.ex.id)) m.ex.id]);
     c
-      ..finish((answer: null, share: 1, early: false, badNight: false, hungry: _hungry, did: const {}),
+      ..finish((answer: null, early: false, badNight: false, hungry: _hungry, did: const {}),
           pace: level, now: DateTime.now())
       ..left = const []
       ..say = null
@@ -1698,7 +1710,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
         out.add(_nextCourseDay(out.last));
       }
       return out;
-    }, (today, next, c.due, c.step, c.count, c.wait, c.off, freeWeek));
+    }, (today, next, c.due, c.step, c.count, c.wait, courseDaysAWeek, freeWeek));
   }
 
   bool get remindsAtFree => courseOn && !freeWeek.isEmpty;
@@ -1804,7 +1816,6 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final s = session, settles = s != null && s.complete && s.course != null;
     if (settles) _settle(s);
     course?.open = null;
-    if (settles) syncTrainReminder();
     super.saveAndExit();
   }
 
@@ -1824,8 +1835,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
           }).firstOrNull;
 
   bool _didMains(WorkoutSession s) {
-    final mains = _mainsToday, there = [for (final want in mains) ?_mainIn(s, want)];
-    return there.length * 5 >= mains.length * 3 && there.every((e) => (_didOf(e) ?? 0) >= _wellDone);
+    final mains = _mainsToday;
+    bool done(SessionExercise? e) => e != null && (_didOf(e) ?? 0) >= _wellDone;
+    return mains.where((want) => done(_mainIn(s, want))).length * 5 >= mains.length * 3;
   }
 
   bool _atLongest(SessionExercise e) {
@@ -1840,20 +1852,32 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final c = course, run = s.course;
     if (c == null || run == null) return;
     final now = DateTime.now(), day = _filed?.dayKey ?? run.day;
-    final full = s.ended == null && _didMains(s);
-    final did = {for (final e in s.exercises) if (_didOf(e) case final part?) e.id: part};
+    final enough = _didMains(s), mains = {for (final want in _mainsToday) ?_mainIn(s, want)};
+    double? did(SessionExercise e) =>
+        _didOf(e) ?? (mains.contains(e) && e.sets.any((st) => st.counts && (st.done || st.passed)) ? 0 : null);
+    for (final e in s.exercises) {
+      final base = run.bases[e.swappedFrom ?? e.id] ?? e.swappedFrom ?? e.id;
+      if (e.sets.any((st) => st.done) || !e.sets.any((st) => st.counts && st.passed)) continue;
+      c.skips[base] = (c.skips[base] ?? 0) + 1;
+      c.note(now, 'skip', base);
+    }
     final sets = s.exercises.fold(0, (n, e) => n + e.sets.where((st) => st.counts && st.done).length);
-    final share = run.sets <= 0 ? 0.0 : math.min(1.0, sets / run.sets), part = c.now.part;
+    final share = run.sets <= 0 ? 0.0 : math.min(1.0, sets / run.sets), later = c.due?.isAfter(day) ?? false;
     final answer = s.ended == EndWhy.hard ? -1 : _filed?.felt;
     _filed?.felt ??= answer;
     c.learned.addAll([for (final e in s.exercises) if (e.sets.any((st) => st.counts && st.done)) e.id]);
     c.finish(
-      (answer: answer, share: share, early: !full, badNight: _badNight, hungry: _hungry, did: did),
+      (
+        answer: answer,
+        early: s.ended != null || !enough,
+        badNight: _badNight,
+        hungry: _hungry,
+        did: {for (final e in s.exercises) if (did(e) case final part?) e.id: part},
+      ),
       pace: level,
       now: now,
       longest: _mainsToday.every((want) => switch (_mainIn(s, want)) { final e? => _atLongest(e), null => false }),
     );
-    if (c.now.part > part) c.brisk = true;
     for (final e in s.exercises.where((e) => e.sets.any((st) => st.counts))) {
       final done = e.sets.any((st) => st.done);
       final base = run.bases[e.swappedFrom ?? e.id] ?? e.swappedFrom ?? e.id;
@@ -1863,9 +1887,6 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
           _like(base, e.id);
           c.note(now, 'swap', '$base ${e.id}');
         }
-      } else if (e.sets.any((st) => st.passed)) {
-        c.skips[base] = (c.skips[base] ?? 0) + 1;
-        c.note(now, 'skip', base);
       }
     }
     final waits = run.tough.values.fold(0, (a, b) => a + b), restBy = c.restBy;
@@ -1884,7 +1905,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       ..askAt = null
       ..wait = null
       ..sick = s.ended == EndWhy.sick ? now : c.sick
-      ..due = s.ended == EndWhy.time && share < 0.5 ? _freeFrom(shiftDays(day, 1)) : _nextCourseDay(day);
+      ..due = later && !enough
+          ? c.due
+          : (s.ended == EndWhy.time && share < 0.5 ? _freeFrom(shiftDays(day, 1)) : _nextCourseDay(day));
     _courseGoal();
   }
 
@@ -1955,10 +1978,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   ({DateTime since, DateTime last, int days}) _awayFrom(Course c) {
     final today = todayDate();
-    DateTime later(DateTime a, DateTime? b) => b == null || dayOf(b).isAfter(today) || dayOf(b).isBefore(a) ? a : dayOf(b);
     final from = _lastOf(sessions.where((s) => s.course != null && !s.dayKey.isAfter(today)));
-    final noted = c.lastNoted ?? (c.count > 0 && (c.due?.isAfter(today) ?? false) ? today : null);
-    final first = from?.dayKey ?? later(later(later(dayOf(c.made), c.due), c.up), noted);
+    final known = dayOf(c.lastNoted ?? c.up ?? c.due ?? c.made);
+    final first = from?.dayKey ?? (known.isAfter(today) ? today : known);
     final days = {
       for (final s in sessions)
         if (s.dayKey case final day when day.isAfter(first) && !day.isAfter(today) && _buildsMuscle(s)) day,
