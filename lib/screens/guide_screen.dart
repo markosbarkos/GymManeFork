@@ -154,11 +154,11 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
                 ]),
                 const SizedBox(height: 7),
                 ExcludeSemantics(
-                  child: RepaintBoundary(
-                    child: Row(children: [
-                      for (final (i, full) in bars.indexed) ...[
-                        if (i > 0) SizedBox(width: bars.length > 9 ? 3 : 5),
-                        Expanded(
+                  child: Row(children: [
+                    for (final (i, full) in bars.indexed) ...[
+                      if (i > 0) SizedBox(width: bars.length > 9 ? 3 : 5),
+                      Expanded(
+                        child: RepaintBoundary(
                           child: Container(
                             height: 5,
                             clipBehavior: Clip.antiAlias,
@@ -173,9 +173,9 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
                             ),
                           ),
                         ),
-                      ],
-                    ]),
-                  ),
+                      ),
+                    ],
+                  ]),
                 ),
               ]);
             },
