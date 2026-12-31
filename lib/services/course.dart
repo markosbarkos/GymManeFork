@@ -215,7 +215,6 @@ class CourseShift {
 
 typedef CourseResult = ({
   int? answer,
-  double share,
   bool early,
   bool badNight,
   bool hungry,
@@ -378,7 +377,7 @@ class Course {
       if (felts.length > 3) felts.removeAt(0);
       _balance(f, _halved(f, r.badNight), now);
     }
-    if (r.early || r.share < 0.8 || (r.answer ?? 0) < 0) {
+    if (r.early || (r.answer ?? 0) < 0) {
       note(now, 'stay', step);
       return;
     }
@@ -392,7 +391,9 @@ class Course {
       note(now, 'wait', step);
       return;
     }
+    final part = stepAt(step).part;
     step++;
+    if (stepAt(step).part > part) brisk = true;
     up = now;
     good = cut = 0;
     if (step >= quick) quick = 0;
@@ -433,7 +434,7 @@ class Course {
 
   void _goDown(String id, DateTime now) {
     final step = this.now;
-    final base = liked.entries.where((e) => e.value == id).firstOrNull?.key ?? id;
+    final base = open?.course?.bases[id] ?? liked.entries.where((e) => e.value == id).firstOrNull?.key ?? id;
     for (final slot in CourseSlot.values) {
       final rungs = kCourseLadder[slot]!, lap = step.lapOf(slot);
       final later = lap > 0 && {...?kCourseWeights[slot], ...kCourseLater[slot]!}.contains(base);
@@ -441,6 +442,7 @@ class Course {
       final at = own < 0 && later ? kCourseRungs - 1 : own;
       if (at < 1) continue;
       down[slot] = (count + kDownWorkouts, at - 1);
+      skips.remove(base);
       note(now, 'down', base);
       return;
     }

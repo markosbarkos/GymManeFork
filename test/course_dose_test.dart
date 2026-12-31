@@ -54,7 +54,7 @@ void _trained(String id, List<LoggedSet> sets, DateTime at, {int? felt, int? ste
 }
 
 CourseResult _said(int? answer, {Map<String, double> did = const {}}) =>
-    (answer: answer, share: 1, early: false, badNight: false, hungry: false, did: did);
+    (answer: answer, early: false, badNight: false, hungry: false, did: did);
 
 typedef _Did = ({double kg, int asked, int reps, int felt});
 
