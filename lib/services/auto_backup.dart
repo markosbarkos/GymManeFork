@@ -105,7 +105,7 @@ class AutoBackup extends ChangeNotifier {
     if (!fit.onboarded) _emptiedAt = DateTime.now().millisecondsSinceEpoch;
     ledger.forget();
     _saveLedger();
-    _pulled.clear();
+    if (!fit.onboarded || keepsInSync) _pulled.clear();
     _lastCrc = 0;
     _save();
     if (keepsInSync) unawaited(syncNow());

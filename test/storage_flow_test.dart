@@ -528,6 +528,27 @@ void main() {
       expect((b.failed, b.running), (false, false));
     });
 
+    test('QA-115 a restored backup is not mixed with a copy of an earlier installation that was read long ago', () async {
+      b.setMode(AutoBackupMode.daily);
+      fit.completeOnboarding();
+      fit.sessions.addAll([workout(9), workout(8)]);
+      put('oldone', DateTime.now().add(const Duration(minutes: 5)), await buildBackupZip());
+      fit.sessions.clear();
+      expect(await b.pull(), 1);
+      fit.deleteSession(fit.sessions.first);
+      final kept = await buildBackupZip();
+      fit.sessions.add(workout(1));
+      expect(await restoreBackupZip(kept), isTrue);
+      b.forgetHistory();
+      expect(await b.pull(), 0);
+      expect(fit.sessions, hasLength(1), reason: 'the workout that was deleted stays deleted');
+      fit.sessions.add(workout(3));
+      put('oldone', DateTime.now().add(const Duration(minutes: 9)), await buildBackupZip());
+      fit.sessions.removeLast();
+      expect(await b.pull(), 1, reason: 'something newer still joins');
+      expect(fit.sessions, hasLength(2));
+    });
+
     test('QA-111 what changes while a backup is being written is in the next one, not forgotten', () async {
       b.init();
       fit.completeOnboarding();
