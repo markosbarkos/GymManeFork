@@ -60,7 +60,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
   }
 
   int minutesOf(WorkoutSession s) =>
-      GuideState._minutes(s.course == null ? secondsFor(s.exercises) : courseSecondsOf(s));
+      GuideState._minutes(s.course == null ? secondsFor(s.exercises, routineId: s.routineId) : courseSecondsOf(s));
 
   String minutesLabel(WorkoutSession s) {
     final minutes = minutesOf(s);

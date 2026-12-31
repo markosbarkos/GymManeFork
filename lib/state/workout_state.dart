@@ -534,13 +534,13 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     return sets;
   }
 
-  bool? _routineSides(SessionExercise e) {
+  bool? _routineSides(SessionExercise e, [String? routineId]) {
     if (e.swappedFrom != null) return null;
-    return sessionRoutine?.sides[e.routineSlot];
+    return (routineId == null ? sessionRoutine : _routine(routineId))?.sides[e.routineSlot];
   }
 
-  bool sidedRepsIn(SessionExercise e) =>
-      !isTimed(e.id) && modeOf(e.id) != 'cardio' && (_routineSides(e) ?? isSidedReps(e.id));
+  bool sidedRepsIn(SessionExercise e, [String? routineId]) =>
+      !isTimed(e.id) && modeOf(e.id) != 'cardio' && (_routineSides(e, routineId) ?? isSidedReps(e.id));
 
   @override
   bool? sessionSided(String id) {
@@ -552,7 +552,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     return null;
   }
 
-  bool eachSideIn(SessionExercise e) => isTimed(e.id) && (_routineSides(e) ?? isEachSide(e.id));
+  bool eachSideIn(SessionExercise e, [String? routineId]) =>
+      isTimed(e.id) && (_routineSides(e, routineId) ?? isEachSide(e.id));
 
   bool sidesInRoutine(String routineId, String slot) {
     final id = slotExercise(slot);
