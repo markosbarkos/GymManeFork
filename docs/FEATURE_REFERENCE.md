@@ -128,11 +128,10 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 |---|---|
 | an easy move without weight, such as wall push-ups | 20 seconds (30 from 65 on) |
 | other moves without weight | up to 45 after reps, up to 30 after holds |
-| very hard moves without weight (own hardness 7 or more, such as pull-ups) | up to 75 |
 | a small lift, such as curls | 45 (60 from 65 on) |
-| a big lift, such as squats | 60, 75 at twice the first weight, 90 from three times on |
-| a big lift from three times the first weight on, with 6 reps or fewer | 120 (squat 5 x 100 kg) |
-| a warm-up set | 20, and 30 before the first real set, never longer than after a real set |
+| a big lift, such as squats | 45 with a light weight, 60 from one and a half times the first weight on |
+| a big lift from three times the first weight on, with 6 reps or fewer | 90 (squat 5 x 100 kg), the only break that is longer than before 1.2.0 |
+| a warm-up set | 20, and 30 before the first real set, also when the person set a longer break for the exercise |
 | cardio | 60 |
 | a stretch | 10 |
 

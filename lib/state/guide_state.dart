@@ -64,16 +64,18 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
   int _autoBreak(SessionExercise e, int set, SessionSet? next, {required bool alone}) {
     final st = e.sets[set];
     var usual = autoRest(e.id, st);
-    if (!st.counts) return math.min(usual, next == null || next.counts ? kBreakWarmLast : kBreakWarm);
+    if (!st.counts) return math.min(usual, _warmBreak(next));
     for (var i = set; alone && i > 0 && e.sets[i].kind == SetKind.drop; i--) {
       if (!e.sets[i - 1].passed) usual = math.max(usual, autoRest(e.id, e.sets[i - 1]));
     }
     return usual;
   }
 
+  int _warmBreak(SessionSet? next) => next == null || next.counts ? kBreakWarmLast : kBreakWarm;
+
   int _roundBreak(List<SessionExercise> exs, SetSpot done, String? routineId, {SetSpot? next}) {
-    final own = _ownBreak(exs[done.ex], routineId);
-    if (own != null) return own;
+    final own = _ownBreak(exs[done.ex], routineId), last = exs[done.ex].sets.elementAtOrNull(done.set);
+    if (own != null) return last == null || last.counts ? own : math.min(own, _warmBreak(next == null ? null : exs[next.ex].sets[next.set]));
     final chain = chainIn(exs, done.ex), to = next == null ? null : exs[next.ex];
     final after = to == null || chain.contains(next!.ex) ? null : exerciseById(to.id);
     var most = 0;

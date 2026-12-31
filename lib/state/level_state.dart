@@ -127,18 +127,15 @@ mixin LevelState on FitCore, ToolsState, LibraryState, SettingsState {
     final ex = exerciseById(id), own = ownHardness(id), reps = ownReps[id];
     int inAge(double rest, int most) =>
         math.min(most, inFives(rest + (profile.age >= kCourseOld ? breakForOld(rest) : 0)));
-    final seconds = st != null ? setSeconds(id, st) : (reps == null ? secondsOf(id) : reps * paceOf(id));
-    final body = own == null ? 0.0 : bodyBreak(own, seconds);
     if (takesWeight(id)) {
       if (ex == null) return kBreakLift;
-      final times = _timesFirstKg(ex, st);
-      if (isBigLift(ex) && times >= kHeavyTimes && st!.weakReps <= kHeavyReps) return kBreakHeaviest;
-      final usual = math.max(liftBreak(ex, times: times), body);
-      return inAge(usual, math.max(kBreakLift, inFives(usual)));
+      final rest = ownLiftBreak(ex, times: _timesFirstKg(ex, st), reps: st?.weakReps ?? 0);
+      return inAge(rest.toDouble(), math.max(kBreakLift, rest));
     }
     final most = moveKind(id) == MoveKind.reps ? 45 : 30;
     if (own == null) return most;
-    return inAge(body, own >= kHardOwn ? kBreakHard : most);
+    final seconds = st != null ? setSeconds(id, st) : (reps == null ? secondsOf(id) : reps * paceOf(id));
+    return inAge(bodyBreak(own, seconds), most);
   }
 
   double _timesFirstKg(Exercise e, SessionSet? st) {

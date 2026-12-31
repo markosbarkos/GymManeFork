@@ -343,7 +343,7 @@ void main() {
   test('QA-559 own workouts wait no longer after an easy move than the course', () {
     fit.resetAllData();
     expect([for (final id in ['wall-push-up', 'glute-bridge', 'knee-plank', 'I4hDWkc', 'yz9nUhF', _press]) fit.restFor(id)],
-        [20, 20, 20, 45, 45, 60]);
+        [20, 20, 20, 45, 45, 45]);
     fit.setExerciseRest('wall-push-up', 90);
     expect(fit.restFor('wall-push-up'), 90);
     fit
@@ -623,7 +623,7 @@ void main() {
     List<int> rests() =>
         [for (final id in ['wall-push-up', 'glute-bridge', 'knee-plank', 'I4hDWkc', 'yz9nUhF', _press]) fit.restFor(id)];
     fit.profile.age = 64;
-    expect(rests(), [20, 20, 20, 45, 45, 60]);
+    expect(rests(), [20, 20, 20, 45, 45, 45]);
     fit.profile.age = 68;
     expect(rests(), [30, 30, 30, 45, 60, 60]);
   });
@@ -638,37 +638,36 @@ void main() {
     List<int> alone(String id, int reps, double? kg, {int warm = 0}) =>
         _breaksOf(_ownDay({id: _sets(3, reps, kg, warm: warm)}));
 
-    test('QA-620 a heavy lift gets a longer break: squat 5x100 kg gives 120 s', () {
-      expect(_breaksOf(_ownDay({_squat: _sets(5, 5, 100)})), [120, 120, 120, 120]);
-      expect(alone(_squat, 6, 60), [120, 120]);
-      expect(alone(_squat, 7, 60), [90, 90]);
-      expect(alone(_squat, 8, 100), [90, 90]);
-      expect(alone(_squat, 5, 40), [75, 75]);
-      expect(alone(_squat, 5, 20), [60, 60]);
-      expect(alone(_squat, 5, 10), [60, 60]);
+    test('QA-620 only a really heavy lift gets a longer break than before: squat 5x100 kg gives 90 s', () {
+      expect(_breaksOf(_ownDay({_squat: _sets(5, 5, 100)})), [90, 90, 90, 90]);
+      expect(alone(_squat, 6, 60), [90, 90]);
+      expect(alone(_squat, 7, 60), [60, 60]);
+      expect(alone(_squat, 8, 100), [60, 60]);
+      expect(alone(_squat, 5, 40), [60, 60]);
+      expect(alone(_squat, 5, 20), [45, 45]);
+      expect(alone(_squat, 5, 10), [45, 45]);
       expect(alone(_curl, 5, 60), [45, 45], reason: 'a small lift never waits longer');
       final assisted = fit.allExercises.firstWhere((e) => fit.isAssisted(e.id) && isBigLift(e)).id;
-      expect(alone(assisted, 5, 120), [60, 60], reason: 'more help is not heavier');
+      expect(alone(assisted, 5, 120), [45, 45], reason: 'more help is not heavier');
       final r = _ownDay({_squat: _sets(3, 5, 100)});
-      expect(_breaksOf(r, change: (s) => s.exercises.single.sets[1].weight = 40), [120, 75]);
+      expect(_breaksOf(r, change: (s) => s.exercises.single.sets[1].weight = 40), [90, 60]);
     });
 
-    test('QA-621 a very hard move without weight gets up to 75 s, the others stay at 45', () {
-      expect(alone(_pullUp, 6, null), [60, 60]);
-      expect(alone('72BC5Za', 12, null), [75, 75]);
+    test('QA-621 no move without weight waits longer than 45 s', () {
+      expect(alone(_pullUp, 6, null), [45, 45]);
+      expect(alone('72BC5Za', 12, null), [45, 45]);
       expect(alone(_pushUp, 20, null), [45, 45]);
       expect(alone('wall-push-up', 6, null), [20, 20]);
       for (final e in fit.allExercises) {
-        final own = _own(e.id), rest = fit.restFor(e.id);
         if (fit.takesWeight(e.id) || fit.isCardio(e.id)) continue;
-        expect(rest, lessThanOrEqualTo(own >= 7 && own < 99 ? 75 : 45), reason: '${e.name} $own');
+        expect(fit.restFor(e.id), lessThanOrEqualTo(45), reason: e.name);
       }
     });
 
     test('QA-622 a warm-up set is followed by 20 s, and by 30 s before the first real set', () {
-      expect(alone(_bench, 8, 20, warm: 3), [20, 20, 30, 60, 60]);
+      expect(alone(_bench, 8, 20, warm: 3), [20, 20, 30, 45, 45]);
       expect(alone('wall-push-up', 8, null, warm: 1), [20, 20, 20], reason: 'never longer than after a real set');
-      expect(_breaksOf(_ownDay({_bench: _sets(2, 8, 20, warm: 1), _curl: _sets(1, 8, 10)})), [30, 60, 45]);
+      expect(_breaksOf(_ownDay({_bench: _sets(2, 8, 20, warm: 1), _curl: _sets(1, 8, 10)})), [30, 45, 45]);
     });
 
     test('QA-623 the break is shorter before an exercise for other muscles', () {
@@ -676,8 +675,8 @@ void main() {
       expect(pair(_squat, _curl), [45]);
       expect(pair(_curl, _squat), [30]);
       expect(pair(_run, _curl), [30]);
-      expect(pair(_bench, _fly), [60], reason: 'the same muscles go on');
-      expect(pair(_bench, 'pike-push-up'), [60]);
+      expect(pair(_bench, _fly), [45], reason: 'the same muscles go on');
+      expect(pair(_bench, 'pike-push-up'), [45]);
       expect(_breaksOf(_ownDay({_squat: _sets(1, 5, 100), _curl: _sets(1, 8, 10)})), [60]);
       final [a, b, ...] = [for (final e in fit.allExercises) if (fit.autoRest(e.id) == 10) e.id];
       expect(pair(a, b), [10]);
@@ -689,13 +688,13 @@ void main() {
 
     test('QA-624 after a round of a superset the longest break of its moves counts', () {
       List<int> pair(String a, String b, {int more = 0, Set<String> jump = const {}}) => _breaksOf(
-          _ownDay({a: _sets(3, 8, 10), b: _sets(3 + more, 8, 10)}, chain: {a}, jump: jump));
+          _ownDay({a: _sets(3, 8, 40), b: _sets(3 + more, 8, 40)}, chain: {a}, jump: jump));
       expect(pair(_bench, _curl), [60, 60]);
       expect(pair(_curl, _bench), [60, 60]);
       expect(pair(_bench, _curl, more: 2), [60, 60, 60, 45], reason: 'the last rounds are curls only');
       expect(pair(_bench, _curl, jump: {_bench}), [60, 45, 60, 45, 60], reason: 'a jump set rests after each move');
 
-      final r = _ownDay({_bench: _sets(2, 8, 10), _curl: _sets(2, 8, 10), _squat: _sets(1, 8, 10)}, chain: {_bench});
+      final r = _ownDay({_bench: _sets(2, 8, 40), _curl: _sets(2, 8, 40), _squat: _sets(1, 8, 40)}, chain: {_bench});
       expect(_breaksOf(r), [60, 45], reason: 'then the squat, for other muscles');
       fit.setRoutineRest(r.id, _curl, 30);
       expect(_breaksOf(r), [30, 30], reason: 'what you set yourself stays');
@@ -713,13 +712,13 @@ void main() {
             _pullUp: _sets(2, 6, null),
           });
       final r = day();
-      expect(_breaksOf(r), [30, 120, 60, 30, 30, 60]);
+      expect(_breaksOf(r), [30, 90, 60, 30, 30, 45]);
       fit.setRestSeconds(35);
-      expect(_breaksOf(r), List.filled(6, 35));
+      expect(_breaksOf(r), [30, 35, 35, 35, 35, 35], reason: 'your own break does not make warm-up breaks longer');
       fit
         ..setExerciseRest(_squat, 200)
         ..setExerciseRest(_run, 50);
-      expect(_breaksOf(r), [200, 200, 200, 35, 50, 35]);
+      expect(_breaksOf(r), [30, 200, 200, 35, 50, 35]);
       fit.setRoutineRest(r.id, _squat, 25);
       expect(_breaksOf(r), [25, 25, 25, 35, 50, 35]);
       expect(_breaksOf(r, change: (s) => s.exercises.first.sets[1].rest = 90), [25, 90, 25, 35, 50, 35]);
@@ -737,7 +736,7 @@ void main() {
         _ownDay({_bench: _sets(3, 8, 60), _curl: _sets(4, 8, 10), _pullUp: _sets(3, 6, null)}, chain: {_bench}),
         _ownDay({_run: const [PlannedSet(sec: 300)], _pushUp: _sets(3, 10, null), _squat: _sets(3, 6, 60)}),
       ];
-      const minutes = [16, 12, 14];
+      const minutes = [14, 10, 13];
       for (final (i, r) in days.indexed) {
         final plan = fit.routinePlan(r);
         final work = plan.exercises.fold(0, (n, e) => n + e.sets.fold(0, (m, st) => m + fit.setSeconds(e.id, st)));
@@ -773,12 +772,12 @@ void main() {
       await tester.tap(find.byIcon(PhosphorIconsBold.dotsThree));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      expect(rowOf('Rest', '2:00'), findsOneWidget);
+      expect(rowOf('Rest', '1:30'), findsOneWidget);
       await tester.tap(find.text(titleCase(t.settings)));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.scrollUntilVisible(find.text(titleCase(t.restForExercise)), 200, scrollable: find.byType(Scrollable).last);
-      expect(rowOf(titleCase(t.restForExercise), '2:00'), findsOneWidget);
+      expect(rowOf(titleCase(t.restForExercise), '1:30'), findsOneWidget);
     });
 
     testWidgets('QA-628 the sheet of an exercise in a workout says the break of that workout', (tester) async {
@@ -789,7 +788,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.scrollUntilVisible(find.text(titleCase(t.restInRoutine)), 200, scrollable: find.byType(Scrollable).last);
-      expect(rowOf(titleCase(t.restInRoutine), '2:00'), findsOneWidget);
+      expect(rowOf(titleCase(t.restInRoutine), '1:30'), findsOneWidget);
     });
 
     testWidgets('QA-629 the PDF of a plan shows the breaks of the workout', (tester) async {
@@ -798,7 +797,7 @@ void main() {
       Future<List<int>> pdf(Routine r) async => (await tester.runAsync(() => buildPlanPdf([r], now: day)))!;
       final r = _ownDay({_squat: _sets(5, 5, 100)});
       final auto = await pdf(r);
-      fit.setRoutineRest(r.id, _squat, 120);
+      fit.setRoutineRest(r.id, _squat, 90);
       expect(await pdf(r) as Object, equals(auto));
       fit.setRoutineRest(r.id, _squat, 60);
       expect(await pdf(r) as Object, isNot(equals(auto)));
@@ -819,21 +818,21 @@ void main() {
         [(8, 60.0), (10, 30.0)],
       ]) {
         final r = _ownDay({_squat: drops(5, 100, less)});
-        expect([shown(r, _squat), ..._breaksOf(r)], [120, 120, 120]);
+        expect([shown(r, _squat), ..._breaksOf(r)], [90, 90, 90]);
       }
-      expect(_breaksOf(_ownDay({_bench: drops(8, 60, [(15, 20)])})), [90, 90]);
+      expect(_breaksOf(_ownDay({_bench: drops(8, 60, [(15, 20)])})), [60, 60]);
       final up = _ownDay({_squat: drops(8, 100, [(5, 90)])});
-      expect([shown(up, _squat), ..._breaksOf(up)], [120, 120, 120], reason: 'the longest one of the group');
+      expect([shown(up, _squat), ..._breaksOf(up)], [90, 90, 90], reason: 'the longest one of the group');
       fit.setRoutineRest(up.id, _squat, 40);
       expect(_breaksOf(up), [40, 40]);
       final pair = _ownDay({_squat: drops(5, 100, [(8, 30)]), _curl: _sets(6, 8, 10)}, chain: {_squat});
-      expect(_breaksOf(pair), [120, 70, 120, 70, 120], reason: 'in a superset the heavy set had its own break already');
+      expect(_breaksOf(pair), [90, 60, 90, 60, 90], reason: 'in a superset the heavy set had its own break already');
     });
 
     test('QA-631 every exercise of a superset shows the break of the round', () {
       final r = _ownDay({_squat: _sets(3, 5, 100), _curl: _sets(3, 8, 10)}, chain: {_squat});
       List<int> both() => [shown(r, _squat), shown(r, _curl), ..._breaksOf(r)];
-      expect(both(), everyElement(120));
+      expect(both(), everyElement(90));
       fit.setExerciseRest(_curl, 45);
       expect(both(), everyElement(45));
       fit
@@ -843,15 +842,15 @@ void main() {
       fit
         ..setRoutineRest(r.id, _squat, null)
         ..toggleJump(r.id, _squat);
-      expect((shown(r, _squat), shown(r, _curl)), (120, 45), reason: 'a jump set rests after each move');
+      expect((shown(r, _squat), shown(r, _curl)), (90, 45), reason: 'a jump set rests after each move');
       expect(fit.roundOf(r, _squat), [_squat]);
-      expect(_breaksOf(r), [120, 45, 120, 45, 120]);
+      expect(_breaksOf(r), [90, 45, 90, 45, 90]);
     });
 
     test('QA-632 an exercise with one set shows the break before the next exercise', () {
       final r = _ownDay({_squat: _sets(1, 8, 40, warm: 1), _curl: _sets(1, 8, 10), 'wall-push-up': _sets(1, 8, null)});
-      expect([for (final slot in r.exerciseIds) shown(r, slot)], [50, 30, 20]);
-      expect(_breaksOf(r).skip(1), [50, 30]);
+      expect([for (final slot in r.exerciseIds) shown(r, slot)], [45, 30, 20]);
+      expect(_breaksOf(r).skip(1), [45, 30]);
       fit.setChangeRest(100);
       expect([shown(r, _squat), shown(r, _curl)], [100, 100]);
     });
@@ -883,7 +882,7 @@ void main() {
       expect(fit.secondsFor(plan.exercises, routineId: r.id), closeTo(lived(), kReadySeconds));
 
       final pair = _ownDay({_bench: _sets(6, 8, 60), _curl: _sets(6, 8, 10)}, chain: {_bench});
-      expect(fit.secondsFor(fit.routinePlan(pair).exercises, routineId: pair.id), 6 * (32 + 32) + 5 * 90 + kReadySeconds);
+      expect(fit.secondsFor(fit.routinePlan(pair).exercises, routineId: pair.id), 6 * (32 + 32) + 5 * 60 + kReadySeconds);
     });
 
     testWidgets('QA-634 the rest of a superset can be changed at each of its exercises', (tester) async {
@@ -905,8 +904,8 @@ void main() {
       expect(_breaksOf(r), [60, 60]);
       await tester.tap(find.text(t.restInRoutineReset));
       await tester.pump(const Duration(seconds: 1));
-      expect(rowOf(label, '2:00'), findsOneWidget);
-      expect(_breaksOf(r), [120, 120]);
+      expect(rowOf(label, '1:30'), findsOneWidget);
+      expect(_breaksOf(r), [90, 90]);
     });
   });
 }

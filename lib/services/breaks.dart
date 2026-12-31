@@ -14,8 +14,8 @@ const kBreakHard = 75;
 const kBreakSmallLift = 45;
 const kBreakLift = 60;
 const kBreakHeavy = 90;
-const kBreakHeaviest = 120;
 const kHeavyTimes = 3.0;
+const kLightTimes = 1.5;
 const kHeavyReps = 6;
 const kBreakChange = 30;
 const kShortShare = 0.7;
@@ -42,6 +42,11 @@ bool isBigLift(Exercise e) {
   final family = _familyOf[e.name] ??= moveFamily(e.name);
   if (family == 'row' && e.primary == 'shoulders') return false;
   return _bigFamilies.contains(family) || family.isEmpty && e.secondary.length > 1;
+}
+
+int ownLiftBreak(Exercise e, {required double times, required int reps}) {
+  if (!isBigLift(e) || times < kLightTimes) return kBreakSmallLift;
+  return times >= kHeavyTimes && reps <= kHeavyReps ? kBreakHeavy : kBreakLift;
 }
 
 BreakKind breakKind(Exercise e, double? own) {
