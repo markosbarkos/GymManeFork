@@ -936,6 +936,26 @@ void main() {
       }
     });
 
+    test('the small moves of a step are counted as they fit the free time', () {
+      for (final (spot, age) in [('home', 30), ('gym', 30), ('home', 70)]) {
+        for (final minutes in [5, 10, 15, 20, 25, 90]) {
+          for (final step in [18, 26, 34, 50, 70]) {
+            _begin(spot: spot, age: age);
+            fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) [(from: 0, to: minutes)]]));
+            final c = fit.course!..step = step;
+            for (final count in [0, 1]) {
+              c.count = count;
+              c.learned.addAll([for (final m in fit.courseMoves(tired: const {})) m.ex.id]);
+            }
+            c.count = 0;
+            final mains = {for (final m in fit.courseStepMoves(step)) m.ex.id};
+            final real = fit.courseToday().where((m) => !mains.contains(m.ex.id)).length;
+            expect(fit.courseExtras(step) - real, inInclusiveRange(-1, 1), reason: '$spot $age $minutes min, step $step');
+          }
+        }
+      }
+    });
+
     test('grows like longer sets when the rung keeps the move', () {
       _begin(spot: 'home', items: {});
       final c = fit.course!, step = c.stepAt(28);

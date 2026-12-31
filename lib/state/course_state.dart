@@ -689,19 +689,29 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   List<CourseMove> courseStepMoves(int n) => _stepMoves(n, course!.stepAt(n));
 
+  double _stepRoom(CourseStep s) {
+    if (freeWeek.isEmpty) return double.infinity;
+    final room = freeWeek.days.map((d) => freeWeek.best(d)!).fold(0, (n, t) => math.max(n, t.to - t.from));
+    return room * 60.0 - (s.part == 0 ? 0 : _warmTime);
+  }
+
+  int _movesTime(List<CourseMove> moves) =>
+      courseSecondsOf(WorkoutSession()..exercises = [...moves.map(courseExercise)]);
+
   List<CourseMove> _stepMoves(int n, CourseStep s, {bool done = false}) {
+    final out = _stepMains(n, s, done: done), room = _stepRoom(s);
+    while (room.isFinite && _movesTime(out) > room && _lessSets(out)) {}
+    return out;
+  }
+
+  List<CourseMove> _stepMains(int n, CourseStep s, {bool done = false}) {
     final taken = <String>{};
-    final out = [
+    return [
       for (final slot in CourseSlot.values)
         if (_mainOf(s, slot) case final base?)
           if (_wanted(base, s, taken) case final e when taken.add(e.id))
             _dose(e, base.id, n, seconds: _lengthOf(s, slot), plain: true, done: done, as: s),
     ];
-    if (freeWeek.isEmpty) return out;
-    final room = freeWeek.days.map((d) => freeWeek.best(d)!).fold(0, (n, t) => math.max(n, t.to - t.from));
-    final time = room * 60 - (s.part == 0 ? 0 : _warmTime);
-    while (courseSecondsOf(WorkoutSession()..exercises = [...out.map(courseExercise)]) > time && _lessSets(out)) {}
-    return out;
   }
 
   List<int> courseStepSets(int n) =>
@@ -734,7 +744,17 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final s = course!.stepAt(n);
     final soft = _splitsSoftly(s);
     final small = _smallMoves(s) + (profile.age >= kCourseOld ? 1 : 0) - (soft && s.inPart < kPartSteps ~/ 2 ? 1 : 0);
-    return s.part == 0 ? small : (courseSplits(s) && !soft ? 2 : 1) + small;
+    final all = s.part == 0 ? small : (courseSplits(s) && !soft ? 2 : 1) + small;
+    if (all == 0 || freeWeek.isEmpty) return all;
+    return _remember(('extrasFit', n, all), () => _extrasFit(n, s, all), _stepStamp);
+  }
+
+  int _extrasFit(int n, CourseStep s, int all) {
+    final here = CourseSlot.values.length, day = courseSplits(s) ? _slotsOf(CourseSplit.upper).length : here;
+    final room = _stepRoom(s), each = s.sets * (_extraSeconds + kCourseShortRest) + kAgainSeconds;
+    final least = (room < _tightDay * 60 - _warmTime ? 0 : here - day) + (profile.age >= kCourseOld ? 1 : 0);
+    final free = room - _movesTime(_stepMains(n, s)) * day / here;
+    return math.min(all, math.max(least, free ~/ each));
   }
 
   List<T> _leastFirst<T>(List<T> all, int turn, bool Function(T, Exercise) counts) {
