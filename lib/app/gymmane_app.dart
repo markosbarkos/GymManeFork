@@ -67,9 +67,17 @@ class _GymManeAppState extends State<GymManeApp> {
             child: kIsWeb ? _WebFrame(child: child!) : KeyboardGuard(child: _ButtonNavScrim(child: child!)),
           );
         },
-        home: const AppShell(),
+        onGenerateRoute: (_) => null,
+        onGenerateInitialRoutes: (_) => [_ShellRoute()],
     );
   }
+}
+
+class _ShellRoute extends MaterialPageRoute<void> {
+  _ShellRoute() : super(settings: const RouteSettings(name: '/'), builder: (_) => const AppShell());
+
+  @override
+  bool didPop(void result) => false;
 }
 
 class _ButtonNavScrim extends StatelessWidget {

@@ -8,7 +8,9 @@ import 'package:gymmane/screens/home_screen.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
-import 'package:gymmane/widgets/ui_kit.dart' show titleCase;
+import 'package:gymmane/widgets/photo_source_sheet.dart';
+import 'package:gymmane/widgets/profile_facts.dart';
+import 'package:gymmane/widgets/ui_kit.dart' show AppSheet, titleCase;
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -79,5 +81,38 @@ void main() {
     await tester.pump();
     expect(fit.route, 'nutrition');
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('QA-122 a sheet that closes late never takes the whole app with it', (tester) async {
+    await tester.pumpWidget(const GymManeApp());
+    await tester.pump(const Duration(seconds: 1));
+    final home = tester.element(find.byType(HomeScreen));
+    Future<void> settle() async {
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    showPictureSheet(home).ignore();
+    await settle();
+    await tester.tap(find.text(t.choosePhoto));
+    await settle();
+    expect(find.byType(PhotoSourceSheet), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle();
+    expect(find.byType(PhotoSourceSheet), findsNothing);
+    expect(find.byType(AppSheet), findsOneWidget, reason: 'one Back closes one sheet');
+
+    await tester.tap(find.text(t.choosePhoto));
+    await settle();
+    Navigator.of(home).popUntil((r) => r.isFirst);
+    await settle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    Navigator.of(home).pop();
+    await settle();
+    expect(find.byType(HomeScreen), findsOneWidget, reason: 'the page of the app is never taken away');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
   });
 }
