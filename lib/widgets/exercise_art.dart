@@ -112,6 +112,7 @@ class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStat
   bool _failed = false;
   bool _shown = true;
   bool _fast = false;
+  bool? _calm;
 
   FigureMotion? get _motion => _figures?.motion(widget.slug);
 
@@ -119,17 +120,18 @@ class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStat
   void initState() {
     super.initState();
     _figures = Figures.ready;
-    if (_figures == null) {
-      _fetch();
-    } else {
-      _sync();
-    }
+    if (_figures == null) _fetch();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _shown = TickerMode.valuesOf(context).enabled;
+    final calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (calm != _calm) {
+      _calm = calm;
+      _sync();
+    }
     _pace();
   }
 
@@ -156,7 +158,7 @@ class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStat
   }
 
   void _sync() {
-    final motion = widget.live ? _motion : null;
+    final motion = widget.live && _calm == false ? _motion : null;
     if (motion == null) {
       _stop();
       return;
@@ -214,7 +216,7 @@ class _ExerciseArtState extends State<ExerciseArt> with SingleTickerProviderStat
       child = _fallback(gc, widget.height);
     } else if (figures == null || motion == null) {
       child = widget.plain ? const SizedBox.expand() : Shimmer(radius: widget.radius);
-    } else if (widget.live && view != null) {
+    } else if (widget.live && _calm == false && view != null) {
       child = RepaintBoundary(
         child: CustomPaint(painter: _LivePainter(view, motion, gc.text, dpr, _seconds), size: Size.infinite),
       );

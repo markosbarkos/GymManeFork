@@ -187,6 +187,53 @@ void main() {
     expect(calls, [true, false, true, false]);
   });
 
+  testWidgets('QA-153 with calm motion a big drawing shows its still pose, and moves again without it', (tester) async {
+    await tester.runAsync(Figures.load);
+    final calls = <Object?>[];
+    const channel = MethodChannel('gymmane/screen');
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'smooth') calls.add((call.arguments as Map)['on']);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final still = find.descendant(of: find.byType(ExerciseArt), matching: find.byType(RawImage));
+    Future<void> show(bool calm, {int? loops}) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark,
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: calm),
+          child: Center(child: ExerciseArt(slug: kExercises.first.art, live: true, loops: loops)),
+        ),
+      ));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await show(true);
+    expect((tester.binding.transientCallbackCount, calls.length), (0, 0));
+    expect(still, findsOneWidget);
+    await show(false);
+    expect((tester.binding.transientCallbackCount, calls.last), (1, true));
+    expect(still, findsNothing);
+    await show(true);
+    expect((tester.binding.transientCallbackCount, calls.last), (0, false));
+    expect(still, findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await show(false, loops: 1);
+    await tester.pump(const Duration(seconds: 30));
+    expect((tester.binding.transientCallbackCount, calls.last), (0, false));
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(nav.push(PageRouteBuilder<void>(pageBuilder: (_, _, _) => const ColoredBox(color: Colors.black))));
+    await tester.pump(const Duration(seconds: 1));
+    nav.pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect((tester.binding.transientCallbackCount, calls.last), (0, false), reason: 'its rounds are over');
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('QA-148b the stopwatch counts the time the phone slept', (tester) async {
     var now = DateTime(2026, 6, 15, 18);
     guideNow = () => now;
