@@ -60,6 +60,33 @@ void main() {
       expect(fit.routinesOn(today).single.id, a.id);
     });
 
+    test('QA-169i a workout picked for a day that was moved shows up on that day', () {
+      final a = routine('A'), b = routine('B'), c = routine('C');
+      final today = DateTime.now(), next = day(1);
+      String on(DateTime d) => fit.routinesOn(d).map((r) => r.name).join('+');
+      void begin() {
+        fit
+          ..assignRoutineToDay(today.weekday, a.id)
+          ..assignRoutineToDay(next.weekday, b.id)
+          ..moveRoutineDay(a.id, today, next);
+        expect((on(today), on(next)), ('', 'B+A'));
+      }
+
+      begin();
+      fit.assignRoutineToDay(today.weekday, c.id);
+      expect((on(today), on(next)), ('C', 'B+A'));
+      fit.assignRoutineToDay(next.weekday, null);
+      expect((on(today), on(next)), ('C', ''));
+      fit.toggleMultiPlan();
+      begin();
+      fit.togglePlanDay(next.weekday, c.id);
+      expect(on(next), 'B+A+C');
+      fit.togglePlanDay(next.weekday, b.id);
+      expect(on(next), 'A+C');
+      fit.togglePlanDay(today.weekday, b.id);
+      expect(on(today), 'B');
+    });
+
     test('the workout reminder follows a routine moved to another day', () {
       final a = routine('A');
       final today = DateTime.now();

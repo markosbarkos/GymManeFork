@@ -584,9 +584,19 @@ mixin RoutinesState on FitCore, LibraryState {
       }
     }
     if (extras.isEmpty) planExtras.remove(weekday);
+    final on = plannedOn(weekday, routineId);
+    for (final MapEntry(key: day, value: ids) in planMoves.entries) {
+      if (!_movedAhead(day, weekday) || ids.contains(routineId) == on) continue;
+      on ? ids.add(routineId) : ids.remove(routineId);
+    }
     _persist();
     syncTrainReminder();
     notifyListeners();
+  }
+
+  static bool _movedAhead(String key, int weekday) {
+    final day = DateTime.tryParse(key);
+    return day != null && day.weekday == weekday && !day.isBefore(todayDate());
   }
 
   String createRoutine([String name = '']) {
@@ -1168,6 +1178,7 @@ mixin RoutinesState on FitCore, LibraryState {
 
   void assignRoutineToDay(int weekday, String? routineId) {
     planExtras.remove(weekday);
+    planMoves.removeWhere((day, _) => _movedAhead(day, weekday));
     if (routineId == null) {
       weeklyPlan.remove(weekday);
     } else {
