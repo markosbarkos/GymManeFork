@@ -144,7 +144,7 @@ Now: a black drop that grows out of the camera hole (`lib/widgets/liquid_notch.d
 Everything moves with real physics. **Build it before 2, 3, 5 and 20,** so that all new pages use it.
 - One small file with three named springs (Soft, Snappy, Bouncy) on top of Flutter's own `SpringSimulation`. No own physics engine, no new package.
 - Everything that can be dragged follows the finger, keeps its speed when it is let go, and can be caught again in the middle of a movement.
-- Six named vibrations (Tick, Tap, Landing, Set done, Finish, Problem) with Android's `VibrationEffect`; plain ones where the phone cannot do more. Today the app only uses Flutter's simple `HapticFeedback`.
+- Six named vibrations (Tick, Tap, Landing, Set done, Finish, Problem) with Android's `VibrationEffect`; plain ones where the phone cannot do more. Today the app only uses Flutter's simple `HapticFeedback`. **In Settings only one switch, on or off** (the owner): nobody chooses or adjusts vibrations in the app.
 - No frames while nothing moves. No movement when the phone reduces motion. Measure on the test phone before and after.
 *Open: does the owner want it before the new pages? A vibration has to be felt on a real phone, a demo cannot show it for sure.*
 
