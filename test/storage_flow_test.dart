@@ -1083,6 +1083,63 @@ void main() {
       expect(rig.folder.listSync(), hasLength(1), reason: 'only a workout asks for a copy');
     });
 
+    test('QA-216 a phone that was not opened for weeks does not throw the course of the other one back', () async {
+      fit.completeOnboarding();
+      final now = DateTime.now(), made = day(200);
+      Map<String, dynamic> withCourse(Map<String, dynamic> course, int goal) {
+        final state = localSyncState();
+        return {
+          ...state,
+          'profile': {...state['profile'] as Map, 'goal': goal},
+          'course': {
+            'v': 1,
+            'made': made.toIso8601String(),
+            'easy': fit.weekStartOf(todayDate()).toIso8601String(),
+            'spot': 'home',
+            ...course,
+          },
+        };
+      }
+
+      int log(int back) => day(back).millisecondsSinceEpoch ~/ 1000;
+      for (final (idle, step) in [(12, 9), (40, 9), (100, 9)]) {
+        final then = withCourse({
+          'at': step, 'best': step, 'n': 40, 'goal': 3, 'due': day(idle).toIso8601String(),
+          'log': [[log(idle + 9), 'step', step]],
+        }, 3);
+        final today = withCourse({
+          'at': 14, 'best': 14, 'n': 40 + idle ~/ 2, 'goal': 4, 'due': day(-1).toIso8601String(),
+          'log': [[log(idle + 9), 'step', step], [log(2), 'step', 14]],
+        }, 4);
+        final used = SyncLedger()
+          ..observe(jsonDecode(jsonEncode(then)) as Map<String, dynamic>, now.millisecondsSinceEpoch - idle * 86400000)
+          ..observe(jsonDecode(jsonEncode(today)) as Map<String, dynamic>, now.millisecondsSinceEpoch - 86400000);
+        fit.applyBackup(today, publish: false);
+        final right = localSyncState();
+        final inFolder = await buildBackupZip(ledger: used.exportJson());
+
+        b.ledger.forget();
+        b.ledger.observe(jsonDecode(jsonEncode(then)) as Map<String, dynamic>, now.millisecondsSinceEpoch - idle * 86400000);
+        fit.loadFromStore(then);
+        expect(fit.course!.log.last[1], 'missed', reason: '$idle days');
+        put('tablet', now.add(Duration(minutes: idle)), inFolder);
+        expect(await b.pull(), 1);
+        void same(String who) {
+          final now = localSyncState();
+          expect(now['course'], right['course'], reason: '$who, $idle days');
+          expect((now['profile'] as Map)['goal'], 4, reason: '$who, $idle days');
+        }
+
+        same('the phone that was closed');
+        b.ledger.observe(localSyncState(), now.millisecondsSinceEpoch + 1000);
+        final back = await buildBackupZip(ledger: b.ledger.exportJson());
+        fit.applyBackup(right, publish: false);
+        await mergeBackupZip(back, incomingNewer: true, ledger: used);
+        same('the phone in use');
+        await rig.settle();
+      }
+    });
+
     test('QA-186c a workout of the history that is open while the folder is read is not deleted on the other phone', () async {
       fit.completeOnboarding();
       fit.sessions.addAll([workout(3), workout(2, kg: 70), workout(1)]);

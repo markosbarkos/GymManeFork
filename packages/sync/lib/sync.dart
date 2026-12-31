@@ -263,7 +263,7 @@ const _none = _Out(false, null);
 
 SyncMerge mergeTracked(Map<String, dynamic> local, Map<String, dynamic> incoming,
     {required bool incomingNewer, SyncLedger? mine, SyncLedger? theirs}) {
-  final m = _Merger(incomingNewer, mine, theirs);
+  final m = _Merger(incomingNewer, mine, theirs, _courseAhead(local, incoming));
   final out = <String, dynamic>{};
   for (final k in m.keys(local, incoming)) {
     if (_localOnly.contains(k)) {
@@ -298,14 +298,34 @@ SyncMerge mergeTracked(Map<String, dynamic> local, Map<String, dynamic> incoming
   return SyncMerge(out, m.stamps, gone);
 }
 
+const String _course = '.course$_sep';
+const String _weekGoal = '.profile$_sep.goal';
+
+({bool incoming, bool goal})? _courseAhead(Map<String, dynamic> local, Map<String, dynamic> incoming) {
+  final mine = local['course'], theirs = incoming['course'];
+  if (mine is! Map || theirs is! Map || mine['made'] != theirs['made']) return null;
+  final a = mine['n'], b = theirs['n'];
+  if (a is! num || b is! num || a == b) return null;
+  Set<String> missed(Map course) => {
+        if (course['log'] case final List log)
+          for (final e in log)
+            if (e is List && e.length > 1 && e[1] == 'missed') '${e.first}',
+      };
+  final late = b > a ? mine : theirs, far = b > a ? theirs : mine;
+  if (missed(late).difference(missed(far)).isEmpty) return null;
+  final profile = (b > a ? local : incoming)['profile'];
+  return (incoming: b > a, goal: profile is Map && profile['goal'] == late['goal']);
+}
+
 class _Merger {
-  _Merger(this.incomingNewer, SyncLedger? mine, SyncLedger? theirs)
+  _Merger(this.incomingNewer, SyncLedger? mine, SyncLedger? theirs, this.course)
       : myStamps = mine?.stamps ?? const {},
         myGone = mine?.gone ?? const {},
         theirStamps = theirs?.stamps ?? const {},
         theirGone = theirs?.gone ?? const {};
 
   final bool incomingNewer;
+  final ({bool incoming, bool goal})? course;
   final Map<String, int> myStamps;
   final Map<String, int> myGone;
   final Map<String, int> theirStamps;
@@ -344,7 +364,11 @@ class _Merger {
     final sL = hasL ? (myStamps[path] ?? 0) : (myGone[path] ?? -1);
     final sR = hasR ? (theirStamps[path] ?? 0) : (theirGone[path] ?? -1);
     final bool takeR;
-    if (sL != sR) {
+    final ahead = course;
+    final whole = ahead != null && (path.startsWith(_course) || ahead.goal && path == _weekGoal);
+    if (whole) {
+      takeR = ahead.incoming;
+    } else if (sL != sR) {
       takeR = sR > sL;
     } else if (hasL != hasR) {
       takeR = hasR;
@@ -357,7 +381,7 @@ class _Merger {
     }
     final has = takeR ? hasR : hasL;
     if (!has) return _none;
-    final s = takeR ? sR : sL;
+    final s = whole ? (sL > sR ? sL : sR) : (takeR ? sR : sL);
     if (s > 0) stamps[path] = s;
     return _Out(true, takeR ? r : l);
   }
