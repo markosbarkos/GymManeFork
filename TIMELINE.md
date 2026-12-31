@@ -9,7 +9,7 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ## 2026-12-31 · version 1.1.3+31, in work · Claude (QA audit)
 
-A long test of the coach and the course is running. Seven agents followed it like real people and found 151 faults and unclear parts, then eight agents tested the repaired course again and found 87 more. Both lists are worked through. **Not finished:** a last round of testing is on, and there is no APK to install yet.
+A long test of the coach and the course is running. Seven agents followed it like real people and found 151 faults and unclear parts, then eight agents tested the repaired course again and found 87 more. A third round with six agents found 31 smaller ones. All three lists are worked through. **Not finished:** the build is being checked once more.
 
 - **Weights:** they no longer sink to 2.5 kg by themselves, and never go up after "Too hard".
 - **Safer:** "Swap" offers only moves that suit the person. New moves start small. From the second part on there is a short warm-up.
