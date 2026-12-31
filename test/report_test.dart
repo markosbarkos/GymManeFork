@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymmane/models/report_doc.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/services/report_content.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,6 +49,35 @@ void main() {
     expect(r.records.single.kg, 105);
     final first = fit.rangeReport(today.subtract(const Duration(days: 60)), today);
     expect(first.records, isEmpty, reason: 'sin historia previa no hay récord que batir');
+  });
+
+  test('QA-069g records in the report know own units, helping machines and the own start of the day', () {
+    const dips = 'kiJ4Z2K';
+    expect(fit.isAssisted(dips), isTrue);
+    LoggedSession at(int daysAgo, int hour, String id, List<LoggedSet> sets) => LoggedSession(
+        atClock(shiftDays(todayDate(), -daysAgo), hour, 30), 1200, [LoggedExercise(id, id, 'chest', sets)]);
+    fit.setExerciseUnits('EIeI8Vf', 'lb');
+    fit.sessions.addAll([
+      at(20, 18, 'EIeI8Vf', [LoggedSet(5, 90)]),
+      at(19, 18, dips, [LoggedSet(8, 30)]),
+      at(9, 18, 'EIeI8Vf', [LoggedSet(5, 100)]),
+      at(8, 18, dips, [LoggedSet(8, 40)]),
+      at(7, 18, dips, [LoggedSet(8, 20), LoggedSet(8, 25)]),
+    ]);
+    final r = fit.rangeReport(shiftDays(todayDate(), -13), todayDate());
+    expect([for (final x in r.records) (x.id, x.kg)], [('EIeI8Vf', 100.0), (dips, 20.0)]);
+    final table = reportBlocks(r, ReportKind.training).whereType<RepTable>().first;
+    expect([for (final row in table.rows) row[1]], ['220.5 lb', '20 kg']);
+    expect([for (final l in r.lifts) if (l.id == dips) (l.best, l.change)], [(0.0, null)]);
+
+    dayCutoffHour = 4;
+    addTearDown(() => dayCutoffHour = 0);
+    fit.sessions
+      ..clear()
+      ..add(at(5, 2, dips, [LoggedSet(8, 20)]));
+    RangeReport on(int daysAgo) => fit.rangeReport(shiftDays(todayDate(), -daysAgo), shiftDays(todayDate(), -daysAgo));
+    expect([on(5).sessions, on(4).sessions], [1, 0], reason: '2:30 at night still belongs to the evening');
+    expect(reportBlocks(on(5), ReportKind.training).whereType<RepDay>(), hasLength(1));
   });
 
   test('el CSV del informe solo lleva sus días', () {

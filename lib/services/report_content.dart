@@ -140,7 +140,7 @@ List<ReportBlock> _trainingSummary(RangeReport r) {
     if (r.records.isNotEmpty) ...[
       RepSection(t.reportRecords),
       RepTable(
-        rows: [for (final x in r.records.take(12)) [x.name, fit.weightLabel(x.kg), t.shortDate(x.date)]],
+        rows: [for (final x in r.records.take(12)) [x.name, fit.weightLabelFor(x.id, x.kg), t.shortDate(x.date)]],
         widths: const [325, 100, 90],
         accentCol: 1,
       ),
