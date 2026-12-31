@@ -336,7 +336,15 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
         final slept => slept < ReadyScore.need(profile.age).low,
       };
 
-  bool? _light;
+  bool? _light, _meets;
+
+  bool get _meetsNew => _meets ?? _meetsNow;
+
+  bool get _meetsNow {
+    final step = course!.now, slot = step.fresh;
+    final e = slot == null ? null : courseMoveOf(step, slot);
+    return e != null && !course!.learned.contains(e.id);
+  }
 
   bool get courseLight => _light ?? _lightNow;
 
@@ -409,6 +417,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   double _nearLast(Exercise e, double want, _Had had, {required bool longer}) {
     final one = isTimed(e.id) ? _moreHold / 2 : paceOf(e.id);
     final rises = !had.hard && !_stays;
+    if (_meetsNew) return rises && had.whole ? had.done : math.min(want, had.done);
     final most = had.done + (rises ? math.max(had.done * _moreShare, isTimed(e.id) ? _moreHold : 2 * one) : 0);
     if (!rises || !had.whole) return math.min(want, most);
     final least = math.max(had.done, longer && had.before > 0 ? had.before + one : 0);
@@ -421,39 +430,39 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return math.max(2, repsIn(e.id, length.round()) ~/ 2 * 2) * pace;
   }
 
-  Map<LoggedExercise, LoggedSession> get _sessionOf => _remember('sessionOf', () {
-        final out = Map<LoggedExercise, LoggedSession>.identity();
-        for (final s in sessions) {
-          for (final e in s.exercises) {
-            out[e] = s;
-          }
-        }
-        return out;
-      });
+  LoggedSession? _sessionWith(({DateTime date, LoggedExercise ex}) h) =>
+      _sessionsOnDay(h.date).where((s) => s.exercises.any((e) => identical(e, h.ex))).firstOrNull;
 
   DateTime get _trainedSince => _remember('trainedSince', () {
-        final days = _sessionDays.keys.where((d) => _trainedOn(d)).toList()..sort((a, b) => b.compareTo(a));
-        var since = todayDate();
-        for (final d in days) {
-          if (daysBetween(d, since) > _longBreak) break;
-          since = d;
+        var since = DateTime.now();
+        for (final s in sessions.reversed) {
+          if (isWatchImport(s) || FitCore.isStretching(s)) continue;
+          if (since.difference(s.date).inDays > _longBreak) break;
+          since = s.date;
         }
-        return since;
+        return dayOf(since);
       }, todayDate());
+
+  bool _beforeBreak(DateTime day) => daysBetween(day, todayDate()) > _longBreak && day.isBefore(_trainedSince);
 
   double _doneSeconds(LoggedExercise e) {
     final work = [for (final x in e.workingSets) if ((x.sec ?? 0) > 0 || x.reps > 0) x];
     return work.isEmpty ? 0 : work.fold(0.0, (n, x) => n + (x.sec ?? x.reps * paceOf(e.id))) / work.length;
   }
 
-  _Had? _had(String id) {
-    final c = course!, of = _sessionOf;
+  Object _courseStamp(String id) =>
+      (identityHashCode(course), course!.step, course!.count, course!.short[id]?.$1, todayDate());
+
+  _Had? _had(String id) => _remember(('had', id), () => _hadOf(id), _courseStamp(id));
+
+  _Had? _hadOf(String id) {
+    final c = course!;
     _Had? out;
     var seen = 0;
     for (final h in exerciseHistory(id)) {
-      final s = of[h.ex], done = _doneSeconds(h.ex);
+      final s = _sessionWith(h), done = _doneSeconds(h.ex);
       if (s == null || s.course == null || done <= 0) continue;
-      if (s.dayKey.isBefore(_trainedSince) || seen == _lastWorkouts) break;
+      if (_beforeBreak(s.dayKey) || seen == _lastWorkouts) break;
       final short = _shortOn(id, s.date), had = out;
       if (had == null || had.soft) {
         out = (done: done, before: 0, whole: !short, hard: s.felt == -1, soft: !short && c.wasSoft(s.date));
@@ -517,14 +526,19 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return null;
   }
 
-  List<CourseMove> courseMoves({CourseSay? say, Map<String, double>? tired}) {
+  T _withLight<T>(T Function() build) {
+    if (_light != null) return build();
     _light = _lightNow;
+    _meets = _meetsNow;
     try {
-      return _movesOf(say: say, tired: tired);
+      return build();
     } finally {
-      _light = null;
+      _light = _meets = null;
     }
   }
+
+  List<CourseMove> courseMoves({CourseSay? say, Map<String, double>? tired}) =>
+      _withLight(() => _movesOf(say: say, tired: tired));
 
   List<CourseMove> _movesOf({CourseSay? say, Map<String, double>? tired}) {
     final c = course!, s = c.now, split = courseSplit;
@@ -634,7 +648,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     if (last.isEmpty) return (_firstKg(e), math.min(asked, _firstReps));
     if (isAssisted(id)) return (last.first.kg, math.min(asked, last.first.reps.round() + 2));
     final now = last.first, top = now.kg, left = _afterBreak(now.at);
-    final short = _shortOn(id, now.at), rises = !short && now.felt >= 0 && !_stays && left == 1;
+    final short = _shortOn(id, now.at), rises = !short && now.felt >= 0 && !_stays && !_meetsNew && left == 1;
     if (rises) {
       if (_sunkFrom(e, last) case final kg?) return (kg, _repsLeast);
     }
@@ -662,26 +676,30 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       };
 
   double _afterBreak(DateTime at) {
-    if (!dayOf(at).isBefore(_trainedSince)) return 1;
+    if (!_beforeBreak(dayOf(at))) return 1;
     return daysBetween(dayOf(at), _trainedSince) > 90 ? 0.6 : 0.8;
   }
 
-  List<_Lift> _lifted(String id) {
-    final light = _lightExercises, of = _sessionOf, out = <_Lift>[];
+  List<_Lift> _lifted(String id) => _remember(('lifted', id), () => _liftedOf(id), _courseStamp(id));
+
+  List<_Lift> _liftedOf(String id) {
+    final light = _lightExercises, out = <_Lift>[], reach = _maySink ? _sunkReach : 1;
     for (final h in exerciseHistory(id)) {
       final work = [for (final x in h.ex.workingSets) if (x.reps > 0 && x.weight > 0) x];
       if (work.isEmpty || light.contains(h.ex)) continue;
-      final at = of[h.ex]?.date ?? h.date;
-      if (out.isNotEmpty && dayOf(at).isBefore(_trainedSince)) break;
+      final s = _sessionWith(h), at = s?.date ?? h.date;
+      if (out.isNotEmpty && _beforeBreak(dayOf(at))) break;
       final top = work.map((x) => x.weight).reduce(math.max);
       final heavy = [for (final x in work) if (x.weight == top) x.reps];
       if (out.length == 1 && out.first.soft && (out.first.kg - top).abs() < 0.01) out.clear();
       final soft = !_shortOn(id, at) && course!.wasSoft(at);
-      out.add((at: at, kg: top, soft: soft, reps: heavy.reduce((a, b) => a + b) / heavy.length, felt: of[h.ex]?.felt ?? 0));
-      if (out.length == _sunkReach) break;
+      out.add((at: at, kg: top, soft: soft, reps: heavy.reduce((a, b) => a + b) / heavy.length, felt: s?.felt ?? 0));
+      if (out.length == reach && !out.first.soft) break;
     }
     return out;
   }
+
+  bool get _maySink => course!.exact != course!.made;
 
   double? _sunkFrom(Exercise e, List<_Lift> last) {
     final exact = course!.exact ?? DateTime.now(), top = last.first.kg;
@@ -743,9 +761,11 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return out;
   }
 
-  WorkoutSession coursePlan({CourseSay? say}) => _courseSession(courseToday(say: say));
+  WorkoutSession coursePlan({CourseSay? say}) => _withLight(() => _courseSession(courseToday(say: say)));
 
-  List<CourseMove> courseToday({CourseSay? say}) {
+  List<CourseMove> courseToday({CourseSay? say}) => _withLight(() => _todayOf(say));
+
+  List<CourseMove> _todayOf(CourseSay? say) {
     final moves = courseMoves(say: say), room = freeWeek.best(todayDate().weekday - 1);
     if (room == null) return moves;
     while (courseSecondsOf(_courseSession(moves)) > (room.to - room.from) * 60) {

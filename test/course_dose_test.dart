@@ -325,9 +325,10 @@ void main() {
       for (var i = 0; i < 9; i++) {
         c.finish(_said(1), pace: 1, now: DateTime.now());
       }
-      c.step = 30;
+      c
+        ..step = 30
+        ..learned.addAll([for (final m in fit.courseStepMoves(30)) m.ex.id]);
       final m = push();
-      c.learned.add(m.ex.id);
       var last = 8;
       did(m, last, ago: 20);
       for (var i = 0; i < 12; i++) {
@@ -384,6 +385,24 @@ void main() {
       final set = fit.courseExercise(_move(kg.id)).sets.first;
       expect((set.weight, set.reps), (35, 8));
     });
+  });
+
+  test('QA-240b on the day of a new move the others stay as they were', () {
+    _begin(spot: 'home');
+    final c = fit.course!..step = 27;
+    for (final m in fit.courseStepMoves(27)) {
+      c.learned.add(m.ex.id);
+      _trained(m.ex.id, [LoggedSet(fit.isTimed(m.ex.id) ? 0 : 9, 0, sec: fit.isTimed(m.ex.id) ? 24 : null)],
+          DateTime.now().subtract(const Duration(days: 3)));
+    }
+    int asked(CourseMove m) => fit.isTimed(m.ex.id) ? m.seconds : (m.seconds / fit.paceOf(m.ex.id)).round();
+    c.step = 28;
+    final moves = fit.courseStepMoves(28), fresh = moves.firstWhere((m) => m.slot == CourseSlot.pull);
+    expect(c.learned.contains(fresh.ex.id), isFalse);
+    expect([for (final m in moves) if (m != fresh) asked(m)], [9, 9, 9, 24]);
+    c.learned.add(fresh.ex.id);
+    fit.notifyListeners();
+    expect([for (final m in fit.courseStepMoves(28)) if (m.slot != CourseSlot.pull) asked(m)], [9, 11, 10, 25]);
   });
 
   test('QA-240 every name of a step is true, for every answer given before', () {
@@ -492,6 +511,32 @@ void main() {
     });
   });
 
+  test('QA-242b two or three reps that are too hard are no workout: back to the easier move', () {
+    _begin(spot: 'home');
+    final c = fit.course!..step = 4;
+    void workout(int reps, int answer) {
+      final s = fit.coursePlan();
+      final e = s.exercises.firstWhere((e) => e.primary == 'chest');
+      expect(e.id, 'incline-push-up');
+      for (final st in e.sets) {
+        st
+          ..reps = reps
+          ..done = true;
+      }
+      c
+        ..open = s
+        ..finish(_said(answer, did: {e.id: 1}), pace: 0, now: DateTime.now())
+        ..step = 4;
+    }
+
+    workout(3, -1);
+    workout(3, 0);
+    workout(6, -1);
+    workout(3, -1);
+    workout(3, -1);
+    expect(fit.courseMoveOf(c.now, CourseSlot.push)!.id, anyOf('wall-push-up', 'knee-push-up'));
+  });
+
   test('QA-243 go easy, go normal and a little harder', () {
     _begin(spot: 'home');
     final c = fit.course!;
@@ -530,6 +575,29 @@ void main() {
         ..finish(_said(answer), pace: 1, now: _day);
       expect(c.easeAt(1), by, reason: '$say $answer');
     }
+  });
+
+  test('QA-242c too hard is forgotten slowly while the steps go on, too easy is not', () {
+    final hard = Course(made: _day)..step = 45, easy = Course(made: _day)..step = 45;
+    for (var i = 0; i < 8; i++) {
+      hard.finish(_said(-1), pace: 1, now: _day);
+      easy.finish(_said(1), pace: 1, now: _day);
+    }
+    final from = hard.step, rest = hard.restAt(from + 5);
+    expect(rest, 120);
+    var last = hard.easeAt(from);
+    while (hard.step < from + 25) {
+      hard.finish(_said(0), pace: 1, now: _day);
+      expect(hard.easeAt(hard.step), greaterThanOrEqualTo(last - 0.001));
+      expect(hard.easeAt(hard.step), lessThanOrEqualTo(last + 1.5));
+      last = hard.easeAt(hard.step);
+    }
+    expect(last, greaterThan(-1));
+    final now = easy.easeAt(easy.step + 5);
+    for (var i = 0; i < 40; i++) {
+      easy.finish(_said(0), pace: 1, now: _day);
+    }
+    expect(easy.easeAt(easy.step + 5), now);
   });
 
   test('QA-245 answers of a time before a long break do not come back', () {

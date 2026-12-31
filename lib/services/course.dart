@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../catalog/course_moves.dart';
+import '../catalog/exercise_catalog.dart';
 import '../models/live_session.dart';
 
 const kPartSteps = 20;
@@ -32,6 +33,8 @@ const kDownSeconds = 40;
 const _moreSeconds = 3;
 const _slowTo = [20, 30, 40, 50];
 const _stepMost = 100000;
+const _easeStays = 0.9;
+const _easeLeast = 0.25;
 const _softMost = 20;
 const _softFor = Duration(hours: 12);
 const kCourseLongSide = 45;
@@ -356,7 +359,7 @@ class Course {
     if (say == CourseSay.easy || back > kBackWorkouts ~/ 2) _markSoft(now);
     if (back > 0) back--;
     _learn(r);
-    _stumble(r.did, now);
+    _stumble(r.did, now, hard: (r.answer ?? 0) < 0);
     if (r.answer case final f?) {
       felts.add(f);
       if (felts.length > 3) felts.removeAt(0);
@@ -378,7 +381,7 @@ class Course {
     good = cut = 0;
     if (step >= quick) quick = 0;
     best = math.max(best, step);
-    _settleEases();
+    _settleEases(fades: true);
     note(now, 'step', step);
   }
 
@@ -391,17 +394,25 @@ class Course {
 
   bool _halved(int f, bool badNight) => f < 0 ? badNight || say == CourseSay.hard : say == CourseSay.easy;
 
-  void _stumble(Map<String, double> did, DateTime now) {
+  void _stumble(Map<String, double> did, DateTime now, {required bool hard}) {
     down.removeWhere((_, d) => count >= d.$1);
     for (final MapEntry(key: id, value: part) in did.entries) {
-      if (part >= kDoneWhole) {
+      final weak = part < kDoneLittle || hard && _onlyFew(id);
+      if (part >= kDoneWhole && !weak) {
         short.remove(id);
         continue;
       }
-      final times = part < kDoneLittle ? (short[id]?.$2 ?? 0) + 1 : 0;
+      final times = weak ? (short[id]?.$2 ?? 0) + 1 : 0;
       short[id] = (now, times > 1 ? 0 : times);
       if (times > 1) _goDown(id, now);
     }
+  }
+
+  bool _onlyFew(String id) {
+    final all = [...?open?.exercises.where((e) => e.id == id)];
+    final sets = [for (final e in all) for (final st in e.sets) if (st.counts && st.done) st];
+    final few = kSlowReps.contains(id) ? 2 : 4;
+    return sets.isNotEmpty && sets.every((st) => st.sec == null ? st.weakReps < few : st.sec! < kCourseEasySet);
   }
 
   void _goDown(String id, DateTime now) {
@@ -473,8 +484,9 @@ class Course {
     note(now, f > 0 ? 'step out' : 'step in', after);
   }
 
-  void _settleEases() {
-    final lasting = eases.where((e) => e.steps == null).fold(0.0, (a, e) => a + e.by);
+  void _settleEases({bool fades = false}) {
+    final all = eases.where((e) => e.steps == null).fold(0.0, (a, e) => a + e.by);
+    final lasting = fades && all < 0 ? (all > -_easeLeast ? 0 : all * _easeStays) : all;
     eases.removeWhere((e) => e.steps == null || e.from > step || e.from + e.steps! <= step);
     if (lasting != 0) eases.insert(0, CourseEase(1, _nine(lasting.clamp(-kEaseMost, kEaseMost).toDouble())));
   }
