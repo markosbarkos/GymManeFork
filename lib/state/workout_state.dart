@@ -2299,12 +2299,16 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
         if (s.fromHistory && was.date != entry.date) healthForget(was);
         _moveMoments(was.date, entry.date);
       }
-      s.reopened = null;
+      _filedAgain = s.fromHistory;
+      s
+        ..reopened = null
+        ..fromHistory = false;
       _computeSummaryHighlights(entry);
       _offerLevelUp(entry);
       healthSave(entry);
       if (!s.manual) bandAfterWorkout(entry);
     } else {
+      _filedAgain = s.fromHistory;
       _filed = s.fromHistory ? s.reopened : null;
       if (_filed case final was?) _file(was);
       summaryPrs = 0;
@@ -2867,6 +2871,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   LoggedSession? _filed;
   (String, DateTime?)? _rotationBefore;
   bool _heartCarried = false;
+  bool _filedAgain = false;
 
   LoggedSession? get filedSession => _filed;
 
@@ -2998,7 +3003,9 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     }
     final filed = _filed;
     if (filed != null) {
-      s.reopened = filed;
+      s
+        ..reopened = filed
+        ..fromHistory = _filedAgain;
       sessions.remove(filed);
       if (!s.fromHistory) healthForget(filed);
       final back = _rotationBefore;

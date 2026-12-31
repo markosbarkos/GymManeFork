@@ -77,6 +77,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       session = s;
       _elapsedBefore = s.summaryDuration ?? 0;
       _filed = sessions.where((x) => x.course == s.course!.step).lastOrNull;
+      _filedAgain = false;
       _toSession();
     }
     courseTidy();
