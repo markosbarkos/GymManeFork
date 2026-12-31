@@ -407,5 +407,29 @@ void main() {
       expect(fit.totalOn(today).kcal, 0);
       fit.foodLog.clear();
     });
+
+    test('QA-352 one plan of the coach asks for the readiness of the day once', () {
+      final own = _Asked();
+      own
+        ..guided = true
+        ..completeOnboarding()
+        ..toggleSpot('home')
+        ..makeCourse();
+      own.course!.step = 30;
+      expect(own.courseMoves().length, greaterThan(5));
+      expect(own.asked, 1);
+      expect(own.courseLight, isFalse);
+      expect(own.asked, 2, reason: 'nothing old is kept after the plan');
+    });
   });
+}
+
+class _Asked extends FitState {
+  int asked = 0;
+
+  @override
+  ReadyToday? get readyToday {
+    asked++;
+    return super.readyToday;
+  }
 }

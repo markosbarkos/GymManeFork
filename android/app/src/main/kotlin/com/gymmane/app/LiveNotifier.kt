@@ -47,6 +47,7 @@ class LiveNotifier private constructor(
     private var flashUntil = 0L
     private var endedRest = 0L
     private var armedRest = 0L
+    private var swiped = false
     private val tick = Runnable { repost() }
 
     fun update(ctx: Context, a: Map<*, *>) {
@@ -57,6 +58,7 @@ class LiveNotifier private constructor(
             flashId = fid
         }
         last = a
+        swiped = false
         save(ctx, a)
         repost()
     }
@@ -65,7 +67,8 @@ class LiveNotifier private constructor(
         app = ctx.applicationContext
         val a = last ?: restore(ctx) ?: return
         last = a
-        if (id == REST_END) {
+        if (id == REST_END || id == SWIPED) {
+            if (id == SWIPED) swiped = true
             repost()
             return
         }
@@ -228,6 +231,14 @@ class LiveNotifier private constructor(
             .setCategory(Notification.CATEGORY_WORKOUT)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(open)
+            .setDeleteIntent(
+                PendingIntent.getBroadcast(
+                    ctx,
+                    requestBase,
+                    intent(ctx, SWIPED),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
 
         for ((i, act) in actions.withIndex()) {
             val id = act["id"] as? String ?: continue
@@ -269,7 +280,11 @@ class LiveNotifier private constructor(
             b.setStyle(style)
             b.extras.putBoolean("android.requestPromotedOngoing", true)
             val shortText = flash ?: if (countdown) clock(left) else chip
-            if (shortText != null) b.setShortCriticalText(shortText)
+            if (countdown && appInFront && flash == null) {
+                b.setWhen(restEnd).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+            } else if (shortText != null) {
+                b.setShortCriticalText(shortText)
+            }
         } else {
             val clockAt = if (resting) restEnd else startedAt
             val shown = if (flash != null) "$flash · $detail" else detail
@@ -280,13 +295,15 @@ class LiveNotifier private constructor(
         }
 
         val n = b.build()
-        nm.notify(id, n)
-        LiveService.show(ctx, id, n)
+        if (!swiped) {
+            nm.notify(id, n)
+            LiveService.show(ctx, id, n)
+        }
         armRestEnd(ctx, if (resting && !paused) restEnd else 0L)
         if (this === workout) LiveService.stayAwake(ctx, if (resting && !paused && a["awake"] == true) restEnd else 0L)
 
         var wait = Long.MAX_VALUE
-        if (Build.VERSION.SDK_INT >= 36 && !paused && !appInFront) {
+        if (Build.VERSION.SDK_INT >= 36 && !paused && !appInFront && !swiped) {
             if (resting && left > 0) {
                 wait = ((restEnd - now) % 1000L).let { if (it <= 0L) 1000L else it } + 15L
             } else if (!resting && startedAt > 0) {
@@ -421,6 +438,7 @@ class LiveNotifier private constructor(
         private const val ACTION = "com.gymmane.app.LIVE_ACTION"
         private const val FLASH_MS = 1600L
         private const val REST_END = "restEnd"
+        private const val SWIPED = "swiped"
         private const val TONE_INK = 0xFF0A0A0A.toInt()
 
         private val main = Handler(Looper.getMainLooper())

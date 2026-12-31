@@ -42,21 +42,24 @@ class TrainReminder {
 
   Future<void> cancel() => _serial(() async {
         if (!enabled || _planned == '') return;
-        await _cancel();
-        _planned = '';
+        if (await _cancel()) _planned = '';
       });
 
   String? _planned;
 
-  Future<void> _cancel() async {
-    if (!enabled) return;
+  Future<bool> _cancel() async {
+    if (!enabled) return false;
     _planned = null;
+    var gone = true;
     for (var i = 0; i < _slots; i++) {
       try {
         await _plugin.cancel(id: _firstId + i);
         await _plugin.cancel(id: _againId + i);
-      } catch (_) {}
+      } catch (_) {
+        gone = false;
+      }
     }
+    return gone;
   }
 
   Future<void> schedule({

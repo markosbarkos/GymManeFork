@@ -62,6 +62,29 @@ void main() {
     await TrainReminder.instance.cancel();
   });
 
+  test('QA-351 a reminder that is off is cancelled once, and again only when that failed', () async {
+    var broken = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      if (broken && call.method == 'cancel') throw PlatformException(code: 'busy');
+      return call.method == 'canScheduleExactNotifications' ? true : null;
+    });
+    await plan();
+    calls.clear();
+    await TrainReminder.instance.cancel();
+    final all = calls.where((c) => c.method == 'cancel').length;
+    broken = false;
+    calls.clear();
+    await TrainReminder.instance.cancel();
+    expect((all, calls.length), (14, 28), reason: 'what failed is tried again');
+    calls.clear();
+    await TrainReminder.instance.cancel();
+    expect(calls, isEmpty);
+    await plan();
+    expect(planned(), 14);
+    await TrainReminder.instance.cancel();
+  });
+
   group('the app', () {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
