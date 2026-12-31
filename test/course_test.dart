@@ -846,8 +846,8 @@ void main() {
     test('the muscles that got the least come first, and a favourite wins', () {
       fit.finishSetup();
       final c = fit.course!
-        ..step = 22
-        ..best = 22;
+        ..step = 32
+        ..best = 32;
       String small() => fit
           .courseMoves(tired: const {})
           .firstWhere((m) => kCourseExtras.values.any((ids) => ids.contains(m.ex.id)))

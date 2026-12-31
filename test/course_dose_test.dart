@@ -1107,6 +1107,7 @@ void main() {
         all.add({for (final m in fit.courseToday()) if (m.ex.id != 'one-leg-stand' && m.ex.id != 'heel-to-toe-walk') m.slot});
         expect(moves.map((m) => m.sets), everyElement(1));
         expect(moves.map((m) => m.rest), everyElement(45));
+        expect(fit.courseRests(step), {45}, reason: '$spot $age $step');
         expect(fit.courseSecondsOf(fit.coursePlan()), lessThanOrEqualTo(400), reason: '$spot $age $step');
       }
       for (var i = 1; i < all.length; i++) {

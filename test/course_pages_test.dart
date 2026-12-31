@@ -372,9 +372,10 @@ void main() {
     await tap(tester, find.text('Longer sets'));
     expect(find.textContaining('Upper and lower body take turns.'), findsOneWidget);
     await close(tester);
-    step(30);
+    step(31);
     await show(tester);
-    final whole = fit.courseExtras(30);
+    final whole = fit.courseExtras(31);
+    expect(fit.courseExtras(30), whole - 1, reason: 'the third day of a week is still new');
     expect(fit.courseDaysIn(fit.course!.stepAt(85)), 4);
     expect(fit.courseExtras(85), whole + 2, reason: 'seen from a part that is not split yet');
     await close(tester);

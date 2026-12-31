@@ -10,6 +10,7 @@ import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/progression.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/host.dart';
+import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/services/voice_coach.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/guide_art.dart';
@@ -43,6 +44,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    TrainReminder.instance.enabled = false;
     guideNow = () => at;
     fit.resetAllData();
     fit.setBySets(false);

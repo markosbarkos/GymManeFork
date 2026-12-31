@@ -761,11 +761,11 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   List<CourseMove> courseStepMoves(int n) =>
       _remember(('stepMoves', n), () => List.unmodifiable(_stepMoves(n, course!.stepAt(n))), _planStamp);
 
-  double _stepRoom(CourseStep s) {
-    if (freeWeek.isEmpty) return double.infinity;
-    final room = freeWeek.days.map((d) => freeWeek.best(d)!).fold(0, (n, t) => math.max(n, t.to - t.from));
-    return room * 60.0 - (s.part == 0 ? 0 : _warmTime);
-  }
+  double get _freeMost => freeWeek.isEmpty
+      ? double.infinity
+      : freeWeek.days.map((d) => freeWeek.best(d)!).fold(0.0, (n, t) => math.max(n, t.to - t.from.toDouble()));
+
+  double _stepRoom(CourseStep s) => _freeMost * 60 - (s.part == 0 ? 0 : _warmTime);
 
   int _movesTime(List<CourseMove> moves) =>
       courseSecondsOf(WorkoutSession()..exercises = [...moves.map(courseExercise)]);
@@ -824,7 +824,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   Set<int> courseRests(int n) {
     final s = course!.stepAt(n), small = _smallOf(s) > 0;
     final seen = small && (profile.age >= kCourseOld || courseExtras(n) > _secondOf(s));
-    return {course!.restAt(n), if (seen) kCourseShortRest};
+    final tight = _freeMost < _tightDay && _movesTime(courseStepMoves(n)) > _stepRoom(s);
+    return {for (final r in [course!.restAt(n), if (seen) kCourseShortRest]) tight ? math.min(r, _tightRest) : r};
   }
 
   int courseExtras(int n) {
@@ -837,7 +838,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   int _extrasFit(int n, CourseStep s, int all) {
     final here = CourseSlot.values.length, day = courseSplits(s) ? _slotsOf(CourseSplit.upper).length : here;
     final room = _stepRoom(s), each = s.sets * (_extraSeconds + kCourseShortRest) + kAgainSeconds;
-    final least = (room < _tightDay * 60 - _warmTime ? 0 : here - day) + (profile.age >= kCourseOld ? 1 : 0);
+    final least = (_freeMost < _tightDay ? 0 : here - day) + (profile.age >= kCourseOld ? 1 : 0);
     final free = room - _movesTime(_stepMains(n, s)) * day / here;
     return math.min(all, math.max(least, free ~/ each));
   }
