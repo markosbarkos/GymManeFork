@@ -329,9 +329,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   int _daysWanted(CourseStep step) {
     final free = _week.days.length, quick = profile.age < 18 || level == 2 && _gentle == 0;
-    final want = courseDays(step, free);
-    final brisk = course?.brisk == true && quick && step.part == 0 && step.at >= _briskStep;
-    return math.min(_courseMost, brisk ? math.min(free, want + 1) : want);
+    final steady = course?.brisk == false && step.part <= course!.now.part;
+    final want = math.min(courseDays(step, free), steady ? _splitDays - 1 : _courseMost);
+    return !steady && quick && step.part == 0 && step.at >= _briskStep ? math.min(free, want + 1) : want;
   }
 
   bool _restsBetween(List<int> days, {required bool halves}) {
@@ -343,7 +343,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   List<int> _daysFor(CourseStep step) =>
-      _remember(('courseDays', step.at), () => _restedDays(step), (freeWeek, profile.age, level, bodyMass, course?.brisk));
+      _remember(('courseDays', step.at), () => _restedDays(step), (freeWeek, profile.age, level, bodyMass, course?.brisk, course?.now.part));
 
   List<int> _restedDays(CourseStep step) {
     List<int> pick(int n) => _week.spread(n, fits: (days) => _restsBetween(days, halves: n >= _splitDays));
@@ -1197,7 +1197,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final full = s.ended == null && _didMains(s);
     final did = {for (final e in s.exercises) if (_didOf(e) case final part?) e.id: part};
     final sets = s.exercises.fold(0, (n, e) => n + e.sets.where((st) => st.counts && st.done).length);
-    final share = run.sets <= 0 ? 0.0 : math.min(1.0, sets / run.sets);
+    final share = run.sets <= 0 ? 0.0 : math.min(1.0, sets / run.sets), part = c.now.part;
     final answer = s.ended == EndWhy.hard ? -1 : _filed?.felt;
     _filed?.felt ??= answer;
     c.finish(
@@ -1205,6 +1205,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       pace: level,
       now: now,
     );
+    if (c.now.part > part) c.brisk = true;
     for (final e in s.exercises) {
       final done = e.sets.any((st) => st.done);
       final base = run.bases[e.swappedFrom ?? e.id] ?? e.swappedFrom ?? e.id;
