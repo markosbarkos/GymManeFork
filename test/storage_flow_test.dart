@@ -750,6 +750,27 @@ void main() {
     reopened.dispose();
   });
 
+  test('QA-205 a food moved more than 30 days back moves in Health Connect too, older food is not sent', () async {
+    fit.completeOnboarding();
+    rig.granted.add('writeNutrition');
+    final egg = fit.saveFood(name: 'Egg', grams: 50, macros: const Macros(kcal: 72, protein: 6));
+    final old = fit.logFood(egg);
+    fit.moveEntryToDay(old.id, shiftDays(todayDate(), -40));
+    await fit.setHcFood(true);
+    final e = fit.logFood(egg);
+    await fit.syncFoodToHealth();
+    expect(rig.foods.keys, ['gymmane-food-${e.id}']);
+    fit.moveEntryToDay(e.id, shiftDays(todayDate(), -31));
+    final at = fit.foodLog.firstWhere((x) => x.id == e.id).at.millisecondsSinceEpoch;
+    await fit.syncFoodToHealth();
+    expect((rig.foods.keys.single, rig.foods.values.single['at']), ('gymmane-food-${e.id}', at));
+    expect(fit.hcFoodChanges(DateTime.now()).put, isEmpty);
+    fit.removeEntry(old.id);
+    fit.removeEntry(e.id);
+    await fit.syncFoodToHealth();
+    expect(rig.foods, isEmpty);
+  });
+
   test('QA-178 a backup restored on a new phone sends the last 30 days of food', () async {
     rig.granted.add('writeNutrition');
     await fit.setHcFood(true);

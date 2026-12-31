@@ -184,6 +184,16 @@ void main() {
       fit.countFeatDays();
       expect(fit.featHave(FeatLine.protein), 0);
     });
+
+    test('QA-204 a day with enough protein counts when the next day begins, without opening Progress', () {
+      final yesterday = shiftDays(todayDate(), -1), goal = fit.goalsFor(yesterday).protein;
+      fit.foodLog.add(FoodEntry(
+          id: 'f', at: atClock(yesterday, 13, 0), meal: Meal.lunch, name: 'Chicken', per: Macros(kcal: 900, protein: goal + 1)));
+      fit.notifyListeners();
+      expect(fit.featHave(FeatLine.protein), 0);
+      fit.rollNutritionDay();
+      expect(fit.featHave(FeatLine.protein), 1);
+    });
   });
 
   group('what is new', () {

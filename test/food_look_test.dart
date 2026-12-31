@@ -513,6 +513,121 @@ void main() {
       await leave(tester);
     });
 
+    Future<void> twice(WidgetTester tester, Finder found, int gap) async {
+      await Scrollable.ensureVisible(tester.element(found), alignment: 0.5);
+      await settle(tester);
+      final at = tester.getCenter(found);
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(Duration(milliseconds: gap - 16));
+      await tester.tapAt(at);
+      await settle(tester);
+      await settle(tester);
+    }
+
+    int layers() => find.byType(ModalBarrier, skipOffstage: false).evaluate().length;
+
+    testWidgets('QA-207 a double tap on a bin or an x takes away one meal, one fast, one glass, one shake', (tester) async {
+      for (final gap in [40, 120, 250]) {
+        fit.resetAllData();
+        fit.completeOnboarding();
+        for (final s in fit.mealSlots) {
+          fit.logFood(food('egg'), meal: s.meal);
+        }
+        final before = jsonEncode(fit.nutritionJson());
+        await open(tester, phone, showTrackersSheet);
+        await twice(tester, find.byIcon(PhosphorIconsBold.trash).at(2), gap);
+        expect(fit.mealSlots.map((s) => s.meal.id), ['breakfast', 'lunch', 'snacks'], reason: '$gap');
+        await tester.tap(find.text(t.undo).last);
+        await settle(tester);
+        expect(jsonEncode(fit.nutritionJson()), before);
+        await twice(tester, find.byIcon(PhosphorIconsBold.trash).at(2), gap);
+        await tester.pump(const Duration(milliseconds: 500));
+        await press(tester, find.byIcon(PhosphorIconsBold.trash));
+        expect(fit.mealSlots, hasLength(2), reason: 'the next tap counts again');
+        await leave(tester);
+
+        final now = DateTime.now();
+        fit.fasts.addAll([
+          for (var i = 5; i > 1; i--)
+            FastRecord(now.subtract(Duration(days: i, hours: 14)), now.subtract(Duration(days: i)), 14),
+        ]);
+        final fasts = [...fit.fasts];
+        await open(tester, phone, showFastingSheet);
+        await twice(tester, find.byIcon(PhosphorIconsRegular.trash).at(2), gap);
+        expect((fit.fasts.length, fit.fasts.contains(fasts[1])), (3, false));
+        await leave(tester);
+
+        for (var i = 0; i < 4; i++) {
+          fit.addWater(100 + i);
+        }
+        await open(tester, phone, showWaterSheet);
+        await twice(tester, find.byIcon(PhosphorIconsBold.x).at(2), gap);
+        expect([for (final w in fit.waterLog) w.ml], [100, 102, 103]);
+        await leave(tester);
+
+        for (final n in ['Berry', 'Cocoa', 'Mango']) {
+          final f = fit.saveFood(name: n, grams: 300, macros: const Macros(kcal: 200, protein: 20));
+          fit.setShakeTag(f.id, true);
+        }
+        fit.fillShake([for (final id in ['banana', 'oats', 'egg', 'rice']) fit.entryFor(food(id))]);
+        await open(tester, phone, showShakeBuilder);
+        await twice(tester, find.bySemanticsLabel(RegExp('^${t.delete} ')).at(1), gap);
+        expect(fit.shakeMix, hasLength(3));
+        await twice(tester, find.bySemanticsLabel(t.shakeUntag).first, gap);
+        expect((fit.shakeFoods.length, layers()), (2, 2));
+        await leave(tester);
+      }
+    });
+
+    testWidgets('QA-208 a double tap on the x of an ingredient takes away one, and nothing else opens or closes', (tester) async {
+      final ids = ['egg', 'banana', 'rice', 'oats'];
+      List<FoodEntry> some(int n) => [for (final id in ids.take(n)) fit.entryFor(food(id), meal: Meal.breakfast)];
+      Finder xs(int skip) => find.byIcon(PhosphorIconsBold.x).at(skip);
+      for (final gap in [40, 120, 250]) {
+        for (final (n, i) in [(1, 0), (2, 1), (2, 0), (3, 2), (4, 1)]) {
+          await open(tester, phone, (c) => showBatchEditor(c, batch: Batch.fromJson({...fit.saveBatch(name: 'Pot', items: some(n), cookedGrams: 400)!.toJson()})));
+          final was = layers();
+          await twice(tester, xs(i), gap);
+          expect((layers(), find.text('Pot').evaluate().isNotEmpty), (was, true), reason: 'pot $n $i $gap');
+          expect(find.byIcon(PhosphorIconsBold.x), findsNWidgets(n - 1));
+          await leave(tester);
+          if (n == 1) continue;
+
+          final r = fit.saveRecipe('Dish', some(n))!;
+          await open(tester, phone, (c) => showRecipeSheet(c, r, Meal.lunch));
+          await twice(tester, xs(i), gap);
+          expect((layers(), fit.recipes.last.items.length), (was, n - 1), reason: 'recipe $n $i $gap');
+          await leave(tester);
+
+          await open(tester, phone, (c) => showDishEditor(c, recipe: Recipe(id: 'x', name: 'Dish', items: some(n))));
+          await twice(tester, xs(i + 1), gap);
+          expect((layers(), find.byIcon(PhosphorIconsBold.x).evaluate().length), (was, n), reason: 'dish $n $i $gap');
+          await leave(tester);
+
+          await open(tester, phone, (c) => showMealPlanEditor(c, plan: MealPlan(id: 'p', name: 'Plan', items: [
+                for (final (k, e) in some(n).indexed) e.copyWith(id: '$k'),
+              ])));
+          await twice(tester, xs(i + 1), gap);
+          expect((layers(), find.byIcon(PhosphorIconsBold.x, skipOffstage: false).evaluate().length), (was, n),
+              reason: 'plan $n $i $gap');
+          await leave(tester);
+        }
+      }
+    });
+
+    testWidgets('QA-209 a double tap on "Log the rest" logs the plan and does not open it', (tester) async {
+      fit.saveMealPlan(MealPlan(id: '', name: 'P', items: [fit.entryFor(food('banana'), meal: Meal.lunch), fit.entryFor(food('rice'), meal: Meal.dinner)]),
+          {todayDate().weekday});
+      await open(tester, phone, null);
+      await twice(tester, find.text(t.planLogRest), 120);
+      expect((fit.foodLog.length, layers()), (2, 1));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 700)));
+      await press(tester, find.text('P'));
+      expect(layers(), 2);
+      await leave(tester);
+    });
+
     testWidgets('QA-179f two quick taps on an ingredient open it once', (tester) async {
       await open(tester, phone, (c) => showAddFoodSheet(c, Meal.lunch, onPick: (_) {}));
       await tester.enterText(find.byType(TextField), 'banana');

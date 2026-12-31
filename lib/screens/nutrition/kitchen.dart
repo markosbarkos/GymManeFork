@@ -466,9 +466,11 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
 
   void _take(FoodEntry e) {
     if (_blend.isAnimating) return;
-    HapticFeedback.selectionClick();
-    fit.takeFromShake(e);
-    setState(_settle);
+    _OneAway.tap(context, () {
+      HapticFeedback.selectionClick();
+      fit.takeFromShake(e);
+      setState(_settle);
+    });
   }
 
   bool _same(Recipe r) {
@@ -737,10 +739,10 @@ class _ShakeBuilderState extends State<_ShakeBuilder> with SingleTickerProviderS
           label: t.shakeUntag,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () {
+            onTap: () => _OneAway.tap(context, () {
               HapticFeedback.selectionClick();
               fit.setShakeTag(f.id, false);
-            },
+            }),
             child: SizedBox(
               width: 48,
               height: 48,

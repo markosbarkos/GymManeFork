@@ -184,7 +184,7 @@ Future<void> showFastingSheet(BuildContext context) => _sheet<void>(context, (co
                     ),
                     RoundAction(
                       label: t.delete,
-                      onTap: () => fit.removeFast(r),
+                      onTap: () => _OneAway.tap(context, () => fit.removeFast(r)),
                       child: Icon(PhosphorIconsRegular.trash, size: 15, color: gc.textTertiary),
                     ),
                   ]),

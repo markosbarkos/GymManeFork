@@ -2290,10 +2290,11 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
           routineId: s.routineId,
           name: s.name,
           deload: s.deload,
-          level: s.level ?? (guided && !s.manual && step == null ? level : null),
+          level: s.level ?? (guided && !s.manual && kept == null && step == null ? level : null),
           course: step);
       if (s.manual) entry.band = BandHeart.none;
       _keepExtras(entry, was, whole: s.manual || kept != null);
+      if (was != null) sessions.removeWhere((x) => x.date.isAtSameMomentAs(was.date));
       _file(entry);
       final later = [for (final x in sessions) if (x.date.isAfter(entry.date)) x];
       for (final e in logged) {
@@ -2334,8 +2335,9 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   bool _wentOn(WorkoutSession s) {
     final was = s.reopened;
     if (was == null || !s.fromHistory || s.manual) return false;
-    final had = {for (final e in was.exercises) ...e.spans};
-    return s.exercises.any((e) => e.sets.any((st) => st.done && st.span != null && !had.contains(st.span)));
+    int second(SetSpan span) => span.from.millisecondsSinceEpoch ~/ 1000;
+    final had = {for (final e in was.exercises) for (final span in e.spans) second(span)};
+    return s.exercises.any((e) => e.sets.any((st) => st.done && st.span != null && !had.contains(second(st.span!))));
   }
 
   List<SessionExercise> get _savable =>

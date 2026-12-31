@@ -397,7 +397,7 @@ class _RecipeSheetState extends State<_RecipeSheet> {
               ),
               if (items.length > 1)
                 IconButton(
-                  onPressed: () => _set([...items]..removeAt(i)),
+                  onPressed: () => _OneAway.tap(context, () => _set([...items]..removeAt(i))),
                   icon: Icon(PhosphorIconsBold.x,
                       size: 15, color: gc.textTertiary, semanticLabel: '${t.delete} ${items[i].name}'),
                 )
@@ -600,7 +600,7 @@ Future<void> showDishEditor(BuildContext context, {Recipe? recipe, Meal? meal}) 
       enableDrag: false,
       backgroundColor: Colors.transparent,
       place: Place.food,
-      builder: (_) => _DishEditor(recipe: recipe, meal: meal ?? fit.defaultMeal),
+      builder: (_) => _OneAway(child: _DishEditor(recipe: recipe, meal: meal ?? fit.defaultMeal)),
     );
 
 Future<String?> _pickRecipePhoto(BuildContext context, VoidCallback? onRemove) async {
@@ -843,10 +843,10 @@ class _DishEditorState extends State<_DishEditor> {
                           ]),
                         ),
                         IconButton(
-                          onPressed: () {
+                          onPressed: () => _OneAway.tap(context, () {
                             HapticFeedback.selectionClick();
                             _set([..._items]..removeAt(i));
-                          },
+                          }),
                           icon: Icon(PhosphorIconsBold.x, size: 15, color: gc.textTertiary),
                         ),
                       ]),

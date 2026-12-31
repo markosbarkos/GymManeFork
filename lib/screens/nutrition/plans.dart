@@ -252,7 +252,7 @@ Future<void> showMealPlanEditor(BuildContext context, {MealPlan? plan, Set<int> 
       backgroundColor: Colors.transparent,
       place: Place.food,
       maxWidth: 940,
-      builder: (_) => _PlanEditor(plan: plan, days: days),
+      builder: (_) => _OneAway(child: _PlanEditor(plan: plan, days: days)),
     );
 
 class _PlanEditor extends StatefulWidget {
@@ -433,7 +433,7 @@ class _PlanEditorState extends State<_PlanEditor> {
               Text(_kcalOf(e.total), style: AppTheme.f(12.5, weight: FontWeight.w800, color: gc.text)),
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => _remove(e),
+                onTap: () => _OneAway.tap(context, () => _remove(e)),
                 child: Padding(
                   padding: const EdgeInsets.all(10),
                   child: Icon(PhosphorIconsBold.x, size: 13, color: gc.textTertiary),
@@ -689,7 +689,9 @@ class _TodayPlanCard extends StatelessWidget {
     final left = p.total - p.done;
     return Pressable(
       scale: 0.98,
-      onTap: () => showMealPlanEditor(context, plan: plan),
+      onTap: () {
+        if (!_again('plan')) showMealPlanEditor(context, plan: plan);
+      },
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
         decoration: BoxDecoration(
@@ -736,6 +738,7 @@ class _TodayPlanCard extends StatelessWidget {
             Pressable(
               scale: 0.94,
               onTap: () {
+                _again('plan');
                 final n = fit.logPlanDay(plan);
                 HapticFeedback.lightImpact();
                 showNotchToast(context, t.planLogged(n), icon: PhosphorIconsFill.checkCircle, accent: gc.sage);

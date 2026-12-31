@@ -72,12 +72,16 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   int get _courseMost => courseMost(age: profile.age, gentle: _gentle);
 
   void loadCourse(Object? raw) {
-    final asked = course?.open;
+    final asked = course?.open, counted = course?.count ?? 0;
     course = Course.fromJson(raw);
-    if (asked != null && identical(session, asked) && !sessions.any((s) => s.date == _filed?.date)) {
-      session = _filed = null;
-      _elapsedBefore = 0;
-      if (route == 'session') _stepBack();
+    if (asked != null && asked.complete && identical(session, asked)) {
+      if ((course?.count ?? 0) <= counted && sessions.any((s) => s.date == _filed?.date)) {
+        course?.open ??= asked;
+      } else {
+        session = _filed = null;
+        _elapsedBefore = 0;
+        if (route == 'session') _stepBack();
+      }
     }
     if (course?.open case final s? when !readOnly && (session?.complete ?? true)) {
       session = s;

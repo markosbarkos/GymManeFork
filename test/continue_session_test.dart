@@ -505,6 +505,53 @@ void main() {
     app.saveAndExit();
   });
 
+  test('QA-202 opening a workout of today only to look at it leaves its muscle rest alone', () {
+    final app = _Heard(), bench = app.matchExerciseByName('Barbell Bench Press')!;
+    for (final level in [0, 1, 2]) {
+      app
+        ..level = level
+        ..sessions.clear()
+        ..sessions.add(LoggedSession(DateTime.now().subtract(const Duration(hours: 2)), 1800, [
+          LoggedExercise(bench.id, bench.name, 'chest', [for (var i = 0; i < 5; i++) LoggedSet(8, 60, rpe: 9.5)]),
+        ]));
+      final before = app.muscleRests()['chest']!;
+      app.resumeLoggedSession(app.sessions.single);
+      app.finishSession();
+      final after = app.muscleRests()['chest']!;
+      expect((app.sessions.single.level, after.effort, after.ready), (null, before.effort, before.ready));
+      app
+        ..continueSession()
+        ..finishSession();
+      expect(app.muscleRests()['chest']!.ready, before.ready);
+      app.saveAndExit();
+    }
+  });
+
+  test('QA-203 a folder sync at the end of a workout that went on does not move its end', () async {
+    final app = _Heard(), bench = app.matchExerciseByName('Barbell Bench Press')!, squat = app.matchExerciseByName('Barbell Squat')!;
+    app.sessions.add(LoggedSession(DateTime.now().subtract(const Duration(minutes: 1)), 1,
+        [LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 60)])]));
+    app
+      ..resumeLoggedSession(app.sessions.single)
+      ..addExerciseToSession(squat.id)
+      ..guideSkip()
+      ..finishSession();
+    final end = app.sessions.single.date;
+    app.applyBackup(jsonDecode(jsonEncode(app.backupState())) as Map<String, dynamic>);
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    app
+      ..continueSession()
+      ..finishSession();
+    expect(app.sessions.single.date, end);
+    app
+      ..continueSession()
+      ..addExerciseToSession(app.matchExerciseByName('Pull-up')!.id)
+      ..guideSkip()
+      ..finishSession();
+    expect(app.sessions.single.date.difference(end).inMilliseconds, greaterThan(1100), reason: 'a new set is a new end');
+    app.saveAndExit();
+  });
+
   test('QA-160c a workout that Health Connect refused still gets there after "Continue" and throwing that away', () async {
     final rig = StorageRig();
     await rig.open();

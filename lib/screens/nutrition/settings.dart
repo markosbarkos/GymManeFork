@@ -96,7 +96,7 @@ Future<void> showTrackersSheet(BuildContext context) => _sheet<void>(context, (c
                 _miniBtn(gc, PhosphorIconsBold.arrowUp, i == 0 ? null : () => fit.moveMealSlot(slots[i].meal, -1)),
                 _miniBtn(gc, PhosphorIconsBold.pencilSimple, () => rename(slots[i])),
                 _miniBtn(gc, PhosphorIconsBold.trash,
-                    slots.length <= 1 ? null : () => remove(slots[i]), danger: true),
+                    slots.length <= 1 ? null : () => _OneAway.tap(context, () => remove(slots[i])), danger: true),
               ]),
             ),
         ]),
