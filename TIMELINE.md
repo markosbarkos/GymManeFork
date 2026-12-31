@@ -9,7 +9,7 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ## 2026-12-31 · version 1.1.1+29 · Claude (QA audit), work in progress
 
-A second, deeper bug hunt by several agents, each with its own part of the app. The fixes of the first two rounds are joined here. **Not ready for the phone yet:** a last round checks them at this moment. The full list follows with the last entry of this work.
+A second, deeper bug hunt by several agents, each with its own part of the app. The fixes of all three rounds are joined here. **Not ready for the phone yet:** the last checks are running. The full list follows with the last entry of this work.
 
 - Profile: the picture stays in its place when the page is pulled down. "Copy request" is no longer half grey.
 - The shake builder and the shake recipes open smoothly.

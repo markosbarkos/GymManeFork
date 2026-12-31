@@ -1273,11 +1273,7 @@ class FitState extends FitCore
     return false;
   }
 
-  Future<void> healthRestored(List<LoggedSession> had) async {
-    final since = DateTime.now().subtract(const Duration(days: 30));
-    for (final s in had) {
-      if (s.date.isAfter(since) && !_hasWorkout(HealthState.healthWorkoutId(s))) healthForget(s);
-    }
+  Future<void> healthRestored() async {
     final wanted = [
       if (hcWrite) 'writeWorkouts',
       if (hcFood) 'writeNutrition',

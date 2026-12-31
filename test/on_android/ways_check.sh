@@ -56,6 +56,15 @@ fresh() {
   [ -n "$(born)" ] || wrong "the app answers after a fresh start"
 }
 
+recent() {
+  shell input keyevent APP_SWITCH > /dev/null
+  sleep 3
+  picture "recent apps"
+  shell input tap 240 400 > /dev/null
+  sleep 14
+  in_view "from the recent apps"
+}
+
 say "This version"
 shell settings put system screen_off_timeout 1800000
 put "$now"
@@ -111,6 +120,54 @@ for way in icon shared sticker reminder tile; do
   must still_open "$way"
 done
 
+say "What is shared arrives, once"
+plan='{"name":"Shared plan","exercises":[{"name":"Barbell Bench Press","sets":3}]}'
+send() { shell "am start -f $new_task -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '$plan' -n $app/.IncomingActivity" > /dev/null; sleep "$1"; }
+close_all
+send 14
+until_says "a plan shared to the closed app" 10 "Shared plan"
+one "a plan shared to the closed app"
+fresh
+send 3
+until_says "a plan shared to the open app" 10 "Shared plan"
+back
+home
+sleep 2
+shell kill -9 "$(pid)" > /dev/null
+sleep 2
+recent
+is "it is not offered again from the recent apps" '.sheets == 0'
+
+say "A file from another app"
+printf '%s' "$plan" > "$work/plan.json"
+a push "$work/plan.json" /sdcard/Download/plan.json > /dev/null
+shell content call --uri content://media --method scan_file --arg /sdcard/Download/plan.json > /dev/null
+sleep 2
+file=$(shell content query --uri content://media/external/file --projection _id:_display_name | grep plan.json | grep -oE '_id=[0-9]+' | cut -d= -f2 | tail -1)
+echo "       file number ${file:-none}"
+if [ -n "$file" ]; then
+  close_all
+  shell am start -f 0x10000001 -a android.intent.action.VIEW -d "content://media/external/file/$file" -t application/json -n "$app/.IncomingActivity" > /dev/null
+  sleep 14
+  until_says "a file opened with the closed app" 10 "Shared plan"
+  one "a file opened with the closed app"
+  cover
+  home
+  icon
+  one "the icon after a first start by a file"
+fi
+
+say "Why the app reads health data"
+close_all
+shell am start -f $new_task -a android.intent.action.VIEW_PERMISSION_USAGE -c android.intent.category.HEALTH_PERMISSIONS -n "$app/.IncomingActivity" > /dev/null
+sleep 14
+is "Android's link shows the explanation" '.sheets == 1'
+one "Android's link"
+cover
+home
+icon
+one "the icon after Android's link"
+
 say "The shortcut"
 fresh
 is "nothing is open yet" '.sheets == 0 and (.live | not)'
@@ -126,11 +183,6 @@ home
 sleep 2
 shell kill -9 "$(pid)" > /dev/null
 sleep 2
-shell input keyevent APP_SWITCH > /dev/null
-sleep 3
-picture "recent apps"
-shell input tap 240 400 > /dev/null
-sleep 14
-in_view "from the recent apps"
+recent
 is "coming back from the recent apps starts nothing by itself" '.sheets == 0 and (.live | not)'
 no_errors "The ways in"

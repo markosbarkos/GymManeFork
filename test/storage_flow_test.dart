@@ -544,7 +544,7 @@ void main() {
       expect(rig.workouts.values.single['title'], 'Legs');
     });
 
-    test('QA-213 after a restore Health Connect holds the workouts of the last 30 days that the app has', () async {
+    test('QA-213 after a restore Health Connect gets the workouts that came back and loses none', () async {
       final kept = workout(2), gone = workout(3), old = workout(50);
       fit.sessions.addAll([old, gone, kept]);
       [old, gone, kept].forEach(fit.healthSave);
@@ -562,16 +562,11 @@ void main() {
 
       expect(await restoreBackupZip(before), isTrue);
       await rig.settle(700);
-      expect(rig.workouts.keys.toSet(), ids([old, gone, kept]));
+      expect(rig.workouts.keys.toSet(), ids([old, gone, kept, late]), reason: 'a restore deletes nothing there');
       expect([for (final w in rig.workouts.values) w['title']], isNot(contains('Later')));
       expect(await restoreBackupZip(after), isTrue);
       await rig.settle(700);
-      expect(rig.workouts.keys.toSet(), ids([old, kept, late]), reason: 'and back again');
-
-      final only = jsonEncode({...localSyncState(), 'sessions': [kept.toJson()]});
-      expect(await restoreBackupJson(only), isTrue);
-      await rig.settle(700);
-      expect(rig.workouts.keys.toSet(), ids([old, kept]), reason: 'what is older than 30 days could not be sent again');
+      expect(rig.workouts.keys.toSet(), ids([old, gone, kept, late]), reason: 'and back again');
     });
 
     test('QA-214 a backup restored on a new phone asks for the permissions of its switches and then sends', () async {
