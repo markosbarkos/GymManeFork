@@ -144,7 +144,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     var known = 0;
     for (final e in s.exercises) {
       for (final st in e.workingSets) {
-        known += st.work ?? st.sec ?? 0;
+        known += st.sec ?? st.work ?? 0;
       }
     }
     return known;

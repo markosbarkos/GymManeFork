@@ -8,7 +8,7 @@ mixin TimeState on FitCore, SettingsState, LibraryState, StatsState, LevelState 
   double _workOf(LoggedExercise e) {
     var total = 0.0;
     for (final st in e.workingSets) {
-      final known = st.work ?? st.sec;
+      final known = st.sec ?? (st.reps > 0 ? null : st.work);
       total += known != null && known > 0 ? known : math.max(1, st.reps) * paceOf(e.id);
     }
     return total;
