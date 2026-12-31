@@ -51,7 +51,7 @@ Nothing yet.
 - Two phones that both trained go on with one whole course and count every workout. (QA-345)
 
 ### Less work for the phone
-- On the Android 16 test phone Home shows a change after 15 ms instead of 51, and one workout writes 13 to 15 MB instead of 17 to 21. (QA-347, QA-350)
+- On the Android 16 test phone Home shows a change after 16 ms instead of 52, and one workout writes 13 to 15 MB instead of 17 to 21. (QA-347, QA-350)
 - With the app open the workout notification is no longer sent again every second. (QA-353)
 - Of the workout page only what moves is drawn again. (QA-348, QA-349)
 

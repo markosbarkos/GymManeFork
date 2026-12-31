@@ -1,6 +1,6 @@
 # Quality report
 
-> **Claude · 2026-12-31 · 1.1.2+30.** The newest results are in section 11. Every fault from QA-060 on is in [QA_FAULTS.md](QA_FAULTS.md).
+> **Claude · 2026-12-31 · 1.1.3+31.** The newest results are in section 12. QA-060 to QA-230 are in [QA_FAULTS.md](QA_FAULTS.md), QA-231 to QA-474 in [QA_COACH.md](QA_COACH.md).
 
 > **Codex · 2026-12-30 · 1.1.1+29 · source `ff94e36`.** See QA-050 through QA-059 in section 2 and the current evidence in section 10. The Android results and verdict in sections 3 through 9 apply to earlier revisions.
 
@@ -595,3 +595,73 @@ The owner asked for the most thorough pass possible. Three rounds, 24 agents, ea
 - Protein, feats and steps: rare differences after restarts in hostile test runs were not followed further.
 - If both phones do different course workouts before a sync while "How was it?" is open on one of them, that one may close without counting.
 - A deleted workout history stays in Health Connect. See the open questions in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), 6.7.
+
+## 12. The long test of the coach and the course, 1.1.3+31 (Claude, 2026-12-31)
+
+The owner asked for a day of work on the coach: use it like a person, check processor, memory, data and battery, make sure that everything it gives is safe and doable, fix what is found, and test again. **All findings, changes and tests: [QA_COACH.md](QA_COACH.md).**
+
+### 12.1 Who did what
+
+| Round | Agents | What they did | Result |
+|---|---|---|---|
+| 1, find | 7 | three lived the course as made-up people (a beginner for a year, a messy life, nine different people), one each for safety, for processor and battery, for saved data, for where the course leads in 1,000 steps | 151 findings |
+| 1, repair | 5 | how much, which moves, which day, pages and words, work of the phone | QA-231 to QA-354, joined by the lead (QA-361) |
+| 2, find | 8 | three lives again, safety, a review of the whole change, the phone's work, and two who tried every old finding again | 118 of 151 fixed, 24 partly, 1 not, 6 left on purpose, 2 could not be checked; 87 new findings, many of them the same seen by several |
+| 2, repair | 5 | four areas, then one who joined them and lived 41 more years with made-up people | QA-362 to QA-430, QA-436 to QA-439 |
+| 3, find | 6 | review of the second repair, safety, a steady and a messy life, updates and two phones, speed and data | 31 findings, several of them the same |
+| 3, repair | the lead and 5 | patches of the finders joined, one missing fix, tests, then two who lived everything again and read every line. Several first fixes were only half right and were completed | QA-440 to QA-467 |
+| Recheck | 3 | the finished build: lives and safety, a person on the real pages, a reader with old data and two phones | nothing that stops a release; the small things became QA-468 to QA-473 |
+
+"Lived" means: the real pages, tapped through by a test with a clock that can be moved, workouts finished set by set, answers from a simple model of a body or a fixed habit.
+
+### 12.2 The worst of it
+
+| Found | Since | Now |
+|---|---|---|
+| Weights sank to 2.5 kg over time, or rose after "Too hard" | before 1.1.3 | QA-231, QA-237, QA-362 |
+| From step 80 on nothing new and nothing harder | before 1.1.3 | `course_growth_test.dart`, 1,000 steps |
+| "Swap" offered handstands and heavy barbells to a beginner | before 1.1.3 | QA-256, QA-257 |
+| The reminder rang on another day than Home named | before 1.1.3 | QA-295 |
+| A walk every day kept an overdue course away for ever | made by the first repair | QA-401 |
+| "Too easy" raised every weight at once, also for the young and the old | made by the second repair | QA-446 |
+| After a long break the repeated steps were lost | made by the first repair | QA-440 |
+| Always leaving out the same main move stopped the course | made by the first repair | QA-397 |
+| About 70% more sets a week at step 61 for some people | partly older | `_splitsSoftly`, QA-437 |
+
+### 12.3 Final checks
+
+| Check | Result |
+|---|---|
+| Analyzer | 0 errors, 0 warnings, the same 8 hints |
+| All tests of the app | 2,742 passed, 0 failed, 6 skipped (private files) |
+| `packages/sync` | 27 passed |
+| Course tests just before and just after midnight, on the nights of a clock change and on 28 February | only tests failed that depend on the hour, the app was right. Most got a guard |
+| Six robots, 75 seconds each | about 47,000 taps and 16,400 random actions with saving and opening: nothing |
+| Lives on the last rounds | more than 700 made-up people, among them 627 who were walked for 70 days each: no crash, no lost workout, the streak never fell without a missed day |
+| GitHub: debug build, release build, Android Lint | passed. Lint: the same 16 old errors, 166 warnings |
+| Android 16 test phone | [run 53013254141](https://github.com/markosbarkos/GymManeFork/actions/runs/53013254141): workout 75, pages 71, coach 46, drawings 16, ways into the app 97, update over 1.1.2 19, slow graphics 3 and measuring 29 checks passed, 0 failed, no crash |
+
+### 12.4 Measured on the Android 16 test phone
+
+[Run 53013266529](https://github.com/markosbarkos/GymManeFork/actions/runs/53013266529), 1.1.2 (`7894654`) and this version one after the other on the same phone, with 400 workouts of history. It was measured three times on this day with nearly the same results; written data varied most (17 to 21 MB before, 13 to 15 MB now).
+
+| | 1.1.2 | 1.1.3 |
+|---|---|---|
+| Start until the first picture | 1,598 ms | 1,290 ms |
+| A change until Home shows it | 52 ms | 16 ms |
+| Notifications in 10 s of a set or break, app in front | 12 to 15 | 0 |
+| Android's own bar during a set or break | 3 to 5% of a core | 0 to 0.4% |
+| Written for one workout | 21.1 MB | 13.2 MB |
+| Memory after five workouts | 134 MB | 131 MB |
+| CPU of the app in a set, a break, a plank | 68 to 77% | 68 to 83%, not better |
+| Home, course page and a paused workout, nothing moving | 0 pictures a second | 0 |
+| Screen off, workout running | 1% | 0.7% |
+
+The test phone draws without a graphics chip, so its CPU numbers in a workout are far above those of a real phone and only compare the two versions. The new version drew more pictures a second in the same time (50 to 58 instead of 47 to 51 in a set).
+
+### 12.5 Not proven
+
+- **Safe means checked against published advice** (sources in QA_COACH.md), by rules and made-up people. No doctor, trainer or real body was part of it.
+- **The test phone is no Galaxy S26+.** Battery in percent, graphics and how smooth it feels need the real phone.
+- The watch app was not tried with the new course.
+- **After the recheck** seven small fixes and "no snow" were added. They have tests and ran on the test phone, but were not lived through again for months.

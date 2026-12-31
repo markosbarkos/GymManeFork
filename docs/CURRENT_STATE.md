@@ -8,9 +8,9 @@
 | **Branch** | `next-update` |
 | **Commit** | the newest on `next-update`, the same as `main` |
 | **Version** | 1.1.3, build number 31 (`1.1.3+31`) |
-| **Builds** | [1.1.2, with the APK](https://github.com/markosbarkos/GymManeFork/actions/runs/52939407399), built from `5e45797` |
-| **Checks** | 2,465 Flutter tests passed, six skipped for missing private files, zero failed. 49 package tests passed. Zero analyzer errors or warnings, eight old hints. [QA_REPORT.md](QA_REPORT.md) section 11 |
-| **Android** | All eight walks on the Android 16 test phone passed, also the update over 1.1.1. The real Galaxy S26+ remains untested |
+| **Builds** | [1.1.3, with the APK](https://github.com/markosbarkos/GymManeFork/actions/runs/53013254141), built from `bf51f00` |
+| **Checks** | 2,742 Flutter tests passed, six skipped for missing private files, zero failed. The 27 tests of `packages/sync` passed. Zero analyzer errors or warnings, eight old hints. [QA_REPORT.md](QA_REPORT.md) section 12 |
+| **Android** | All eight walks on the Android 16 test phone passed, also the update over 1.1.2. The real Galaxy S26+ remains untested |
 
 ## 1. In one paragraph
 

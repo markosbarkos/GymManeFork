@@ -2,7 +2,7 @@
 
 > Start here. Written on 2026-12-30 for an agent that knows nothing about this project.
 > It describes branch `next-update`.
-> Claude (QA audit), 2026-12-31. Version 1.1.2+30. Check [CURRENT_STATE.md](CURRENT_STATE.md) and [QA_REPORT.md](QA_REPORT.md) section 11 for the newest results.
+> Claude (QA audit), 2026-12-31. Version 1.1.3+31. Check [CURRENT_STATE.md](CURRENT_STATE.md) and [QA_REPORT.md](QA_REPORT.md) section 12 for the newest results.
 
 ## 1. The project in two minutes
 
@@ -31,7 +31,7 @@
 | 3 | [CURRENT_STATE.md](CURRENT_STATE.md) | what is true today | must |
 | 4 | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | faults, open wishes, next steps | must |
 | 4 | [NEXT_UPDATES.md](NEXT_UPDATES.md) | what the owner wants next, nothing of it built | must |
-| 4 | [QA_REPORT.md](QA_REPORT.md), [QA_FAULTS.md](QA_FAULTS.md) | every fault that was found, how it was fixed and checked | before you look for a fault |
+| 4 | [QA_REPORT.md](QA_REPORT.md), [QA_FAULTS.md](QA_FAULTS.md), [QA_COACH.md](QA_COACH.md) | every fault that was found, how it was fixed and checked | before you look for a fault |
 | 5 | [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md) | what each part does and where it is | the parts you touch, once all of it |
 | 6 | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | exact look, components, design rules | **before any visual change** |
 | 7 | [ARCHITECTURE.md](ARCHITECTURE.md) | how it works inside | **before changes to state, saving, navigation, sync, native code** |

@@ -87,7 +87,7 @@ Details and recipes: `docs/DEVELOPMENT_GUIDE.md`.
 
 **First [`TIMELINE.md`](TIMELINE.md), with every push** (the owner, 2026-12-30): one entry on top with the date, the version of the app, **your own name**, and the basic changes in plain words. Other agents and the owner must see at a glance who changed what, when, and in which version. Never rewrite the entry of another agent.
 
-**A fault you found or fixed** goes into [`docs/QA_REPORT.md`](docs/QA_REPORT.md) with the next number (QA-060 to QA-230 are in [`docs/QA_FAULTS.md`](docs/QA_FAULTS.md)): how to see it, why it happened, what you changed, which test proves it.
+**A fault you found or fixed** goes into [`docs/QA_REPORT.md`](docs/QA_REPORT.md) with the next number (QA-060 to QA-230 are in [`docs/QA_FAULTS.md`](docs/QA_FAULTS.md), QA-231 to QA-474 in [`docs/QA_COACH.md`](docs/QA_COACH.md)): how to see it, why it happened, what you changed, which test proves it.
 
 A change is not finished until these are true again: `CHANGELOG.md`, `docs/FEATURE_REFERENCE.md`, `docs/DESIGN_SYSTEM.md`, `docs/ARCHITECTURE.md`, `docs/CODEBASE_MAP.md`, `docs/CURRENT_STATE.md`, `docs/KNOWN_ISSUES.md`, `docs/DEVELOPMENT_HISTORY.md` for decisions and dropped ideas, and this file for new rules. Which one for which change: `docs/DEVELOPMENT_GUIDE.md` section 12. Set the date and commit at the top.
 

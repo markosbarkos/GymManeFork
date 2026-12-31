@@ -7,16 +7,18 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ---
 
-## 2026-12-31 · version 1.1.3+31, in work · Claude (QA audit)
+## 2026-12-31 · version 1.1.3+31 · Claude (QA audit)
 
-A long test of the coach and the course is running. Seven agents followed it like real people and found 151 faults and unclear parts, then eight agents tested the repaired course again and found 87 more. A third round with six agents found 31 smaller ones. All three lists are worked through. **Not finished:** the build is being checked once more.
+A long test of the coach and the course. Agents followed it like real people, for months and years of made-up time, others checked safety, battery, data and code. Three rounds of finding and fixing, then a check of the finished build. It runs on the Android 16 test phone without a crash, also as an update over 1.1.2. **Save a backup before you install it.**
 
-- **Weights:** they no longer sink to 2.5 kg by themselves, and never go up after "Too hard".
+- **Goes on:** new moves and more weight also after step 80. In the first part two moves take turns.
+- **Weights:** they no longer sink by themselves, never go up after "Too hard", and rise only as far as the part of the course and the age allow.
 - **Safer:** "Swap" offers only moves that suit the person. New moves start small. From the second part on there is a short warm-up.
-- **Days:** the reminder rings on the day that Home names. A long break makes the course easier, however it came about.
-- **Goes on:** new moves and more weight also after step 80.
-- **Second list:** a daily walk or a move that is always left out no longer stops the course. Weights really grow, but only as far as the part of the course allows. A new day in the week comes with shorter days.
-- **Less battery:** a workout writes less than half as much to the phone, and only what moves is drawn again.
+- **Days:** Home, the reminder and the end of a workout name the same day. A walk or a move that is always left out no longer stops the course.
+- **Less work for the phone:** Home shows a change three times as fast, a workout writes less, no notification every second while the app is open.
+- **No more snow** at Christmas, the owner did not like it.
+
+All findings and changes: [`docs/QA_COACH.md`](docs/QA_COACH.md). Results: section 12 of [`docs/QA_REPORT.md`](docs/QA_REPORT.md). The planned updates in [`docs/NEXT_UPDATES.md`](docs/NEXT_UPDATES.md) are not started, only the rules behind item 1 are done.
 
 ## 2026-12-31 · version 1.1.2+30 · Claude (QA audit)
 
