@@ -853,7 +853,8 @@ void main() {
       final changes = fit.hcFoodChanges(DateTime.now());
       expect(changes.put.map((e) => e.id), unorderedEquals([a.id, c.id]));
       expect(changes.gone, [b.id]);
-      expect(fit.hcFoodChanges(DateTime.now().add(const Duration(days: 40))).put, isEmpty);
+      expect(fit.hcFoodChanges(DateTime.now().add(const Duration(days: 40))).put.map((e) => e.id), [a.id],
+          reason: 'QA-205 what is there already is still corrected, older food that is not there stays out');
       fit.loadNutrition(null);
       expect(fit.hcFood, isFalse);
       expect(fit.hcFoodChanges(DateTime.now()).gone, isEmpty);

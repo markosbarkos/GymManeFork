@@ -2027,7 +2027,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     for (final e in foodLog) {
       if (!_hcFoodCounts(e) || e.at.isAfter(soon) && sent[e.id] != _hcFoodSig(e)) continue;
       kept.add(e.id);
-      if (e.at.isBefore(since) || e.at.isAfter(soon) || sent[e.id] == _hcFoodSig(e)) continue;
+      final old = e.at.isBefore(since) && !sent.containsKey(e.id);
+      if (old || e.at.isAfter(soon) || sent[e.id] == _hcFoodSig(e)) continue;
       put.add(e);
     }
     return (put: put, gone: [for (final id in sent.keys) if (!kept.contains(id)) id]);
