@@ -1687,7 +1687,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   ({int pct, int short, int long})? get readinessEffect {
     final short = <double>[], long = <double>[];
     for (final MapEntry(key: s, value: form) in _sessionForm.entries) {
-      final slept = sleptOn(s.day);
+      final slept = sleptOn(s.dayKey);
       if (slept != null && slept > 0) (slept < shortNight ? short : long).add(form);
     }
     if (short.length < 3 || long.length < 3) return null;

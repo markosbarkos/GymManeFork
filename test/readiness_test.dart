@@ -67,6 +67,21 @@ void main() {
     expect(fit.readinessEffect, isNull);
   });
 
+  test('QA-169h with an own start of the day a workout after midnight belongs to the night before it', () {
+    dayCutoffHour = 4;
+    addTearDown(() => dayCutoffHour = 0);
+    void late(int daysAgo, double kg) => fit.sessions.add(LoggedSession(
+        atClock(shiftDays(todayDate(), -daysAgo), 1, 30), 3600,
+        [LoggedExercise('EIeI8Vf', 'Barbell Bench Press', 'chest', [LoggedSet(5, kg)])]));
+    late(20, 100);
+    for (var i = 0; i < 6; i++) {
+      late(18 - i * 2, i.isEven ? 100 : 90);
+      sleep(18 - i * 2, i.isEven ? 480 : 360);
+      sleep(17 - i * 2, i.isEven ? 360 : 480);
+    }
+    expect((fit.readinessEffect!.pct, fit.readinessEffect!.short), (-10, 3));
+  });
+
   test('dormir poco se ve en las marcas, con las noches de la banda', () {
     bench(20, 100);
     for (var i = 0; i < 6; i++) {
