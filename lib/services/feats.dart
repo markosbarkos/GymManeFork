@@ -102,6 +102,7 @@ class FeatLog {
     required bool Function(DateTime day) off,
     required DateTime today,
     int courseStep = 0,
+    this.partOf,
   }) : step = courseStep {
     final all = [...sessions]..sort((a, b) => a.date.compareTo(b.date));
     final weeks = <DateTime>{};
@@ -146,7 +147,9 @@ class FeatLog {
   int weekBest = 0;
   int step;
 
-  int get partsDone => step < 1 ? 0 : (step - 1) ~/ kPartSteps;
+  final int Function(int step)? partOf;
+
+  int get partsDone => step < 1 ? 0 : partOf?.call(step) ?? (step - 1) ~/ kPartSteps;
 
   int have(FeatLine line) => switch (line) {
         FeatLine.workouts => workouts,

@@ -191,7 +191,7 @@ class _FeatRow extends StatelessWidget {
     final (icon, color, label) = _lineLook(line);
     final course = line == FeatLine.course;
     final now = fit.featNow(line), next = fit.featNext(line);
-    final share = course ? (fit.feats.step - 1) % kPartSteps / kPartSteps : now / next;
+    final share = course ? fit.featCourseShare : now / next;
     final value = course ? partName(now) : t.doneOf(now, next);
     return Semantics(
       label: '$label $value',
