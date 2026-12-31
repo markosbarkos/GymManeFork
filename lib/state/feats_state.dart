@@ -82,6 +82,12 @@ mixin FeatsState on StatsState, StepsState, HealthState, NutritionState, Workout
     if (moved) _persist();
   }
 
+  @override
+  void rollNutritionDay() {
+    super.rollNutritionDay();
+    countFeatDays();
+  }
+
   void seeFeats() {
     final now = featKeys;
     if (setEquals(now, _featsSeen)) return;
