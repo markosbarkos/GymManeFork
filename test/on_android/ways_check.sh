@@ -45,7 +45,11 @@ close_all() {
     case "$page" in *soundpicker* | *providers.media* | android) shell am force-stop "$page" > /dev/null; back 1 ;; esac
   done
   shell am force-stop "$app"
-  sleep 1
+  shell rm -f "$data/cache/ask" > /dev/null
+  for _ in 1 2 3 4 5 6; do
+    sleep 1
+    [ "$(pages)" = 0 ] && break
+  done
   [ "$(pages)" = 0 ] || wrong "the app is closed before the next test" "$(shell dumpsys activity activities | grep -E '^ *\* (Hist|Task)' | cut -c1-200)"
 }
 
@@ -138,23 +142,97 @@ sleep 2
 recent
 is "it is not offered again from the recent apps" '.sheets == 0'
 
+files=check.files
+
+file_app() {
+  local tools jar
+  tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
+  jar=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
+  mkdir -p "$work/files/src/check/files" "$work/files/out"
+  cat > "$work/files/AndroidManifest.xml" <<XML
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$files" android:versionCode="1" android:versionName="1">
+  <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
+  <queries><package android:name="$app"/></queries>
+  <application android:label="Files stand-in">
+    <activity android:name="check.files.Door" android:exported="true"/>
+    <provider android:name="check.files.Shelf" android:authorities="$files" android:exported="false" android:grantUriPermissions="true"/>
+  </application>
+</manifest>
+XML
+  cat > "$work/files/src/check/files/Door.java" <<JAVA
+package check.files;
+import android.content.*;
+import android.net.Uri;
+public class Door extends android.app.Activity {
+  @Override protected void onCreate(android.os.Bundle b) {
+    super.onCreate(b);
+    Uri file = Uri.parse("content://$files/plan.json");
+    boolean send = "send".equals(getIntent().getStringExtra("how"));
+    Intent to = new Intent(send ? Intent.ACTION_SEND : Intent.ACTION_VIEW);
+    if (send) to.setType("application/json").putExtra(Intent.EXTRA_STREAM, file); else to.setDataAndType(file, "application/json");
+    to.setClassName("$app", "$app.IncomingActivity");
+    to.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    startActivity(to);
+    finish();
+  }
+}
+JAVA
+  cat > "$work/files/src/check/files/Shelf.java" <<'JAVA'
+package check.files;
+import android.content.*;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+public class Shelf extends ContentProvider {
+  @Override public boolean onCreate() { return true; }
+  @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws java.io.FileNotFoundException {
+    java.io.File f = new java.io.File(getContext().getCacheDir(), "plan.json");
+    try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+      o.write("{\"name\":\"File plan\",\"exercises\":[{\"name\":\"Barbell Bench Press\",\"sets\":3}]}".getBytes("UTF-8"));
+    } catch (java.io.IOException e) { throw new java.io.FileNotFoundException(); }
+    return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
+  }
+  @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) { return null; }
+  @Override public String getType(Uri u) { return "application/json"; }
+  @Override public Uri insert(Uri u, ContentValues v) { return null; }
+  @Override public int delete(Uri u, String s, String[] a) { return 0; }
+  @Override public int update(Uri u, ContentValues v, String s, String[] a) { return 0; }
+}
+JAVA
+  (
+    set -e
+    cd "$work/files"
+    javac -nowarn -source 8 -target 8 -classpath "$jar" -d out src/check/files/*.java 2> /dev/null
+    "$tools/d8" --lib "$jar" --output . out/check/files/*.class
+    "$tools/aapt2" link -o raw.apk --manifest AndroidManifest.xml -I "$jar"
+    zip -qj raw.apk classes.dex
+    "$tools/zipalign" -f 4 raw.apk files.apk
+    keytool -genkeypair -keystore k.jks -storepass android -keypass android -alias k -keyalg RSA -dname CN=check 2> /dev/null
+    "$tools/apksigner" sign --ks k.jks --ks-pass pass:android files.apk
+    a install -r files.apk
+  )
+}
+
 say "A file from another app"
-printf '%s' "$plan" > "$work/plan.json"
-a push "$work/plan.json" /sdcard/Download/plan.json > /dev/null
-shell content call --uri content://media --method scan_file --arg /sdcard/Download/plan.json > /dev/null
-sleep 2
-file=$(shell content query --uri content://media/external/file --projection _id:_display_name | grep plan.json | grep -oE '_id=[0-9]+' | cut -d= -f2 | tail -1)
-echo "       file number ${file:-none}"
-if [ -n "$file" ]; then
-  close_all
-  shell am start -f 0x10000001 -a android.intent.action.VIEW -d "content://media/external/file/$file" -t application/json -n "$app/.IncomingActivity" > /dev/null
-  sleep 14
-  until_says "a file opened with the closed app" 10 "Shared plan"
-  one "a file opened with the closed app"
-  cover
-  home
-  icon
-  one "the icon after a first start by a file"
+if file_app > /dev/null 2>&1; then
+  for how in view send; do
+    close_all
+    shell am start -n "$files/.Door" --es how "$how" > /dev/null
+    sleep 14
+    until_says "$how: a file with the closed app" 10 "File plan"
+    one "$how: a file with the closed app"
+    cover
+    home
+    icon
+    one "the icon after a first start by a file, $how"
+    fresh
+    shell am start -n "$files/.Door" --es how "$how" > /dev/null
+    sleep 3
+    until_says "$how: a file with the open app" 10 "File plan"
+    one "$how: a file with the open app"
+  done
+else
+  wrong "the stand-in for a file manager is built"
 fi
 
 say "Why the app reads health data"
