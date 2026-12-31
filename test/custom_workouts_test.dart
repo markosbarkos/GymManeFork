@@ -14,6 +14,7 @@ import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/look_kit.dart';
 import 'package:gymmane/widgets/routine_folder.dart';
+import 'package:gymmane/widgets/ui_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../tool/robot/filled.dart' show loadFonts;
@@ -105,7 +106,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('QA-491 "Create custom" asks for the exercises, then the name, and keeps nothing after Back', (tester) async {
+  testWidgets('QA-491 "Create custom" asks for the exercises, then the name, and makes nothing before Save', (tester) async {
     await open(tester);
     await tap(tester, create);
     expect(fit.route, 'make-workout');
@@ -126,8 +127,7 @@ void main() {
     expect((fit.route, fit.routines.length), ('routines', 0));
 
     await tap(tester, create);
-    await tap(tester, rows.at(1));
-    await tap(tester, rows.at(0));
+    expect(find.text(t.itemsPicked(2)), findsOneWidget);
     await tap(tester, find.byType(DockKey));
     await tester.enterText(find.byType(TextField), 'Friday');
     await tap(tester, find.byType(DockKey));
@@ -301,6 +301,7 @@ void main() {
 
   testWidgets('QA-498 the keyboard on a small screen takes neither the letters nor the place to write', (tester) async {
     for (final size in const [Size(360, 640), Size(740, 360)]) {
+      fit.keepNewWorkout(const [], '');
       fit.resetRoute('make-workout');
       await open(tester, size: size);
       Future<void> type(String words) async {
@@ -331,6 +332,204 @@ void main() {
       expect(tester.takeException(), isNull, reason: '$size');
       await tester.pumpWidget(const SizedBox());
     }
+    await close(tester);
+  });
+
+  testWidgets('QA-500 the picks and the typed name of an unfinished workout wait for the next time', (tester) async {
+    await open(tester);
+    await tap(tester, create);
+    await back(tester);
+    expect((fit.route, fit.toJson().containsKey('newWorkout')), ('routines', false), reason: 'an empty start leaves nothing');
+
+    await tap(tester, create);
+    final rows = find.byType(PickRow);
+    final ids = [for (final i in [2, 0, 1]) tester.widget<PickRow>(rows.at(i)).ex.id];
+    for (final i in [2, 0, 1]) {
+      await tap(tester, rows.at(i));
+    }
+    await tap(tester, find.byType(DockKey));
+    await back(tester);
+    await back(tester);
+    expect((fit.route, fit.routines.length), ('routines', 0));
+    expect(fit.toJson()['newWorkout'], {'ids': ids}, reason: 'the name that the app filled in is not kept');
+    await tap(tester, create);
+    expect(find.text(t.itemsPicked(3)), findsOneWidget);
+    expect([for (var i = 0; i < 3; i++) tester.widget<PickRow>(rows.at(i)).ex.id], ids);
+
+    await tap(tester, find.byType(DockKey));
+    await tester.enterText(find.byType(TextField), 'Friday');
+    await fit.persistNow();
+    await close(tester);
+    fit.resetAllData();
+    expect(fit.newPicks, isEmpty);
+    fit.completeOnboarding();
+    fit.resetRoute('make-workout');
+    await open(tester);
+    expect(find.text(t.whereLine), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('QA-500 a closed app and a paused workout keep them too, Save clears them', (tester) async {
+    fit.resetRoute('make-workout');
+    fit.keepNewWorkout([bench, 'gone', squat], 'Friday');
+    await fit.persistNow();
+    fit.keepNewWorkout(const [], '');
+    fit.loadFromStore(Store.instance.load());
+    expect((fit.newPicks.join(','), fit.newName), ('$bench,gone,$squat', 'Friday'));
+    fit.completeOnboarding();
+    fit.setCalmMotion(true);
+    fit.startRoutine(made('Other', [push]));
+    fit.parkSession();
+    fit.resetRoute('make-workout');
+    await open(tester);
+    expect(find.text(t.itemsPicked(2)), findsOneWidget, reason: 'an exercise that is gone does not count');
+    await tap(tester, find.byType(PickRow).at(2));
+    expect(find.text(t.itemsPicked(3)), findsOneWidget);
+    await tap(tester, find.text(t.paused));
+    expect(fit.route, 'session');
+    await back(tester);
+    expect(fit.route, 'make-workout');
+    expect(find.text(t.itemsPicked(3)), findsOneWidget);
+    await tap(tester, find.byType(DockKey).last);
+    expect(find.text('Friday'), findsOneWidget);
+    await tap(tester, find.byType(DockKey).last);
+    expect((fit.routines.last.name, fit.routines.last.exerciseIds.length), ('Friday', 3));
+    expect((fit.newPicks.length, fit.newName, fit.toJson().containsKey('newWorkout')), (0, '', false));
+    fit.discardSession();
+    await close(tester);
+  });
+
+  test('QA-500 an unfinished workout is in a backup, and odd values in one do no harm', () {
+    fit.keepNewWorkout([bench, squat], 'Friday');
+    final backup = fit.exportJson();
+    fit.keepNewWorkout(const [], '');
+    expect(fit.importJson(backup), isTrue);
+    expect((fit.newPicks.join(','), fit.newName), ('$bench,$squat', 'Friday'));
+    for (final odd in [null, 3, [], {'ids': 'x', 'name': 4}, {'ids': [1, null, bench, bench]}]) {
+      fit.keepNewWorkout([squat], 'Friday');
+      expect(fit.tryApplyBackup({...fit.toJson(), 'newWorkout': odd}), isTrue, reason: '$odd');
+      expect((fit.newPicks.join(','), fit.newName), (odd is Map && odd['ids'] is List ? bench : '', ''));
+    }
+  });
+
+  testWidgets('QA-501 after an answer that did not work the next one can be pasted, or is read on return', (tester) async {
+    const bad = '{"routines": [{"name": "Day X", "exercises": [{"name": "Moon walk"}]}]}';
+    Future<void> away(String copied) async {
+      for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      clipboard = copied;
+      for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(s);
+      }
+      await tester.pump(const Duration(seconds: 2));
+      await settle(tester);
+    }
+
+    for (final byButton in [true, false]) {
+      fit.resetRoute('ai-plan');
+      await open(tester);
+      await tap(tester, find.text(t.mealAiCopy));
+      await away(bad);
+      expect(find.text(t.planNothing), findsOneWidget);
+      expect((find.text(t.importAction).evaluate().length, find.text(t.pasteAction).evaluate().length), (0, 1));
+      await tester.enterText(find.byType(TextField), '$bad ');
+      await settle(tester);
+      expect(find.text(t.planNothing), findsNothing);
+      expect(find.text('Moon walk'), findsNothing);
+      await tap(tester, find.text(t.importAction));
+      expect(find.text(t.planNothing), findsOneWidget);
+      await away(bad);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '$bad ',
+          reason: 'the answer that failed is not read again');
+      if (byButton) {
+        clipboard = 'something else';
+        await tap(tester, find.text(t.pasteAction));
+        expect(find.text(t.askAiWrong), findsOneWidget);
+        clipboard = answer;
+        await tap(tester, find.text(t.pasteAction));
+      } else {
+        await away(answer);
+      }
+      expect(find.text(t.allDone), findsOneWidget, reason: 'by button: $byButton');
+      expect(fit.routines.single.name, 'Day A');
+      fit.deleteRoutine(fit.routines.single.id);
+      await close(tester);
+    }
+  });
+
+  testWidgets('QA-502 an own exercise made while picking stands first, with its check mark', (tester) async {
+    fit.resetRoute('make-workout');
+    await open(tester);
+    final rows = find.byType(PickRow);
+    await tap(tester, rows.at(1));
+    await tester.enterText(find.byType(TextField), 'Zebra carry');
+    await settle(tester);
+    await tap(tester, find.bySemanticsLabel(sentenceCase(t.newExercise)));
+    await tester.ensureVisible(find.text(titleCase(t.addExercise)).last);
+    await settle(tester);
+    await tap(tester, find.text(titleCase(t.addExercise)).last);
+    expect(find.text(t.itemsPicked(2)), findsOneWidget);
+    expect(find.text('Zebra carry'), findsOneWidget);
+    final first = tester.widget<PickRow>(rows.first);
+    expect((first.ex.name, first.selected, tester.widget<PickRow>(rows.at(1)).selected), ('Zebra carry', true, true));
+    await tap(tester, rows.first);
+    expect(find.text(t.itemsPicked(1)), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('QA-503 a workout without exercises has its menu behind three dots in the editor', (tester) async {
+    final r = made('Empty one', const []);
+    made('Other', [bench]);
+    await open(tester);
+    await tap(tester, find.text('Empty one'));
+    expect(fit.route, 'routine-edit');
+    final dots = find.byWidgetPredicate((w) => w is Semantics && w.properties.label == t.moreOptions);
+    await tap(tester, dots);
+    for (final label in [t.shareRoutine, t.routinesOrder, t.archiveRoutine]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect((find.text(t.editEntry).evaluate().length, find.text(t.delete).evaluate().length), (0, 0));
+    await tap(tester, find.text(t.archiveRoutine));
+    expect((r.archived, fit.route), (true, 'routines'));
+    await tester.pump(const Duration(seconds: 4));
+    await settle(tester);
+    if (!fit.showArchivedRoutines) await tap(tester, find.text(t.archivedRoutines));
+    await tap(tester, find.text('Empty one'));
+    await tap(tester, dots);
+    await tap(tester, find.text(t.restoreExercise));
+    expect((r.archived, fit.route), (false, 'routine-edit'));
+    fit.addRoutineSlot(r.id, bench);
+    await settle(tester);
+    expect(dots, findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('QA-504 archive and delete on the page of a workout lead back to the list, never to an empty page',
+      (tester) async {
+    made('Alpha', [bench]);
+    final b = made('Beta', [squat]), c = made('Gamma', [push]);
+    await open(tester);
+    await tap(tester, find.text('Alpha'));
+    expect(fit.route, 'my-workout');
+    await tap(tester, more.last);
+    await tap(tester, find.text(t.archiveRoutine));
+    expect((fit.route, fit.routines.first.archived), ('routines', true));
+    expect(create, findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await settle(tester);
+    await tap(tester, find.text('Beta'));
+    await tap(tester, more.last);
+    await tap(tester, find.text(t.delete));
+    await tap(tester, find.text(t.delete).last);
+    expect((fit.route, fit.routineById(b.id)), ('routines', null));
+    await tap(tester, find.text('Gamma'));
+    fit.openRoutine(c.id);
+    fit.toggleRoutineExercise(c.id, push);
+    await settle(tester);
+    expect(c.exerciseIds, isEmpty);
+    await back(tester);
+    expect(fit.route, 'routines', reason: 'the page of a workout without exercises would be empty');
     await close(tester);
   });
 
@@ -374,6 +573,7 @@ void main() {
         DesktopScope.forceWide = size.width > 1000;
         fit.setThemePref(theme);
         for (final route in ['home', 'routines', 'week-plan', 'make-workout', 'ai-plan']) {
+          fit.keepNewWorkout(const [], '');
           fit.resetRoute(route);
           await open(tester, size: size, text: text);
           expect(tester.takeException(), isNull, reason: '$route at $size');

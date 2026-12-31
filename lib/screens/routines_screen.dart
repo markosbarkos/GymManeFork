@@ -703,8 +703,9 @@ void showMoveDaySheet(BuildContext context, Routine r) {
   );
 }
 
-void showRoutineMenu(BuildContext context, Routine r) {
+void showRoutineMenu(BuildContext context, Routine r, {bool editing = false}) {
   final host = Navigator.of(context).context;
+  final own = const ['my-workout', 'routine-edit'].contains(fit.route) && fit.activeRoutineId == r.id;
   showAppSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -716,10 +717,11 @@ void showRoutineMenu(BuildContext context, Routine r) {
             SheetTitle(fit.routineTitle(r), subtitle: t.exerciseCount(r.exerciseIds.length)),
             const SizedBox(height: 14),
             OptionGroup([
-              OptionItem(t.editEntry, icon: PhosphorIconsRegular.pencilSimple, onTap: () {
-                Navigator.pop(sheet);
-                fit.openRoutine(r.id);
-              }),
+              if (!editing)
+                OptionItem(t.editEntry, icon: PhosphorIconsRegular.pencilSimple, onTap: () {
+                  Navigator.pop(sheet);
+                  fit.openRoutine(r.id);
+                }),
               if (r.exerciseIds.isNotEmpty)
                 OptionItem(titleCase(t.startWorkout), icon: PhosphorIconsRegular.play, onTap: () {
                   Navigator.pop(sheet);
@@ -734,10 +736,11 @@ void showRoutineMenu(BuildContext context, Routine r) {
                   Navigator.pop(sheet);
                   sharePlanPdf([r]);
                 }),
-              OptionItem(t.duplicateRoutine, icon: PhosphorIconsRegular.copy, onTap: () {
-                Navigator.pop(sheet);
-                fit.duplicateRoutine(r.id);
-              }),
+              if (!editing)
+                OptionItem(t.duplicateRoutine, icon: PhosphorIconsRegular.copy, onTap: () {
+                  Navigator.pop(sheet);
+                  fit.duplicateRoutine(r.id);
+                }),
               if (!r.archived && fit.routinesInGroup(r.group).length > 1)
                 OptionItem(t.routinesOrder, icon: PhosphorIconsRegular.arrowsDownUp, onTap: () {
                   Navigator.pop(sheet);
@@ -748,6 +751,7 @@ void showRoutineMenu(BuildContext context, Routine r) {
                 Navigator.pop(sheet);
                 final undo = fit.archiveRoutine(r.id, !r.archived);
                 if (undo == null) return;
+                if (own) fit.popRoute(fallback: 'routines');
                 showNotchToast(
                   host,
                   t.routineArchived,
@@ -758,17 +762,20 @@ void showRoutineMenu(BuildContext context, Routine r) {
                   duration: const Duration(milliseconds: 3600),
                 );
               }),
-              OptionItem(t.delete, icon: PhosphorIconsRegular.trash, danger: true, onTap: () async {
-                Navigator.pop(sheet);
-                final ok = await askConfirm(
-                  host,
-                  title: t.deleteRoutine,
-                  body: fit.routineTitle(r),
-                  confirmLabel: t.delete,
-                  danger: true,
-                );
-                if (ok) fit.deleteRoutine(r.id);
-              }),
+              if (!editing)
+                OptionItem(t.delete, icon: PhosphorIconsRegular.trash, danger: true, onTap: () async {
+                  Navigator.pop(sheet);
+                  final ok = await askConfirm(
+                    host,
+                    title: t.deleteRoutine,
+                    body: fit.routineTitle(r),
+                    confirmLabel: t.delete,
+                    danger: true,
+                  );
+                  if (!ok) return;
+                  fit.deleteRoutine(r.id);
+                  if (own) fit.popRoute(fallback: 'routines');
+                }),
             ]),
           ],
       );

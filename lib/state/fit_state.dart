@@ -442,6 +442,7 @@ class FitState extends FitCore
           .map((e) => SavedPlan.fromJson((e as Map).cast<String, dynamic>())));
     currentPlanId = data['planId'] as String? ?? '';
     if (!savedPlans.any((p) => p.id == currentPlanId)) currentPlanId = '';
+    _loadNewWorkout(data['newWorkout']);
     final weekStart = data['weekStart'];
     weekStartDay = SettingsState.weekStarts.contains(weekStart) ? weekStart as int : DateTime.monday;
     dayCutoffHour = ((data['dayCutoff'] as num?)?.toInt() ?? 0).clamp(0, kMaxDayCutoff);
@@ -839,6 +840,7 @@ class FitState extends FitCore
         'multiPlan': multiPlan,
         if (savedPlans.isNotEmpty) 'savedPlans': savedPlansLive.map((p) => p.toJson()).toList(),
         if (currentPlanId.isNotEmpty) 'planId': currentPlanId,
+        if (newPicks.isNotEmpty) 'newWorkout': {'ids': [...newPicks], if (newName.isNotEmpty) 'name': newName},
         if (rotation) 'rotation': rotation,
         if (rotationIds.isNotEmpty) 'rotationIds': rotationIds,
         if (rotationNextId.isNotEmpty) 'rotationNext': rotationNextId,
@@ -999,6 +1001,8 @@ class FitState extends FitCore
     rotationNextId = '';
     rotationRestDay = null;
     planMoves.clear();
+    newPicks.clear();
+    newName = '';
     customExercises.clear();
     _detailedMuscles.load(null);
     exerciseMedia.clear();
@@ -1917,8 +1921,9 @@ class FitState extends FitCore
         if (of is! String || exerciseById(of) == null) return false;
         activeExerciseId = of;
       case 'routine-edit' || 'my-workout':
-        if (of is! String || _routine(of) == null) return false;
-        activeRoutineId = of;
+        final r = of is String ? _routine(of) : null;
+        if (r == null || (route == 'my-workout' && routineSlots(r).isEmpty)) return false;
+        activeRoutineId = r.id;
       case 'workout':
         if (of is! LoggedSession || !sessions.contains(of)) return false;
         viewedSession = of;

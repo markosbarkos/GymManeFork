@@ -26,6 +26,7 @@ class AiPlanScreen extends StatefulWidget {
 class _AiPlanScreenState extends State<AiPlanScreen> with PasteBack {
   final TextEditingController _answer = TextEditingController();
   List<String> _missed = const [];
+  final Set<String> _failed = {};
   String? _wrong;
   String _added = '';
   int _at = 1;
@@ -60,7 +61,9 @@ class _AiPlanScreenState extends State<AiPlanScreen> with PasteBack {
   }
 
   @override
-  bool isAnswer(String text) => !text.contains(t.planIntro) && parsePlan(text).isNotEmpty;
+  bool isAnswer(String text) => !_failed.contains(text) && _isPlan(text);
+
+  bool _isPlan(String text) => !text.contains(t.planIntro) && parsePlan(text).isNotEmpty;
 
   @override
   void onAnswer(String text) {
@@ -106,7 +109,7 @@ class _AiPlanScreenState extends State<AiPlanScreen> with PasteBack {
   void _import() {
     final raw = _answer.text;
     FocusManager.instance.primaryFocus?.unfocus();
-    if (!isAnswer(raw)) {
+    if (!_isPlan(raw)) {
       HapticFeedback.heavyImpact();
       setState(() {
         _wrong = t.askAiWrong;
@@ -117,8 +120,13 @@ class _AiPlanScreenState extends State<AiPlanScreen> with PasteBack {
     }
     final outcome = fit.applyPlan(parsePlan(raw), schedule: fit.weeklyPlan.isEmpty);
     final good = outcome.added > 0 || outcome.notesAdded > 0;
-    if (!good) HapticFeedback.heavyImpact();
-    answered();
+    if (good) {
+      answered();
+    } else {
+      HapticFeedback.heavyImpact();
+      _failed.add(raw);
+      askedAi();
+    }
     setState(() {
       _missed = outcome.missed;
       _wrong = good ? null : t.planNothing;
@@ -205,7 +213,7 @@ class _AiPlanScreenState extends State<AiPlanScreen> with PasteBack {
 
   Widget _bring(BuildContext context, bool low) {
     final gc = context.gc;
-    final typing = KeyboardSpace.of(context) > 60, empty = _answer.text.trim().isEmpty;
+    final typing = KeyboardSpace.of(context) > 60, paste = _wrong != null || _answer.text.trim().isEmpty;
     return LookCard(
       child: TallEnough(
         height: typing ? 130 : 260,
@@ -222,7 +230,10 @@ class _AiPlanScreenState extends State<AiPlanScreen> with PasteBack {
                 maxLines: null,
                 textAlignVertical: TextAlignVertical.top,
                 keyboardType: TextInputType.multiline,
-                onChanged: (_) => setState(() => _wrong = null),
+                onChanged: (_) => setState(() {
+                  _wrong = null;
+                  _missed = const [];
+                }),
                 onTapOutside: (_) => FocusScope.of(context).unfocus(),
                 style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text, height: 1.4),
                 cursorColor: gc.accent,
@@ -249,8 +260,8 @@ class _AiPlanScreenState extends State<AiPlanScreen> with PasteBack {
             ),
           if (_missed.isNotEmpty) _notFound(gc),
           const SizedBox(height: 14),
-          if (!typing || (!low && !empty))
-            Dock([DockKey(label: empty ? t.pasteAction : t.importAction, main: true, onTap: empty ? _paste : _import)]),
+          if (!typing || (!low && !paste))
+            Dock([DockKey(label: paste ? t.pasteAction : t.importAction, main: true, onTap: paste ? _paste : _import)]),
         ]),
       ),
     );

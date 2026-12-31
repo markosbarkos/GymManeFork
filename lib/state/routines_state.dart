@@ -87,6 +87,31 @@ mixin RoutinesState on FitCore, LibraryState {
 
   void goMakeWorkout() => pushRoute('make-workout');
 
+  final List<String> newPicks = [];
+
+  String newName = '';
+
+  void resumeNewWorkout() {
+    newPicks.removeWhere((id) => exerciseById(id) == null);
+    if (newPicks.isEmpty) newName = '';
+  }
+
+  void keepNewWorkout(List<String> ids, String name) {
+    newPicks
+      ..clear()
+      ..addAll(ids);
+    newName = name;
+    _persist();
+  }
+
+  void _loadNewWorkout(Object? kept) {
+    final (ids, name) = kept is Map ? (kept['ids'], kept['name']) : (null, null);
+    newPicks
+      ..clear()
+      ..addAll([if (ids is List) ...ids.whereType<String>().toSet()]);
+    newName = name is String ? name : '';
+  }
+
   void goAiPlan() => pushRoute('ai-plan');
 
   void backFromAiPlan() => popRoute(fallback: 'routines');
@@ -1235,6 +1260,7 @@ mixin RoutinesState on FitCore, LibraryState {
     for (final ex in ids) {
       addRoutineSlot(id, ex);
     }
+    keepNewWorkout(const [], '');
     persistNow();
     _stepBack('routines');
     openMyWorkout(id);

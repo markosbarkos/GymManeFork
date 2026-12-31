@@ -25,8 +25,8 @@ class MakeWorkoutScreen extends StatefulWidget {
 }
 
 class _MakeWorkoutScreenState extends State<MakeWorkoutScreen> {
-  final List<String> _picks = [];
-  final _name = TextEditingController();
+  late final List<String> _picks;
+  late final TextEditingController _name;
   String _offered = '';
   int _at = 1;
   bool _back = false;
@@ -34,6 +34,9 @@ class _MakeWorkoutScreenState extends State<MakeWorkoutScreen> {
   @override
   void initState() {
     super.initState();
+    fit.resumeNewWorkout();
+    _picks = [...fit.newPicks];
+    _name = TextEditingController(text: fit.newName);
     setupBack = _leave;
   }
 
@@ -54,9 +57,14 @@ class _MakeWorkoutScreenState extends State<MakeWorkoutScreen> {
     return true;
   }
 
-  void _toggle(String id) => setState(() {
-        if (!_picks.remove(id)) _picks.add(id);
-      });
+  void _keep() => fit.keepNewWorkout(_picks, _name.text == _offered ? '' : _name.text);
+
+  void _toggle(String id) {
+    setState(() {
+      if (!_picks.remove(id)) _picks.add(id);
+    });
+    _keep();
+  }
 
   void _next() {
     if (_picks.isEmpty) {
@@ -111,8 +119,10 @@ class _MakeWorkoutScreenState extends State<MakeWorkoutScreen> {
             chosen: () => [for (final id in _picks) ?fit.exerciseById(id)],
             taken: _picks.contains,
             onPick: _toggle,
-            onCreate: (name) => showCreateExerciseSheet(context, initialName: name, onCreated: (id) {
-              if (mounted && !_picks.contains(id)) _toggle(id);
+            onCreate: (name, made) => showCreateExerciseSheet(context, initialName: name, onCreated: (id) {
+              if (!mounted) return;
+              if (!_picks.contains(id)) _toggle(id);
+              made(id);
             }),
             many: true,
             side: 6,
@@ -154,6 +164,7 @@ class _MakeWorkoutScreenState extends State<MakeWorkoutScreen> {
           decoration: BoxDecoration(color: softFill(gc), borderRadius: BorderRadius.circular(28)),
           child: TextField(
             controller: _name,
+            onChanged: (_) => _keep(),
             minLines: 1,
             maxLines: 2,
             keyboardType: TextInputType.text,

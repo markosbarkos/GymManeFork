@@ -87,7 +87,7 @@ class _PickerSheet extends StatelessWidget {
               taken: taken,
               many: many,
               onPick: (id) => _pick(context, id),
-              onCreate: (name) => _create(context, name),
+              onCreate: (name, _) => _create(context, name),
             ),
           ),
           if (many)
@@ -118,7 +118,7 @@ class ExercisePickList extends StatefulWidget {
   final List<Exercise> Function() chosen;
   final bool Function(String id) taken;
   final void Function(String id) onPick;
-  final void Function(String name) onCreate;
+  final void Function(String name, void Function(String id) made) onCreate;
   final bool many;
   final double side;
   final Color? fill;
@@ -140,6 +140,7 @@ class _ExercisePickListState extends State<ExercisePickList> {
   late final List<Exercise> _usual = widget.pool();
   late List<Exercise> _top = widget.chosen();
   String? _muscle;
+  int _fresh = 0;
 
   @override
   void dispose() {
@@ -158,6 +159,17 @@ class _ExercisePickListState extends State<ExercisePickList> {
     HapticFeedback.selectionClick();
     widget.onPick(id);
     if (widget.many && mounted) setState(() {});
+  }
+
+  void _made(String id) {
+    if (!mounted) return;
+    final chosen = widget.chosen();
+    _search.clear();
+    setState(() {
+      _top = [for (final ex in chosen) if (ex.id == id) ex, for (final ex in chosen) if (ex.id != id) ex];
+      _muscle = null;
+      _fresh++;
+    });
   }
 
   @override
@@ -182,7 +194,7 @@ class _ExercisePickListState extends State<ExercisePickList> {
             label: sentenceCase(t.newExercise),
             child: Pressable(
               scale: 0.92,
-              onTap: () => widget.onCreate(_search.text.trim()),
+              onTap: () => widget.onCreate(_search.text.trim(), _made),
               child: Container(
                 width: 48,
                 height: 48,
@@ -231,7 +243,7 @@ class _ExercisePickListState extends State<ExercisePickList> {
                 child: Text(t.noMatches, style: AppTheme.f(14, weight: FontWeight.w600, color: gc.textSecondary)))
             : ScrollFade(
                 child: ListView.separated(
-                  key: ValueKey((_muscle, _search.text)),
+                  key: ValueKey((_muscle, _search.text, _fresh)),
                   padding: EdgeInsets.fromLTRB(side, 0, side, 12),
                   itemCount: list.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
