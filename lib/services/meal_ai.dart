@@ -591,7 +591,7 @@ AiFood? _food(Object? raw, String defaultMeal) {
     name: name,
     serving: label is String && grams != null ? _servingName(label) : '',
     grams: grams,
-    liquid: liquid,
+    liquid: liquid || _first(nm, _liquidKeys) == true,
     count: count,
     kcal: _energyOf(_first(src, _kcalKeys)),
     protein: macro(_proteinKeys),
@@ -975,6 +975,14 @@ Meal _mealFor(String raw, List<MealSlot> slots, Meal fallback) {
   return fallback;
 }
 
+const _alcohol = {
+  'wine', 'beer', 'ale', 'lager', 'cider', 'vodka', 'whisky', 'whiskey', 'bourbon', 'rum', 'gin', 'tequila', 'brandy', 'cognac',
+  'champagne', 'prosecco', 'sake', 'liqueur', 'cocktail', 'spritz', 'sangria', 'margarita', 'mojito', 'martini',
+};
+
+bool _fromAlcohol(AiFood f, double extra, double grams) =>
+    extra > 0 && (grams <= 0 || extra <= grams * 3.5) && (f.liquid || _tokens(foldText(f.name)).any(_alcohol.contains));
+
 Macros _aiMacros(AiFood f, double? grams, Set<AiFlag> flags) {
   var kcal = f.kcal, p = f.protein, c = f.carbs, fat = f.fat, fi = f.fiber;
   var su = f.sugar, na = f.sodium, ch = f.chol, sa = f.sat, tr = f.trans, mu = f.mono, po = f.poly;
@@ -1002,7 +1010,10 @@ Macros _aiMacros(AiFood f, double? grams, Set<AiFlag> flags) {
   final derived = (p ?? 0) * 4 + (c ?? 0) * 4 + (fat ?? 0) * 9;
   if (kcal == null && given >= 2) {
     kcal = derived;
-  } else if (kcal != null && given == 3 && (kcal - derived).abs() > math.max(35, derived * 0.25)) {
+  } else if (kcal != null &&
+      given == 3 &&
+      (kcal - derived).abs() > math.max(35, derived * 0.25) &&
+      !_fromAlcohol(f, kcal - derived, grams ?? 0)) {
     kcal = derived;
     flags.add(AiFlag.adjusted);
   }
