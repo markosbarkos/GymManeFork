@@ -89,7 +89,6 @@ Now: "Ready to train" judges with a number and conditions. Wanted, approved as a
 ### 14. A new course page
 Now: a long line of steps, boring and not structured well. Wanted, approved as a demo:
 - on top today's workout: swipe through the exercises, the drawings move, dots below, "Start workout" opens the normal workout screen
-- "Your next new exercise": its drawing in a ring that fills up with every workout, its name, and in how many workouts it comes; a tap swipes to the exercise it replaces. The number follows the real rules of a step, so it can change after "Too easy" or "Too hard"
 - one path with the five levels (Start, Base, Build, Grow, Advanced): Done, Now with a bar, Later; a tap opens the exercises of that level
 - short modern words, nothing twice
 
