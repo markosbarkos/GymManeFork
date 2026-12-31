@@ -162,9 +162,18 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
     if (done == true && mounted) Navigator.of(context).pop();
   }
 
-  Future<void> _open(FoodItem f) async {
+  bool _opening = false;
+
+  Future<bool> _warm(FoodItem f) async {
+    if (_opening) return false;
+    _opening = true;
     await FoodSticker.warm(context, f.photo);
-    if (!mounted) return;
+    _opening = false;
+    return mounted;
+  }
+
+  Future<void> _open(FoodItem f) async {
+    if (!await _warm(f) || !mounted) return;
     final before = fit.foodLog.length;
     final done = await showLogFoodSheet(context, f, _meal, onPick: widget.onPick);
     if (_picking) return _closeIf(done);
@@ -186,8 +195,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
   }
 
   Future<void> _info(FoodItem f) async {
-    await FoodSticker.warm(context, f.photo);
-    if (!mounted) return;
+    if (!await _warm(f) || !mounted) return;
     _closeIf(await showFoodInfoSheet(context, f, _meal, onPick: widget.onPick));
   }
 
@@ -600,6 +608,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
     final gc = context.gc;
     final media = MediaQuery.of(context);
     final back = _all && !_picking;
+    final tight = KeyboardSpace.of(context) > 60 && media.size.height < 500;
     final pad = sheetPad(context, bottom: 18);
     Widget side(Widget child) => Padding(padding: EdgeInsets.only(left: pad.left, right: pad.right), child: child);
     return Padding(
@@ -612,8 +621,11 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const SheetHandle(),
           const SizedBox(height: 16),
-          side(_picking ? SheetTitle(t.prepAddIngredient) : _MealSwitch(value: _meal, onPick: _pickMeal)),
-          const SizedBox(height: 12),
+          if (tight)
+            const SizedBox.shrink()
+          else
+            side(_picking ? SheetTitle(t.prepAddIngredient) : _MealSwitch(value: _meal, onPick: _pickMeal)),
+          SizedBox(height: tight ? 0 : 12),
           side(Row(children: [
             Expanded(
               child: _SearchInput(
@@ -652,7 +664,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
               ],
             ),
           ),
-          if (back && !_focus.hasFocus && _added.values.any((x) => x.isNotEmpty)) ...[
+          if (back && !tight && !_focus.hasFocus && _added.values.any((x) => x.isNotEmpty)) ...[
             const SizedBox(height: 12),
             side(PrimaryButton(label: t.done, height: 58, onTap: () => Navigator.of(context).pop())),
           ],
@@ -2087,6 +2099,7 @@ double _read(TextEditingController c) {
   var text = c.text.trim();
   final dot = text.lastIndexOf('.'), comma = text.lastIndexOf(',');
   if (dot >= 0 && comma >= 0) text = text.replaceAll(dot > comma ? ',' : '.', '');
+  if (RegExp(r'^[1-9]\d{0,2}(,\d{3})+$').hasMatch(text)) text = text.replaceAll(',', '');
   return double.tryParse(text.replaceAll(',', '.')) ?? 0;
 }
 

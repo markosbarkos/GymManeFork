@@ -338,6 +338,7 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   String _phase = '';
   int? _feel;
   String? _savedId;
+  final _frame = ValueNotifier(0);
 
   bool get _retention => _mode == 'retention';
 
@@ -364,6 +365,7 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
+    _frame.dispose();
     ScreenAwake.hold(this, false);
     super.dispose();
   }
@@ -386,6 +388,7 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
     }
     _raw = now;
     final d = _elapsed = now - _gone;
+    final before = _step;
     switch (_step) {
       case _Step.paced:
         if (d >= Duration(minutes: _minutes)) {
@@ -410,7 +413,7 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
         }
       default:
     }
-    setState(() {});
+    _step == before ? _frame.value++ : setState(() {});
   }
 
   (String, double, int) _phaseAt(Duration d) {
@@ -558,16 +561,13 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
         ],
       ]);
 
-  @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
+  Widget _moving(GymColors gc) {
     final best = fit.bestHoldSec;
-    Widget body;
     switch (_step) {
       case _Step.paced:
         final (phase, progress, left) = _phaseAt(_elapsed);
         final remaining = Duration(minutes: _minutes) - _elapsed;
-        body = Column(children: [
+        return Column(children: [
           _circle(gc, _scale(phase, progress), _phaseLabel(phase), '$left'),
           Ltr(child: Text(clockOf(remaining.inSeconds + 1), style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textTertiary))),
         ]);
@@ -575,21 +575,32 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
         final ms = _inStep.inMilliseconds;
         final p = (ms % _breathMs) / _breathMs;
         final scale = p < 0.5 ? _scale('in', p * 2) : _scale('out', (p - 0.5) * 2);
-        body = Column(children: [
+        return Column(children: [
           _circle(gc, scale, t.breathFast, '${math.min(_breaths, ms ~/ _breathMs + 1)} / $_breaths'),
           Text(t.recoveryRoundOf(_round + 1, _rounds), style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textTertiary)),
         ]);
       case _Step.hold:
-        body = Column(children: [
+        return Column(children: [
           _circle(gc, 0.56, t.breathHoldOut, clockOf(_inStep.inSeconds)),
           Text(best > 0 ? t.recoveryBestHold(clockOf(best)) : t.recoveryRoundOf(_round + 1, _rounds),
               style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textTertiary)),
         ]);
       case _Step.recover:
-        body = Column(children: [
+        return Column(children: [
           _circle(gc, 1.0, t.breathRecover, '${_recoverSec - _inStep.inSeconds}'),
           Text(t.recoveryRoundOf(_round + 1, _rounds), style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textTertiary)),
         ]);
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final running = _step != _Step.idle && _step != _Step.done;
+    Widget body;
+    switch (_step) {
       case _Step.done:
         body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _circle(gc, 0.56, t.breathDone, _holds.isEmpty ? clockOf(_elapsed.inSeconds) : t.recoveryBestHold(clockOf(_holds.fold(0, math.max)))),
@@ -608,8 +619,9 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
           const SizedBox(height: 10),
           _circle(gc, 0.56, _retention ? t.breathRetention : _numbers(_pattern), ''),
         ]);
+      default:
+        body = RepaintBoundary(child: ValueListenableBuilder(valueListenable: _frame, builder: (_, _, _) => _moving(gc)));
     }
-    final running = _step != _Step.idle && _step != _Step.done;
     return AppSheet(children: [
       SheetTitle(widget.minute ? t.breathRelease : t.recoveryKindBreath,
           subtitle: widget.minute ? null : t.recoveryDescBreath),

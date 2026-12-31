@@ -604,6 +604,7 @@ class MealGuide {
 
   Map<String, dynamic> toJson() => {
         'd': day,
+        'k': '${meal.id} $name',
         'ml': meal.id,
         if (name.isNotEmpty) 'n': name,
         'st': steps,
@@ -894,6 +895,13 @@ class FastRecord {
 
   Duration get length => end.difference(start);
   bool get reached => length.inMinutes >= goalHours * 60;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FastRecord && other.start == start && other.end == end && other.goalHours == goalHours;
+
+  @override
+  int get hashCode => Object.hash(start, end, goalHours);
 
   Map<String, dynamic> toJson() => {'s': start.toIso8601String(), 'e': end.toIso8601String(), 'g': goalHours};
 

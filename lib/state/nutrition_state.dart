@@ -491,11 +491,15 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     notifyListeners();
   }
 
-  String amountOf(FoodEntry e) => !e.liquid && exactGrams(e.foodId)
-      ? '${e.shownGrams.round()} g'
-      : e.cooked > 0
-          ? amountLabel(e.shownGrams, e.liquid)
-          : FoodMeasure.of(e.foodId, e.totalGrams) ?? amountLabel(e.totalGrams, e.liquid);
+  String amountOf(FoodEntry e) {
+    final grams = e.shownGrams, tenth = (grams * 10).round() / 10;
+    final small = grams < 10 && tenth > 0 && tenth != tenth.roundToDouble() ? '${fmt(tenth)} ${e.liquid ? 'ml' : 'g'}' : null;
+    return !e.liquid && exactGrams(e.foodId)
+        ? small ?? '${grams.round()} g'
+        : (e.cooked > 0 ? null : FoodMeasure.of(e.foodId, grams)) ??
+            (isLb ? null : small) ??
+            amountLabel(grams, e.liquid);
+  }
 
   String servingLabel(FoodEntry e) {
     if (e.grams > 0) {
@@ -542,11 +546,34 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     notifyListeners();
   }
 
+  ({MealSlot slot, int at, Set<String> foods, Map<String, MealPlan> plans})? _goneSlot;
+
+  void restoreMealSlot() {
+    final gone = _goneSlot;
+    if (gone == null || slotOf(gone.slot.meal) != null) return;
+    _goneSlot = null;
+    mealSlots.insert(math.min(gone.at, mealSlots.length), gone.slot);
+    for (var k = 0; k < foodLog.length; k++) {
+      if (gone.foods.contains(foodLog[k].id)) foodLog[k] = foodLog[k].copyWith(meal: gone.slot.meal);
+    }
+    _foodByDay = null;
+    for (var k = 0; k < mealPlans.length; k++) {
+      mealPlans[k] = gone.plans[mealPlans[k].id] ?? mealPlans[k];
+    }
+    _persist();
+    notifyListeners();
+  }
+
   bool removeMealSlot(Meal m) {
     if (mealSlots.length <= 1) return false;
     final i = mealSlots.indexWhere((s) => s.meal == m);
     if (i < 0) return false;
-    mealSlots.removeAt(i);
+    _goneSlot = (
+      slot: mealSlots.removeAt(i),
+      at: i,
+      foods: {for (final e in foodLog) if (e.meal == m) e.id},
+      plans: {for (final p in mealPlans) if (p.items.any((e) => e.meal == m)) p.id: p},
+    );
     final into = mealSlots[math.max(0, i - 1)].meal;
     for (var k = 0; k < foodLog.length; k++) {
       if (foodLog[k].meal == m) foodLog[k] = foodLog[k].copyWith(meal: into);
@@ -822,10 +849,21 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     notifyListeners();
   }
 
+  static DateTime _ownMoment(DateTime at, Set<DateTime> taken) {
+    var own = at;
+    while (taken.contains(own)) {
+      own = own.add(const Duration(microseconds: 1));
+    }
+    return own;
+  }
+
   void addWater([int? ml]) {
     final amount = ml ?? activeGoals.glassMl;
     if (amount <= 0) return;
-    waterLog.add(WaterSip(_stampFor(nutritionDay), amount.clamp(1, 5000)));
+    final now = DateTime.now();
+    var at = _stampFor(nutritionDay);
+    if (_dayKey(at) != _dayKey(now)) at = at.add(Duration(milliseconds: now.millisecond, microseconds: now.microsecond));
+    waterLog.add(WaterSip(_ownMoment(at, {for (final w in waterLog) w.at}), amount.clamp(1, 5000)));
     _persist();
     notifyListeners();
   }
@@ -1027,6 +1065,9 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   final List<FoodEntry> shakeMix = [];
 
+  String aiNotes = '';
+  final Set<String> aiTags = {};
+
   static bool _samePour(FoodEntry a, FoodEntry b) =>
       a.foodId == b.foodId &&
       (a.foodId.isNotEmpty || a.name == b.name && a.grams == b.grams && a.per.kcal == b.per.kcal);
@@ -1073,16 +1114,26 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   FoodItem? blendShake(String name) {
     if (shakeMix.isEmpty || name.trim().isEmpty) return null;
-    final same = foods.where((f) => f.photo == kShakePhoto && f.name == name.trim()).firstOrNull;
+    final grams = ShakeMix.grams(shakeMix), macros = ShakeMix.total(shakeMix);
+    bool alike(FoodItem f) =>
+        (f.grams - grams).abs() < 0.5 &&
+        (f.macros.kcal - macros.kcal).abs() < 0.5 &&
+        (f.macros.protein - macros.protein).abs() < 0.1;
+    FoodItem? named(String label) => foods.where((f) => f.photo == kShakePhoto && f.name == label).firstOrNull;
+    var label = name.trim();
+    for (var n = 2; named(label) != null && !alike(named(label)!); n++) {
+      label = '${name.trim()} $n';
+    }
+    final same = named(label);
     final food = saveFood(
       id: same?.id,
-      name: name,
+      name: label,
       photo: kShakePhoto,
       serving: same?.serving ?? '',
       water: same?.water ?? 0,
-      grams: ShakeMix.grams(shakeMix),
+      grams: grams,
       liquid: ShakeMix.drink(shakeMix),
-      macros: ShakeMix.total(shakeMix),
+      macros: macros,
       cat: FoodCat.drink,
       group: same?.group ?? '',
     );
@@ -1378,6 +1429,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     for (final d in days) {
       if (d >= 1 && d <= 7) mealWeek[d] = saved.id;
     }
+    if (days.isNotEmpty && archivedPlans.remove(saved.id) && archivedPlans.isEmpty) showArchivedPlans = false;
     _persist();
     notifyListeners();
     return saved;
@@ -1460,8 +1512,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     notifyListeners();
   }
 
-  String exportMealPlansJson(List<MealPlan> chosen) {
-    final plans = [for (final p in chosen) mealPlanById(p.id) ?? p];
+  String exportMealPlansJson(List<MealPlan> chosen, {Set<int>? days}) {
+    final plans = days != null ? chosen : [for (final p in chosen) mealPlanById(p.id) ?? p];
     final used = {for (final p in plans) for (final e in p.items) e.meal.id};
     return const JsonEncoder.withIndent('  ').convert({
       'kind': mealPlanTag,
@@ -1474,7 +1526,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
         for (final p in plans)
           {
             'n': p.name,
-            'days': planDays(p.id),
+            'days': days == null ? planDays(p.id) : ([...days]..sort()),
             if (p.guides.isNotEmpty) 'st': p.guides,
             'i': [for (final e in p.items) e.toJson()..remove('id')..remove('at')],
           },
@@ -1583,9 +1635,11 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   List<MealGuide> guidesFor(Meal meal) {
     final day = _dk(nutritionDay);
     final here = {for (final e in entriesOn(nutritionDay)) if (e.meal == meal) e.id};
+    final seen = <(String, String)>{};
     return [
       for (final g in mealGuides)
-        if (g.entries.isEmpty ? g.day == day && g.meal == meal : g.entries.any(here.contains)) g,
+        if (g.entries.isEmpty ? g.day == day && g.meal == meal : g.entries.any(here.contains))
+          if (seen.add((g.name, g.steps.join('\n')))) g,
     ];
   }
 
@@ -1984,7 +2038,12 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   void _noteFoodLeft() {
     if (readOnly) return;
     final (:put, :gone) = hcFoodChanges(DateTime.now());
-    final left = [for (final e in put) e.id, ...gone].join(',');
+    final soon = DateTime.now().add(const Duration(minutes: 5));
+    final left = {
+      for (final e in put) e.id,
+      ...gone,
+      for (final e in foodLog) if (e.at.isAfter(soon) && _hcFoodCounts(e)) e.id,
+    }.join(',');
     if (left != (Store.instance.note(_foodNote) ?? '')) Store.instance.setNote(_foodNote, left);
   }
 
@@ -2132,7 +2191,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     final live = fastStart;
     if (live != null && end.isAfter(live)) return 'overlap';
     for (final r in fasts) {
-      if (identical(r, editing)) continue;
+      if (r == editing) continue;
       if (start.isBefore(r.end) && end.isAfter(r.start)) return 'overlap';
     }
     return null;
@@ -2246,6 +2305,12 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   void loadNutrition(Map<String, dynamic>? j, {Map<String, String>? restored}) {
     _dropCaches();
+    if (j == null) {
+      aiNotes = '';
+      aiTags.clear();
+      pickedMeal = null;
+      _goneSlot = null;
+    }
     List<Map<String, dynamic>> list(String k) => [
           for (final e in (j?[k] as List?) ?? const [])
             if (e is Map) e.cast<String, dynamic>(),
@@ -2262,9 +2327,13 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     foodLog
       ..clear()
       ..addAll(list('log').map(FoodEntry.fromJson).where((e) => e.id.isNotEmpty));
-    waterLog
-      ..clear()
-      ..addAll(list('water').map(WaterSip.fromJson).where((w) => w.ml > 0));
+    waterLog.clear();
+    final sips = <DateTime>{};
+    for (final w in list('water').map(WaterSip.fromJson).where((w) => w.ml > 0)) {
+      final at = _ownMoment(w.at, sips);
+      sips.add(at);
+      waterLog.add(at == w.at ? w : WaterSip(at, w.ml));
+    }
     if (list('supps').isNotEmpty) ProgressReminder.instance.cancelSupplements();
     nutritionGoals = NutritionGoals.fromJson((j?['goals'] as Map?)?.cast<String, dynamic>());
     nutritionGoalsSet = j?['goalsSet'] as bool? ?? false;
@@ -2281,8 +2350,9 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     _hcFoodSent = hcFood
         ? _hcFoodSent ??
             {
-              for (final e in foodLog)
-                if (_hcFoodCounts(e) && !e.at.isAfter(now)) e.id: e.at.isBefore(lately) ? _hcFoodSig(e) : 0,
+              if (restored == null)
+                for (final e in foodLog)
+                  if (_hcFoodCounts(e) && !e.at.isAfter(now)) e.id: e.at.isBefore(lately) ? _hcFoodSig(e) : 0,
             }
         : null;
     if (_hcFoodSent case final sent?) {
@@ -2385,8 +2455,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
           if (e is Map) FastRecord.fromJson(e.cast<String, dynamic>()),
       ].nonNulls)
       ..sort((a, b) => a.start.compareTo(b.start));
-    nutritionDay = todayDate();
-    _nutritionSetOn = nutritionDay;
+    if (j == null || nutritionDay == _nutritionSetOn) nutritionDay = todayDate();
+    _nutritionSetOn = todayDate();
     _syncFast();
     _microsAdded = false;
     FoodLibrary.loaded = () {

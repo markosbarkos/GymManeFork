@@ -769,6 +769,7 @@ class _DishEditorState extends State<_DishEditor> {
     final gc = context.gc;
     final media = MediaQuery.of(context);
     final total = _items.fold(Macros.zero, (s, e) => s + e.total);
+    final tight = KeyboardSpace.of(context) > 60 && media.size.height < 500;
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) {
@@ -783,7 +784,7 @@ class _DishEditorState extends State<_DishEditor> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const SheetHandle(),
             const SizedBox(height: 10),
-            Row(children: [
+            if (!tight) ...[Row(children: [
               RoundAction(
                 label: t.cancel,
                 onTap: _close,
@@ -795,8 +796,9 @@ class _DishEditorState extends State<_DishEditor> {
               ),
               const SizedBox(width: 36),
             ]),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12)],
             Expanded(
+              key: const ValueKey('list'),
               child: ScrollFade(child: ListView(padding: EdgeInsets.zero, children: [
                 Center(
                   child: _PhotoPlate(
@@ -892,8 +894,10 @@ class _DishEditorState extends State<_DishEditor> {
                 const SizedBox(height: 16),
               ])),
             ),
-            const SizedBox(height: 10),
-            PrimaryButton(label: t.dishSave, onTap: _save),
+            if (!tight) ...[
+              const SizedBox(height: 10),
+              PrimaryButton(label: t.dishSave, onTap: _save),
+            ],
           ]),
         ),
       ),

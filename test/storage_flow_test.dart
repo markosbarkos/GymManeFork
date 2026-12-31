@@ -495,6 +495,94 @@ void main() {
     reopened.dispose();
   });
 
+  test('QA-178 food planned for a day goes to Health Connect also when the app stayed closed for days', () async {
+    rig.granted.add('writeNutrition');
+    await fit.setHcFood(true);
+    fit.setNutritionDay(day(-1));
+    fit.logQuick('Soup', const Macros(kcal: 500));
+    await fit.persistNow();
+    await fit.syncFoodToHealth();
+    expect(rig.foods, isEmpty);
+    final later = rig.saved;
+    ((later['nutrition'] as Map)['log'] as List).single['at'] = day(3).add(const Duration(hours: 12)).toIso8601String();
+    final reopened = FitState()..loadFromStore(later);
+    await reopened.syncFoodToHealth();
+    expect(rig.foods.values.single['kcal'], 500);
+    reopened.dispose();
+  });
+
+  test('QA-178 a backup restored on a new phone sends the last 30 days of food', () async {
+    rig.granted.add('writeNutrition');
+    await fit.setHcFood(true);
+    for (final back in [0, 1, 3, 10, 40]) {
+      fit.setNutritionDay(day(back));
+      fit.logQuick('Meal $back', const Macros(kcal: 100));
+    }
+    await fit.persistNow();
+    await fit.syncFoodToHealth();
+    final zip = await buildBackupZip();
+    fit.resetAllData();
+    await fit.persistNow();
+    rig.foods.clear();
+    expect(await restoreBackupZip(zip), isTrue);
+    await fit.syncFoodToHealth();
+    expect({for (final f in rig.foods.values) f['name']}, {'Meal 0', 'Meal 1', 'Meal 3', 'Meal 10'});
+  });
+
+  test('QA-178 the day you look at and a fast you edit survive news from the other phone', () async {
+    fit.completeOnboarding();
+    fit.startFast(at: DateTime.now().subtract(const Duration(hours: 20)));
+    final fast = fit.endFast()!;
+    await fit.persistNow();
+    final mine = rig.saved;
+    fit.logQuick('Theirs', const Macros(kcal: 50));
+    final zip = await buildBackupZip();
+    fit.loadFromStore(mine);
+    fit.setNutritionDay(day(1));
+    expect(await mergeBackupZip(zip, incomingNewer: true), isTrue);
+    expect(fit.foodLog.single.name, 'Theirs');
+    expect(fit.nutritionDay, day(1));
+    fit.logQuick('Late', const Macros(kcal: 10));
+    expect(fit.totalOn(day(1)).kcal, 10);
+    final end = fast.end.subtract(const Duration(minutes: 30));
+    expect(fit.fastProblem(fast.start, end, editing: fast), isNull);
+    expect(fit.saveFast(fast.start, end, replacing: fast)?.end, end);
+    expect(fit.fasts, hasLength(1));
+    fit.resetAllData();
+    expect(fit.nutritionDay, todayDate());
+  });
+
+  test('QA-179 glasses of a past day and the steps of two dishes stay when two phones share a folder', () async {
+    fit.completeOnboarding();
+    fit.setNutritionDay(day(1));
+    for (var i = 0; i < 3; i++) {
+      fit.addWater(250);
+    }
+    await fit.persistNow();
+    final mine = rig.saved;
+    final water = ((mine['nutrition'] as Map)['water'] as List).cast<Map>();
+    for (final w in water) {
+      w['at'] = water.first['at'];
+    }
+    fit.loadFromStore(mine);
+    fit.setNutritionDay(day(1));
+    expect(fit.waterOn(day(1)), 750);
+    void dish(String name, Meal meal) {
+      fit.logQuick(name, const Macros(kcal: 100), meal: meal);
+      fit.keepGuide(meal, const ['Cook.'], name: name);
+    }
+
+    dish('Theirs', Meal.dinner);
+    fit.addWater(250);
+    final zip = await buildBackupZip();
+    fit.loadFromStore(mine);
+    fit.setNutritionDay(day(1));
+    dish('Mine', Meal.lunch);
+    expect(await mergeBackupZip(zip, incomingNewer: true), isTrue);
+    expect(fit.waterOn(day(1)), 1000);
+    expect([for (final m in [Meal.lunch, Meal.dinner]) fit.guidesFor(m).single.name], ['Mine', 'Theirs']);
+  });
+
   test('QA-109l a deleted band workout does not return through the other source', () async {
     final at = day(1).add(const Duration(hours: 9));
     rig.granted.add('workouts');

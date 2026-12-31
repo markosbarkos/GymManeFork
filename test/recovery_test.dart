@@ -676,6 +676,24 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
+    testWidgets('QA-177 only the circle is drawn again while you breathe', (tester) async {
+      await start(tester);
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pump(const Duration(milliseconds: 400));
+      final built = <String>[];
+      debugOnRebuildDirtyWidget = (e, _) => built.add('${e.widget.runtimeType}');
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      debugOnRebuildDirtyWidget = null;
+      expect(built, isNot(contains('_BreathSheet')));
+      expect(built.where((w) => w == 'PrimaryButton'), isEmpty);
+      expect(find.text(t.breathHold), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
     testWidgets('a held breath is no record because the phone was put away', (tester) async {
       await start(tester);
       await tester.ensureVisible(find.text(t.breathRetention).first);

@@ -28,6 +28,7 @@ import '../widgets/charts.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/glass.dart';
 import '../widgets/home_folder.dart';
+import '../widgets/keyboard_guard.dart';
 import '../widgets/line_tile.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/liquid_notch.dart';
@@ -420,12 +421,13 @@ class _DayDot extends StatelessWidget {
   }
 }
 
-Widget _sheetBox(BuildContext context, Widget Function(EdgeInsets side) inside, {double heightFactor = 0}) {
+Widget _sheetBox(BuildContext context, Widget Function(EdgeInsets side) inside,
+    {double heightFactor = 0, double most = 0.88}) {
   final pad = sheetPad(context, bottom: 18);
   return Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
     child: Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
+      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * most),
       height: heightFactor > 0 ? MediaQuery.of(context).size.height * heightFactor : null,
       padding: EdgeInsets.only(top: pad.top, bottom: pad.bottom),
       decoration: sheetDecoration(context.gc),
@@ -437,7 +439,8 @@ Widget _sheetBox(BuildContext context, Widget Function(EdgeInsets side) inside, 
   );
 }
 
-Widget _sheetFrame(BuildContext context, List<Widget> children, {double heightFactor = 0}) => _sheetBox(
+Widget _sheetFrame(BuildContext context, List<Widget> children, {double heightFactor = 0, double most = 0.88}) =>
+    _sheetBox(
       context,
       (side) => SheetScroll(
         padding: side,
@@ -448,6 +451,7 @@ Widget _sheetFrame(BuildContext context, List<Widget> children, {double heightFa
         ),
       ),
       heightFactor: heightFactor,
+      most: most,
     );
 
 Widget _sheetSlivers(BuildContext context, ScrollController scroll, List<Widget> slivers) => _sheetBox(

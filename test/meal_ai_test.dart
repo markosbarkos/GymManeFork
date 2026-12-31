@@ -552,6 +552,47 @@ void main() {
     expect(c.food.sodium, closeTo(400, 0.01));
   });
 
+  group('QA-179g drinks on a photo', () {
+    AiDraft one(String food, int grams, double kcal, double carbs, {bool liquid = true}) => resolveMealAi(
+          parseMealAi('{"gymmane":"gymmane-plate","v":1,"items":[{"food":"$food","grams":$grams,"liquid":$liquid,'
+              '"per100":{"kcal":$kcal,"protein":0,"carbs":$carbs,"fat":0}}]}'),
+          meal: Meal.dinner,
+          slots: kDefaultMeals,
+          guess: true,
+        ).single.items.single;
+
+    test('the calories of alcohol are not taken away', () {
+      final wine = one('Red wine', 150, 85, 2.6);
+      expect((wine.name, wine.source, wine.entry.liquid), ('Red Wine', AiSource.library, true));
+      expect(wine.total.kcal, closeTo(126.75, 0.1));
+      final spritz = one('Aperol spritz', 200, 80, 8);
+      expect((spritz.total.kcal, spritz.flags.length, spritz.entry.liquid), (160, 0, true));
+      expect(one('House cocktail', 200, 80, 8, liquid: false).total.kcal, 160);
+      final own = parseFoodAi('{"food":{"name":"Hard seltzer","grams":330,"liquid":true,"per100":{"kcal":50,"protein":0,"carbs":0.5,"fat":0}}}')!;
+      expect(aiFoodValues(own.food).kcal, 50);
+    });
+
+    test('a food of the list keeps its values when the answer has the same calories', () {
+      for (final f in FoodLibrary.foods) {
+        final m = f.item.macros * 1.5;
+        final d = resolveMealAi(
+          parseMealAi('{"options":[{"name":"X","items":[{"food":"${f.name}","grams":150,"kcal":${m.kcal},'
+              '"protein":${m.protein},"carbs":${m.carbs},"fat":${m.fat}}]}]}'),
+          meal: Meal.lunch,
+          slots: kDefaultMeals,
+        ).single.items.single;
+        expect((d.entry.foodId, d.total.kcal.round()), (f.id, m.kcal.round()), reason: f.name);
+      }
+    });
+
+    test('calories that do not fit the nutrients are still put right', () {
+      final cake = one('Lemon cake', 250, 600, 12, liquid: false);
+      expect(cake.total.kcal, 120);
+      expect(cake.flags, contains(AiFlag.adjusted));
+      expect(one('Zorp', 100, 900, 10).flags, contains(AiFlag.adjusted));
+    });
+  });
+
   group('QA-008 numbers of an answer are read as they are meant', () {
     AiFood one(String fields) =>
         parseMealAi('{"options":[{"name":"X","items":[{"name":"Rice",$fields}]}]}').options.single.items.single;
@@ -585,6 +626,28 @@ void main() {
       expect(one('"grams":100,"kcal":100,"iron":"0.008 g"').iron, closeTo(8, 0.001));
       expect(one('"amount":"2 x 150 g","kcal":600').grams, 300);
       expect(one('"amount":"3 × 200 ml","kcal":600').grams, 600);
+    });
+
+    test('QA-170 a half or one and a half in front of the weight counts as that', () {
+      for (final (amount, grams) in [
+        ('1/2 x 400 g', 200),
+        ('1 1/2 x 200 g', 300),
+        ('1/3 x 300 g', 100),
+        ('½ x 400 g', 200),
+        ('1½ x 200 g', 300),
+        ('2 * 150 g', 300),
+        ('1/2 kg', 500),
+        ('1 1/2 lb', 680.4),
+        ('3/4 lb', 340.2),
+        ('½ l', 500),
+        ('1/2 cup', 120),
+        ('1½ cups', 360),
+        ('1/2 can (120 g)', 120),
+      ]) {
+        expect(one('"amount":"$amount","kcal":600').grams, closeTo(grams, 0.01), reason: amount);
+      }
+      expect(one('"amount":"1/0 x 200 g","kcal":600').grams, isNull);
+      expect(one('"count":"1/2","kcal":600').count, 0.5);
     });
 
     test('QA-096 vitamins that are needed in small amounts have no thousands', () {

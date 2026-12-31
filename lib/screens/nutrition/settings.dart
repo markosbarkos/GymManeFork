@@ -31,6 +31,17 @@ Future<void> showTrackersSheet(BuildContext context) => _sheet<void>(context, (c
         if (name != null) fit.addMealSlot(name);
       }
 
+      void remove(MealSlot s) {
+        final name = mealName(s.meal);
+        if (!fit.removeMealSlot(s.meal)) return;
+        showNotchToast(context, t.entryRemoved,
+            subtitle: name,
+            icon: PhosphorIconsRegular.trash,
+            accent: gc.danger,
+            action: t.undo,
+            onTap: fit.restoreMealSlot);
+      }
+
       final slots = fit.mealSlots;
       return _sheetFrame(context, [
         SheetTitle(t.trackersTitle),
@@ -85,7 +96,7 @@ Future<void> showTrackersSheet(BuildContext context) => _sheet<void>(context, (c
                 _miniBtn(gc, PhosphorIconsBold.arrowUp, i == 0 ? null : () => fit.moveMealSlot(slots[i].meal, -1)),
                 _miniBtn(gc, PhosphorIconsBold.pencilSimple, () => rename(slots[i])),
                 _miniBtn(gc, PhosphorIconsBold.trash,
-                    slots.length <= 1 ? null : () => fit.removeMealSlot(slots[i].meal), danger: true),
+                    slots.length <= 1 ? null : () => remove(slots[i]), danger: true),
               ]),
             ),
         ]),

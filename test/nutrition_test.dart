@@ -1383,6 +1383,30 @@ void main() {
       expect(names(Meal.lunch), [dish.name]);
     });
 
+    test('QA-171 one dish for two meals shows its steps once when they come together', () {
+      fit.logRecipe(dish, meal: Meal.breakfast);
+      fit.logRecipe(dish, meal: Meal.lunch);
+      fit.moveMeal(Meal.lunch, Meal.breakfast);
+      expect(names(Meal.breakfast), [dish.name]);
+      expect(names(Meal.lunch), isEmpty);
+      restart();
+      expect(names(Meal.breakfast), [dish.name]);
+    });
+
+    test('QA-171 two meals of one plan keep their own steps when they come together', () {
+      final egg = fit.entryFor(FoodLibrary.byId('a:egg')!.item);
+      final plan = fit.saveMealPlan(
+          MealPlan(
+              id: '',
+              name: 'Day',
+              items: [egg.copyWith(meal: Meal.breakfast), egg.copyWith(meal: Meal.lunch)],
+              guides: const {'breakfast': ['Boil.'], 'lunch': ['Fry.']}),
+          const {});
+      fit.logPlanDay(plan);
+      fit.moveMeal(Meal.lunch, Meal.breakfast);
+      expect([for (final g in fit.guidesFor(Meal.breakfast)) g.steps.single], ['Boil.', 'Fry.']);
+    });
+
     test('undo the second of two', () {
       fit.logRecipe(dish, meal: Meal.lunch);
       final again = fit.logRecipe(dish, meal: Meal.lunch);
@@ -1446,6 +1470,32 @@ void main() {
     restart();
     fit.setFoodArchived(cake.id, false);
     expect([for (final f in fit.favoriteFoodItems) f.id], before);
+  });
+
+  test('QA-179d a small amount is shown as it was typed', () {
+    String shown(String slug, double grams) =>
+        fit.amountOf(fit.entryFor(FoodLibrary.byId('a:$slug')!.item, servings: grams / 100));
+    expect([for (final g in [2.5, 0.5, 7.0, 9.96, 12.5, 150.4]) shown('chicken-breast', g)],
+        ['2.5 g', '0.5 g', '7 g', '10 g', '13 g', '150 g']);
+    expect(shown('2-milk', 7.5), '7.5 ml');
+    fit.setExactGrams('a:chicken-breast', true);
+    expect(shown('chicken-breast', 2.5), '2.5 g');
+  });
+
+  test('QA-174 an archived plan that gets days is in use again', () {
+    final a = fit.createMealPlan(name: 'A'), b = fit.createMealPlan(name: 'B');
+    fit.setPlanArchived(a.id, true);
+    fit.setPlanArchived(b.id, true);
+    fit.toggleArchivedPlans();
+    fit.saveMealPlan(a.copyWith(name: 'A2'), const {});
+    expect(fit.archivedPlanList, hasLength(2));
+    fit.saveMealPlan(a, const {2, 5});
+    expect([for (final p in fit.activeMealPlans) p.id], [a.id]);
+    expect([for (final p in fit.archivedPlanList) p.id], [b.id]);
+    expect(fit.showArchivedPlans, isTrue);
+    restart();
+    expect(fit.planDays(a.id), [2, 5]);
+    expect(fit.activeMealPlans.single.id, a.id);
   });
 
   test('QA-089o the steps of a plan stay when its meal is removed or the plan is shared', () {

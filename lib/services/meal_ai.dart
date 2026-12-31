@@ -468,6 +468,14 @@ const _unitGrams = <String, (double, bool)>{
   'cucharaditas': (5, true),
 };
 
+const _fractionSigns = {'½': '1/2', '¼': '1/4', '¾': '3/4', '⅓': '1/3', '⅔': '2/3', '⅛': '1/8'};
+
+String _inDecimals(String raw) => raw
+    .replaceAllMapped(RegExp('[${_fractionSigns.keys.join()}]'), (m) => ' ${_fractionSigns[m[0]]}')
+    .replaceAllMapped(
+        RegExp(r'(?<![\d.,/])(?:(\d{1,3})\s+)?(\d{1,2})\s*/\s*([1-9]\d?)(?![\d/])'),
+        (m) => '${int.parse(m[1] ?? '0') + int.parse(m[2]!) / int.parse(m[3]!)}');
+
 _Amount _amountOf(Object? v, String unitHint) {
   if (v == null) return const _Amount();
   if (v is num) {
@@ -479,7 +487,7 @@ _Amount _amountOf(Object? v, String unitHint) {
     return _Amount(count: n);
   }
   if (v is! String) return const _Amount();
-  final text = foldText(v
+  final text = foldText(_inDecimals(v)
       .replaceAllMapped(
           RegExp(r'(?<![\d.,])([1-9]\d{0,2}),(\d{3})(?=\s*(?:g|ml))', caseSensitive: false), (m) => '${m[1]}${m[2]}')
       .replaceAll(',', '.'));
@@ -488,7 +496,7 @@ _Amount _amountOf(Object? v, String unitHint) {
   if (metric != null) {
     final n = double.tryParse(metric.group(1)!) ?? 0;
     final u = _unitGrams[metric.group(2)!];
-    final times = RegExp(r'(\d+(?:\.\d+)?)\s*[x×]\s*$').firstMatch(text.substring(0, metric.start))?.group(1);
+    final times = RegExp(r'(\d+(?:\.\d+)?)\s*[x×*]\s*$').firstMatch(text.substring(0, metric.start))?.group(1);
     final each = double.tryParse(times ?? '') ?? 1;
     if (u != null && n > 0 && each > 0) return _Amount(grams: n * u.$1 * each, liquid: u.$2);
   }
@@ -574,7 +582,8 @@ AiFood? _food(Object? raw, String defaultMeal) {
     liquid = r.liquid;
     count ??= r.count;
   }
-  count ??= _numOf(_first(nm, _countKeys));
+  final pieces = _first(nm, _countKeys);
+  count ??= _numOf(pieces is String ? _inDecimals(pieces) : pieces);
   if (grams != null && (grams <= 0 || !grams.isFinite)) grams = null;
   final meal = _first(nm, _mealKeys);
   final label = _first(nm, _servingNameKeys);
@@ -582,7 +591,7 @@ AiFood? _food(Object? raw, String defaultMeal) {
     name: name,
     serving: label is String && grams != null ? _servingName(label) : '',
     grams: grams,
-    liquid: liquid,
+    liquid: liquid || _first(nm, _liquidKeys) == true,
     count: count,
     kcal: _energyOf(_first(src, _kcalKeys)),
     protein: macro(_proteinKeys),
@@ -966,6 +975,14 @@ Meal _mealFor(String raw, List<MealSlot> slots, Meal fallback) {
   return fallback;
 }
 
+const _alcohol = {
+  'wine', 'beer', 'ale', 'lager', 'cider', 'vodka', 'whisky', 'whiskey', 'bourbon', 'rum', 'gin', 'tequila', 'brandy', 'cognac',
+  'champagne', 'prosecco', 'sake', 'liqueur', 'cocktail', 'spritz', 'sangria', 'margarita', 'mojito', 'martini',
+};
+
+bool _fromAlcohol(AiFood f, double extra, double grams) =>
+    extra > 0 && (grams <= 0 || extra <= grams * 3.5) && (f.liquid || _tokens(foldText(f.name)).any(_alcohol.contains));
+
 Macros _aiMacros(AiFood f, double? grams, Set<AiFlag> flags) {
   var kcal = f.kcal, p = f.protein, c = f.carbs, fat = f.fat, fi = f.fiber;
   var su = f.sugar, na = f.sodium, ch = f.chol, sa = f.sat, tr = f.trans, mu = f.mono, po = f.poly;
@@ -993,7 +1010,10 @@ Macros _aiMacros(AiFood f, double? grams, Set<AiFlag> flags) {
   final derived = (p ?? 0) * 4 + (c ?? 0) * 4 + (fat ?? 0) * 9;
   if (kcal == null && given >= 2) {
     kcal = derived;
-  } else if (kcal != null && given == 3 && (kcal - derived).abs() > math.max(35, derived * 0.25)) {
+  } else if (kcal != null &&
+      given == 3 &&
+      (kcal - derived).abs() > math.max(35, derived * 0.25) &&
+      !_fromAlcohol(f, kcal - derived, grams ?? 0)) {
     kcal = derived;
     flags.add(AiFlag.adjusted);
   }
@@ -1110,15 +1130,11 @@ AiDraft _draft(AiFood f, Meal meal, List<FoodItem> own, DateTime now, {bool gues
         per: item.macros.asGuess(guess || item.macros.guess),
         water: item.water,
       );
-      var agrees = true;
-      final probe = <AiFlag>{};
-      final ai = f.hasMacros ? _aiMacros(f, grams, probe) : Macros.zero;
-      if (ai.kcal > 0 && entry.total.kcal > 0) {
-        final ratio = ai.kcal / entry.total.kcal;
-        final gap = (ai.kcal - entry.total.kcal).abs();
-        agrees = !((ratio < 0.55 || ratio > 1.8) && gap > 40);
-      }
-      if (agrees) {
+      final ours = entry.total.kcal;
+      bool far(double kcal) => (kcal / ours < 0.55 || kcal / ours > 1.8) && (kcal - ours).abs() > 40;
+      final ai = f.hasMacros ? _aiMacros(f, grams, <AiFlag>{}).kcal : 0.0;
+      final said = (f.kcal ?? 0) * (f.per100 ? grams / 100 : 1);
+      if (ai <= 0 || ours <= 0 || !far(ai) || said > 0 && !far(said)) {
         return AiDraft(
           entry: entry,
           source: lib != null ? AiSource.library : AiSource.mine,

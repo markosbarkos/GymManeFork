@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -16,6 +17,7 @@ import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/nutrition_art.dart';
 import 'package:gymmane/widgets/rolling_text.dart';
+import 'package:gymmane/widgets/ruler_picker.dart';
 import 'package:gymmane/widgets/ui_kit.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -455,6 +457,142 @@ void main() {
       });
     }
 
+    testWidgets('QA-175 the link under Copy request is in sight on the small setting of the phone', (tester) async {
+      await open(tester, const Size(384, 832), (c) => showMealAiSheet(c, Meal.lunch));
+      final link = tester.getRect(find.text(t.mealAiShowText));
+      final sheet = tester.getRect(find.ancestor(of: find.text(t.mealAiTitle), matching: find.byType(SheetScroll)));
+      expect(link.bottom, lessThan(sheet.bottom));
+      expect(tester.state<ScrollableState>(find.ancestor(of: find.text(t.mealAiShowText), matching: find.byType(Scrollable)).first)
+          .position.maxScrollExtent, 0);
+      await tester.tapAt(link.center);
+      await settle(tester);
+      expect(find.text(t.mealAiHideText), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('QA-179b the wishes typed for the AI are gone after Delete everything', (tester) async {
+      Future<String> notes() async {
+        await open(tester, phone, (c) => showMealAiSheet(c, Meal.lunch));
+        return tester.widget<TextField>(find.byType(TextField)).controller!.text;
+      }
+
+      await notes();
+      await tester.enterText(find.byType(TextField), 'no nuts');
+      await press(tester, find.text(t.mealAiTagVegan));
+      await leave(tester);
+      expect(await notes(), 'no nuts');
+      await leave(tester);
+      fit.resetAllData();
+      fit.completeOnboarding();
+      expect(await notes(), '');
+      expect(fit.aiTags, isEmpty);
+      await leave(tester);
+    });
+
+    testWidgets('QA-179e a meal of the day that was removed comes back with its food', (tester) async {
+      for (final back in [0, 40]) {
+        fit.setNutritionDay(shiftDays(todayDate(), -back));
+        fit.logFood(food('banana'), meal: Meal.dinner);
+        fit.logFood(food('egg'), meal: Meal.lunch);
+      }
+      fit.saveMealPlan(
+          MealPlan(id: '', name: 'P', items: [fit.entryFor(food('rice'), meal: Meal.dinner)], guides: const {'dinner': ['Boil.']}),
+          const {1});
+      final before = jsonEncode(fit.nutritionJson());
+      await open(tester, phone, showTrackersSheet);
+      final bin = find.byIcon(PhosphorIconsBold.trash).at(2);
+      await Scrollable.ensureVisible(tester.element(bin), alignment: 0.5);
+      await settle(tester);
+      await tester.tap(bin);
+      await settle(tester);
+      expect(fit.slotOf(Meal.dinner), isNull);
+      expect(fit.foodLog.where((e) => e.meal == Meal.lunch), hasLength(4));
+      await tester.tap(find.text(t.undo));
+      await settle(tester);
+      expect(jsonEncode(fit.nutritionJson()), before);
+      await leave(tester);
+    });
+
+    testWidgets('QA-179f two quick taps on an ingredient open it once', (tester) async {
+      await open(tester, phone, (c) => showAddFoodSheet(c, Meal.lunch, onPick: (_) {}));
+      await tester.enterText(find.byType(TextField), 'banana');
+      await settle(tester);
+      final at = tester.getCenter(find.text('Banana').first) - const Offset(0, 50);
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(at);
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await settle(tester);
+      expect(find.byType(RulerPicker, skipOffstage: false), findsOneWidget);
+      await leave(tester);
+    });
+
+    for (final (what, sheet) in [
+      ('a dish', (BuildContext c) => showDishEditor(c)),
+      ('a plan', (BuildContext c) => showMealPlanEditor(c)),
+      ('a food', (BuildContext c) => showAddFoodSheet(c, Meal.lunch)),
+    ]) {
+      testWidgets('QA-179h with the phone sideways you see what you type for $what', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        tester.view.padding = const FakeViewPadding(top: 34 * 3);
+        await open(tester, const Size(832, 384), sheet);
+        final field = find.byType(TextField).first;
+        await tester.showKeyboard(field);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 190 * 3);
+        await settle(tester);
+        await tester.enterText(field, 'banana');
+        await settle(tester);
+        final box = tester.getRect(field);
+        final list = tester.getRect(find.ancestor(of: find.byType(what == 'a food' ? CustomScrollView : ListView).last, matching: find.byType(Column)).first);
+        expect(box.bottom, lessThan(384 - 190));
+        expect(box.top, greaterThan(0));
+        expect(list.bottom, lessThanOrEqualTo(384 - 190));
+        if (what == 'a food') expect(tester.getRect(find.byType(CustomScrollView).last).height, greaterThan(50));
+        tester.view.viewInsets = FakeViewPadding.zero;
+        await settle(tester);
+        expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text, 'banana');
+        await leave(tester);
+      });
+    }
+
+    testWidgets('QA-174 sharing a plan shares what the page shows, also before it is saved', (tester) async {
+      final plan = fit.saveMealPlan(MealPlan(id: '', name: 'Old', items: [fit.entryFor(food('banana'))]), const {1});
+      final dir = Directory.systemTemp.createTempSync('share');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      const share = MethodChannel('dev.fluttercommunity.plus/share'), paths = MethodChannel('plugins.flutter.io/path_provider');
+      final sent = <Map<String, dynamic>>[];
+      messenger.setMockMethodCallHandler(paths, (_) async => dir.path);
+      messenger.setMockMethodCallHandler(share, (call) async {
+        final file = ((call.arguments as Map)['paths'] as List).single as String;
+        sent.add(jsonDecode(File(file).readAsStringSync()) as Map<String, dynamic>);
+        return 'dev.fluttercommunity.plus/share/unavailable';
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(paths, null);
+        messenger.setMockMethodCallHandler(share, null);
+        dir.deleteSync(recursive: true);
+      });
+      await open(tester, phone, (c) => showMealPlanEditor(c, plan: plan));
+      await tester.enterText(find.widgetWithText(TextField, 'Old'), 'New');
+      await press(tester, find.text(t.weekdayInitial(3)).last);
+      await tester.tap(find.byIcon(PhosphorIconsBold.dotsThree).last);
+      await settle(tester);
+      await tester.runAsync(() async {
+        await tester.tap(find.text(t.planShare));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await settle(tester);
+      final shared = (sent.single['plans'] as List).single as Map;
+      expect(shared['n'], 'New');
+      expect(shared['days'], [1, 3]);
+      expect(fit.mealPlans.single.name, 'Old');
+      await leave(tester);
+    });
+
     testWidgets('QA-089m the amount of a food that is in no list can be changed in a dish and a plan', (tester) async {
       final now = DateTime.now();
       final dip = FoodEntry(
@@ -484,12 +622,14 @@ void main() {
       await leave(tester);
     });
 
-    testWidgets('QA-089q numbers with a comma and a point are read, in kcal and kJ', (tester) async {
+    testWidgets('QA-089q QA-179c numbers with a comma and a point are read, in kcal and kJ', (tester) async {
       for (final (kj, typed, kcal) in const [
         (false, '1,234.5', 1234.5),
         (false, '1.234,5', 1234.5),
         (false, '12,5', 12.5),
         (true, '418,4', 100.0),
+        (false, '1,200', 1200.0),
+        (false, '0,125', 0.125),
       ]) {
         fit.setUseKj(kj);
         await open(tester, phone, (c) => showQuickAddSheet(c, Meal.lunch));
