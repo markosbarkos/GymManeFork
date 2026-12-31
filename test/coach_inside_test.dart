@@ -10,6 +10,7 @@ import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/models/free_week.dart';
 import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/models/nutrition.dart';
+import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/figure_view.dart';
@@ -398,6 +399,20 @@ void main() {
       fit.notifyListeners();
       expect(fit.totalOn(today).kcal, 0);
       fit.foodLog.clear();
+    });
+
+    test('QA-354 the newest weight is found again after every change', () {
+      fit.resetAllData();
+      expect(fit.knownWeightKg, isNull);
+      fit.addBodyweight(80);
+      expect(fit.latestBodyweight!.kg, 80);
+      fit.bodyweight.insert(0, BodyweightEntry(DateTime.now().add(const Duration(hours: 1)), 75));
+      expect(fit.latestBodyweight!.kg, 75);
+      fit.bodyweight.removeAt(0);
+      fit.addBodyweight(82);
+      expect(fit.latestBodyweight!.kg, 82);
+      fit.deleteBodyweight(fit.bodyweight.last);
+      expect((fit.latestBodyweight!.kg, fit.knownWeightKg), (80, 80));
     });
 
     test('QA-352 one plan of the coach asks for the readiness of the day once', () {

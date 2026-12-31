@@ -33,8 +33,10 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     return out;
   }
 
-  BodyweightEntry? get latestBodyweight =>
-      bodyweight.isEmpty ? null : bodyweight.reduce((a, b) => a.date.isAfter(b.date) ? a : b);
+  BodyweightEntry? get latestBodyweight => bodyweight.isEmpty
+      ? null
+      : _remember('bodyweight', () => bodyweight.reduce((a, b) => a.date.isAfter(b.date) ? a : b),
+          (bodyweight.length, identityHashCode(bodyweight.last)));
 
   double? get knownWeightKg {
     final kg = latestBodyweight?.kg ?? profile.weightKg;
