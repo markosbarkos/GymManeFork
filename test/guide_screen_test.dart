@@ -195,6 +195,55 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('QA-163 skipping ahead on purpose counts every tap, a double tap counts once', (tester) async {
+    await open(tester);
+    final id = fit.createRoutine('Pair');
+    fit.toggleRoutineExercise(id, push);
+    fit.bumpRoutineSets(id, push, 3);
+    fit.startRoutine(fit.routineById(id)!);
+    await show(tester);
+    final skip = find.byIcon(PhosphorIconsFill.skipForward);
+    (Phase, int) at() => (fit.guide!.phase, fit.guide!.set);
+    Future<void> taps(int n, int ms) async {
+      for (var i = 0; i < n; i++) {
+        await tester.tap(skip);
+        await tester.pump(Duration(milliseconds: ms));
+      }
+    }
+
+    while (fit.guide!.phase != Phase.work) {
+      await taps(1, 400);
+    }
+    expect(at(), (Phase.work, 0));
+    await taps(6, 250);
+    expect(at(), (Phase.work, 2), reason: 'work, break shortened, next set: three taps a set');
+    await tester.tap(find.byIcon(PhosphorIconsFill.skipBack));
+    await tester.pump(const Duration(milliseconds: 100));
+    final back = fit.guide;
+    await tester.tap(skip);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(identical(fit.guide, back), isFalse, reason: 'forward right after back works');
+    while (fit.guide!.phase != Phase.work) {
+      await taps(1, 400);
+    }
+    await taps(2, 80);
+    expect(fit.guide!.phase, Phase.rest);
+    await close(tester);
+  });
+  testWidgets('QA-169c with calm motion the weight opens and closes at once, without an error', (tester) async {
+    await open(tester);
+    fit.setCalmMotion(true);
+    run([fly]);
+    await show(tester);
+    final chip = find.byIcon(PhosphorIconsFill.barbell);
+    final shut = tester.getSize(find.ancestor(of: chip, matching: find.byType(DecoratedBox)).first).width;
+    await tap(tester, chip);
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.ancestor(of: chip, matching: find.byType(DecoratedBox)).first).width, greaterThan(shut + 60));
+    await tap(tester, chip);
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
   testWidgets('QA-078 a second quick tap on Start or on the last Continue does nothing on the next page', (tester) async {
     await open(tester, size: const Size(412, 892), sets: true);
     Future<void> twiceAt(Finder what) async {

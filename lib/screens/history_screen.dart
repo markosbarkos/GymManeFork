@@ -111,8 +111,8 @@ class _MonthCard extends StatelessWidget {
     final now = fit.monthSummary(month);
     final before = fit.monthSummary(DateTime(month.year, month.month - 1));
     final trained = {for (final s in fit.sessionsInMonth(month)) s.dayKey.day};
-    final hours = now.seconds ~/ 3600;
-    final minutes = (now.seconds % 3600) ~/ 60;
+    final all = (now.seconds / 60).round();
+    final hours = all ~/ 60, minutes = all % 60;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(22)),

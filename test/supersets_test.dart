@@ -219,6 +219,25 @@ void main() {
       expect(s.exercises[1].linkedNext, isFalse, reason: 'el último no enlaza con nada');
     });
 
+    test('QA-169 saving a new order from the workout into the routine makes no superset that nobody made', () {
+      final squat = fit.matchExerciseByName('Barbell Squat')!.id, third = fit.allExercises[5].id;
+      final r = routineWith([bench(), squat, third]);
+      fit.toggleChain(r.id, bench());
+      fit.startRoutine(r);
+      fit.reorderSessionExercise(1, 3);
+      expect([for (final e in fit.session!.exercises) (e.id, e.linkedNext)], [(bench(), false), (third, false), (squat, false)]);
+      fit.saveSessionIntoRoutine();
+      expect((r.exerciseIds.join(' '), r.chained.length), ('${bench()} $third $squat', 0));
+      fit.saveAndExit();
+
+      fit.toggleChain(r.id, bench());
+      fit.toggleChain(r.id, third);
+      fit.startRoutine(r);
+      fit.removeSessionExercise(1);
+      fit.saveSessionIntoRoutine();
+      expect((r.exerciseIds.join(' '), r.chained.join()), ('${bench()} $squat', bench()), reason: 'the rest of the chain stays');
+    });
+
     test('sin encadenar sigue el comportamiento de siempre', () async {
       final squat = fit.matchExerciseByName('Barbell Squat')!.id;
       final r = routineWith([bench(), squat]);

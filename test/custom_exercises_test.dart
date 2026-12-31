@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/models/exercise.dart';
 import 'package:gymmane/models/workout.dart';
@@ -66,6 +68,39 @@ void main() {
       fit.sessions.add(day(1, [block(), block()]));
       fit.mergeExerciseInto(mine, bench);
       expect(fit.sessions.single.exercises.map((e) => e.id), [bench, bench]);
+    });
+
+    test('QA-169g a corrected name or muscle of an own exercise reaches the workouts it was done in', () {
+      final mine = fit.addCustomExercise(name: 'Mi pres', primary: 'chest', equipment: 'Barbell');
+      final s = day(1, [LoggedExercise(mine, 'Mi pres', 'chest', [LoggedSet(8, 50), LoggedSet(8, 50)], heart: 120)]);
+      fit.sessions.add(s);
+      final volume = s.volume;
+      fit.updateCustomExercise(mine,
+          name: 'Mi remo', primary: 'back', equipment: 'Barbell', difficulty: 'Beginner', steps: const [], mode: '');
+      final e = fit.sessions.single.exercises.single;
+      expect((e.name, e.primary, e.heart, e.sets.length, s.volume), ('Mi remo', 'back', 120, 2, volume));
+      expect(fit.muscleSetsOver(30), {'back': 2.0});
+      expect(fit.personalRecords.single.name, 'Mi remo');
+    });
+
+    test('QA-169f an own exercise that is deleted leaves progressions and backups of a routine too', () {
+      final mine = fit.addCustomExercise(name: 'Mi press', primary: 'chest', equipment: 'Barbell');
+      final bench = idOf('Barbell Bench Press'), squat = idOf('Barbell Squat'), other = idOf('Dumbbell Bench Press');
+      final id = fit.createRoutine('Push');
+      fit
+        ..toggleRoutineExercise(id, bench)
+        ..toggleRoutineExercise(id, squat)
+        ..setLadder(id, bench, [bench, mine, other])
+        ..setLadder(id, squat, [squat, mine])
+        ..setLadder(id, bench, [bench, mine, other])
+        ..toggleRoutineAlt(id, bench, mine)
+        ..toggleRoutineAlt(id, squat, mine)
+        ..toggleRoutineAlt(id, squat, other)
+        ..deleteCustomExercise(mine);
+      final r = fit.routineById(id)!;
+      expect(jsonEncode(r.toJson()), isNot(contains(mine)));
+      expect((r.ladders.single.join(' '), fit.nextStepIn(r, bench)), ('$bench $other', other));
+      expect((fit.routineAlts(id, bench).length, fit.routineAlts(id, squat).join()), (0, other));
     });
 
     test('QA-109e joining keeps the band numbers and the body weight of that day', () {

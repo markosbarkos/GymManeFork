@@ -302,6 +302,12 @@ mixin LibraryState on FitCore {
       kind: kind == null ? null : (kExerciseKinds.contains(kind) ? kind : ''),
     );
     if (detail != null) _detailedMuscles.set(id, detail);
+    final now = customExercises[i];
+    for (final s in sessions) {
+      for (final (k, e) in s.exercises.indexed) {
+        if (e.id == id && (e.name != now.name || e.primary != now.primary)) s.exercises[k] = _loggedAs(now, e);
+      }
+    }
     modeOverride.remove(id);
     _persist();
     notifyListeners();
@@ -364,6 +370,11 @@ mixin LibraryState on FitCore {
       for (final slot in r.slotsOf(id)) {
         r.dropSlot(slot);
       }
+      for (final others in [...r.ladders, ...r.alts.values]) {
+        others.remove(id);
+      }
+      r.ladders.removeWhere((steps) => steps.length < 2);
+      r.alts.removeWhere((_, ids) => ids.isEmpty);
     }
     favorites.remove(id);
     _persist();
@@ -374,6 +385,11 @@ mixin LibraryState on FitCore {
         for (final e in allExercises)
           if (e.id != fromId && modeOf(e.id) == modeOf(fromId)) e,
       ];
+
+  static LoggedExercise _loggedAs(Exercise to, LoggedExercise from) =>
+      LoggedExercise(to.id, to.name, to.primary, from.sets,
+          incline: from.incline, kcal: from.kcal, heart: from.heart, peak: from.peak, oxygen: from.oxygen)
+        ..on = from.on;
 
   void mergeExerciseInto(String fromId, String toId) {
     final to = exerciseById(toId);
@@ -389,9 +405,7 @@ mixin LibraryState on FitCore {
           s.exercises.firstWhere((e) => e.id == toId).sets.addAll(from.sets);
           s.exercises.removeAt(i);
         } else {
-          s.exercises[i] = LoggedExercise(to.id, to.name, to.primary, from.sets,
-              incline: from.incline, kcal: from.kcal, heart: from.heart, peak: from.peak, oxygen: from.oxygen)
-            ..on = from.on;
+          s.exercises[i] = _loggedAs(to, from);
         }
       }
     }

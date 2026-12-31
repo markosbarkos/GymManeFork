@@ -399,6 +399,27 @@ void main() {
       expect(fit.burnedOn(DateTime.now()), 175 + 140);
     });
 
+    test('QA-169e a walk outside is worked out like one on the treadmill', () {
+      walk('outdoor-walk', 5, 3600);
+      expect(fit.burnedOn(DateTime.now()), 175);
+      fit.sessions.clear();
+      walk('outdoor-run', 10, 3600);
+      expect(fit.burnedOn(DateTime.now()), 700);
+    });
+
+    test('QA-169e own calories of a run without a distance are not counted on top of an estimate', () {
+      for (final sets in [[LoggedSet(0, 0, sec: 1800)], [LoggedSet(0, 0)]]) {
+        fit.sessions
+          ..clear()
+          ..add(LoggedSession(DateTime.now().copyWith(hour: 12), 1800, [LoggedExercise('running', 'Running', 'quads', sets)]));
+        final s = fit.sessions.single;
+        expect(fit.burnedOn(DateTime.now()), 140);
+        fit.setLoggedKcal(s.exercises.single, 300);
+        expect(fit.burnedOn(DateTime.now()), 300);
+        expect(fit.cardioKcal(s, s.exercises.single)!.total, 300 + 37);
+      }
+    });
+
     test('la inclinación y el valor propio se guardan', () async {
       final s = walk('walking', 5, 3600);
       fit.setLoggedIncline(s.exercises.first, 4);

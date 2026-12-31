@@ -104,6 +104,15 @@ void main() {
         true);
   });
 
+  test('QA-161b a record of a late workout stands on the day the workout belongs to', () {
+    fit.sessions.addAll([
+      LoggedSession(DateTime(2026, 6, 10, 18), 3000, [LoggedExercise('EIeI8Vf', 'Bench', 'chest', [LoggedSet(5, 60)])]),
+      LoggedSession(DateTime(2026, 8, 1, 0, 20), 3000, [LoggedExercise('EIeI8Vf', 'Bench', 'chest', [LoggedSet(5, 70)])]),
+    ]);
+    final r = fit.rangeReport(DateTime(2026, 7), DateTime(2026, 7, 31));
+    expect([for (final x in r.records) (x.kg, x.date)], [(70.0, DateTime(2026, 7, 31))]);
+  });
+
   test('QA-109e a workout after midnight counts on its own day everywhere', () {
     dayCutoffHour = 4;
     addTearDown(() => dayCutoffHour = 0);

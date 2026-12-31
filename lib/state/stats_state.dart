@@ -252,6 +252,8 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   bool _onlyTimed(String id, LoggedSet s) =>
       s.reps <= 0 && (s.km ?? 0) <= 0 && modeOf(id).isEmpty && exerciseById(id) != null;
 
+  bool onlyTimed(LoggedExercise e) => e.workingSets.isNotEmpty && e.workingSets.every((s) => _onlyTimed(e.id, s));
+
   double _setScore(String id, LoggedSet s) {
     if (!s.counts) return 0;
     if ((s.km ?? 0) > 0) return s.km!;
@@ -562,7 +564,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   bool loggedDistance(LoggedExercise e) => isCardio(e.id) || e.sets.any((s) => (s.km ?? 0) > 0);
 
   static const double _walkRunMpm = 120;
-  static const _walkRunIds = {'running', 'walking', 'treadmill-incline-walk', 'hiking'};
+  static const _walkRunIds = {'running', 'walking', 'treadmill-incline-walk', 'hiking', 'outdoor-run', 'outdoor-walk'};
   static final _walkRunName = RegExp(r'\b(walk|run|jog|treadmill|hik|camin|corr|carrer|trot|cinta|sender|marcha)');
 
   bool walksOrRuns(LoggedExercise e) =>
@@ -595,8 +597,11 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       active += (vo2 - 3.5) * kg * min / 200;
       sec += t;
     }
-    final own = e.kcal;
-    if (own != null) return (active: own, total: own + (3.5 * kg * sec / 60 / 200).round(), sec: sec, own: true);
+    if (e.kcal case final own?) {
+      final known = e.sets.fold(0, (n, st) => n + (st.sec ?? 0));
+      final whole = known > 0 || s.exercises.length > 1 ? known : s.durationSec;
+      return (active: own, total: own + (3.5 * kg * whole / 60 / 200).round(), sec: whole, own: true);
+    }
     if (sec == 0) return null;
     return (active: active.round(), total: total.round(), sec: sec, own: false);
   }
@@ -1381,11 +1386,11 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     final inMonth = [for (final s in sessions) if (!s.dayKey.isBefore(from) && s.dayKey.isBefore(to)) s];
     final days = <int>{for (final s in inMonth) year ? daysBetween(from, s.dayKey) + 1 : s.dayKey.day};
     final months = List<int>.filled(year ? 12 : 0, 0);
-    final monthMinutes = List<int>.filled(year ? 12 : 0, 0);
+    final monthSeconds = List<int>.filled(year ? 12 : 0, 0);
     if (year) {
       for (final s in inMonth) {
         months[s.dayKey.month - 1]++;
-        monthMinutes[s.dayKey.month - 1] += s.durationSec ~/ 60;
+        monthSeconds[s.dayKey.month - 1] += s.durationSec;
       }
     }
     var seconds = 0, sets = 0;
@@ -1410,6 +1415,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
         if (n == 0) continue;
         setsOf[e.id] = (setsOf[e.id] ?? 0) + n;
         timesOf[e.id] = (timesOf[e.id] ?? 0) + 1;
+        if (onlyTimed(e)) continue;
         final had = bestOf[e.id], top = headlineWeight(e);
         if (had == null || (isAssisted(e.id) ? top < had : top > had)) bestOf[e.id] = top;
       }
@@ -1477,7 +1483,9 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
               bestKg: bestOf[liftId] ?? 0,
               volumeKg: byExercise[liftId] ?? 0,
             ),
-      sessionMinutes: year ? monthMinutes : [for (final s in inMonth) s.durationSec ~/ 60],
+      sessionMinutes: year
+          ? [for (final x in monthSeconds) (x / 60).round()]
+          : [for (final s in inMonth) (s.durationSec / 60).round()],
       topLifts: ([
         for (final e in setsOf.entries)
           if (exerciseById(e.key) != null && !isCardio(e.key)) (id: e.key, sets: e.value),
@@ -1679,7 +1687,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   ({int pct, int short, int long})? get readinessEffect {
     final short = <double>[], long = <double>[];
     for (final MapEntry(key: s, value: form) in _sessionForm.entries) {
-      final slept = sleptOn(s.day);
+      final slept = sleptOn(s.dayKey);
       if (slept != null && slept > 0) (slept < shortNight ? short : long).add(form);
     }
     if (short.length < 3 || long.length < 3) return null;
@@ -1794,7 +1802,8 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     final cardio = modeOf(id) == 'cardio', reps = isRepsOnly(id), assisted = isAssisted(id);
     final out = <({DateTime date, double value})>[];
     for (final h in exerciseHistory(id).reversed) {
-      final sets = h.ex.workingSets;
+      final all = h.ex.workingSets;
+      final sets = assisted && kind == TrendKind.top ? [for (final s in all) if (s.reps > 0) s] : all;
       if (sets.isEmpty) continue;
       int repsOf(LoggedSet s) => s.sided ? math.min(s.left!, s.right!) : s.reps;
       final double value = switch (kind) {

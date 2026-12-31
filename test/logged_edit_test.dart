@@ -6,10 +6,15 @@ import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/report_doc.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/screens/progress_screen.dart';
+import 'package:gymmane/screens/strava_sheet.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/report_content.dart';
 import 'package:gymmane/state/fit_state.dart';
-import 'package:gymmane/widgets/ui_kit.dart' show titleCase;
+import 'package:gymmane/theme/app_theme.dart';
+import 'package:gymmane/widgets/entrance.dart' show RollIn;
+import 'package:gymmane/widgets/rolling_text.dart' show RollingText;
+import 'package:gymmane/widgets/ui_kit.dart' show PrimaryButton, StepperControl, titleCase;
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../tool/robot/filled.dart' show loadFonts;
@@ -364,6 +369,167 @@ void main() {
     expect(find.text('26m'), findsOneWidget);
     final report = reportMarkdown(reportBlocks(fit.rangeReport(s.dayKey, s.dayKey), ReportKind.training));
     expect(report, contains('26 min'));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-169k start and length of a workout written down fit on a narrow screen with large text', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.resetAllData();
+    fit.completeOnboarding();
+    fit.setTextSize('large');
+    addTearDown(() => fit.setTextSize('normal'));
+    tester.view.physicalSize = const Size(640, 1136);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    fit.startPicking(on: shiftDays(todayDate(), -2));
+    fit.togglePick(bench.id);
+    fit.startSession();
+    await tester.pumpWidget(const GymManeApp());
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
+    expect(find.text(t.manualDurationUnset), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-169m the pace of the body weight fits on a narrow screen with large text', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.resetAllData();
+    fit.completeOnboarding();
+    fit.setUnits('lb');
+    for (var i = 20; i >= 0; i--) {
+      fit.bodyweight.add(BodyweightEntry(shiftDays(todayDate(), -i).add(const Duration(hours: 8)), 100 - i * 0.3));
+    }
+    tester.view.physicalSize = const Size(640, 1600);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    expect(fit.weightPace, isNotNull);
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Scaffold(body: SizedBox.expand())));
+    showBodyweightSheet(tester.element(find.byType(Scaffold)));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('/${t.weekShort}'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('QA-169n confirming the length without changing it leaves the workout alone', (tester) async {
+    await tester.runAsync(loadFonts);
+    for (final (sec, shown) in [(1590, 27), (24000, 400)]) {
+      fit.resetAllData();
+      fit.completeOnboarding();
+      final s = log(daysAgo: 1)
+        ..durationSec = sec
+        ..kcal = 210;
+      await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Scaffold(body: SizedBox.expand())));
+      showDaySheet(tester.element(find.byType(Scaffold)), s.dayKey);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('${shown}m'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(PrimaryButton).last);
+      await tester.pumpAndSettle();
+      expect((s.durationSec, s.kcal), (sec, 210));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
+    }
+  });
+
+  testWidgets('QA-169o 120 reps and 330 minutes are taken as typed, 120 planned reps can become a range', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.resetAllData();
+    fit.completeOnboarding();
+    fit.setTypeNumbers(true);
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    Future<void> wait() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    fit.startPicking(on: shiftDays(todayDate(), -2));
+    fit.togglePick('I4hDWkc');
+    fit.startSession();
+    final st = fit.session!.exercises.single.sets.first..reps = 11;
+    await tester.pumpWidget(const GymManeApp());
+    await wait();
+    await tester.tap(find.byWidgetPredicate((w) => w is RollingText && w.text == '11').first, warnIfMissed: false);
+    await wait();
+    await tester.enterText(find.byType(TextField).last, '120');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await wait();
+    expect(st.reps, 120);
+    await tester.tap(find.text(t.manualDurationUnset));
+    await wait();
+    await tester.tap(find.byIcon(PhosphorIconsRegular.keyboard));
+    await wait();
+    await tester.enterText(find.byType(TextField).last, '330');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await wait();
+    expect(fit.manualMinutes, 330, reason: 'a long hike');
+    fit.discardSession();
+    final id = fit.createRoutine('A');
+    fit
+      ..toggleRoutineExercise(id, 'I4hDWkc')
+      ..setPlannedSets(id, 'I4hDWkc', const [PlannedSet(reps: 120)])
+      ..openRoutine(id);
+    await wait();
+    await tester.tap(find.byIcon(PhosphorIconsRegular.slidersHorizontal).first);
+    await wait();
+    await tester.longPress(find.byWidgetPredicate((w) => w is StepperControl && w.value == '120'));
+    await wait();
+    expect(tester.takeException(), isNull);
+    expect(find.text(t.repsMaxTitle), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-164c a double tap on the x of a saved set takes away one set', (tester) async {
+    final s = log(sets: [for (var i = 0; i < 4; i++) LoggedSet(10 + i, 60)]);
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: const Scaffold(body: SizedBox.expand())));
+    showEditLoggedSheet(tester.element(find.byType(Scaffold)), s, s.exercises.single);
+    await tester.pumpAndSettle();
+    final at = tester.getCenter(find.bySemanticsLabel(t.removeSet).at(1));
+    for (var i = 0; i < 2; i++) {
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 70));
+    }
+    await tester.pump(const Duration(milliseconds: 500));
+    expect([for (final x in s.exercises.single.sets) x.reps], [10, 12, 13]);
+    await tester.tap(find.bySemanticsLabel(t.removeSet).at(1));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect([for (final x in s.exercises.single.sets) x.reps], [10, 13], reason: 'the next one works again');
+  });
+
+  testWidgets('QA-161c the recap, the month and the Strava list round the minutes like the workout', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.resetAllData();
+    fit.completeOnboarding();
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final s = log()..durationSec = 1590, month = DateTime(s.dayKey.year, s.dayKey.month);
+    final recap = fit.recapFor(month), year = fit.recapForYear(month.year);
+    expect([recap.minutes, recap.avgMinutes, ...recap.sessionMinutes], [27, 27, 27]);
+    expect(year.sessionMinutes[month.month - 1], 27);
+    fit.goHistory(month: month);
+    await tester.pumpWidget(const GymManeApp());
+    Future<void> wait([int n = 10]) async {
+      for (var i = 0; i < n; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await wait();
+    expect(find.byWidgetPredicate((w) => w is RollIn && w.text == '27m'), findsOneWidget);
+    showStravaSheet(tester.element(find.byType(Scaffold).first));
+    await wait();
+    expect(find.text('${t.setCount(2)} · 27 min'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });

@@ -7,6 +7,8 @@ import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
+import 'storage_rig.dart';
+
 class _Heard extends FitState {
   final sent = <LoggedSession>[], gone = <LoggedSession>[];
 
@@ -345,6 +347,18 @@ void main() {
     expect(fit.session!.loggedAt, atClock(shiftDays(todayDate(), -3), 12, 0));
   });
 
+  test('QA-169b a start later than now is not taken for a workout of today', () {
+    fit.startPicking(on: todayDate());
+    fit.togglePick(fit.matchExerciseByName('Barbell Bench Press')!.id);
+    fit.startSession();
+    fit.setManualStart(23 * 60 + 55);
+    final now = DateTime.now(), late = now.hour == 23 && now.minute >= 55;
+    expect(late || !fit.session!.loggedAt!.isAfter(now), isTrue);
+    expect(dayOf(fit.manualStart!), todayDate());
+    fit.setManualStart(0);
+    expect(fit.manualStart, todayDate());
+  });
+
   test('QA-069n a changed name, set or rep count of a saved workout reaches Health Connect', () {
     final app = _Heard();
     final bench = app.matchExerciseByName('Barbell Bench Press')!, squat = app.matchExerciseByName('Barbell Squat')!;
@@ -430,6 +444,96 @@ void main() {
     expect(s.date.isAfter(again.date), isTrue);
     expect((app.gone.single, app.sent.last), (again, s));
     app.saveAndExit();
+  });
+
+  test('QA-160 a workout of today that went on keeps its new end after "Keep training"', () async {
+    final app = _Heard(), bench = app.matchExerciseByName('Barbell Bench Press')!, squat = app.matchExerciseByName('Barbell Squat')!;
+    final old = LoggedSession(DateTime.now().subtract(const Duration(minutes: 1)), 1,
+        [LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 60)])]);
+    app
+      ..sessions.add(old)
+      ..resumeLoggedSession(old)
+      ..addExerciseToSession(squat.id)
+      ..guideSkip()
+      ..finishSession();
+    final end = app.sessions.single.date;
+    expect(end.isAfter(old.date), isTrue);
+    app.continueSession();
+    await app.persistNow();
+    final back = FitState()..loadFromStore(Store.instance.load());
+    addTearDown(back.saveAndExit);
+    for (final a in [app, back]) {
+      a.finishSession();
+      expect(a.sessions.single.date.difference(end).inSeconds.abs(), lessThan(1));
+      expect(a.sessions.single.exercises.map((e) => e.sets.length), [1, 1]);
+    }
+    app.saveAndExit();
+  });
+
+  test('QA-160b opening a workout of today only to change it does not make it longer', () async {
+    final app = _Heard(), bench = app.matchExerciseByName('Barbell Bench Press')!;
+    final old = LoggedSession(DateTime.now().subtract(const Duration(seconds: 5)), 2,
+        [LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 60)])]);
+    app
+      ..sessions.add(old)
+      ..resumeLoggedSession(old)
+      ..setSessionWeight(0, 0, 65);
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    app.finishSession();
+    final s = app.sessions.single;
+    expect((s.date, s.durationSec, s.exercises.single.sets.single.weight), (old.date, 2, 65.0));
+    expect((app.session!.summaryDuration, app.gone.length), (2, 0));
+    app
+      ..continueSession()
+      ..finishSession();
+    expect((app.sessions.single.date, app.sessions.single.durationSec), (old.date, 2));
+    app.saveAndExit();
+  });
+
+  test('QA-160d opening a workout of today only to change it keeps the numbers of the band', () {
+    final app = _Heard(), bench = app.matchExerciseByName('Barbell Bench Press')!;
+    final old = LoggedSession(DateTime.now().subtract(const Duration(seconds: 5)), 2,
+        [LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 60)])],
+        hrAvg: 120, hrMax: 150, kcal: 80, oxygen: 97, split: true, band: BandHeart.all);
+    app
+      ..sessions.add(old)
+      ..resumeLoggedSession(old)
+      ..setSessionWeight(0, 0, 65)
+      ..finishSession();
+    final s = app.sessions.single;
+    expect((s.hrAvg, s.hrMax, s.kcal, s.oxygen, s.split, s.band), (120, 150, 80, 97, true, BandHeart.all));
+    app.saveAndExit();
+  });
+
+  test('QA-160c a workout that Health Connect refused still gets there after "Continue" and throwing that away', () async {
+    final rig = StorageRig();
+    await rig.open();
+    addTearDown(rig.close);
+    fit.hcWrite = true;
+    final bench = fit.matchExerciseByName('Barbell Bench Press')!;
+    for (final keepSets in [true, false]) {
+      final s = LoggedSession(DateTime.now().subtract(Duration(minutes: keepSets ? 90 : 9)), 60,
+          [LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 60)])]);
+      fit.sessions.add(s);
+      rig.refuseHealth = true;
+      fit.healthSave(s);
+      await rig.settle();
+      rig.refuseHealth = false;
+      fit.resumeLoggedSession(s);
+      await fit.refreshHealth();
+      if (keepSets) {
+        fit.discardSession();
+      } else {
+        fit
+          ..toggleSet(0, 0)
+          ..finishSession()
+          ..saveAndExit();
+      }
+      await fit.refreshHealth();
+      await rig.settle();
+      expect(fit.sessions.length, keepSets ? 1 : 2);
+      expect(rig.workouts.length, fit.sessions.length);
+    }
   });
 
   test('QA-073 a forgotten workout of an earlier day leaves the next weight and the rotation alone', () {

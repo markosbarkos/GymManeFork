@@ -988,6 +988,27 @@ void main() {
       expect(fit.course!.toJson().containsKey('open'), isFalse);
     });
 
+    test('QA-162 a restore that is taken back closes "How was it?" of the workout that is not there', () {
+      fit
+        ..finishSetup()
+        ..startCourse();
+      walk();
+      Map<String, dynamic> copy() => jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
+      final backup = copy();
+      fit.courseAnswer(1);
+      fit.deleteSession(fit.sessions.single);
+      final before = copy();
+      expect(fit.tryApplyBackup(backup, previous: before), isTrue);
+      expect((fit.isSessionComplete, fit.sessions.length), (true, 1));
+      fit.applyBackup(before);
+      expect((fit.session, fit.filedSession, fit.route), (null, null, 'home'));
+      expect((fit.sessions.length, fit.course!.count), (0, 1));
+      fit.applyBackup(backup);
+      expect((fit.isSessionComplete, fit.sessions.length, fit.course!.count), (true, 1, 0));
+      fit.courseAnswer(1);
+      expect((fit.session, fit.sessions.length, fit.course!.count), (null, 1, 1));
+    });
+
     test('QA-079b a workout started from a shortcut while "How was it?" is open does not lose the course workout', () {
       fit
         ..finishSetup()
@@ -1265,6 +1286,14 @@ void main() {
     sleep(0, 3);
     expect((fit.readyToday!.score!.call, fit.courseDay), (ReadyCall.rest, CourseDay.easy));
     expect(fit.today.kind, TodayKind.easy);
+    for (final id in ['I4hDWkc', 'plank-hold']) {
+      fit.sessions.add(LoggedSession(DateTime.now(), 1, [LoggedExercise(id, id, 'chest', [LoggedSet(10, 0)])]));
+      fit.notifyListeners();
+      expect((fit.today.kind, fit.today.logged!.exercises.single.id), (TodayKind.done, id),
+          reason: 'QA-168 an own workout on an easy day is done for today, the last one opens');
+    }
+    fit.sessions.clear();
+    fit.notifyListeners();
     fit.courseYes(CourseSay.normal);
     expect((fit.courseDay, fit.today.kind), (CourseDay.ready, TodayKind.course), reason: 'you decide');
     expect(fit.courseMoves().map((m) => m.sets), everyElement(2));

@@ -293,6 +293,25 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('QA-169l "How was it?" fits when the phone lies on its side', (tester) async {
+    fit.startCourse();
+    while (!fit.session!.complete) {
+      final g = fit.guide!;
+      g.counted || g.phase != Phase.work ? fit.guideSkip() : fit.guidePass();
+    }
+    for (final size in const [Size(832, 384), Size(740, 360), Size(384, 832)]) {
+      await show(tester, size);
+      expect(tester.takeException(), isNull, reason: '$size');
+      expect(find.text(titleCase(t.wasHard)), findsOneWidget);
+    }
+    await tester.ensureVisible(find.text(titleCase(t.wasHard)));
+    await tester.tap(find.text(titleCase(t.wasHard)));
+    await settle(tester);
+    expect(fit.sessions.single.felt, -1);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('QA-078 a second quick tap on the last Continue does not answer "Too hard"', (tester) async {
     fit.startCourse();
     while (fit.session!.exercises.expand((e) => e.sets).where((st) => st.open).length > 1 || fit.guide!.phase != Phase.work) {

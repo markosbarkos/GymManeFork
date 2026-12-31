@@ -1129,6 +1129,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       RestAlarm.instance
         ..cancel()
         ..stopSound();
+      VoiceCoach.stop();
       if (s != null) {
         s.restFrozen = s.restRemaining;
         s.restEndsAt = null;
@@ -1195,7 +1196,9 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     final start = manualStart;
     if (start == null) return;
     final next = atClock(dayOf(start), minuteOfDay ~/ 60, minuteOfDay % 60);
-    session!.loggedAt = next.add(Duration(seconds: _elapsedBefore));
+    final length = Duration(seconds: _elapsedBefore), now = DateTime.now();
+    final ahead = next.isAfter(now) && dayOf(now.subtract(length)) == dayOf(start);
+    session!.loggedAt = ahead ? now : next.add(length);
     persistNow();
     notifyListeners();
   }
@@ -2269,7 +2272,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     }
     s.summaryVolume = sessionVolumeKg.round();
     s.summarySets = working.length;
-    s.summaryDuration = s.manual ? _elapsedBefore : sessionElapsed;
+    final kept = s.fromHistory && !s.manual && !_wentOn(s) ? s.reopened : null;
+    s.summaryDuration = s.manual ? _elapsedBefore : kept?.durationSec ?? sessionElapsed;
     s.complete = true;
     s.clearRest();
 
@@ -2282,13 +2286,14 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
         }
       }
       final was = s.reopened, step = s.course?.step ?? was?.course;
-      final entry = LoggedSession(_wentOn(s) ? DateTime.now() : s.loggedAt ?? DateTime.now(), s.summaryDuration ?? 0, logged, routineId: s.routineId,
+      final entry = LoggedSession(kept?.date ?? (_wentOn(s) ? DateTime.now() : s.loggedAt ?? DateTime.now()), s.summaryDuration ?? 0, logged,
+          routineId: s.routineId,
           name: s.name,
           deload: s.deload,
           level: s.level ?? (guided && !s.manual && step == null ? level : null),
           course: step);
       if (s.manual) entry.band = BandHeart.none;
-      _keepExtras(entry, was, whole: s.manual);
+      _keepExtras(entry, was, whole: s.manual || kept != null);
       _file(entry);
       final later = [for (final x in sessions) if (x.date.isAfter(entry.date)) x];
       for (final e in logged) {
@@ -2314,7 +2319,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     } else {
       _filedAgain = s.fromHistory;
       _filed = s.fromHistory ? s.reopened : null;
-      if (_filed case final was?) _file(was);
+      if (_filed case final was?) _putBack(was);
       summaryPrs = 0;
       summaryRecords = const [];
       summaryVsLast = null;
@@ -2598,7 +2603,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     final layout = _routineLayout;
     final counts = _sessionSetChanges;
     final values = _sessionValueChanges;
-    final before = [...r.exerciseIds];
+    final before = [...r.exerciseIds], renamed = <String, String>{};
     for (final c in values) {
       if (skip.contains('${c.reps ? 'reps' : 'weight'}:${c.slot}')) continue;
       final l = layout.where((x) => x.keep && x.slot == c.slot).firstOrNull;
@@ -2617,7 +2622,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
         }
         final made = replaceRoutineExercise(r.id, slot, l.e.id, beside: true);
         if (made == null) continue;
-        l.e.slot = made;
+        l.e.slot = renamed[slot] = made;
         order.add(made);
       } else {
         if (skip.contains('add:$i')) continue;
@@ -2654,6 +2659,15 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     r.exerciseIds
       ..clear()
       ..addAll(order);
+    final was = [for (final slot in before) renamed[slot] ?? slot].where(order.contains).toList();
+    for (var i = 0; i + 1 < order.length; i++) {
+      final at = was.indexOf(order[i]);
+      if (at >= 0 && at + 1 < was.length && was[at + 1] == order[i + 1]) continue;
+      final e = layout.where((l) => l.e.routineSlot == order[i]).firstOrNull?.e;
+      r.unchain(order[i]);
+      if (e?.linkedNext ?? false) r.chained.add(order[i]);
+      if (e?.jumpNext ?? false) r.jumped.add(order[i]);
+    }
     for (final c in counts) {
       if (skip.contains('sets:${c.slot}')) continue;
       bumpRoutineSets(r.id, c.slot, c.to - c.from);
@@ -2882,6 +2896,11 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   void _file(LoggedSession entry) => sessions
     ..add(entry)
     ..sort((a, b) => a.date.compareTo(b.date));
+
+  void _putBack(LoggedSession was) {
+    _file(was);
+    healthSave(was);
+  }
 
   void _keepExtras(LoggedSession entry, LoggedSession? was, {required bool whole}) {
     _heartCarried = was?.liveHeart ?? false;
@@ -3123,7 +3142,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   void discardSession() {
     final s = session;
     if (s != null && !s.complete && s.fromHistory) {
-      if (s.reopened case final was?) _file(was);
+      if (s.reopened case final was?) _putBack(was);
     }
     saveAndExit();
   }

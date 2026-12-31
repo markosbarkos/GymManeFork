@@ -99,7 +99,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
           line: next == null
               ? t.niceWork
               : t.nextNamed('${routineTitle(next.routine)} · ${t.weekday(next.day.weekday)}'),
-          logged: logged.where((s) => routine != null && s.routineId == routine.id).firstOrNull ?? logged.lastOrNull);
+          logged: logged.where((s) => routine != null && s.routineId == routine.id).firstOrNull ?? logged.firstOrNull);
     }
     if (!showFocus) return Today(TodayKind.free, title: t.nothingPlanned);
     final focus = suggestedFocus;
@@ -153,14 +153,14 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
         return own ? null : Today(TodayKind.wait, title: t.workoutMoved(when), line: t.nothingLost, exercise: _nextMove);
       case CourseDay.sick:
         return Today(TodayKind.sick, title: t.getWell, line: t.courseWaits);
-      case CourseDay.easy:
+      case CourseDay.easy when !trainedToday:
         return own ? null : Today(TodayKind.easy, title: t.easyDay, line: t.bodyNeedsRest);
       case CourseDay.rest when !trainedToday:
         return own ? null : Today(TodayKind.rest, title: t.restDayShort, line: courseNextLine);
-      case CourseDay.rest || CourseDay.done:
+      case CourseDay.rest || CourseDay.easy || CourseDay.done:
         if (own) return null;
         final logged = [for (final s in sessionsOn(todayDate())) if (!FitCore.isStretching(s)) s];
-        return Today(TodayKind.done, title: t.doneToday, line: courseNextLine, logged: logged.lastOrNull);
+        return Today(TodayKind.done, title: t.doneToday, line: courseNextLine, logged: logged.firstOrNull);
     }
   }
 

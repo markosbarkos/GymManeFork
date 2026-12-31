@@ -17,10 +17,13 @@ import 'package:gymmane/widgets/rolling_text.dart';
 import 'package:gymmane/widgets/ui_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../tool/robot/filled.dart' show loadFonts;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(() {
+  setUpAll(() async {
+    await loadFonts();
     FoodLibrary.parse(File('assets/data/foods.tsv').readAsStringSync());
     FoodLibrary.parseDishes(File('assets/data/dishes.tsv').readAsStringSync());
   });
@@ -313,7 +316,8 @@ void main() {
     train();
     await show(tester, 'progress', size: const Size(390, 1500));
     await press(tester, find.text(t.monthTab));
-    expect(find.textContaining('workout'), findsOneWidget);
+    final month = fit.trainSlots(TrainSpan.month);
+    expect(find.text(t.trainWorkouts(fit.sessionsFrom(month.first.from, month.last.to).length)), findsOneWidget);
     await press(tester, find.text(t.yearTab));
     final slots = fit.trainSlots(TrainSpan.year);
     expect(find.text(t.trainWorkouts(fit.sessionsFrom(slots.first.from, slots.last.to).length)), findsOneWidget);

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/circuit.dart';
+import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/screens/circuit_screen.dart';
 import 'package:gymmane/services/local_store.dart';
@@ -130,6 +131,31 @@ void main() {
     expect(fit.recordsIn(more), 1);
   });
 
+  test('QA-161 a circuit is no record, no best and no point on the line for a move with reps', () {
+    const pull = 'kiJ4Z2K';
+    final bench = fit.matchExerciseByName('Barbell Bench Press')!;
+    fit.setUnits('kg');
+    expect(fit.isAssisted(pull), isTrue);
+    DateTime on(int day) => DateTime(2026, 9, day, 18);
+    void log(int day, String id, LoggedSet set) =>
+        fit.sessions.add(LoggedSession(on(day), 600, [LoggedExercise(id, id, 'back', [set])]));
+    void circuit(int day) => fit.logCircuit(Circuit('k', 'Mix', steps: [CircuitStep(pull), CircuitStep(bench.id)]),
+        [for (var i = 0; i < 2; i++) (step: i, seconds: 40, to: on(day))], on(day).subtract(const Duration(minutes: 5)), on(day));
+    log(1, pull, LoggedSet(8, 30));
+    circuit(2);
+    log(20, pull, LoggedSet(8, 25));
+    log(21, bench.id, LoggedSet(5, 60));
+    log(22, bench.id, LoggedSet(5, 66));
+    circuit(23);
+    final r = fit.rangeReport(DateTime(2026, 9, 15), DateTime(2026, 9, 30));
+    expect([for (final x in r.records) (x.id, x.kg)], [(pull, 25.0)], reason: 'the first bench press is no record');
+    expect([for (final l in r.lifts) if (l.id == bench.id) (l.sessions, l.change!.round())], [(3, 10)]);
+    expect([for (final p in fit.exerciseSeries(pull, TrendKind.top)) p.value], [30, 25]);
+    log(24, pull, LoggedSet(6, 27.5));
+    final lift = fit.recapFor(DateTime(2026, 9)).lift!;
+    expect((lift.id, lift.bestKg, lift.sets), (pull, 25.0, 5));
+  });
+
   testWidgets('QA-069c a break in a circuit is not training time, two quick taps start it once', (tester) async {
     fit.completeOnboarding();
     tester.view.physicalSize = const Size(1080, 2340);
@@ -173,6 +199,40 @@ void main() {
     await tester.tap(find.text(titleCase(t.done)).last);
     await wait();
     expect(find.byType(CircuitSection), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('QA-169d the time while Android let the app sleep is not training time', (tester) async {
+    fit.completeOnboarding();
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    var slept = Duration.zero;
+    guideNow = () => tester.binding.clock.now().add(slept);
+    addTearDown(() => guideNow = DateTime.now);
+    final c = fit.newCircuit()
+      ..name = 'Short'
+      ..rounds = 1;
+    c.steps.addAll([CircuitStep('plank-hold', work: 30, rest: 10), CircuitStep('side-plank-hold', work: 20)]);
+    await tester.pumpWidget(const GymManeApp());
+    Future<void> wait(double seconds) async {
+      for (var i = 0; i < seconds * 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await wait(1);
+    startCircuit(tester.element(find.byType(Scaffold).first), c);
+    await wait(5 + 10);
+    slept = const Duration(minutes: 10);
+    for (var i = 0; i < 60 && fit.sessions.isEmpty; i++) {
+      await wait(1);
+    }
+    final s = fit.sessions.single;
+    expect([for (final e in s.exercises) e.sets.single.sec], [30, 20]);
+    expect(s.durationSec, inInclusiveRange(60, 70));
+    expect(s.exercises.last.sets.single.span!.to.difference(s.exercises.first.sets.single.span!.to).inSeconds, greaterThan(600));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });

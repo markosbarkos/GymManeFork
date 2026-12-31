@@ -430,6 +430,22 @@ void main() {
       expect(fit.routineTitle(fit.routines.single), 'Empuje');
     });
 
+    test('QA-167 "Make one" and Back leaves no empty workout behind, anything done to it stays', () {
+      fit.resetRoute('routines');
+      for (final (i, act) in <void Function(String)>[
+        (_) {},
+        (id) => fit.renameRoutine(id, 'Legs'),
+        (id) => fit.assignRoutineToDay(3, id),
+        (id) => fit.setRoutineGroup(id, 'Mine'),
+        (id) => fit.toggleRoutineExercise(id, 'I4hDWkc'),
+      ].indexed) {
+        fit.makeRoutine();
+        act(fit.activeRoutineId!);
+        expect(fit.handleBack(), isTrue);
+        expect((fit.route, fit.routines.length), ('routines', i));
+      }
+    });
+
     test('clearing the name to retype it does not stick the old one', () {
       final id = fit.createRoutine('Viejo');
       fit.renameRoutine(id, '');

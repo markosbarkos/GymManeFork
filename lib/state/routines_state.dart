@@ -37,6 +37,7 @@ mixin RoutinesState on FitCore, LibraryState {
     if (empty) {
       weeklyPlan.clear();
       planExtras.clear();
+      _dropMoves();
     }
     savedPlans.add(_snapshot(id, n));
     currentPlanId = id;
@@ -49,6 +50,7 @@ mixin RoutinesState on FitCore, LibraryState {
     if (i < 0) return;
     _storeCurrentPlan();
     final p = savedPlans[i];
+    _dropMoves();
     weeklyPlan
       ..clear()
       ..addAll(p.week);
@@ -584,10 +586,22 @@ mixin RoutinesState on FitCore, LibraryState {
       }
     }
     if (extras.isEmpty) planExtras.remove(weekday);
+    final on = plannedOn(weekday, routineId);
+    for (final MapEntry(key: day, value: ids) in planMoves.entries) {
+      if (!_movedAhead(day, weekday) || ids.contains(routineId) == on) continue;
+      on ? ids.add(routineId) : ids.remove(routineId);
+    }
     _persist();
     syncTrainReminder();
     notifyListeners();
   }
+
+  static bool _movedAhead(String key, [int? weekday]) {
+    final day = DateTime.tryParse(key);
+    return day != null && (weekday == null || day.weekday == weekday) && !day.isBefore(todayDate());
+  }
+
+  void _dropMoves([int? weekday]) => planMoves.removeWhere((day, _) => _movedAhead(day, weekday));
 
   String createRoutine([String name = '']) {
     final id = 'r${DateTime.now().microsecondsSinceEpoch}-${_routineSeq++}';
@@ -1168,6 +1182,7 @@ mixin RoutinesState on FitCore, LibraryState {
 
   void assignRoutineToDay(int weekday, String? routineId) {
     planExtras.remove(weekday);
+    _dropMoves(weekday);
     if (routineId == null) {
       weeklyPlan.remove(weekday);
     } else {
@@ -1203,5 +1218,18 @@ mixin RoutinesState on FitCore, LibraryState {
 
   String routineTitle(Routine r) => r.name.isEmpty ? t.newRoutineName : r.name;
 
-  void closeRoutineEdit() => popRoute(fallback: 'routines');
+  void closeRoutineEdit() {
+    final r = _routine(activeRoutineId ?? '');
+    popRoute(fallback: 'routines');
+    if (r != null && _untouched(r)) deleteRoutine(r.id);
+  }
+
+  bool _untouched(Routine r) =>
+      r.name.isEmpty &&
+      r.exerciseIds.isEmpty &&
+      r.group.isEmpty &&
+      r.color < 0 &&
+      ![...weeklyPlan.values, for (final ids in planExtras.values) ...ids, for (final s in rotationIds) routineOfStep(s)]
+          .contains(r.id) &&
+      !savedPlans.any((p) => p.uses(r.id));
 }

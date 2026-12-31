@@ -15,11 +15,13 @@ import '../widgets/exercise_media.dart';
 import '../widgets/exercise_preview.dart';
 import '../widgets/ruler_picker.dart';
 import '../widgets/glass.dart';
+import '../widgets/keyboard_guard.dart';
 import '../widgets/routine_folder.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/progression_sheet.dart';
 import '../widgets/set_kind.dart';
 import '../widgets/svg_icon.dart';
+import '../widgets/tap_once.dart';
 import '../widgets/timer_panel.dart';
 import '../widgets/ui_kit.dart';
 import 'circuit_screen.dart' show pickCircuitExercise;
@@ -34,13 +36,19 @@ class RoutineEditScreen extends StatefulWidget {
   State<RoutineEditScreen> createState() => _RoutineEditScreenState();
 }
 
-class _RoutineEditScreenState extends State<RoutineEditScreen> {
+class _RoutineEditScreenState extends State<RoutineEditScreen> with TapOnce {
   late final String _id = fit.activeRoutineId!;
   late final TextEditingController _name =
       TextEditingController(text: fit.activeRoutine?.name ?? '');
   final TextEditingController _search = TextEditingController();
   String _q = '';
   late final Set<String> _seen = {...?fit.activeRoutine?.exerciseIds};
+
+  @override
+  void initState() {
+    super.initState();
+    holdTaps();
+  }
 
   @override
   void dispose() {
@@ -87,7 +95,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
       return const SizedBox.shrink();
     }
     final list = _filtered;
-    final start = routine.exerciseIds.isNotEmpty && MediaQuery.viewInsetsOf(context).bottom == 0;
+    final start = routine.exerciseIds.isNotEmpty && KeyboardSpace.of(context) == 0;
     final create = _q.trim().isNotEmpty && list.isNotEmpty;
     return SafeArea(
       bottom: false,
@@ -252,7 +260,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
             label: t.duplicateRoutine,
             child: Pressable(
               scale: 0.85,
-              onTap: () => fit.openRoutine(fit.duplicateRoutine(_id)),
+              onTap: () => once(() => fit.openRoutine(fit.duplicateRoutine(_id))),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
                 child: Icon(PhosphorIconsRegular.copySimple, size: 19, color: gc.textTertiary),
@@ -798,7 +806,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
           label: t.removeFromRoutine,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => _remove(slot, ex),
+            onTap: () => once(() => _remove(slot, ex)),
             child: SizedBox(
               width: 38,
               height: 44,
@@ -1401,7 +1409,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
             title: t.repsTitle,
             value: (p.reps ?? 10).toDouble(),
             min: 0,
-            max: 100,
+            max: 999,
             step: 1,
             majorEvery: 5,
             hint: t.repsRangeHint,
@@ -1417,7 +1425,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
             title: t.repsMaxTitle,
             value: (p.repsMax ?? low).toDouble(),
             min: low.toDouble(),
-            max: 100,
+            max: 999,
             step: 1,
             unit: '',
             majorEvery: 5,
@@ -1438,7 +1446,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
       () => edit(i, p.copyWith(sec: ((p.sec ?? (cardio ? 1200 : 30)) - step).clamp(step, 24 * 3600))),
       () => edit(i, p.copyWith(sec: ((p.sec ?? (cardio ? 1200 : 30)) + step).clamp(step, 24 * 3600))),
       () => cardio
-          ? ask(t.timeMinutesTitle, ((p.sec ?? 1200) / 60).roundToDouble(), 300, 1, 5, 'min',
+          ? ask(t.timeMinutesTitle, ((p.sec ?? 1200) / 60).roundToDouble(), 24 * 60, 1, 5, 'min',
               (v) => edit(i, p.copyWith(sec: (v * 60).round())))
           : ask(t.timeSecondsTitle, (p.sec ?? 30).toDouble(), 3600, 5, 6, '',
               (v) => edit(i, p.copyWith(sec: v.round())),
@@ -1448,7 +1456,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
       p.km == null ? auto : fit.distanceValueFor(exId, p.km!),
       () => edit(i, p.copyWith(km: fit.fromDisplayKmFor(exId, (fit.toDisplayKmFor(exId, p.km ?? 0) - 0.5).clamp(0, 1000)))),
       () => edit(i, p.copyWith(km: fit.fromDisplayKmFor(exId, fit.toDisplayKmFor(exId, p.km ?? 0) + 0.5))),
-      () => ask(t.distanceTitle(fit.distanceUnitFor(exId)), fit.toDisplayKmFor(exId, p.km ?? 5), 100, 0.1, 10,
+      () => ask(t.distanceTitle(fit.distanceUnitFor(exId)), fit.toDisplayKmFor(exId, p.km ?? 5), 500, 0.1, 10,
           fit.distanceUnitFor(exId), (v) => edit(i, p.copyWith(km: fit.fromDisplayKmFor(exId, v)))),
     );
     final cells = switch (mode) {
@@ -1491,7 +1499,7 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
           label: plan.length > 1 ? t.removeSet : null,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: plan.length > 1 ? () => save([...plan]..removeAt(i)) : null,
+            onTap: plan.length > 1 ? () => once(() => save([...plan]..removeAt(i))) : null,
             child: SizedBox(
               width: 30,
               height: 34,

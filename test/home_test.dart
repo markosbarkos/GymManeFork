@@ -237,7 +237,7 @@ void main() {
         final today = DateTime.now();
         final yesterday = DateTime(today.year, today.month, today.day - 1);
         final before = DateTime(today.year, today.month, today.day - 2, 18);
-        fit.sessions.add(logged(today, [LoggedSet(5, 60)]));
+        fit.sessions.add(logged(DateTime(today.year, today.month, today.day, 18), [LoggedSet(5, 60)]));
         fit.sessions.add(logged(before, [LoggedSet(5, 60)]));
         expect(fit.currentStreak, 1);
 
@@ -251,7 +251,7 @@ void main() {
       test('un día marcado como enfermo no rompe la racha ni cuenta', () {
         final today = DateTime.now();
         final yesterday = DateTime(today.year, today.month, today.day - 1);
-        fit.sessions.add(logged(today, [LoggedSet(5, 60)]));
+        fit.sessions.add(logged(DateTime(today.year, today.month, today.day, 18), [LoggedSet(5, 60)]));
         fit.sessions.add(logged(DateTime(today.year, today.month, today.day - 2, 18), [LoggedSet(5, 60)]));
         expect(fit.currentStreak, 1);
         fit.setDayOff(yesterday, 'sick');
