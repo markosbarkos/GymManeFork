@@ -593,6 +593,7 @@ class _PlanEditorState extends State<_PlanEditor> {
       ],
     ];
     final desk = DesktopScope.wideFor(media.size.width);
+    final tight = KeyboardSpace.of(context) > 60 && media.size.height < 500;
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) {
@@ -607,7 +608,7 @@ class _PlanEditorState extends State<_PlanEditor> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const SheetHandle(),
             const SizedBox(height: 10),
-            Row(children: [
+            if (!tight) ...[Row(children: [
               RoundAction(
                 label: t.cancel,
                 onTap: _close,
@@ -626,8 +627,9 @@ class _PlanEditorState extends State<_PlanEditor> {
                   child: Icon(PhosphorIconsBold.dotsThree, size: 17, color: gc.textSecondary),
                 ),
             ]),
-            const SizedBox(height: 12),
+            const SizedBox(height: 12)],
             Expanded(
+              key: const ValueKey('list'),
               child: desk
                   ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       SizedBox(
@@ -655,8 +657,10 @@ class _PlanEditorState extends State<_PlanEditor> {
                       const SizedBox(height: 16),
                     ])),
             ),
-            const SizedBox(height: 10),
-            PrimaryButton(label: _isNew ? t.planSave : t.save, onTap: _save),
+            if (!tight) ...[
+              const SizedBox(height: 10),
+              PrimaryButton(label: _isNew ? t.planSave : t.save, onTap: _save),
+            ],
           ]),
         ),
       ),

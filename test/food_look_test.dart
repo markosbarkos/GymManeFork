@@ -530,6 +530,35 @@ void main() {
       await leave(tester);
     });
 
+    for (final (what, sheet) in [
+      ('a dish', (BuildContext c) => showDishEditor(c)),
+      ('a plan', (BuildContext c) => showMealPlanEditor(c)),
+      ('a food', (BuildContext c) => showAddFoodSheet(c, Meal.lunch)),
+    ]) {
+      testWidgets('QA-179h with the phone sideways you see what you type for $what', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        tester.view.padding = const FakeViewPadding(top: 34 * 3);
+        await open(tester, const Size(832, 384), sheet);
+        final field = find.byType(TextField).first;
+        await tester.showKeyboard(field);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 190 * 3);
+        await settle(tester);
+        await tester.enterText(field, 'banana');
+        await settle(tester);
+        final box = tester.getRect(field);
+        final list = tester.getRect(find.ancestor(of: find.byType(what == 'a food' ? CustomScrollView : ListView).last, matching: find.byType(Column)).first);
+        expect(box.bottom, lessThan(384 - 190));
+        expect(box.top, greaterThan(0));
+        expect(list.bottom, lessThanOrEqualTo(384 - 190));
+        if (what == 'a food') expect(tester.getRect(find.byType(CustomScrollView).last).height, greaterThan(50));
+        tester.view.viewInsets = FakeViewPadding.zero;
+        await settle(tester);
+        expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text, 'banana');
+        await leave(tester);
+      });
+    }
+
     testWidgets('QA-174 sharing a plan shares what the page shows, also before it is saved', (tester) async {
       final plan = fit.saveMealPlan(MealPlan(id: '', name: 'Old', items: [fit.entryFor(food('banana'))]), const {1});
       final dir = Directory.systemTemp.createTempSync('share');

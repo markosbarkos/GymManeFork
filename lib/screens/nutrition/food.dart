@@ -608,6 +608,7 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
     final gc = context.gc;
     final media = MediaQuery.of(context);
     final back = _all && !_picking;
+    final tight = KeyboardSpace.of(context) > 60 && media.size.height < 500;
     final pad = sheetPad(context, bottom: 18);
     Widget side(Widget child) => Padding(padding: EdgeInsets.only(left: pad.left, right: pad.right), child: child);
     return Padding(
@@ -620,8 +621,11 @@ class _AddFoodSheetState extends State<_AddFoodSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const SheetHandle(),
           const SizedBox(height: 16),
-          side(_picking ? SheetTitle(t.prepAddIngredient) : _MealSwitch(value: _meal, onPick: _pickMeal)),
-          const SizedBox(height: 12),
+          if (tight)
+            const SizedBox.shrink()
+          else
+            side(_picking ? SheetTitle(t.prepAddIngredient) : _MealSwitch(value: _meal, onPick: _pickMeal)),
+          SizedBox(height: tight ? 0 : 12),
           side(Row(children: [
             Expanded(
               child: _SearchInput(

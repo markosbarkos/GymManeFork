@@ -278,6 +278,7 @@ class _KitchenSheetState extends State<_KitchenSheet> {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
+    final tight = KeyboardSpace.of(context) > 60 && MediaQuery.sizeOf(context).height < 500;
     final home = fit.kitchen.toSet();
     final q = _query.text.trim();
     final groups = <(String, List<FoodItem>)>[];
@@ -307,8 +308,8 @@ class _KitchenSheetState extends State<_KitchenSheet> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const SheetHandle(),
           const SizedBox(height: 16),
-          SheetTitle(t.kitchenPick),
-          const SizedBox(height: 14),
+          if (tight) const SizedBox.shrink() else SheetTitle(t.kitchenPick),
+          SizedBox(height: tight ? 0 : 14),
           _SearchInput(
             controller: _query,
             focus: _focus,
