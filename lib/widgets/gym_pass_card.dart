@@ -7,7 +7,8 @@ import '../models/gym_pass.dart';
 import '../services/media_store.dart';
 import '../state/fit_state.dart';
 import '../theme/app_theme.dart';
-import 'routine_folder.dart';
+import 'routine_folder.dart';
+
 import 'local_image.dart';
 
 const double kPassRatio = 1.586;
@@ -248,7 +249,7 @@ class GymPassCard extends StatelessWidget {
                             ]),
                           ),
                           SizedBox(width: pad * 0.6),
-                          who,
+                          ConstrainedBox(constraints: BoxConstraints(maxWidth: w * 0.42), child: who),
                         ]),
                         const Spacer(),
                         SizedBox(height: w * 0.25, child: panel),
