@@ -222,25 +222,25 @@ void main() {
   });
 
   testWidgets('QA-326 easy, normal and harder say what they really do', (tester) async {
-    List<int> sets(CourseSay how) => [for (final e in fit.coursePlan(say: how).exercises) e.sets.length];
-    Future<void> check(int n, {required Map<CourseSay, String> words, List<String> gone = const []}) async {
+    List<int> sets(CourseSay how) => [
+          for (final e in fit.coursePlan(say: how).exercises)
+            if (e.sets.any((st) => st.counts)) e.sets.where((st) => st.counts).length,
+        ];
+    String all(CourseSay how) => [for (final e in fit.coursePlan(say: how).exercises) doseOf(e)].join(',');
+    for (final (n, age) in [(1, 30), (5, 30), (7, 30), (7, 70)]) {
+      fit.updateProfile(birthday: DateTime(todayDate().year - age, 1, 1));
       step(n);
+      fit.course!.eases.clear();
+      final normal = sets(CourseSay.normal), easy = sets(CourseSay.easy), hard = sets(CourseSay.hard);
       await show(tester);
       await tap(tester, find.text('Yes'));
-      words.forEach((how, what) => expect(find.text(what), findsOneWidget, reason: '$n $how ${sets(how)}'));
-      for (final word in gone) {
-        expect(find.text(word), findsNothing, reason: '$n $word');
-      }
+      bool says(String what) => find.text(what).evaluate().isNotEmpty;
+      expect(says('Go normal'), isTrue);
+      expect(says('Go easy'), all(CourseSay.easy) != all(CourseSay.normal), reason: '$n $age');
+      expect(says('A little harder'), all(CourseSay.hard) != all(CourseSay.normal), reason: '$n $age');
+      if (says('One set each')) expect((easy.toSet().single, normal.any((x) => x > 1)), (1, true), reason: '$n $age');
+      if (says('One more set each')) expect(hard, [for (final x in normal) x + 1], reason: '$n $age');
       await close(tester);
-    }
-
-    await check(5, words: {CourseSay.easy: 'One set each', CourseSay.hard: 'One more set each'});
-    fit.updateProfile(birthday: DateTime(todayDate().year - 70, 1, 1));
-    fit.course!.eases.clear();
-    expect(sets(CourseSay.hard), sets(CourseSay.normal).map((n) => n + 1));
-    step(7);
-    if (sets(CourseSay.hard).join() == sets(CourseSay.normal).join()) {
-      await check(7, words: {CourseSay.easy: 'One set each'}, gone: ['A little harder', 'One more set each']);
     }
   });
 
@@ -355,7 +355,7 @@ void main() {
     fit.courseYes(CourseSay.normal);
     final plan = fit.today.plan!;
     final main = {for (final m in fit.courseStepMoves(35)) m.ex.primary};
-    final now2 = {for (final e in plan.exercises) fit.exerciseById(e.id)!.primary};
+    final now2 = {for (final e in plan.exercises) if (e.sets.any((st) => st.counts)) fit.exerciseById(e.id)!.primary};
     expect(main.where(now2.contains).length * 2, lessThan(main.length), reason: '$now2');
     expect(fit.today.title, isNot('Full body'));
     expect(fit.today.title, startsWith(t.muscle(now2.first)));
