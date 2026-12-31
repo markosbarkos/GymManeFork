@@ -572,6 +572,19 @@ void main() {
       expect(aiFoodValues(own.food).kcal, 50);
     });
 
+    test('a food of the list keeps its values when the answer has the same calories', () {
+      for (final f in FoodLibrary.foods) {
+        final m = f.item.macros * 1.5;
+        final d = resolveMealAi(
+          parseMealAi('{"options":[{"name":"X","items":[{"food":"${f.name}","grams":150,"kcal":${m.kcal},'
+              '"protein":${m.protein},"carbs":${m.carbs},"fat":${m.fat}}]}]}'),
+          meal: Meal.lunch,
+          slots: kDefaultMeals,
+        ).single.items.single;
+        expect((d.entry.foodId, d.total.kcal.round()), (f.id, m.kcal.round()), reason: f.name);
+      }
+    });
+
     test('calories that do not fit the nutrients are still put right', () {
       final cake = one('Lemon cake', 250, 600, 12, liquid: false);
       expect(cake.total.kcal, 120);

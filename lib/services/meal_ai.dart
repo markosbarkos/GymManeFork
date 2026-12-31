@@ -1130,15 +1130,11 @@ AiDraft _draft(AiFood f, Meal meal, List<FoodItem> own, DateTime now, {bool gues
         per: item.macros.asGuess(guess || item.macros.guess),
         water: item.water,
       );
-      var agrees = true;
-      final probe = <AiFlag>{};
-      final ai = f.hasMacros ? _aiMacros(f, grams, probe) : Macros.zero;
-      if (ai.kcal > 0 && entry.total.kcal > 0) {
-        final ratio = ai.kcal / entry.total.kcal;
-        final gap = (ai.kcal - entry.total.kcal).abs();
-        agrees = !((ratio < 0.55 || ratio > 1.8) && gap > 40);
-      }
-      if (agrees) {
+      final ours = entry.total.kcal;
+      bool far(double kcal) => (kcal / ours < 0.55 || kcal / ours > 1.8) && (kcal - ours).abs() > 40;
+      final ai = f.hasMacros ? _aiMacros(f, grams, <AiFlag>{}).kcal : 0.0;
+      final said = (f.kcal ?? 0) * (f.per100 ? grams / 100 : 1);
+      if (ai <= 0 || ours <= 0 || !far(ai) || said > 0 && !far(said)) {
         return AiDraft(
           entry: entry,
           source: lib != null ? AiSource.library : AiSource.mine,
