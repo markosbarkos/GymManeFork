@@ -594,7 +594,7 @@ class _ChangeSheet extends StatelessWidget {
                   style: AppTheme.f(17.5, weight: FontWeight.w800, color: context.gc.text)))
         else if (counted)
           LookRow(t.repsShort,
-              child: BigStepper(value: '${fit.repsOf(id)}', onStep: (by) => fit.setOwnReps(id, fit.repsOf(id) + by)))
+              child: BigStepper(value: '${fit.askedReps(id)}', onStep: (by) => fit.setOwnReps(id, fit.askedReps(id) + by)))
         else
           LookRow(t.byTimeShort,
               child: BigStepper(value: t.doseOnce(seconds), onStep: (by) => fit.setOwnSeconds(id, seconds + by * 5))),

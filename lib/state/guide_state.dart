@@ -18,7 +18,8 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     return g == null || ex == null || g.set >= ex.sets.length ? null : ex.sets[g.set];
   }
 
-  int sidesOf(SessionExercise e) => eachSideIn(e) || sidedRepsIn(e) ? 2 : 1;
+  int sidesOf(SessionExercise e, [String? routineId]) =>
+      eachSideIn(e, routineId) || sidedRepsIn(e, routineId) ? 2 : 1;
 
   int get turnSeconds => sideRestSeconds > 0 ? sideRestSeconds : kReadySeconds;
 
@@ -57,7 +58,7 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
 
   int restToNext(int rest, SessionExercise from, SessionExercise to) => rest;
 
-  int _restBetween(List<SessionExercise> exs, SetSpot done, SetSpot next, {required bool course}) {
+  int _restBetween(List<SessionExercise> exs, SetSpot done, SetSpot next, {required bool course, String? routineId}) {
     final e = exs[done.ex], to = exs[next.ex].sets[next.set];
     final chain = chainIn(exs, done.ex);
     final linked = chain.length > 1 && chain.contains(next.ex);
@@ -72,26 +73,27 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     } else if (!linked && changeRestSeconds > 0) {
       return changeRestSeconds;
     }
-    return routineRest(session?.routineId, e.routineSlot) ??
+    return routineRest(routineId ?? session?.routineId, e.routineSlot) ??
         (isCardio(e.id) && !hasCustomRest(e.id) ? autoRest(e.id) : restFor(e.id));
   }
 
   bool newMove(SessionExercise e) => false;
 
-  List<({int own, int seconds})> _ahead(List<SessionExercise> exs, SetSpot? at, OpenSet open, {bool course = false}) {
+  List<({int own, int seconds})> _ahead(List<SessionExercise> exs, SetSpot? at, OpenSet open,
+      {bool course = false, String? routineId}) {
     final out = <({int own, int seconds})>[];
     final gone = <SetSpot>{};
     while (at != null) {
       final spot = at;
       final e = exs[spot.ex];
-      final sides = sidesOf(e);
+      final sides = sidesOf(e, routineId);
       final work = setSeconds(e.id, e.sets[spot.set]);
       final learn = course && gone.isEmpty && newMove(e) ? kLearnSeconds : 0;
       out.add((own: spot.ex, seconds: learn + work * sides + turnSeconds * (sides - 1)));
       gone.add(spot);
       at = nextSpot(exs, spot.ex, (i, j) => open(i, j) && !gone.contains((ex: i, set: j)));
       if (at == null) break;
-      final to = at.ex, rest = _restBetween(exs, spot, at, course: course);
+      final to = at.ex, rest = _restBetween(exs, spot, at, course: course, routineId: routineId);
       if (course && newMove(exs[to]) && !gone.any((x) => x.ex == to)) {
         out.add((own: spot.ex, seconds: math.max(kLearnSeconds, rest)));
         continue;
@@ -102,8 +104,8 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     return out;
   }
 
-  int secondsFor(List<SessionExercise> exs, {bool course = false}) =>
-      _ahead(exs, firstSpot(exs, 0, (_, _) => true), (_, _) => true, course: course)
+  int secondsFor(List<SessionExercise> exs, {bool course = false, String? routineId}) =>
+      _ahead(exs, firstSpot(exs, 0, (_, _) => true), (_, _) => true, course: course, routineId: routineId)
           .fold(course && exs.isNotEmpty && newMove(exs.first) ? 0 : kReadySeconds, (a, p) => a + p.seconds);
 
   int get minutesLeft => _minutes(guideProgress.left);

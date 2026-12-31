@@ -1,3 +1,5 @@
+const kSlowNote = '5–10s slow lowering';
+
 class ProgramExercise {
   const ProgramExercise(
     this.name,
@@ -7,6 +9,8 @@ class ProgramExercise {
     this.sec,
     this.rest,
     this.superset = false,
+    this.sides = false,
+    this.slow,
     this.note = '',
   });
 
@@ -17,6 +21,8 @@ class ProgramExercise {
   final int? sec;
   final int? rest;
   final bool superset;
+  final bool sides;
+  final int? slow;
   final String note;
 
   bool get hasPlan => reps != null || repsMax != null || sec != null;
@@ -42,11 +48,15 @@ class ProgramDay {
 }
 
 class ProgramTemplate {
-  const ProgramTemplate(this.id, this.name, this.days);
+  const ProgramTemplate(this.id, this.name, this.days, {this.ownBar = false, this.grows = false});
 
   final String id;
   final String name;
   final List<ProgramDay> days;
+  final bool ownBar;
+  final bool grows;
+
+  bool get hasWeek => days.any((d) => d.weekday != null);
 }
 
 const List<String> _pushLadder = [
@@ -83,13 +93,49 @@ const List<String> _squatLadder = [
   'pistol-squat',
 ];
 
+const List<ProgramExercise> _strongA = [
+  ProgramExercise('Barbell Squat', 5, reps: 5),
+  ProgramExercise('Barbell Bench Press', 5, reps: 5),
+  ProgramExercise('Barbell Row', 5, reps: 5),
+];
+
+const List<ProgramExercise> _strongB = [
+  ProgramExercise('Barbell Squat', 5, reps: 5),
+  ProgramExercise('Barbell Standing Wide Military Press', 5, reps: 5),
+  ProgramExercise('Deadlift', 1, reps: 5),
+];
+
+const List<ProgramExercise> _startingA = [
+  ProgramExercise('Barbell Squat', 3, reps: 5),
+  ProgramExercise('Barbell Bench Press', 3, reps: 5),
+  ProgramExercise('Deadlift', 1, reps: 5),
+];
+
+const List<ProgramExercise> _startingB = [
+  ProgramExercise('Barbell Squat', 3, reps: 5),
+  ProgramExercise('Barbell Standing Wide Military Press', 3, reps: 5),
+  ProgramExercise('Barbell Row', 3, reps: 5),
+];
+
+const List<ProgramExercise> _recommended = [
+  ProgramExercise('Negative Pull-up', 3, superset: true),
+  ProgramExercise('Bodyweight Squat', 3),
+  ProgramExercise('Negative Dip', 3, superset: true),
+  ProgramExercise('Bodyweight Romanian Deadlift', 3),
+  ProgramExercise('Incline Row', 3, superset: true),
+  ProgramExercise('Incline Push-up', 3),
+  ProgramExercise('Plank', 3, superset: true),
+  ProgramExercise('Banded Pallof Press', 3, superset: true),
+  ProgramExercise('Reverse Hyperextension', 3),
+];
+
 const List<ProgramTemplate> kProgramTemplates = [
   ProgramTemplate('fullbody', 'Full Body', [
     ProgramDay('Full Body', [
       ('Barbell Squat', 3),
       ('Barbell Bench Press', 3),
       ('Barbell Row', 3),
-      ('Overhead Press', 3),
+      ('Seated Dumbbell Shoulder Press', 3),
       ('Romanian Deadlift', 3),
       ('Plank', 3),
     ], weekday: 1),
@@ -97,7 +143,7 @@ const List<ProgramTemplate> kProgramTemplates = [
       ('Barbell Squat', 3),
       ('Barbell Bench Press', 3),
       ('Barbell Row', 3),
-      ('Overhead Press', 3),
+      ('Seated Dumbbell Shoulder Press', 3),
       ('Romanian Deadlift', 3),
       ('Plank', 3),
     ], weekday: 3),
@@ -105,7 +151,7 @@ const List<ProgramTemplate> kProgramTemplates = [
       ('Barbell Squat', 3),
       ('Barbell Bench Press', 3),
       ('Barbell Row', 3),
-      ('Overhead Press', 3),
+      ('Seated Dumbbell Shoulder Press', 3),
       ('Romanian Deadlift', 3),
       ('Plank', 3),
     ], weekday: 5),
@@ -114,7 +160,7 @@ const List<ProgramTemplate> kProgramTemplates = [
     ProgramDay('Push', [
       ('Barbell Bench Press', 4),
       ('Incline Dumbbell Press', 3),
-      ('Overhead Press', 3),
+      ('Seated Dumbbell Shoulder Press', 3),
       ('Lateral Raise', 3),
       ('Triceps Pushdown', 3),
     ], weekday: 1),
@@ -143,7 +189,7 @@ const List<ProgramTemplate> kProgramTemplates = [
       ('Seated Cable Row', 3),
     ], weekday: 1),
     ProgramDay('Shoulders & Arms', [
-      ('Overhead Press', 4),
+      ('Seated Dumbbell Shoulder Press', 4),
       ('Lateral Raise', 4),
       ('Face Pull', 3),
       ('Barbell Curl', 3),
@@ -168,7 +214,7 @@ const List<ProgramTemplate> kProgramTemplates = [
       ('Seated Cable Row', 3),
     ], weekday: 4),
     ProgramDay('Shoulders & Arms', [
-      ('Overhead Press', 4),
+      ('Seated Dumbbell Shoulder Press', 4),
       ('Lateral Raise', 4),
       ('Face Pull', 3),
       ('Barbell Curl', 3),
@@ -189,7 +235,7 @@ const List<ProgramTemplate> kProgramTemplates = [
     ProgramDay('Upper', [
       ('Barbell Bench Press', 4),
       ('Barbell Row', 4),
-      ('Overhead Press', 3),
+      ('Seated Dumbbell Shoulder Press', 3),
       ('Lat Pulldown', 3),
       ('Barbell Curl', 3),
       ('Triceps Pushdown', 3),
@@ -240,7 +286,7 @@ const List<ProgramTemplate> kProgramTemplates = [
       ('Standing Calf Raise', 4),
     ], weekday: 4),
     ProgramDay('D · Shoulders & Abs', [
-      ('Overhead Press', 4),
+      ('Seated Dumbbell Shoulder Press', 4),
       ('Lateral Raise', 3),
       ('Face Pull', 3),
       ('Hanging Leg Raise', 3),
@@ -268,7 +314,7 @@ const List<ProgramTemplate> kProgramTemplates = [
       ('Standing Calf Raise', 4),
     ], weekday: 3),
     ProgramDay('D · Shoulders', [
-      ('Overhead Press', 4),
+      ('Barbell Standing Wide Military Press', 4),
       ('Dumbbell Standing Overhead Press', 3),
       ('Lateral Raise', 4),
       ('Face Pull', 3),
@@ -281,61 +327,35 @@ const List<ProgramTemplate> kProgramTemplates = [
     ], weekday: 5),
   ]),
   ProgramTemplate('stronglifts', 'StrongLifts 5×5', [
-    ProgramDay('Workout A', [
-      ('Barbell Squat', 5),
-      ('Barbell Bench Press', 5),
-      ('Barbell Row', 5),
-    ], weekday: 1),
-    ProgramDay('Workout B', [('Barbell Squat', 5), ('Overhead Press', 5), ('Deadlift', 1)], weekday: 3),
-  ]),
+    ProgramDay('Workout A', [], details: _strongA, weekday: 1),
+    ProgramDay('Workout B', [], details: _strongB, weekday: 3),
+    ProgramDay('Workout A', [], details: _strongA, weekday: 5),
+  ], grows: true),
   ProgramTemplate('startingstrength', 'Starting Strength', [
-    ProgramDay('Workout A', [('Barbell Squat', 3), ('Barbell Bench Press', 3), ('Deadlift', 1)], weekday: 1),
-    ProgramDay('Workout B', [('Barbell Squat', 3), ('Overhead Press', 3), ('Barbell Row', 3)], weekday: 3),
-  ]),
+    ProgramDay('Workout A', [], details: _startingA, weekday: 1),
+    ProgramDay('Workout B', [], details: _startingB, weekday: 3),
+    ProgramDay('Workout A', [], details: _startingA, weekday: 5),
+  ], grows: true),
   ProgramTemplate('rr', 'Recommended Routine', [
-    ProgramDay('Recommended Routine', [
-      ('Negative Pull-up', 3),
-      ('Bodyweight Squat', 3),
-      ('Negative Dip', 3),
-      ('Bodyweight Romanian Deadlift', 3),
-      ('Incline Row', 3),
-      ('Incline Push-up', 3),
-      ('Plank', 3),
-      ('Banded Pallof Press', 3),
-      ('Reverse Hyperextension', 3),
-    ], weekday: 1),
-    ProgramDay('Recommended Routine', [
-      ('Negative Pull-up', 3),
-      ('Bodyweight Squat', 3),
-      ('Negative Dip', 3),
-      ('Bodyweight Romanian Deadlift', 3),
-      ('Incline Row', 3),
-      ('Incline Push-up', 3),
-      ('Plank', 3),
-      ('Banded Pallof Press', 3),
-      ('Reverse Hyperextension', 3),
-    ], weekday: 3),
-    ProgramDay('Recommended Routine', [
-      ('Negative Pull-up', 3),
-      ('Bodyweight Squat', 3),
-      ('Negative Dip', 3),
-      ('Bodyweight Romanian Deadlift', 3),
-      ('Incline Row', 3),
-      ('Incline Push-up', 3),
-      ('Plank', 3),
-      ('Banded Pallof Press', 3),
-      ('Reverse Hyperextension', 3),
-    ], weekday: 5),
-  ]),
+    ProgramDay('Recommended Routine', [], details: _recommended, weekday: 1),
+    ProgramDay('Recommended Routine', [], details: _recommended, weekday: 3),
+    ProgramDay('Recommended Routine', [], details: _recommended, weekday: 5),
+  ], ownBar: true),
   ProgramTemplate('home', 'No Kit', [
-    ProgramDay('Home A', [('Push Up', 3), ('Pull Up', 3), ('Bodyweight Squat', 3), ('Plank', 3)], weekday: 2),
+    ProgramDay('Home A', [
+      ('Incline Push-up', 3),
+      ('Negative Pull-up', 3),
+      ('Bodyweight Squat', 3),
+      ('Plank', 3),
+    ], weekday: 2),
     ProgramDay('Home B', [
-      ('Triceps Dip', 3),
-      ('Chin Up', 3),
-      ('Lunge', 3),
-      ('Hanging Leg Raise', 3),
+      ('Floor Triceps Dip', 3),
+      ('Towel Row', 3),
+      ('Bodyweight Forward Lunge', 3),
+      ('Lying Leg Raise', 3),
+      ('Glute Bridge', 3),
     ], weekday: 5),
-  ]),
+  ], ownBar: true),
   ProgramTemplate('calis-push', 'One-Arm Push-up Progression', [
     ProgramDay(
       'Push-ups · Level 1',
@@ -346,17 +366,10 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 6,
           repsMax: 8,
-          rest: 120,
           note: '4s slow lowering · Advance at 3×8 clean reps',
         ),
-        ProgramExercise(
-          'Scapula Push-Ups',
-          4,
-          reps: 8,
-          rest: 120,
-          note: 'Keep elbows locked, full protraction',
-        ),
-        ProgramExercise('Plank Hold', 4, sec: 60, rest: 120, note: 'Hollow body tension, squeeze glutes'),
+        ProgramExercise('Scapula Push-Ups', 4, reps: 8, note: 'Keep elbows locked, full protraction'),
+        ProgramExercise('Plank Hold', 3, sec: 30, note: 'Hollow body tension, squeeze glutes'),
       ],
       ladders: [_pushLadder],
     ),
@@ -369,12 +382,11 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 8,
           repsMax: 12,
-          rest: 120,
           note: 'Controlled descent · Advance at 3×12 clean reps',
         ),
-        ProgramExercise('Negative Push-Ups', 3, reps: 6, repsMax: 8, rest: 120, note: '4s slow lowering'),
+        ProgramExercise('Negative Push-Ups', 3, reps: 6, repsMax: 8, note: '4s slow lowering'),
         ProgramExercise('Scapula Push-Ups', 4, reps: 8, superset: true, note: 'Full shoulder blade range'),
-        ProgramExercise('Plank Hold', 4, sec: 60, rest: 180, note: 'Straight body line from head to heels'),
+        ProgramExercise('Plank Hold', 4, sec: 40, note: 'Straight body line from head to heels'),
       ],
       ladders: [_pushLadder],
     ),
@@ -382,24 +394,11 @@ const List<ProgramTemplate> kProgramTemplates = [
       'Push-ups · Level 3',
       [],
       details: [
-        ProgramExercise(
-          'Tricep Extensions',
-          3,
-          reps: 8,
-          rest: 120,
-          note: 'Warm up wrists well before starting',
-        ),
-        ProgramExercise(
-          'Diamond Push-Ups',
-          3,
-          reps: 12,
-          repsMax: 15,
-          rest: 120,
-          note: 'Keep elbows tracking close',
-        ),
-        ProgramExercise('Wide Push-Ups', 3, reps: 6, rest: 90, note: 'Chest down with steady control'),
+        ProgramExercise('Tricep Extensions', 3, reps: 8, note: 'Warm up wrists well before starting'),
+        ProgramExercise('Diamond Push-Ups', 3, reps: 12, repsMax: 15, note: 'Keep elbows tracking close'),
+        ProgramExercise('Wide Push-Ups', 3, reps: 6, note: 'Chest down with steady control'),
         ProgramExercise('Normal Push-ups', 3, reps: 8, superset: true, note: 'Full lockout on every rep'),
-        ProgramExercise('Negative Push-Ups', 3, reps: 4, rest: 180, note: '4s slow lowering'),
+        ProgramExercise('Negative Push-Ups', 3, reps: 4, note: '4s slow lowering'),
       ],
       ladders: [_pushLadder],
     ),
@@ -411,13 +410,13 @@ const List<ProgramTemplate> kProgramTemplates = [
           'Archer Push-Ups',
           5,
           reps: 2,
-          rest: 120,
+          sides: true,
           note: 'Each arm · Keep assisting arm straight',
         ),
-        ProgramExercise('Explosive Push-Ups', 3, reps: 6, rest: 120, note: 'Drive powerfully off the floor'),
-        ProgramExercise('Diamond Push-Ups', 3, reps: 10, rest: 120, note: 'Controlled tempo, tight core'),
+        ProgramExercise('Explosive Push-Ups', 3, reps: 6, note: 'Drive powerfully off the floor'),
+        ProgramExercise('Diamond Push-Ups', 3, reps: 10, note: 'Controlled tempo, tight core'),
         ProgramExercise('Normal Push-ups', 5, reps: 10, superset: true, note: 'Steady cadence'),
-        ProgramExercise('Plank Hold', 5, sec: 60, rest: 180, note: 'Solid 60s holds to unlock Level 5'),
+        ProgramExercise('Plank Hold', 5, sec: 60, note: 'Solid 60s holds to unlock Level 5'),
       ],
       ladders: [_pushLadder],
     ),
@@ -429,17 +428,25 @@ const List<ProgramTemplate> kProgramTemplates = [
           'One-Arm Push-Ups',
           3,
           reps: 1,
-          rest: 120,
+          rest: 90,
+          sides: true,
           note: 'Each arm · Wide stance, keep hips level',
         ),
-        ProgramExercise('Archer Push-Ups', 5, reps: 4, superset: true, note: 'Each arm · Controlled shift'),
-        ProgramExercise('Normal Push-ups', 5, reps: 6, rest: 120, note: 'Crisp full-range reps'),
+        ProgramExercise(
+          'Archer Push-Ups',
+          5,
+          reps: 4,
+          superset: true,
+          sides: true,
+          note: 'Each arm · Controlled shift',
+        ),
+        ProgramExercise('Normal Push-ups', 5, reps: 6, note: 'Crisp full-range reps'),
         ProgramExercise('Diamond Push-Ups', 4, reps: 5, superset: true, note: 'Elbows tucked'),
-        ProgramExercise('Wide Push-Ups', 4, reps: 5, rest: 180, note: 'Controlled bottom pause'),
+        ProgramExercise('Wide Push-Ups', 4, reps: 5, note: 'Controlled bottom pause'),
       ],
       ladders: [_pushLadder],
     ),
-  ]),
+  ], ownBar: true),
   ProgramTemplate('calis-pull', 'Pull-up Progression', [
     ProgramDay(
       'Pull-ups · Warm-up',
@@ -450,7 +457,6 @@ const List<ProgramTemplate> kProgramTemplates = [
           2,
           reps: 12,
           repsMax: 15,
-          rest: 60,
           note: 'Straight arms, shoulders kept down',
         ),
         ProgramExercise(
@@ -458,7 +464,6 @@ const List<ProgramTemplate> kProgramTemplates = [
           2,
           reps: 12,
           repsMax: 15,
-          rest: 60,
           note: 'Squeeze shoulder blades together',
         ),
         ProgramExercise(
@@ -466,7 +471,6 @@ const List<ProgramTemplate> kProgramTemplates = [
           2,
           reps: 12,
           repsMax: 15,
-          rest: 60,
           note: 'Engage lats before working sets',
         ),
       ],
@@ -483,13 +487,7 @@ const List<ProgramTemplate> kProgramTemplates = [
           superset: true,
           note: 'Build to 30–40 kg alongside 60s hangs for Level 2',
         ),
-        ProgramExercise(
-          'Passive Hang',
-          3,
-          sec: 60,
-          rest: 180,
-          note: 'Relaxed grip endurance, build toward 60s',
-        ),
+        ProgramExercise('Passive Hang', 3, sec: 30, note: 'Relaxed grip endurance, build toward 60s'),
       ],
       ladders: [_pullLadder],
     ),
@@ -510,7 +508,6 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 10,
           repsMax: 12,
-          rest: 180,
           note: 'Straight arms, depress shoulders',
         ),
       ],
@@ -525,8 +522,8 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 4,
           repsMax: 6,
-          rest: 180,
-          note: 'Work down to a light band before Level 4',
+          slow: 1,
+          note: 'Less help each week, before Level 4',
         ),
         ProgramExercise(
           'Australian Pull-Ups',
@@ -536,14 +533,7 @@ const List<ProgramTemplate> kProgramTemplates = [
           superset: true,
           note: 'Chest to bar',
         ),
-        ProgramExercise(
-          'Scapula Pull-Ups',
-          4,
-          reps: 10,
-          repsMax: 12,
-          rest: 180,
-          note: 'Pause briefly at top',
-        ),
+        ProgramExercise('Scapula Pull-Ups', 4, reps: 10, repsMax: 12, note: 'Pause briefly at top'),
       ],
       ladders: [_pullLadder],
     ),
@@ -555,17 +545,9 @@ const List<ProgramTemplate> kProgramTemplates = [
           'Negative Pull-Ups',
           5,
           reps: 1,
-          rest: 60,
           note: '5–10s slow lowering · Aim for 5×1×10s for Level 5',
         ),
-        ProgramExercise(
-          'Band Assisted Pull-Ups',
-          3,
-          reps: 4,
-          repsMax: 6,
-          rest: 180,
-          note: 'Full range of motion',
-        ),
+        ProgramExercise('Band Assisted Pull-Ups', 3, reps: 4, repsMax: 6, note: 'Full range of motion'),
         ProgramExercise(
           'Australian Pull-Ups',
           3,
@@ -575,7 +557,7 @@ const List<ProgramTemplate> kProgramTemplates = [
           note: 'Body straight',
         ),
         ProgramExercise('Passive Hang', 3, sec: 30, superset: true, note: 'Grip conditioning'),
-        ProgramExercise('Scapula Pull-Ups', 3, reps: 8, repsMax: 10, rest: 180, note: 'Locked elbows'),
+        ProgramExercise('Scapula Pull-Ups', 3, reps: 8, repsMax: 10, note: 'Locked elbows'),
       ],
       ladders: [_pullLadder],
     ),
@@ -583,15 +565,8 @@ const List<ProgramTemplate> kProgramTemplates = [
       'Pull-ups · Level 5',
       [],
       details: [
-        ProgramExercise('Pull-Ups', 5, reps: 2, rest: 180, note: 'Strict chin over bar · Build toward 5×3+'),
-        ProgramExercise(
-          'Band Assisted Pull-Ups',
-          3,
-          reps: 8,
-          repsMax: 10,
-          rest: 180,
-          note: 'Smooth controlled reps',
-        ),
+        ProgramExercise('Pull-Ups', 5, reps: 2, rest: 90, note: 'Strict chin over bar · Build toward 5×3+'),
+        ProgramExercise('Band Assisted Pull-Ups', 3, reps: 8, repsMax: 10, slow: 3, note: 'Smooth controlled reps'),
         ProgramExercise(
           'Australian Pull-Ups',
           3,
@@ -608,29 +583,23 @@ const List<ProgramTemplate> kProgramTemplates = [
           superset: true,
           note: 'Keep arms straight',
         ),
-        ProgramExercise('Passive Hang', 3, sec: 45, rest: 180, note: 'Hold 30–45s per set'),
+        ProgramExercise('Passive Hang', 3, sec: 45, note: 'Hold 30–45s per set'),
       ],
       ladders: [_pullLadder],
     ),
-  ]),
+  ], ownBar: true),
   ProgramTemplate('calis-squat', 'Pistol Squat Progression', [
     ProgramDay(
       'Pistol Squats · Warm-up',
       [],
       details: [
-        ProgramExercise('Bodyweight Squats', 2, reps: 10, rest: 60, note: 'Loosen knees and hips'),
-        ProgramExercise(
-          'Deep Squats',
-          2,
-          reps: 8,
-          rest: 60,
-          note: 'Sink comfortably into ankle and hip depth',
-        ),
+        ProgramExercise('Bodyweight Squats', 2, reps: 10, note: 'Loosen knees and hips'),
+        ProgramExercise('Deep Squats', 2, reps: 8, note: 'Sink comfortably into ankle and hip depth'),
         ProgramExercise(
           'Cossack Squats',
           2,
           reps: 5,
-          rest: 60,
+          sides: true,
           note: 'Each leg · Open adductors and hamstrings',
         ),
       ],
@@ -644,7 +613,6 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 10,
           repsMax: 12,
-          rest: 120,
           note: 'Full depth with heels flat on the floor',
         ),
         ProgramExercise(
@@ -652,17 +620,9 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 10,
           repsMax: 12,
-          rest: 120,
           note: 'Keep knees tracking forward',
         ),
-        ProgramExercise(
-          'Bodyweight Squats',
-          3,
-          reps: 12,
-          repsMax: 15,
-          rest: 120,
-          note: 'Smooth steady cadence',
-        ),
+        ProgramExercise('Bodyweight Squats', 3, reps: 12, repsMax: 15, note: 'Smooth steady cadence'),
       ],
       ladders: [_squatLadder],
     ),
@@ -675,7 +635,7 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 4,
           repsMax: 6,
-          rest: 180,
+          sides: true,
           note: 'Each leg · Slow 3s descent, advance at 3×6',
         ),
         ProgramExercise(
@@ -686,7 +646,7 @@ const List<ProgramTemplate> kProgramTemplates = [
           superset: true,
           note: 'Upright torso',
         ),
-        ProgramExercise('Deep Squats', 3, reps: 8, repsMax: 10, rest: 180, note: 'Controlled 3s lowering'),
+        ProgramExercise('Deep Squats', 3, reps: 8, repsMax: 10, note: 'Controlled 3s lowering'),
       ],
       ladders: [_squatLadder],
     ),
@@ -699,7 +659,7 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 4,
           repsMax: 6,
-          rest: 120,
+          sides: true,
           note: 'Each leg · Keep straight leg heel planted, advance at 3×6',
         ),
         ProgramExercise(
@@ -707,7 +667,7 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 6,
           repsMax: 8,
-          rest: 120,
+          sides: true,
           note: 'Each leg · Full depth',
         ),
         ProgramExercise(
@@ -718,7 +678,7 @@ const List<ProgramTemplate> kProgramTemplates = [
           superset: true,
           note: 'Controlled tempo',
         ),
-        ProgramExercise('Deep Squats', 3, reps: 6, repsMax: 8, rest: 180, note: 'Slow 3s lowering'),
+        ProgramExercise('Deep Squats', 3, reps: 6, repsMax: 8, note: 'Slow 3s lowering'),
       ],
       ladders: [_squatLadder],
     ),
@@ -731,7 +691,7 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 6,
           repsMax: 10,
-          rest: 120,
+          sides: true,
           note: 'Each leg (or Eccentric / Assisted Pistol) · Advance at 3×10',
         ),
         ProgramExercise(
@@ -739,7 +699,7 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 6,
           repsMax: 8,
-          rest: 120,
+          sides: true,
           note: 'Each leg · Smooth lateral shift',
         ),
         ProgramExercise(
@@ -747,10 +707,10 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 8,
           repsMax: 10,
-          rest: 120,
+          sides: true,
           note: 'Each leg · Drive through front heel',
         ),
-        ProgramExercise('Deep Squats', 3, reps: 10, repsMax: 12, rest: 120, note: 'Controlled 3s lowering'),
+        ProgramExercise('Deep Squats', 3, reps: 10, repsMax: 12, note: 'Controlled 3s lowering'),
       ],
       ladders: [_squatLadder],
     ),
@@ -762,7 +722,8 @@ const List<ProgramTemplate> kProgramTemplates = [
           'Pistol Squats',
           5,
           reps: 2,
-          rest: 120,
+          rest: 90,
+          sides: true,
           note: 'Each leg · Controlled bottom pause, build toward 8 reps',
         ),
         ProgramExercise(
@@ -770,14 +731,57 @@ const List<ProgramTemplate> kProgramTemplates = [
           3,
           reps: 4,
           repsMax: 6,
-          rest: 120,
+          sides: true,
           note: 'Each leg (or Eccentric / Assisted Pistol)',
         ),
-        ProgramExercise('Cossack Squats', 3, reps: 6, repsMax: 8, rest: 120, note: 'Each leg · Full range'),
-        ProgramExercise('Bulgarian Split Squats', 3, reps: 8, repsMax: 10, superset: true, note: 'Each leg'),
-        ProgramExercise('Deep Squats', 3, reps: 8, repsMax: 10, rest: 180, note: 'Slow 3s lowering'),
+        ProgramExercise('Cossack Squats', 3, reps: 6, repsMax: 8, sides: true, note: 'Each leg · Full range'),
+        ProgramExercise(
+          'Bulgarian Split Squats',
+          3,
+          reps: 8,
+          repsMax: 10,
+          superset: true,
+          sides: true,
+          note: 'Each leg',
+        ),
+        ProgramExercise('Deep Squats', 3, reps: 8, repsMax: 10, note: 'Slow 3s lowering'),
       ],
       ladders: [_squatLadder],
     ),
-  ]),
+  ], ownBar: true),
 ];
+
+const Map<String, List<String>> kStandIns = {
+  'qXTaZnJ': ['yn8yg1r', '6YUfHPL', '9E25EOx'],
+  'zG0zs85': ['yn8yg1r', '6YUfHPL', '9E25EOx'],
+  '7zdxRTl': ['RRWFUcw', '9E25EOx', '6YUfHPL', 'bodyweight-forward-lunge'],
+  'leg-extension': ['dumbbell-sumo-squat', 'wall-sit', 'bodyweight-step-up'],
+  'wQ2c4XD': ['nUwVh7b', 'bodyweight-romanian-deadlift', 'bodyweight-good-morning'],
+  'C5jncD2': ['FkBIE6a', 'lying-hamstring-walkout', 'bodyweight-good-morning'],
+  'ila4NZS': ['dumbbell-sumo-deadlift', 'glute-bridge', 'single-leg-glute-bridge'],
+  'reverse-hyperextension': ['glute-bridge', 'single-leg-glute-bridge'],
+  '8ozhUIZ': ['1kB3Wmk', 'bJYHBIN', '0jp9Rlz'],
+  'EIeI8Vf': ['SpYC0Kp', 'I4hDWkc', 'incline-push-up'],
+  'ns0SIbU': ['incline-push-up', 'knee-push-up'],
+  'tBWXbIT': ['yz9nUhF', 'knee-push-up', 'wide-push-up'],
+  'eZyBC3j': ['BJ0Hz5L', 'banded-row', 'towel-row', 'vertical-row'],
+  'fUBheHs': ['one-arm-dumbbell-row', 'banded-row', 'vertical-row', 'reverse-snow-angel'],
+  'RVwzP10': ['banded-lat-pulldown', 'one-arm-dumbbell-row', 'reverse-snow-angel', 'vertical-row'],
+  'lBDjFxJ': ['one-arm-dumbbell-row', 'banded-lat-pulldown', 'towel-row', 'vertical-row'],
+  'face-pull': ['v1qBec9', 'banded-face-pull', 'prone-t-raise'],
+  '3d7wHyd': ['pike-push-up'],
+  'A6wtbuL': ['pike-push-up'],
+  'Kyd9Rz5': ['3d7wHyd', 'pike-push-up'],
+  'DsgkuIt': ['wall-slide'],
+  '25GPyDY': ['NbVPDMW', 'band-biceps-curl', 'towel-biceps-curl', 'self-resisted-curl'],
+  'slDvUAU': ['self-resisted-curl', 'towel-biceps-curl'],
+  '3ZflifB': ['PdmaD0N', 'floor-triceps-dip', 'chair-dip'],
+  'single-dumbbell-skullcrusher': ['chair-dip', 'floor-triceps-dip'],
+  'X6C6i5Y': ['chair-dip', 'floor-triceps-dip'],
+  'QOA0FD0': ['lying-leg-raise'],
+  'banded-pallof-press': ['bird-dog', 'dead-bug'],
+  'band-pull-apart': ['shoulder-blade-squeeze', 'scapular-push-up'],
+  'banded-overhead-pull-apart': ['wall-slide', 'scapular-push-up'],
+  'banded-lat-pulldown': ['RVwzP10', 'reverse-snow-angel'],
+  'kiJ4Z2K': ['negative-pull-up', 'banded-lat-pulldown', 'vertical-row'],
+};

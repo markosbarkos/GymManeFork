@@ -47,6 +47,14 @@ mixin LevelState on FitCore, ToolsState, LibraryState, SettingsState {
 
   int repsOf(String id) => ownReps[id] ?? repsIn(id, levelTime(id));
 
+  bool isHardMove(String id) =>
+      moveKind(id) == MoveKind.reps && !takesWeight(id) && (ownHardness(id) ?? 0) >= kHardOwn;
+
+  static const _hardStart = [4, 6, 8], _hardestStart = [3, 4, 6];
+
+  int hardStart(String id) =>
+      math.min(repsOf(id), (ownHardness(id)! >= kHardestOwn ? _hardestStart : _hardStart)[level]);
+
   void _setOwn(Map<String, int> own, String id, int to, int usual) {
     to == usual ? own.remove(id) : own[id] = to;
     _persist();
@@ -55,7 +63,8 @@ mixin LevelState on FitCore, ToolsState, LibraryState, SettingsState {
 
   void setOwnSets(String id, int to) => _setOwn(ownSets, id, to.clamp(1, 10), levelSets(moveKind(id), level));
 
-  void setOwnReps(String id, int to) => _setOwn(ownReps, id, to.clamp(1, 100), repsIn(id, levelTime(id)));
+  void setOwnReps(String id, int to) =>
+      _setOwn(ownReps, id, to.clamp(1, 100), isHardMove(id) ? 0 : repsIn(id, levelTime(id)));
 
   void setOwnSeconds(String id, int to) => _setOwn(ownSeconds, id, to.clamp(5, 600), levelTime(id));
 

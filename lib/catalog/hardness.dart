@@ -4,6 +4,9 @@ import 'muscle_studies.dart';
 const kMost = 1.0;
 const kSome = 0.5;
 const kLittle = 0.2;
+const kLightOwn = 4.0;
+const kHardOwn = 7.0;
+const kHardestOwn = 8.5;
 
 double? ownHardness(String id) => _own[id];
 

@@ -1656,25 +1656,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tplFullbody => 'Three full-body days a week. The one to start with.';
+  String get templateWeekKept => 'Your week stays as it is.';
 
   @override
-  String get tplPpl => 'Push, pull and legs. Three or six days a week.';
+  String get tplFullbody =>
+      'Three days a week, the whole body, with a barbell. Let someone show you the lifts first.';
 
   @override
-  String get tplArnold => 'Chest and back, shoulders and arms, legs. The classic six-day split.';
+  String get tplPpl => 'Push, pull and legs, three days a week. For people who already train.';
 
   @override
-  String get tplUpperlower => 'Upper and lower body, four days a week.';
+  String get tplArnold => 'Six days a week. Only for very fit people.';
 
   @override
-  String get tplStronglifts => 'Two workouts, five sets of five, alternating.';
+  String get tplUpperlower => 'Upper and lower body, four days a week. For people who already train.';
 
   @override
-  String get tplStartingstrength => 'Squat every session, two alternating workouts.';
+  String get tplStronglifts =>
+      'Three days a week, five sets of five with a barbell. It gets heavier when you finish every set.';
 
   @override
-  String get tplHome => 'Nothing but a bar to hang from and the floor.';
+  String get tplStartingstrength =>
+      'Three short days a week with a barbell. It gets heavier when you finish every set.';
+
+  @override
+  String get tplHome => 'The one to start with. You need the floor and a bar to hang from.';
 
   @override
   String dayCount(int n) {
@@ -2041,7 +2047,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get planFormatNotes =>
-      'Use the exercise names exactly as they appear in the list. \"sets\", \"reps\" (a number or a range like \"8-12\"), \"weight\" (in the unit given), \"rest\" in seconds and \"days\" are optional. For exercises marked cardio or time in the list, use \"time\" (seconds, or like \"30:00\") and \"distance\" (in km) instead of \"reps\"; to give each set its own values, list them in \"plan\", one entry per set with its own \"reps\" and \"weight\". \"type\" marks the kind of set: \"warmup\", \"drop\", \"failure\", \"restpause\" or \"cluster\"; on the exercise it applies to all its working sets, inside \"plan\" to that set only. \"superset\": true links an exercise with the next one, \"jumpset\": true does the same with a rest in between. For several weeks, group the routines inside \"weeks\" like the second example.';
+      'Use the exercise names exactly as they appear in the list. \"sets\", \"reps\" (a number or a range like \"8-12\"), \"weight\" (in the unit given), \"rest\" in seconds and \"days\" are optional. For exercises marked cardio or time in the list, use \"time\" (seconds, or like \"30:00\") and \"distance\" (in km) instead of \"reps\"; to give each set its own values, list them in \"plan\", one entry per set with its own \"reps\" and \"weight\". \"type\" marks the kind of set: \"warmup\", \"drop\", \"failure\", \"restpause\" or \"cluster\"; on the exercise it applies to all its working sets, inside \"plan\" to that set only. \"superset\": true links an exercise with the next one, \"jumpset\": true does the same with a rest in between. For several weeks, group the routines inside \"weeks\" like the second example. Leave \"rest\" out unless it matters, the app picks it. If you give it: 20 to 30 for easy moves, 45 for small lifts, 60 to 90 for big lifts, 120 or more only for heavy sets of 6 or fewer.';
 
   @override
   String get planSets => 'Plan sets';
@@ -2146,10 +2152,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareAsFile => 'Share as a file';
 
   @override
-  String get tplAbcd => 'Four days: chest and triceps, back and biceps, legs, shoulders and abs.';
+  String get tplAbcd =>
+      'Four days: chest and triceps, back and biceps, legs, shoulders and abs. For people who already train.';
 
   @override
-  String get tplAbcde => 'Five days, one muscle group each: chest, back, legs, shoulders, arms.';
+  String get tplAbcde =>
+      'Five days, one muscle group each: chest, back, legs, shoulders, arms. For people who already train.';
 
   @override
   String get livePause => 'Pause';
@@ -2437,7 +2445,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tplRr =>
-      'The r/bodyweightfitness classic: full body three days a week. Move up a step when it gets easy.';
+      'Full body, three days a week, in pairs with short breaks. You need bars and a band. Move up a step when it gets easy.';
 
   @override
   String get levelUpKicker => 'NEXT STEP';
@@ -6866,13 +6874,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tplCalisPush => '5-level bodyweight push progression from negatives to one-arm push-ups';
+  String get tplCalisPush =>
+      'From easy push-ups to one arm. Start at Level 1, two or three days a week with a day off in between.';
 
   @override
-  String get tplCalisPull => 'Warm-up plus 5 levels from rows and hangs to strict pull-ups';
+  String get tplCalisPull =>
+      'From rows and hangs to pull-ups. Start at Level 1, two or three days a week with a day off in between.';
 
   @override
-  String get tplCalisSquat => 'Warm-up plus 5 levels from deep squats to unassisted pistol squats';
+  String get tplCalisSquat =>
+      'From deep squats to one leg. Start at Level 1, two or three days a week with a day off in between.';
 
   @override
   String get holdToFinish => 'Hold to finish';

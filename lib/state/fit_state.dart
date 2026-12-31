@@ -1357,19 +1357,50 @@ class FitState extends FitCore
 
   Exercise? matchExerciseByName(String name) => matchExercise(name, allExercises);
 
+  bool _doableHere(Exercise e) {
+    final place = activePlace, kit = kNeedsKit.contains(e.id);
+    if (place == null || isCustom(e.id)) return true;
+    if (!fitsHere(e)) return false;
+    if (favorites[e.id] == true || exerciseHistory(e.id).isNotEmpty || kit && place.kind == 'outdoors') return true;
+    final has = gear[place.kind];
+    if (has != null && gearOfItems(has).containsAll(place.equipment)) return canDoWith(e, has, place.kind!);
+    return !kit || const {'Barbell', 'Machine', 'Cable'}.any(place.equipment.contains);
+  }
+
+  Exercise _standIn(Exercise found, Set<String> seen, {required bool ownBar}) {
+    if (_doableHere(found) || ownBar && fitsHere(found)) return found;
+    bool free(Exercise e) => !isArchived(e.id) && !seen.contains(e.id);
+    final listed = [for (final id in kStandIns[found.id] ?? const <String>[]) ?exerciseById(id)].where(free).toList();
+    final others = alikes(found, n: 40).where((e) => free(e) && !kStretchIds.contains(e.id) && !_tooHard(e)).toList();
+    return listed.where((e) => _doableHere(e) || ownBar && kNeedsKit.contains(e.id)).firstOrNull ??
+        others.where(_doableHere).firstOrNull ??
+        listed.where(fitsHere).firstOrNull ??
+        others.firstOrNull ??
+        alternativesHere(found, 1).firstOrNull ??
+        found;
+  }
+
+  void _letGrow(Exercise e, Set<String> before, {required bool grows}) {
+    if (autoProgress != 'off' || e.equipment != 'Barbell' || !_isBigLift(e)) return;
+    if (progressStep.containsKey(e.id) || progressRules.containsKey(e.id)) return;
+    if (!grows && (before.contains(e.id) || lastSetsFor(e.id).isNotEmpty)) return;
+    progressStep[e.id] = fromShownFor(e.id, weightStepFor(e.id));
+  }
+
   int applyTemplate(ProgramTemplate template) {
+    final before = {for (final r in routines) for (final slot in r.exerciseIds) slotExercise(slot)};
     final planWasEmpty = weeklyPlan.isEmpty;
     var made = 0;
     final sameDay = <String, String>{};
     for (final day in template.days) {
-      final resolved = <(Exercise, ProgramExercise)>[];
+      final resolved = <(Exercise, ProgramExercise, bool)>[];
       final seen = <String>{};
       for (final entry in day.entries) {
         final found = matchExerciseByName(entry.name);
         if (found == null) continue;
-        final ex = fitsHere(found) ? found : (alternativesHere(found, 1).firstOrNull ?? found);
+        final ex = _standIn(found, seen, ownBar: template.ownBar);
         if (!seen.add(ex.id)) continue;
-        resolved.add((ex, entry));
+        resolved.add((ex, entry, ex.id == found.id));
       }
       if (resolved.isEmpty) continue;
       final key =
@@ -1382,15 +1413,17 @@ class FitState extends FitCore
       final id = createRoutine(day.name);
       sameDay[key] = id;
       setRoutineGroup(id, template.name);
-      for (final (ex, entry) in resolved) {
+      for (final (ex, entry, own) in resolved) {
         toggleRoutineExercise(id, ex.id);
-        if (entry.hasPlan) {
+        final slow = !own && ex.id == 'negative-pull-up' ? entry.slow : null;
+        final written = own || template.ownBar && (ownHardness(ex.id) ?? 10) > kLightOwn;
+        if (entry.hasPlan && written) {
           setPlannedSets(
             id,
             ex.id,
             List.generate(
               entry.sets.clamp(1, 20),
-              (_) => PlannedSet(reps: entry.reps, repsMax: entry.repsMax, sec: entry.sec),
+              (_) => PlannedSet(reps: slow ?? entry.reps, repsMax: slow == null ? entry.repsMax : null, sec: entry.sec),
             ),
           );
         } else {
@@ -1398,7 +1431,10 @@ class FitState extends FitCore
         }
         if (entry.rest != null) setRoutineRest(id, ex.id, entry.rest);
         if (entry.superset) toggleChain(id, ex.id);
-        if (entry.note.isNotEmpty) setRoutineExerciseNote(id, ex.id, entry.note);
+        if (own && entry.sides && !sidesInRoutine(id, ex.id)) toggleRoutineSides(id, ex.id);
+        _letGrow(ex, before, grows: template.grows);
+        final note = own ? entry.note : slow == null ? '' : kSlowNote;
+        if (note.isNotEmpty) setRoutineExerciseNote(id, ex.id, note);
       }
       for (final ladder in day.ladders) {
         for (final stepId in ladder) {
@@ -1426,7 +1462,7 @@ class FitState extends FitCore
       '      "name": "Upper A",\n'
       '      "days": ["Monday", "Thursday"],\n'
       '      "exercises": [\n'
-      '        {"name": "Barbell Bench Press", "sets": 4, "reps": 8, "weight": 60, "rest": 120,\n'
+      '        {"name": "Barbell Bench Press", "sets": 4, "reps": 8, "weight": 60, "rest": 90,\n'
       '         "plan": [{"type": "warmup", "reps": 10, "weight": 30}]},\n'
       '        {"name": "Barbell Bent Over Row", "reps": 8, "superset": true,\n'
       '         "plan": [{"reps": 8, "weight": 50}, {"reps": 8, "weight": 50}, {"reps": 6, "weight": 45}]},\n'

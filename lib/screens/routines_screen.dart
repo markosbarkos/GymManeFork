@@ -557,11 +557,14 @@ Widget _templateCard(
   return GestureDetector(
     behavior: HitTestBehavior.opaque,
     onTap: () {
+      final filled = fit.weeklyPlan.isNotEmpty;
       final made = fit.applyTemplate(template);
       Navigator.pop(sheet);
       if (made == 0 || !context.mounted) return;
       showNotchToast(context, t.templateAdded(made),
-          subtitle: template.name, icon: PhosphorIconsFill.stack, accent: context.gc.sage);
+          subtitle: filled ? t.templateWeekKept : template.name,
+          icon: PhosphorIconsFill.stack,
+          accent: context.gc.sage);
     },
     child: Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -589,7 +592,7 @@ Widget _templateCard(
                 Text(t.templateBlurb(template.id),
                     style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary, height: 1.35)),
                 const SizedBox(height: 4),
-                Text(t.dayCount(template.days.length),
+                Text(template.hasWeek ? t.dayCount(template.days.length) : t.workoutsN(template.days.length),
                     style: AppTheme.f(11, weight: FontWeight.w500, color: gc.textTertiary)),
               ],
             ),
