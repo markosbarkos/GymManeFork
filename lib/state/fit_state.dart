@@ -42,6 +42,7 @@ import '../services/beeper.dart';
 import '../services/device_kind.dart';
 import '../services/exercise_match.dart';
 import '../services/feats.dart';
+import '../services/file_share.dart';
 import '../services/food_library.dart';
 import '../services/food_measure.dart';
 import '../services/health_metrics.dart';
@@ -1051,6 +1052,7 @@ class FitState extends FitCore
     sideRestSeconds = 0;
     heatmapRange = 'weeks';
     MediaStore.clearAll();
+    clearHanded();
     if (bgPattern == 'photo') bgPattern = 'dots';
     alarmSound = null;
     alarmSoundName = null;

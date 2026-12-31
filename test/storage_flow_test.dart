@@ -1073,6 +1073,46 @@ void main() {
     expect(Directory(rig.dir.path).listSync(), hasLength(before));
   });
 
+  test('QA-186 copies that the camera, the file picker and a share leave behind are cleared', () async {
+    const uuid = '0c1f9f0e-6b1f-4c5e-9f0b-2a6f3b7c8d9e';
+    final names = ['share_plus/gymmane-backup.zip', 'file_picker/1735600000000/gymmane-backup.zip', '$uuid/IMG_1.jpg',
+        '${uuid}123456.jpg', 'scaled_${uuid}123456.jpg', 'gymmane-backup-2026-12-01.zip', 'gm_tick2.wav', 'WebView/x'];
+    final dirs = [for (final n in names) if (n.contains('/')) n.split('/').first];
+    void fill(Duration age) {
+      for (final n in names) {
+        File('${rig.dir.path}/$n')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync([1]);
+        final top = '${rig.dir.path}/${n.split('/').first}';
+        final at = DateTime.now().subtract(age).toString().split('.').first;
+        expect(Process.runSync('touch', ['-d', at, top]).exitCode, 0);
+      }
+    }
+
+    List<String> left() => [
+          for (final n in names)
+            if (File('${rig.dir.path}/$n').existsSync()) n,
+        ];
+    await rig.settle(50);
+    fill(const Duration(hours: 20));
+    expect(dirs, hasLength(4));
+    await clearHanded(older: const Duration(days: 1));
+    expect(left(), names, reason: 'a share may still be reading');
+    fill(const Duration(hours: 30));
+    await clearHanded(older: const Duration(days: 1));
+    expect(left(), ['gm_tick2.wav', 'WebView/x']);
+    fill(const Duration(minutes: 2));
+    fit.resetAllData();
+    await rig.settle(50);
+    expect(left(), ['gm_tick2.wav', 'WebView/x'], reason: 'Delete everything takes them at once');
+    fill(Duration.zero);
+    fit.resetAllData();
+    await rig.settle(50);
+    expect(left(), ['gymmane-backup-2026-12-01.zip', 'gm_tick2.wav', 'WebView/x'],
+        reason: 'the folder sync may be writing right now');
+    expect(Directory('${rig.dir.path}/exercise_media').existsSync(), isTrue);
+  });
+
   test('QA-109f steps that arrive while a backup is unpacked do not stop the restore', () async {
     fit.updateProfile(name: 'Backup');
     await fit.addMoment(await rig.file([1, 1]));

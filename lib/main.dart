@@ -9,6 +9,7 @@ import 'services/alarm_store.dart';
 import 'services/auto_backup.dart';
 import 'services/band_job.dart';
 import 'services/device_kind.dart';
+import 'services/file_share.dart';
 import 'services/live_recovery.dart';
 import 'services/librepods_hrm.dart';
 import 'services/live_workout.dart';
@@ -79,6 +80,7 @@ Future<void> main() async {
 
   GraphicsMode.watchFirstFrame();
   if (!fit.dataLost) unawaited(MediaStore.dropStray(wait: const Duration(seconds: 20)));
+  unawaited(clearHanded(older: const Duration(days: 1), wait: const Duration(seconds: 20)));
 }
 
 @pragma('vm:entry-point')

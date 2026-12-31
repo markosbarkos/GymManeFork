@@ -42,6 +42,26 @@ Future<void> shareFiles(List<ShareItem> items, {String? subject, String? text}) 
   }
 }
 
+final _handed = RegExp(r'^(share_plus|file_picker|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}.*|scaled_.*)$');
+final _written = RegExp(r'^(pull-)?gymmane[ -]', caseSensitive: false);
+
+Future<void> clearHanded({Duration older = Duration.zero, Duration wait = Duration.zero}) async {
+  if (!onAndroid) return;
+  await Future<void>.delayed(wait);
+  const minute = Duration(minutes: 1);
+  try {
+    final now = DateTime.now();
+    for (final f in (await getTemporaryDirectory()).listSync()) {
+      final name = f.uri.pathSegments.lastWhere((s) => s.isNotEmpty), own = _written.hasMatch(name);
+      if (!own && !_handed.hasMatch(name)) continue;
+      if (now.difference(f.statSync().modified) < (own && older < minute ? minute : older)) continue;
+      await f.delete(recursive: true).then<void>((_) {}, onError: (_) {});
+    }
+  } catch (e) {
+    debugPrint('Could not clear handed files: ${e.runtimeType}');
+  }
+}
+
 Future<void> shareFile(String name, Uint8List bytes, {String? mime, String? subject, String? text}) =>
     shareFiles([ShareItem(name, bytes, mime: mime)], subject: subject, text: text);
 
