@@ -13,6 +13,7 @@ import 'package:gymmane/models/sleep_night.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/widgets/guide_kit.dart';
 
 final _noon = DateTime(2026, 6, 15, 12);
 
@@ -433,10 +434,10 @@ void main() {
       expect((fit.courseDay, fit.today.title), (CourseDay.ask, 'Ready to train again?'));
     });
 
-    test('every new move shows its three steps first, and a new exercise asks if you are ready', () {
-      fit
-        ..finishSetup()
-        ..startCourse();
+    test('every new move shows its three steps first, a known one asks if you are ready', () {
+      fit.finishSetup();
+      fit.course!.learned.add('vertical-row');
+      fit.startCourse();
       expect((fit.guide!.phase, fit.guide!.seconds), (Phase.learn, 20));
       fit.guideSkip();
       expect((fit.guide!.phase, fit.guide!.counted), (Phase.work, true));
@@ -449,12 +450,12 @@ void main() {
       tick(30);
       expect(fit.guide!.phase, Phase.again);
       tick(10);
-      expect(fit.guide!.phase, Phase.learn);
-      tick(20);
       expect((fit.guide!.phase, fit.currentExercise!.id), (Phase.work, 'vertical-row'));
       fit.guideSkip();
+      expect((fit.guide!.phase, fit.guide!.own), (Phase.learn, 1), reason: 'the steps of a new move are the break');
+      expect(guideLine(fit.guide!, fit.currentExercise!, fit.session!.currentIndex), 'Rest · New move');
       fit.guideSkip();
-      expect(fit.guide!.phase, Phase.learn, reason: 'who skips the break is ready');
+      expect(fit.guide!.phase, Phase.work, reason: 'who goes on is ready');
       expect(fit.session!.course!.tough, {'vertical-row': 1});
     });
 

@@ -53,6 +53,8 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
 
   int againSeconds(int rest) => rest < kBreakChange ? kReadySeconds : kAgainSeconds;
 
+  int? restAfter(SessionExercise e, SessionSet st) => st.rest;
+
   int restToNext(int rest, SessionExercise from, SessionExercise to) => rest;
 
   int _restBetween(List<SessionExercise> exs, SetSpot done, SetSpot next, {required bool course}) {
@@ -60,7 +62,7 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     final chain = chainIn(exs, done.ex);
     final linked = chain.length > 1 && chain.contains(next.ex);
     if (linked && next.ex > done.ex && !e.jumpNext) return 0;
-    final own = e.sets[done.set].rest;
+    final own = restAfter(e, e.sets[done.set]);
     if (own != null) {
       return course && next.ex != done.ex && e.sets[done.set].counts ? restToNext(own, e, exs[next.ex]) : own;
     }
@@ -84,12 +86,17 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
       final e = exs[spot.ex];
       final sides = sidesOf(e);
       final work = setSeconds(e.id, e.sets[spot.set]);
-      final learn = course && !gone.any((x) => x.ex == spot.ex) && newMove(e) ? kLearnSeconds : 0;
+      final learn = course && gone.isEmpty && newMove(e) ? kLearnSeconds : 0;
       out.add((own: spot.ex, seconds: learn + work * sides + turnSeconds * (sides - 1)));
       gone.add(spot);
       at = nextSpot(exs, spot.ex, (i, j) => open(i, j) && !gone.contains((ex: i, set: j)));
       if (at == null) break;
-      final rest = _restBetween(exs, spot, at, course: course), asks = course && at.ex != spot.ex && rest > kReadySeconds;
+      final to = at.ex, rest = _restBetween(exs, spot, at, course: course);
+      if (course && newMove(exs[to]) && !gone.any((x) => x.ex == to)) {
+        out.add((own: spot.ex, seconds: math.max(kLearnSeconds, rest)));
+        continue;
+      }
+      final asks = course && to != spot.ex && rest > kReadySeconds;
       out.add((own: spot.ex, seconds: math.max(kReadySeconds, rest) + (asks ? againSeconds(rest) : 0)));
     }
     return out;
@@ -165,6 +172,12 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
 
   void restCut(GuideClock g) {}
 
+  void restOver(GuideClock g) {}
+
+  void setOver(SessionExercise e, SessionSet st) {}
+
+  bool _breaks(GuideClock g) => g.phase == Phase.rest || g.phase == Phase.learn && g.own >= 0;
+
   void exerciseOver(int ex) {}
 
   void _arriveAt(SetSpot at, {bool run = true, int own = -1}) {
@@ -216,12 +229,12 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     final next = voiceNext();
     final line = switch (g.phase) {
       Phase.ready => next,
-      Phase.rest => next == null ? null : '${t.voiceRest(voiceDuration(g.seconds))} $next',
+      _ when _breaks(g) => next == null ? null : '${t.voiceRest(voiceDuration(g.seconds))} $next',
       Phase.turn => t.switchSides,
       Phase.learn => next,
       Phase.again => t.readyAsk,
       Phase.work when g.counted && g.side > 0 => t.switchSides,
-      Phase.work => opening ? next : t.voiceGo,
+      _ => opening ? next : t.voiceGo,
     };
     if (line != null) VoiceCoach.say(line, voiceLocale);
   }
@@ -280,7 +293,7 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     final g = guide!;
     final slept = asleepMs > (goesBySets(currentExercise!.id) ? _awayMs : _asleepMs);
     if (slept) _dropSleep(asleepMs);
-    if (!slept) _cue(rested: g.phase == Phase.rest);
+    if (!slept) _cue(rested: _breaks(g));
     if (g.phase == Phase.work) {
       _closeSide(whole: true);
     } else {
@@ -292,6 +305,7 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
 
   void _moveOn(GuideClock g, {bool ready = false}) {
     final at = (ex: session!.currentIndex, set: g.set);
+    if (g.phase == Phase.rest) restOver(g);
     if (!ready && g.phase == Phase.rest && asksReady(g)) {
       _enter(GuideClock(Phase.again, againSeconds(g.seconds), set: g.set, own: g.own), later: true);
     } else if ((g.phase == Phase.rest || g.phase == Phase.again) && learnsFirst(at)) {
@@ -370,6 +384,7 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
       s
         ..lastDoneAt = DateTime.now()
         ..lastDoneElapsed = sessionElapsed;
+      setOver(ex, st);
     } else {
       _refill(ex, st);
       st.passed = true;
@@ -387,6 +402,10 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
       return;
     }
     s.currentIndex = next.ex;
+    if (learnsFirst(next)) {
+      _enter(GuideClock(Phase.learn, math.max(kLearnSeconds, rest), set: next.set, own: spot.ex));
+      return;
+    }
     restStarted(spot.ex);
     _enter(GuideClock(Phase.rest, rest, set: next.set, own: spot.ex));
   }

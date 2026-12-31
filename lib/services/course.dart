@@ -339,14 +339,17 @@ class Course {
       math.min(kCourseLongSet, step.secondsOf(slot) * math.pow(kEaseStep, 2 * ease)).toDouble();
 
   int _restOf(CourseStep step, double ease, {BreakKind? kind}) {
-    final lifts = kind == BreakKind.lift, own = lifts && step.inPart % 4 != 1 ? kCourseRest : step.rest;
+    final lifts = kind == BreakKind.lift || kind == BreakKind.bigLift;
+    final own = lifts && step.inPart % 4 != 1 ? kCourseRest : step.rest;
     final usual = own - kEaseRest * ease;
     return ((lifts ? math.max(kCourseShortRest, usual) : usual) + _restShift(kind))
         .round()
         .clamp(kCourseCutRest, restMost(step));
   }
 
-  int _restShift(BreakKind? kind) => (restBy + (cutBy[kind] ?? 0)).clamp(-kRestShift, kRestShift);
+  int _restShared(BreakKind? kind) => kind == BreakKind.bigLift ? math.max(0, restBy) : restBy;
+
+  int _restShift(BreakKind? kind) => (_restShared(kind) + (cutBy[kind] ?? 0)).clamp(-kRestShift, kRestShift);
 
   bool cutsShort(BreakKind kind) => _restShift(kind) < 0;
 
@@ -354,7 +357,14 @@ class Course {
 
   bool cutBreaks(BreakKind kind) {
     if (_restShift(kind) <= -kRestShift) return false;
-    cutBy[kind] = math.max(-kRestShift - restBy, (cutBy[kind] ?? 0) - kRestChange);
+    cutBy[kind] = math.max(-kRestShift - _restShared(kind), (cutBy[kind] ?? 0) - kRestChange);
+    return true;
+  }
+
+  bool easeBreaks(BreakKind kind, int by) {
+    final cut = cutBy[kind] ?? 0;
+    if (cut >= 0) return false;
+    cut + by < 0 ? cutBy[kind] = cut + by : cutBy.remove(kind);
     return true;
   }
 

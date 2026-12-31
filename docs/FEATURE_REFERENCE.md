@@ -79,7 +79,7 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 - **Behaviour:** the course changes by itself after every workout and never says so. The rules with all numbers are in [ARCHITECTURE.md](ARCHITECTURE.md), section 7.
 - **Variety and growth:** main moves, second moves and small moves keep changing after step 80 too, and weights go up. Up to 1.1.2 nothing new came after step 80.
 - **Warm-up:** from the second part on one to three easy moves come first. They are marked "Warm-up" and count nowhere.
-- **Breaks** fit the move: 20 seconds after an easy one such as six wall push-ups, up to 75 after the hardest body-weight moves, 45 after small lifts, 60 to 90 after big ones. They are shorter before an exercise for other muscles, longer after "Too hard", "Not yet" and from 65 on, and get shorter for whoever keeps skipping them. The list of the day and the sheet of a step name the real range, for example "15 to 30 s break after each set".
+- **Breaks** fit the move: 20 seconds after an easy one such as six wall push-ups, up to 75 after the hardest body-weight moves, 45 after small lifts, 60 to 90 after big ones. They are shorter before an exercise for other muscles, longer after "Too hard", "Not yet" and from 65 on, and get shorter for whoever keeps skipping them (big lifts keep at least 45 to 60). They come back when the breaks are taken in full again. After a set with much fewer reps than planned the break is longer, and the next set asks for what was done. The list of the day and the sheet of a step name the real range, for example "15 to 30 s break after each set".
 - **Today's list:** each move can be swapped for another one that trains the same muscles ("Same muscles, so your course stays on track"). Only moves that suit the person and the step are offered, the known ones first.
 - **The day** on Home, the reminder and the summary always name the same day.
 - **Start over** keeps the parts that were already finished for the achievements.
@@ -103,7 +103,7 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 - **By sets (default):** the ring shows the reps. The person does them and taps **Continue**. Breaks run on a timer.
 - **By time:** the ring counts down and everything moves on by itself, also with the screen off. "I did fewer" is offered only for moves with weight; a tap on the ring works for all.
 - **What the app decides:** holds, cardio and moves that can't be counted go by time; heavy barbell and weighted moves go by sets.
-- **The three buttons** stay in the same places: back one set, the main one, and pause or skip. In the course a new move first shows its three steps for 20 seconds, and before each new exercise the page asks "Ready?" with "Not yet" and "Yes" (it goes on by itself after 5 seconds when the break was under 30 seconds, else after 10). "Not yet" offers 30 seconds, 1 minute, make it easier, stop for today.
+- **The three buttons** stay in the same places: back one set, the main one, and pause or skip. In the course a new move first shows its three steps for 20 seconds, during the break before it. Before each other new exercise the page asks "Ready?" with "Not yet" and "Yes" (it goes on by itself after 5 seconds when the break was under 30 seconds, else after 10). "Not yet" offers 30 seconds, 1 minute, make it easier, stop for today.
 - **Weight and time** can be changed with plus and minus on the page. The next set starts with the last weight.
 - **Three dots:** the list of exercises (tap one to jump there), swap, skip this set, end workout. Ending early asks why: "It's too hard", "No time", "I'm sick", "Just stopping".
 - **Leaving** pauses it. A small bar over the bottom bar and the card on Home bring it back, also after Android closed the app.
@@ -119,7 +119,7 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 | Moves without a count | 30, 40, 60 for all | | |
 | Cardio, minutes | 10, 20, 30 for all | | |
 
-  Sets are 2, 3 and 4. In own workouts the rest is 60 seconds after big lifts and cardio, 45 after small lifts, at most 45 after other reps and 30 after holds (20 after easy moves), 10 between stretches, unless the person set their own. The course has its own breaks (section 4).
+  Sets are 2, 3 and 4. In own workouts the rest is 60 seconds after big lifts and cardio, 45 after small lifts, at most 45 after other reps and 30 after holds (20 after easy moves, 30 from 65 on; small lifts 60 from 65 on), 10 between stretches, unless the person set their own. The course has its own breaks (section 4).
 - **Check when changing:** nearly everything reads the result. See section 14 of the code map. Tests: `guide`, `by_sets`, `guide_screen`, `workout_flow`, `continue_session`, `live_update`, `live_session`, `test/on_android/workout_check.sh`.
 
 ## 7. Entering a workout by hand (Works)

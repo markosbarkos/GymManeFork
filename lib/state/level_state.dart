@@ -116,10 +116,12 @@ mixin LevelState on FitCore, ToolsState, LibraryState, SettingsState {
     if (kStretchIds.contains(id)) return 10;
     if (isCardio(id)) return 60;
     final ex = exerciseById(id), own = ownHardness(id), reps = ownReps[id];
-    if (takesWeight(id)) return ex == null || isBigLift(ex) ? kBreakLift : kBreakSmallLift;
+    int inAge(double rest, int most) =>
+        math.min(most, inFives(rest + (profile.age >= kCourseOld ? breakForOld(rest) : 0)));
+    if (takesWeight(id)) return ex == null ? kBreakLift : inAge(liftBreak(ex), kBreakLift);
     final usual = moveKind(id) == MoveKind.reps ? 45 : 30;
     if (own == null) return usual;
-    return math.min(usual, inFives(bodyBreak(own, reps == null ? secondsOf(id) : reps * paceOf(id))));
+    return inAge(bodyBreak(own, reps == null ? secondsOf(id) : reps * paceOf(id)), usual);
   }
 
   int restFor(String id) => exerciseRest[id] ?? (isCardio(id) ? 0 : (restSeconds > 0 ? restSeconds : autoRest(id)));

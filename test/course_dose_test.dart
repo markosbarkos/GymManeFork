@@ -672,7 +672,7 @@ void main() {
       _begin(spot: 'home');
       fit.course!.step = 1;
       final plan = fit.coursePlan();
-      expect(fit.courseSecondsOf(plan), _plain(plan) - 5 + 5 * 20 + 4 * 5);
+      expect(fit.courseSecondsOf(plan), _plain(plan) - 5 + 20 + 2 * 5, reason: 'the pages of the other moves are the breaks');
       expect(fit.minutesOf(plan), (fit.courseSecondsOf(plan) / 60).round());
       fit.course!.learned.addAll([for (final e in plan.exercises) e.id]);
       expect(fit.courseSecondsOf(plan), _plain(plan) + 4 * 5);

@@ -12,6 +12,10 @@ const kBreakSmallLift = 45;
 const kBreakLift = 60;
 const kBreakHeavy = 90;
 const kBreakChange = 30;
+const kShortShare = 0.7;
+const _liftCut = 45;
+const _heavyTimes = 2;
+const _shortMore = 15;
 const kEasyOwn = 4.0;
 const _easiest = 3;
 const _perHardness = 9;
@@ -34,8 +38,24 @@ bool isBigLift(Exercise e) {
   return _bigFamilies.contains(family) || family.isEmpty && e.secondary.length > 1;
 }
 
-BreakKind breakKind({required double own, required bool lifts}) =>
-    lifts ? BreakKind.lift : (own <= kEasyOwn ? BreakKind.easy : BreakKind.hard);
+BreakKind breakKind(Exercise e, double? own) {
+  if (own == null) return isBigLift(e) ? BreakKind.bigLift : BreakKind.lift;
+  return own <= kEasyOwn ? BreakKind.easy : BreakKind.hard;
+}
+
+int breakLeast(BreakKind kind, {required double times, required bool cut}) {
+  if (kind != BreakKind.bigLift) return kBreakLeast;
+  return cut && times < _heavyTimes ? _liftCut : kBreakLift;
+}
+
+int breakWhenShort(BreakKind kind, int rest) {
+  final least = switch (kind) {
+    BreakKind.easy => 45,
+    BreakKind.hard || BreakKind.lift => 60,
+    BreakKind.bigLift => 75,
+  };
+  return math.max(rest, math.max(least, math.min(kBreakHeavy, rest + _shortMore)));
+}
 
 double bodyBreak(double own, num seconds) =>
     (kBreakEasy + (own - _easiest) * _perHardness + ((seconds - _usualSet) / 2).clamp(-5, 10))
