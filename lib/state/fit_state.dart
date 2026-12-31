@@ -1048,6 +1048,13 @@ class FitState extends FitCore
     sideRestSeconds = 0;
     heatmapRange = 'weeks';
     MediaStore.clearAll();
+    if (bgPattern == 'photo') bgPattern = 'dots';
+    alarmSound = null;
+    alarmSoundName = null;
+    RestAlarm.instance.customSoundPath = null;
+    AlarmStore.clear();
+    NotifSound.uris.clear();
+    notifSoundNames.clear();
     favorites.clear();
     sessionPicks.clear();
     selectedMuscles.clear();

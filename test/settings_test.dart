@@ -4,6 +4,7 @@ import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/screens/help_topics.dart';
 import 'package:gymmane/screens/settings_screen.dart';
 import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/services/notif_sound.dart';
 import 'package:gymmane/services/rest_alarm.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -235,5 +236,19 @@ void main() {
     for (final k in {...fresh.keys, ...now.keys}.difference(looks)) {
       expect(jsonEncode(now[k]), jsonEncode(fresh[k]), reason: k);
     }
+  });
+
+  test('QA-102 delete everything also takes the chosen sounds and the background photo', () {
+    fit
+      ..setAlarmSound('own.mp3', 'Own')
+      ..notifSoundNames[SoundGroup.train] = 'Bell'
+      ..exerciseMedia[kBgPhotoId] = 'bg.png'
+      ..setBgPattern('photo');
+    NotifSound.uris[SoundGroup.train] = 'content://bell';
+    fit.resetAllData();
+    final now = fit.toJson();
+    expect((now['alarmSound'], now['alarmSoundName'], now['bg']), (null, null, 'dots'));
+    expect(now, isNot(contains('notifSounds')));
+    expect(fit.notifSoundNames, isEmpty);
   });
 }
