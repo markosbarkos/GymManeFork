@@ -1138,7 +1138,12 @@ void main() {
         ..parkSession();
       fit.rollNutritionDay();
       expect(fit.session, isNotNull, reason: 'left a moment ago, around midnight it goes on');
-      fit.session = WorkoutSession.fromJson((data['live'] as Map).cast<String, dynamic>());
+      final left = WorkoutSession.fromJson((data['live'] as Map).cast<String, dynamic>());
+      final last = left.lastDoneAt;
+      fit.session = left..lastDoneAt = DateTime.now().subtract(const Duration(minutes: 50));
+      fit.rollNutritionDay();
+      expect(fit.session, same(left), reason: 'from yesterday, but the last set was within the hour');
+      left.lastDoneAt = last;
       fit.rollNutritionDay();
       expect((fit.session, fit.sessions.length, fit.course!.count), (null, 1, 1));
       fit.course!.due = shiftDays(todayDate(), -30);
