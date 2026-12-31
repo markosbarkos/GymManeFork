@@ -1624,6 +1624,7 @@ class FitState extends FitCore
       if (schedule) {
         for (final d in plan.days) {
           weeklyPlan[d] = id;
+          _dropMoves(d);
         }
       }
     }

@@ -87,6 +87,21 @@ void main() {
       expect(on(today), 'B');
     });
 
+    test('QA-218 a plan that is imported with its days shows up on days that were moved this week', () {
+      final a = routine('A'), today = DateTime.now(), next = day(1);
+      String on(DateTime d) => fit.routinesOn(d).map((r) => r.name).join('+');
+      fit.assignRoutineToDay(today.weekday, a.id);
+      fit.moveRoutineDay(a.id, today, next);
+      fit.importPlan('{"routines": [{"name": "New", "days": [${today.weekday}], "exercises": ["Push Up"]}]}', schedule: true);
+      expect((on(today), on(next)), ('New', 'A'));
+      fit.importPlan('{"routines": [{"name": "Other", "days": [${next.weekday}], "exercises": ["Pull Up"]}]}', schedule: true);
+      expect((on(today), on(next)), ('New', 'Other'));
+      fit.persistNow();
+      fit.planMoves.clear();
+      fit.loadFromStore();
+      expect((on(today), on(next)), ('New', 'Other'));
+    });
+
     test('QA-169j another saved week does not keep the moved days of the one before', () {
       final a = routine('A'), b = routine('B');
       final today = DateTime.now(), next = day(1);
