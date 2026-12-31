@@ -227,6 +227,7 @@ class MainActivity : FlutterActivity() {
         StrapBridge.attach(this, MethodChannel(messenger, StrapBridge.CHANNEL))
         XiaomiBridge.attach(this, MethodChannel(messenger, XiaomiBridge.CHANNEL))
         BandSync.watchMain(flutterEngine)
+        front = flutterEngine
 
         if (reused) {
             applyWindow()
@@ -377,16 +378,20 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         rotaryChannel = null
         openChannel = null
-        NfcBridge.detach(this)
-        WatchLinkBridge.detach()
-        HealthBridge.channel = null
-        keepEngine = LiveNotifier.anyActive
-        if (keepEngine) {
-            kept = flutterEngine
-        } else {
-            LiveNotifier.all.forEach { it.dart = null }
-            ShakeBridge.detach(this)
-            StrapBridge.detach()
+        val last = front === flutterEngine
+        keepEngine = last && LiveNotifier.anyActive
+        if (last) {
+            front = null
+            NfcBridge.detach(this)
+            WatchLinkBridge.detach()
+            HealthBridge.channel = null
+            if (keepEngine) {
+                kept = flutterEngine
+            } else {
+                LiveNotifier.all.forEach { it.dart = null }
+                ShakeBridge.detach(this)
+                StrapBridge.detach()
+            }
         }
         if (isFinishing) WearOngoing.stop(this)
         super.cleanUpFlutterEngine(flutterEngine)
@@ -489,6 +494,7 @@ class MainActivity : FlutterActivity() {
         private const val INCOMING_MOST = 2_000_000
 
         private var kept: FlutterEngine? = null
+        private var front: FlutterEngine? = null
         private var keepScreenOn = false
         private var fastest = false
         private var brightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
@@ -499,6 +505,7 @@ class MainActivity : FlutterActivity() {
                 if (kept === engine && !LiveNotifier.anyActive) {
                     kept = null
                     LiveNotifier.all.forEach { it.dart = null }
+                    StrapBridge.detach()
                     engine.destroy()
                 }
             }, RELEASE_GRACE_MS)

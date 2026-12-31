@@ -42,4 +42,30 @@ void main() {
       expect(kotlin('QuickTiles'), contains('FLAG_ACTIVITY_$flag'));
     }
   });
+
+  test('QA-184 a tapped notification and the app icon both find the page that is open below the camera', () {
+    String kotlin(String file) =>
+        File('android/app/src/main/kotlin/com/gymmane/app/$file.kt').readAsStringSync();
+    final door = RegExp(r'<activity\s[^>]*"\.IncomingActivity".*?</activity>', dotAll: true).firstMatch(manifest)![0]!;
+    expect(door, contains('android.intent.category.INFO'), reason: 'the notification library asks for the start page');
+    expect('android.intent.category.INFO'.allMatches(manifest), hasLength(1));
+    expect(kotlin('IncomingActivity'), contains('addCategory(Intent.CATEGORY_LAUNCHER)'));
+    expect(File('android/app/src/main/res/xml/shortcuts.xml').readAsStringSync(),
+        contains('<categories android:name="android.intent.category.LAUNCHER" />'));
+    for (final file in ['QuickTiles', 'LiveNotifier', 'GraphicsMode']) {
+      expect(kotlin(file), contains('Intent.makeMainActivity('), reason: file);
+      expect(kotlin(file), isNot(contains('getLaunchIntentForPackage')), reason: file);
+    }
+  });
+
+  test('QA-187 a page that closes late leaves the parts of the new page alone', () {
+    final main = File('android/app/src/main/kotlin/com/gymmane/app/MainActivity.kt').readAsStringSync();
+    final end = main.substring(main.indexOf('override fun cleanUpFlutterEngine'), main.indexOf('override fun onNewIntent'));
+    final guarded = end.substring(end.indexOf('if (last) {'));
+    for (final part in ['NfcBridge.detach', 'HealthBridge.channel = null', 'kept = flutterEngine', 'StrapBridge.detach']) {
+      expect(guarded, contains(part));
+      expect(end.substring(0, end.indexOf('if (last) {')), isNot(contains(part)));
+    }
+    expect(main, contains('front = flutterEngine'));
+  });
 }
