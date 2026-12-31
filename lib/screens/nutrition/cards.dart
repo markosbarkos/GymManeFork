@@ -627,10 +627,10 @@ Future<void> showWaterSheet(BuildContext context) => _sheet<void>(context, (cont
                           IconButton(
                             tooltip: t.delete,
                             visualDensity: VisualDensity.compact,
-                            onPressed: () {
+                            onPressed: () => _OneAway.tap(context, () {
                               HapticFeedback.selectionClick();
                               fit.removeWaterSip(w);
-                            },
+                            }),
                             icon: Icon(PhosphorIconsBold.x, size: 14, color: gc.textSecondary),
                           ),
                         ]),

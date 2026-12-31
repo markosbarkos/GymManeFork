@@ -476,8 +476,43 @@ Future<T?> _sheet<T>(BuildContext context, WidgetBuilder builder, {Place place =
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       place: place,
-      builder: (_) => _LiveSheet(builder: builder),
+      builder: (_) => _OneAway(child: _LiveSheet(builder: builder)),
     );
+
+class _OneAway extends StatefulWidget {
+  const _OneAway({required this.child});
+
+  final Widget child;
+
+  static void tap(BuildContext context, VoidCallback act) =>
+      context.findAncestorStateOfType<_OneAwayState>()!._act(act);
+
+  @override
+  State<_OneAway> createState() => _OneAwayState();
+}
+
+class _OneAwayState extends State<_OneAway> {
+  Timer? _still;
+
+  void _act(VoidCallback act) {
+    if (_still != null) return;
+    act();
+    if (!mounted) return;
+    setState(() => _still = Timer(const Duration(milliseconds: 400), () => setState(() => _still = null)));
+  }
+
+  @override
+  void dispose() {
+    _still?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+        canPop: _still == null,
+        child: AbsorbPointer(absorbing: _still != null, child: widget.child),
+      );
+}
 
 BoxDecoration _box(GymColors gc, [double radius = 28]) =>
     BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(radius));

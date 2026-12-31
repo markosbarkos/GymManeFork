@@ -149,7 +149,7 @@ class _BatchEditorState extends State<_BatchEditor> {
               ]),
             ),
             IconButton(
-              onPressed: () => setState(() => _items.removeAt(i)),
+              onPressed: () => _OneAway.tap(context, () => setState(() => _items.removeAt(i))),
               icon: Icon(PhosphorIconsBold.x, size: 15, color: gc.textTertiary),
             ),
           ]),
