@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_background.dart';
 import '../widgets/band_sheet.dart';
+import '../widgets/glass.dart';
 import '../widgets/keyboard_guard.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/ui_kit.dart';
@@ -126,9 +127,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _turn(Widget child, Animation<double> a) {
     final coming = child.key == ValueKey(_at);
     final side = (coming != _back ? 1 : -1) * 0.12;
-    return AnimatedBuilder(
-      animation: a,
-      builder: (_, page) => AbsorbPointer(absorbing: !a.isCompleted, child: page),
+    return SecondTap(
+      anywhere: true,
+      stops: () => !a.isCompleted,
       child: FadeTransition(
         opacity: a,
         child: SlideTransition(position: Tween(begin: Offset(side, 0), end: Offset.zero).animate(a), child: child),
