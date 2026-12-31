@@ -85,7 +85,7 @@ for way in icon shared sticker reminder tile; do
   same "$way over a page" "$was"
 
   say "And the icon after that"
-  back
+  case "$(in_front)" in *"$app"*) ;; *) back ;; esac
   cover
   home
   sleep 1.5
@@ -113,11 +113,24 @@ done
 
 say "The shortcut"
 fresh
+is "nothing is open yet" '.sheets == 0 and (.live | not)'
 shortcut 12
-until_is "the shortcut starts the workout" '.live' 10
+until_is "the shortcut opens the start of a workout" '.live or .sheets == 1' 10
 one "the shortcut"
-done_before=$(value .elapsed)
 shortcut 12
-until_is "again: the same workout goes on" ".live and .elapsed >= ${done_before:-0}" 10
+until_is "again: only once" '.live or .sheets == 1' 10
 one "the shortcut again"
+back
+is "Back closes it" '.sheets == 0 and (.live | not)'
+home
+sleep 2
+shell kill -9 "$(pid)" > /dev/null
+sleep 2
+shell input keyevent APP_SWITCH > /dev/null
+sleep 3
+picture "recent apps"
+shell input tap 240 400 > /dev/null
+sleep 14
+in_view "from the recent apps"
+is "coming back from the recent apps starts nothing by itself" '.sheets == 0 and (.live | not)'
 no_errors "The ways in"
