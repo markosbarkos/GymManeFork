@@ -142,6 +142,7 @@ extension GymL10n on AppLocalizations {
         'band' => itemBand,
         'dumb' => itemDumb,
         'bar' => itemBar,
+        'bigtable' => itemBigtable,
         'pbench' => itemPbench,
         'dip' => itemDip,
         'bench' => itemBench,

@@ -3,8 +3,8 @@ import '../models/exercise.dart';
 const List<String> kSpots = ['home', 'outdoors', 'gym'];
 
 const List<String> kItems = [
-  'mat', 'chair', 'pack', 'band', 'dumb', 'bar', 'pbench', 'dip', 'bench', 'barbell', 'cable', 'pulldown',
-  'legpress', 'kettle', 'rope', 'rings', 'box', 'ball', 'vest', 'plate', 'smith', 'legcurl', 'legext',
+  'mat', 'chair', 'pack', 'band', 'dumb', 'bar', 'bigtable', 'pbench', 'dip', 'bench', 'barbell', 'cable',
+  'pulldown', 'legpress', 'kettle', 'rope', 'rings', 'box', 'ball', 'vest', 'plate', 'smith', 'legcurl', 'legext',
   'rower', 'ez', 'treadmill', 'bike', 'elliptical', 'stairs', 'ski', 'airbike', 'climber', 'swimbench',
   'chestpress', 'shoulderpress', 'pecdeck', 'hipmachine', 'calf', 'hack', 'beltsquat', 'kickback',
   'backext', 'preacher', 'assist', 'rowmachine', 'lateral', 'curlmachine', 'trimachine', 'revhyper',
@@ -12,7 +12,7 @@ const List<String> kItems = [
 ];
 
 const Map<String, List<String>> kSpotItems = {
-  'home': ['mat', 'chair', 'pack', 'band', 'dumb', 'bar'],
+  'home': ['mat', 'chair', 'pack', 'band', 'dumb', 'bar', 'bigtable'],
   'outdoors': ['mat', 'pack', 'band', 'bar', 'pbench', 'dip'],
   'gym': [
     'mat', 'dumb', 'bar', 'dip', 'bench', 'barbell', 'cable', 'pulldown', 'legpress', 'kettle',
@@ -30,6 +30,8 @@ const Map<String, List<String>> kSpotStart = {
     'tbar',
   ],
 };
+
+const Map<String, String> kOnlyAt = {'bigtable': 'home'};
 
 const Map<String, Set<String>> _around = {
   'home': {'wall', 'door', 'towel', 'table', 'sofa', 'step'},
@@ -58,7 +60,7 @@ const Map<String, String> _gearOf = {
   'pool': 'Other',
 };
 
-const Set<String> _bare = {'mat', 'chair', 'bar', 'pbench', 'dip', 'bench', 'box', 'preacher'};
+const Set<String> _bare = {'mat', 'chair', 'bar', 'bigtable', 'pbench', 'dip', 'bench', 'box', 'preacher'};
 
 String? gearOfItem(String item) => _bare.contains(item) ? null : _gearOf[item] ?? 'Machine';
 
@@ -76,7 +78,9 @@ const Map<String, String> _gearItem = {
 String needsOf(Exercise e) => _needs[e.id] ?? _gearItem[e.equipment] ?? '';
 
 bool canDoWith(Exercise e, Set<String> items, String spot) {
-  bool here(String one) => items.contains(one) || _around[spot]!.contains(one);
+  bool here(String one) => one == 'rack'
+      ? spot == 'gym' && items.contains('barbell')
+      : items.contains(one) || _around[spot]!.contains(one);
   return needsOf(e).split(' ').every((part) => part.isEmpty || part.split('|').any(here));
 }
 
@@ -113,7 +117,7 @@ const Map<String, String> _needs = {
   '8urJS9b': 'backext',
   'Hj4FOCd': 'barbell bench',
   '7OeHptV': 'assist',
-  'mExgrF9': 'smith|barbell|dip|table',
+  'mExgrF9': 'smith|rack|dip|bigtable',
   '7I6LNUG': 'rowmachine',
   'HMzLjXx': 'bar pack|vest|plate|dumb',
   'aaXr7ld': 'tbar',
@@ -301,13 +305,13 @@ const Map<String, String> _needs = {
   'barbell-step-up': 'barbell bench|box',
   'hack-squat-machine': 'hack',
   'negative-dip': 'dip',
-  'banded-nordic-curl-negative': 'band sofa|barbell|smith|pulldown',
-  'banded-nordic-curl': 'band sofa|barbell|smith|pulldown',
-  'nordic-curl': 'sofa|barbell|smith|pulldown',
+  'banded-nordic-curl-negative': 'band sofa|rack|smith|pulldown',
+  'banded-nordic-curl': 'band sofa|rack|smith|pulldown',
+  'nordic-curl': 'sofa|rack|smith|pulldown',
   'vertical-row': 'door|pole',
-  'incline-row': 'smith|barbell|dip|table',
-  'wide-row': 'smith|barbell|dip',
-  'weighted-inverted-row': 'smith|barbell|dip|table pack|vest|plate',
+  'incline-row': 'smith|rack|dip|bigtable',
+  'wide-row': 'smith|rack|dip',
+  'weighted-inverted-row': 'smith|rack|dip|bigtable pack|vest|plate',
   'reverse-grip-lat-pulldown': 'pulldown',
   'flat-bench-cable-fly': 'cable bench',
   'incline-dumbbell-hammer-press': 'dumb bench',
@@ -319,6 +323,7 @@ const Map<String, String> _needs = {
   'reverse-grip-bench-press': 'barbell bench',
   'handgrip': 'gripper',
   'incline-hammer-curl': 'dumb bench',
+  'kettlebell-single-arm-row': 'kettle bench|pbench|box|chair|table',
   'kettlebell-seated-military-press': 'kettle bench|chair',
   'dumbbell-around-pullover': 'dumb bench',
   'tuck-front-lever': 'bar',
@@ -340,6 +345,11 @@ const Map<String, String> _needs = {
   'tibialis-raise': 'wall|pole',
   'feet-elevated-glute-bridge': 'chair|bench|pbench|box|sofa',
   'wall-slide': 'wall',
+  'banded-lat-pulldown': 'band door|pole',
+  'banded-face-pull': 'band door|pole',
+  'banded-woodchop': 'band door|pole',
+  'banded-pallof-press': 'band door|pole',
+  'band-chest-fly': 'band door|pole',
   'towel-biceps-curl': 'chair|bench towel',
   'towel-twist': 'towel',
 };
