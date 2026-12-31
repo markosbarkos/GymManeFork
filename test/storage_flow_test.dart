@@ -328,6 +328,14 @@ void main() {
       expect(fit.sessions, hasLength(1));
     });
 
+    test('QA-116 two taps on "Sync now" make one backup and both say it worked', () async {
+      fit.completeOnboarding();
+      fit.sessions.add(workout(1));
+      expect(await Future.wait([b.run(force: true), b.run(force: true)]), [true, true]);
+      expect(rig.folder.listSync(), hasLength(1));
+      expect((b.failed, b.running), (false, false));
+    });
+
     test('QA-108 the weekly backup goes on after the clock was ahead', () {
       b.setMode(AutoBackupMode.weekly);
       b.lastAt = DateTime.now().add(const Duration(days: 300));

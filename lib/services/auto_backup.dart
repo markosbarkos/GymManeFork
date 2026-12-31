@@ -285,8 +285,14 @@ class AutoBackup extends ChangeNotifier {
     if (supported && due) unawaited(run());
   }
 
-  Future<bool> run({bool force = false}) async {
-    if (!supported || !hasFolder || running) return false;
+  Future<bool>? _saving;
+
+  Future<bool> run({bool force = false}) {
+    if (!supported || !hasFolder) return Future.value(false);
+    return _saving ??= _run(force).whenComplete(() => _saving = null);
+  }
+
+  Future<bool> _run(bool force) async {
     running = true;
     notifyListeners();
     var ok = false;
