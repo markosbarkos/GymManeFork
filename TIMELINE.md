@@ -14,7 +14,7 @@ Only documents, the app is unchanged. The list of the next updates in [`docs/NEX
 - **New rule from the owner:** the app is a guide next to the training. It shows, the person decides, nothing limits.
 - **New plans:** a new course page, and "Overall", which describes the day in one word and replaces "Ready to train".
 - **Also new:** a new look for all pages of Settings, and more and cooler poses for the profile picture.
-- **Also new:** better pop-ups with a bell come right after 1.2.0. One big update for animations with real physics and own vibrations comes at the very end.
+- **Also new:** better pop-ups with a bell, and animations with real physics and own vibrations, both right after 1.2.0. All other plans are sorted from easy to hard.
 - **Taken out:** what is done, and what does not fit the new rule. The three plans for a course with AI are one now.
 
 ## 2026-12-31 · version 1.1.3+31 · Claude (QA audit)
