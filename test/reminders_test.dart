@@ -7,6 +7,7 @@ import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/circuit.dart';
 import 'package:gymmane/models/free_week.dart';
 import 'package:gymmane/models/live_session.dart';
+import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/services/train_reminder.dart';
@@ -215,9 +216,11 @@ void main() {
 
       test('a pause and an end because of sickness are quiet', () async {
         fit.setCourseOff(true);
-        expect(await planned(), isEmpty);
-        expect([for (var i = 0; i < 14; i++) if (fit.remindsOn(shiftDays(todayDate(), i))) i], isEmpty);
+        expect({for (final d in await planned()) (d.hour, d.minute)}, {(19, 0)},
+            reason: 'only the reminder for own workouts, at its own time');
+        expect(plan.length, 14);
         fit.setCourseOff(false);
+        await matches('goes on');
         expect(await planned(), isNotEmpty);
         fit
           ..courseYes(CourseSay.normal)
@@ -227,6 +230,39 @@ void main() {
         fit.courseBetter();
         await train(EndWhy.sick);
         expect(await planned(), isEmpty, reason: 'at the end');
+      });
+
+      test('QA-405 with the course paused the usual days of own workouts count', () async {
+        for (final ago in [7, 14, 21, 9, 16, 23]) {
+          fit.sessions.add(LoggedSession(DateTime.now().subtract(Duration(days: ago)), 1800,
+              [LoggedExercise('I4hDWkc', 'x', 'chest', [LoggedSet(10, 0)])]));
+        }
+        fit
+          ..smartReminder = true
+          ..setCourseOff(true);
+        final days = {for (final d in await planned()) d.weekday};
+        expect(days, {for (final ago in [7, 9]) shiftDays(todayDate(), -ago).weekday});
+        fit.smartReminder = false;
+      });
+
+      test('QA-406 rings on the day of the course also after an own workout, not while one runs', () async {
+        final now = DateTime.now();
+        if (now.hour == 23 && now.minute > 45) return;
+        fit.sessions.add(LoggedSession(now, 60, [LoggedExercise('I4hDWkc', 'x', 'chest', [LoggedSet(10, 0)])]));
+        fit.persistNow();
+        fit.syncTrainReminder();
+        expect(dayOf((await planned()).first), todayDate(), reason: 'the course is not done yet');
+        fit
+          ..courseYes(CourseSay.normal)
+          ..startCourse();
+        expect(dayOf((await planned()).first), isNot(todayDate()), reason: 'it runs');
+        fit.parkSession();
+        fit.syncTrainReminder();
+        expect(dayOf((await planned()).first), isNot(todayDate()), reason: 'it waits');
+        fit.discardSession();
+        expect(dayOf((await planned()).first), todayDate(), reason: 'it was thrown away');
+        await train(null);
+        expect(dayOf((await planned()).first), isNot(todayDate()), reason: 'done');
       });
 
       test('"A few more hours" rings at that time', () async {

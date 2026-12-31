@@ -1341,7 +1341,7 @@ class FitState extends FitCore
     TrainReminder.instance.schedule(
       minuteOfDay: reminderMinute,
       minuteOn: courseOn ? (day) => isCourseDay(day) ? courseMinute(day) : null : null,
-      skipToday: trainedToday,
+      skipToday: midWorkout || (courseOn && isCourseDay(todayDate()) ? courseDoneToday : trainedToday),
       againMinutes: trainAgainMin,
       restOn: (day) => _reminderRests(day, habit),
     );
@@ -1351,7 +1351,7 @@ class FitState extends FitCore
 
   bool _reminderRests(DateTime day, Set<int> habit) {
     if (daysOff.containsKey(dayIdOf(day)) || (rotating && rotationRestOn(day))) return true;
-    if (courseOn || course != null && !rotating) return !isCourseDay(day) && routinesOn(day).isEmpty;
+    if (courseOn) return !isCourseDay(day) && routinesOn(day).isEmpty;
     if (habit.isNotEmpty) return !habit.contains(day.weekday);
     return !rotating && weeklyPlan.isNotEmpty && routinesOn(day).isEmpty;
   }

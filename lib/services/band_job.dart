@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../state/fit_state.dart';
 import 'local_store.dart';
 import 'progress_reminder.dart';
+import 'train_reminder.dart';
 
 class BandJob {
   BandJob._();
@@ -31,6 +32,7 @@ class BandJob {
       await Store.instance.init();
       fit.readOnly = true;
       ProgressReminder.instance.enabled = false;
+      TrainReminder.instance.enabled = false;
       fit.openStore();
       final before = fit.xiaomi.at;
       await fit.startXiaomi().timeout(_limit);

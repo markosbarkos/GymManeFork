@@ -1017,6 +1017,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     }
     _toSession();
     if (steered) startGuide();
+    syncTrainReminder();
     persistNow();
     notifyListeners();
     if (!steered) _sayNext();
@@ -3140,6 +3141,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     trainStep = 'select';
     logDay = null;
     if (route == 'session') _stepBack();
+    syncTrainReminder();
     persistNow();
     notifyListeners();
   }
