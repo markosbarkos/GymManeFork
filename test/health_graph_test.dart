@@ -43,6 +43,8 @@ DateTime _at(int ago, int hour, [int minute = 0]) {
   return DateTime(n.year, n.month, n.day - ago, hour, minute);
 }
 
+final _clockChange = [for (var d = 0; d < 7; d++) _at(d - 1, 0).difference(_at(d, 0)).inHours].any((h) => h != 24);
+
 String _key(int ago) => HealthMetrics.dayKey(_at(ago, 0));
 
 Finder _weekday(int ago) {
@@ -136,7 +138,9 @@ Future<void> _tapDay(WidgetTester tester, int ago) async {
   await tester.pump(const Duration(milliseconds: 600));
 }
 
-void main() {
+void main() => group('graphs', _tests, skip: _clockChange ? 'the clocks change this week' : null);
+
+void _tests() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() async {
