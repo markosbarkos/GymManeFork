@@ -1073,16 +1073,26 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   FoodItem? blendShake(String name) {
     if (shakeMix.isEmpty || name.trim().isEmpty) return null;
-    final same = foods.where((f) => f.photo == kShakePhoto && f.name == name.trim()).firstOrNull;
+    final grams = ShakeMix.grams(shakeMix), macros = ShakeMix.total(shakeMix);
+    bool alike(FoodItem f) =>
+        (f.grams - grams).abs() < 0.5 &&
+        (f.macros.kcal - macros.kcal).abs() < 0.5 &&
+        (f.macros.protein - macros.protein).abs() < 0.1;
+    FoodItem? named(String label) => foods.where((f) => f.photo == kShakePhoto && f.name == label).firstOrNull;
+    var label = name.trim();
+    for (var n = 2; named(label) != null && !alike(named(label)!); n++) {
+      label = '${name.trim()} $n';
+    }
+    final same = named(label);
     final food = saveFood(
       id: same?.id,
-      name: name,
+      name: label,
       photo: kShakePhoto,
       serving: same?.serving ?? '',
       water: same?.water ?? 0,
-      grams: ShakeMix.grams(shakeMix),
+      grams: grams,
       liquid: ShakeMix.drink(shakeMix),
-      macros: ShakeMix.total(shakeMix),
+      macros: macros,
       cat: FoodCat.drink,
       group: same?.group ?? '',
     );

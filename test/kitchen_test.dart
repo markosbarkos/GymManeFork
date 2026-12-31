@@ -248,6 +248,25 @@ void main() {
       expect(fit.waterOn(DateTime.now()), 200);
     });
 
+    test('QA-173 another mix with the same name is a second shake, the first stays', () {
+      fit.pourShake(part('2-milk'));
+      fit.pourShake(part('banana'));
+      final first = fit.blendShake('Banana shake')!;
+      fit.pourShake(part('rolled-oats'));
+      final second = fit.blendShake('Banana shake')!;
+      fit.pourShake(part('rolled-oats'));
+      final third = fit.blendShake('Banana shake')!;
+      expect([first.name, second.name, third.name], ['Banana shake', 'Banana shake 2', 'Banana shake 3']);
+      expect(fit.foodById(first.id)!.macros.kcal, first.macros.kcal);
+      expect(fit.shakeFoodItems, hasLength(3));
+      fit.persistNow();
+      fit.loadFromStore();
+      fit.takeFromShake(part('rolled-oats'));
+      expect(fit.blendShake('Banana shake')!.id, second.id);
+      expect(fit.foods, hasLength(3));
+      expect(fit.shakeFood!.id, second.id);
+    });
+
     test('a shake without milk is weighed in grams', () {
       fit.pourShake(part('frozen-mixed-berries'));
       fit.pourShake(part('rolled-oats'));
