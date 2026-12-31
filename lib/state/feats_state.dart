@@ -11,14 +11,22 @@ mixin FeatsState on StatsState, StepsState, HealthState, NutritionState, Workout
         off: (day) => dayOffOn(day) != null,
         today: todayDate(),
         courseStep: step ?? course?.best ?? 0,
+        partOf: switch (course) { null => null, final c => (n) => math.max(c.parts, c.stepAt(n).part) },
       );
 
   FeatLog get feats => _remember('feats', () => _featLog(sessions),
-      (todayDate(), course?.best, bodyweight.length, profile.weightKg, weekStartDay));
+      (todayDate(), identityHashCode(course), course?.best, course?.shifts.length, bodyweight.length, profile.weightKg,
+          weekStartDay));
 
   int featHave(FeatLine line) => featDays[line]?.length ?? feats.have(line);
 
   int featNow(FeatLine line) => line == FeatLine.weeks ? feats.weekRun : featHave(line);
+
+  double get featCourseShare {
+    final c = course, part = feats.partsDone;
+    final from = c?.partStart(part) ?? part * kPartSteps + 1, to = c?.partStart(part + 1) ?? from + kPartSteps;
+    return ((feats.step - from) / (to - from)).clamp(0.0, 1.0);
+  }
 
   int featNext(FeatLine line) => nextStage(line, featHave(line));
 

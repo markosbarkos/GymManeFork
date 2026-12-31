@@ -32,8 +32,7 @@ class LiveWorkout {
       await end();
       return;
     }
-    final total = s.exercises.length;
-    final (:index, :position) = _where(s);
+    final (:index, :total, :position) = where(s);
     final paused = fit.sessionPaused;
     final until = paused || g.counted || fit.guideOver ? null : g.endsAt;
     final at = until?.millisecondsSinceEpoch ?? 0;
@@ -96,15 +95,16 @@ class LiveWorkout {
     });
   }
 
-  static ({int index, int position}) _where(WorkoutSession s) {
-    final total = s.exercises.length;
-    final index = s.currentIndex.clamp(0, total == 0 ? 0 : total - 1);
+  @visibleForTesting
+  static ({int index, int total, int position}) where(WorkoutSession s) {
+    final many = s.exercises.length, at = s.currentIndex.clamp(0, many == 0 ? 0 : many - 1);
     var position = 0;
-    for (var i = 0; i < index; i++) {
+    for (var i = 0; i < at; i++) {
       position += s.exercises[i].sets.length;
     }
-    if (total > 0) position += s.exercises[index].sets.where((st) => !st.open).length;
-    return (index: index, position: position);
+    if (many > 0) position += s.exercises[at].sets.where((st) => !st.open).length;
+    final (:n, :of, :warm) = s.place;
+    return (index: n > 0 ? n - 1 : 0, total: warm ? 0 : of, position: position);
   }
 
   @visibleForTesting
@@ -112,7 +112,7 @@ class LiveWorkout {
     final s = fit.session;
     final ids = (pending['ids'] as List?)?.whereType<String>().toList() ?? const <String>[];
     if (s == null || s.complete || ids.isEmpty) return;
-    final at = _where(s);
+    final at = where(s);
     if (pending['index'] != at.index || pending['progress'] != at.position) return;
     for (final id in ids) {
       _act(id);

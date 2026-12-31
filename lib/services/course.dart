@@ -237,6 +237,7 @@ class Course {
   int good = 0;
   int cut = 0;
   int best = 1;
+  int parts = 0;
   int quick = 0;
   int count = 0;
   int last = 0;
@@ -347,6 +348,8 @@ class Course {
   }
 
   CourseStep get now => stepAt(step);
+
+  int get partsDone => math.max(parts, stepAt(best).part);
 
   int partStart(int part) {
     var n = part * kPartSteps + 1;
@@ -641,6 +644,7 @@ class Course {
         if (back > 0) 'back': back,
         if (goal > 0) 'goal': goal,
         'row': rowsFrom,
+        if (parts > 0) 'parts': parts,
         if (off) 'off': true,
         if (brisk) 'brisk': true,
         if (waited) 'waited': true,
@@ -719,6 +723,7 @@ class Course {
       ..restBy = n('rest').clamp(-15, 45)
       ..back = n('back').clamp(0, kBackWorkouts)
       ..goal = math.max(0, n('goal'))
+      ..parts = math.max(0, n('parts'))
       ..off = raw['off'] == true
       ..brisk = raw['brisk'] == true
       ..waited = raw['waited'] == true
@@ -772,11 +777,11 @@ class Course {
     }
     final since = map('likedAt');
     for (final id in course.liked.keys) {
-      course.likedAt[id] = since[id] is num ? whole(since[id]) : -course.step;
+      course.likedAt[id] = whole(since[id], -course.step);
     }
     course.learned.addAll(list('known').whereType<String>());
     for (final l in list('log')) {
-      if (l is List) course.log.add([...l]);
+      if (l is List && l.every((x) => x is! num || x.isFinite)) course.log.add([...l]);
     }
     return course;
   }

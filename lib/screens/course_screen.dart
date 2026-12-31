@@ -301,7 +301,7 @@ class _Step extends StatelessWidget {
                       style: AppTheme.f(24, weight: FontWeight.w800, color: gc.text, height: 1.2)),
                   const SizedBox(height: 2),
                   Text(t.fromStep(n), style: AppTheme.f(14.5, weight: FontWeight.w800, color: Place.train.ink)),
-                  Text(t.daysAWeek(fit.courseDaysIn(step)),
+                  Text(t.daysAWeek(fit.courseDaysIn(step.part == fit.course!.now.part ? fit.course!.now : step)),
                       style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary)),
                 ]),
               ),

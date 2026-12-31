@@ -658,7 +658,7 @@ class _RecapScreenState extends State<RecapScreen> {
 
   Widget _peakPage(GymColors gc, Color tone) {
     final s = _extras.peak!;
-    final exs = [for (final e in s.exercises) ?fit.exerciseById(e.id)];
+    final exs = [for (final e in s.moves) ?fit.exerciseById(e.id)];
     final name = s.name?.trim() ?? '';
     return _bottom([
       _kicker(t.recapPeakKicker, tone),

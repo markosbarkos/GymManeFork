@@ -9826,6 +9826,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String breakAfterTo(int least, int most) {
+    return '$least to $most s break after each set';
+  }
+
+  @override
+  String get lightWeek => 'Light week';
+
+  @override
   String get canChange => 'It can change with how you train.';
 
   @override

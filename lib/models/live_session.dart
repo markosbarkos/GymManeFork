@@ -199,6 +199,14 @@ class WorkoutSession {
 
   bool get lone => exercises.length == 1 && routineId == null && !manual && course == null;
 
+  ({int n, int of, bool warm}) get place {
+    bool works(SessionExercise e) => e.sets.any((st) => st.counts);
+    final at = currentIndex.clamp(0, exercises.isEmpty ? 0 : exercises.length - 1), mixed = exercises.any(works);
+    final warm = mixed && !works(exercises[at]);
+    bool same(SessionExercise e) => !mixed || works(e) != warm;
+    return (n: exercises.take(at + 1).where(same).length, of: exercises.where(same).length, warm: warm);
+  }
+
   int? get restRemaining {
     final frozen = restFrozen;
     if (frozen != null) return frozen;

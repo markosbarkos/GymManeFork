@@ -80,7 +80,7 @@ class _Totals extends StatelessWidget {
             : '${(s.durationSec / 60).round()} min';
     final meta = [
       if (s.volume > 0 && s.durationSec >= 60) '${(s.durationSec / 60).round()} min',
-      t.exerciseCount(s.exercises.length),
+      t.exerciseCount(s.moves.length),
       if (!setsBig) t.setCount(s.shownSetCount),
       if (s.kcal case final kcal? when !WorkoutHeart.has(s)) '${fit.energyOf(kcal)} ${fit.energyUnit}',
     ].join(' · ');

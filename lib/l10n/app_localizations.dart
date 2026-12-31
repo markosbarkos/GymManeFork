@@ -17383,6 +17383,18 @@ abstract class AppLocalizations {
   /// **'{n} s break after each set'**
   String breakAfter(int n);
 
+  /// No description provided for @breakAfterTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{least} to {most} s break after each set'**
+  String breakAfterTo(int least, int most);
+
+  /// No description provided for @lightWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Light week'**
+  String get lightWeek;
+
   /// No description provided for @canChange.
   ///
   /// In en, this message translates to:

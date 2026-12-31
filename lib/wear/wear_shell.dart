@@ -1124,7 +1124,7 @@ class WearSession extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 10),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('${exIdx + 1}/${s.exercises.length}',
+                Text(s.place.warm ? t.warmupFocus : '${s.place.n}/${s.place.of}',
                     style: AppTheme.f(12, weight: FontWeight.w700, color: gc.textSecondary)),
                 Container(
                   width: 3,
