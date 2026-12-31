@@ -295,4 +295,47 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
   });
+
+  testWidgets('QA-069p the history of a move without weight shows its reps, not 0 kg', (tester) async {
+    await tester.runAsync(loadFonts);
+    fit.resetAllData();
+    fit.completeOnboarding();
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    const push = 'I4hDWkc';
+    LoggedSession on(int daysAgo, LoggedExercise e) =>
+        LoggedSession(DateTime.now().subtract(Duration(days: daysAgo)), 600, [e]);
+    fit.sessions.addAll([
+      on(3, LoggedExercise(push, 'Push-up', 'chest', [LoggedSet(9, 0), LoggedSet(13, 0)])),
+      on(2, LoggedExercise(push, 'Push-up', 'chest', [LoggedSet(0, 0, sec: 40)])),
+      on(1, LoggedExercise(bench.id, bench.name, bench.primary, [LoggedSet(5, 60)])),
+    ]);
+    await tester.pumpWidget(const GymManeApp());
+    Future<void> wait() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<List<String>> progressOf(String id) async {
+      fit.openExercise(id);
+      await wait();
+      await tester.tap(find.bySemanticsLabel(t.moreOptions).last);
+      await wait();
+      await tester.tap(find.text(titleCase(t.progress)).last);
+      await wait();
+      final words = [for (final e in find.byType(Text).evaluate()) (e.widget as Text).data ?? ''];
+      Navigator.of(tester.element(find.text(t.goalSet))).pop();
+      await wait();
+      return words;
+    }
+
+    final words = await progressOf(push);
+    expect(words, containsAll(['13 reps', '0:40']));
+    expect(words.where((w) => w.contains('kg')), isEmpty);
+    expect(await progressOf(bench.id), containsAll(['60 kg', t.volumeSuffix(fit.volumeLabel(300))]));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
 }

@@ -689,11 +689,16 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                 Text(fit.weightLabelFor(e.id, e.sets.fold(0.0, (m, s) => s.weight > m ? s.weight : m)),
                     style: AppTheme.f(17, weight: FontWeight.w700, color: gc.textSecondary))
               else ...[
-                Text(fit.weightLabelFor(e.id, fit.headlineWeight(e)),
+                Text(
+                    fit.headlineWeight(e) > 0 || fit.isAssisted(e.id)
+                        ? fit.weightLabelFor(e.id, fit.headlineWeight(e))
+                        : switch (fit.topSetOf(e)) { final top? => fit.loggedSetLabel(top, id: e.id), _ => '' },
                     style: AppTheme.f(17, weight: FontWeight.w700, color: gc.text)),
-                const SizedBox(height: 3),
-                Text(t.volumeSuffix(fit.volumeLabel(e.volume)),
-                    style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary)),
+                if (e.volume > 0) ...[
+                  const SizedBox(height: 3),
+                  Text(t.volumeSuffix(fit.volumeLabel(e.volume)),
+                      style: AppTheme.f(11.5, weight: FontWeight.w500, color: gc.textSecondary)),
+                ],
               ],
             ],
           ),
