@@ -989,6 +989,21 @@ void main() {
       expect([for (final slot in r.exerciseIds) fit.plannedSets(r, slot).length], [for (final e in work) e.sets.length]);
     });
 
+    test('QA-454b the same when it is saved on the last page', () {
+      _person(step: 45);
+      fit.startCourse();
+      final work = [for (final e in fit.session!.exercises) if (e.sets.any((st) => st.counts)) e.id];
+      expect(work.length, lessThan(fit.session!.exercises.length));
+      for (final e in fit.session!.exercises) {
+        for (final st in e.sets) {
+          st.done = true;
+        }
+      }
+      fit.finishSession();
+      final id = fit.saveSessionAsRoutine('Mine');
+      expect(fit.routines.firstWhere((r) => r.id == id).exerciseIds, work);
+    });
+
     test('QA-390 a warm-up teaches nothing and is never skipped for good', () {
       _person(step: 24);
       fit.startCourse();

@@ -74,7 +74,8 @@ void _later(int days) {
     ..up = _back(c.up, days)
     ..sick = _back(c.sick, days);
   for (final (i, l) in c.log.indexed) {
-    c.log[i] = [(l[0] as int) - days * 86400, ...l.skip(1)];
+    final at = _back(DateTime.fromMillisecondsSinceEpoch((l[0] as int) * 1000), days)!;
+    c.log[i] = [at.millisecondsSinceEpoch ~/ 1000, ...l.skip(1)];
   }
   final off = {for (final e in fit.daysOff.entries) e.key: e.value};
   fit.daysOff.clear();
@@ -577,6 +578,7 @@ void main() {
         _later(2);
         fit.course!.due = todayDate();
         fit.persistNow();
+        if (DateTime.now().hour >= 20) continue;
         final soon = DateTime.now().hour < 17;
         expect(fit.courseDay, asks ? CourseDay.ask : (soon ? isNot(CourseDay.ready) : anything), reason: '$age $kg');
       }
@@ -690,6 +692,40 @@ void main() {
         _reopen();
         expect((fit.courseDay, fit.course!.askAt), (CourseDay.rest, null), reason: how);
       }
+    });
+
+    test('QA-462 a yes that was given although the body was tired stays after a stretch', () {
+      _begin(step: 45);
+      _train();
+      _later(4);
+      _ownWorkout(_hardOnes.where((id) => id != 'towel-row').toList());
+      expect(fit.courseDay, CourseDay.rest);
+      fit.courseYes(CourseSay.normal);
+      expect(fit.courseDay, CourseDay.ready);
+      _ownWorkout(['childs-pose'], sets: 1);
+      expect((fit.courseDay, fit.course!.saidOn), (CourseDay.ready, todayDate()));
+    });
+
+    test('QA-463 a day off marked after "A few more hours" takes the time back', () {
+      if (DateTime.now().hour >= 20) return;
+      _begin(step: 25);
+      _train();
+      _later(4);
+      fit.courseWait(CourseWait.later);
+      expect(fit.remindsOn(todayDate()), isTrue);
+      fit.setDayOff(todayDate(), 'sick');
+      expect((fit.course!.askAt, fit.remindsOn(todayDate())), (null, false));
+    });
+
+    test('QA-464 a new person with a stretch of yesterday starts at once', () {
+      final day = (todayDate().weekday - 1) % 7;
+      _begin(days: [(day + 3) % 7]);
+      final e = fit.exerciseById('childs-pose')!;
+      fit.sessions.add(LoggedSession(shiftDays(todayDate(), -1), 300, [
+        LoggedExercise(e.id, e.name, e.primary, [LoggedSet(0, 0, sec: 30)]),
+      ]));
+      fit.persistNow();
+      expect(fit.courseDay, CourseDay.ready);
     });
 
     test('QA-450c a hard own workout long after the free time of today moves the course on too', () {

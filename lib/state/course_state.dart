@@ -651,7 +651,14 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   bool get _stays => _held || _hardAt != null || _afterLight;
 
-  bool get _fewSets => _held || switch (_hardAt) { final at? => _lightWeekOn(at), null => false };
+  bool get _fewSets {
+    if (_held) return true;
+    for (final s in sessions.reversed.where((s) => s.course != null)) {
+      if (s.felt != -1) return false;
+      if (_lightWeekOn(s.date) || course!.wasSoft(s.date)) return true;
+    }
+    return false;
+  }
 
   bool get _half => course!.back > kBackWorkouts ~/ 2;
 
@@ -1166,16 +1173,17 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     }
     if (last.isEmpty) return (_firstKg(e), math.min(asked, _firstReps));
     final now = last.first, top = now.kg, left = _afterBreak(now.at);
-    final most = math.min(_repsMost, kCourseLongSet ~/ paceOf(id)), easy = now.felt > 0 && !_growing;
+    final most = math.min(_repsMost, kCourseLongSet ~/ paceOf(id));
+    final rests = daysBetween(dayOf(now.at), todayDate()) > _longBreak;
+    final rare = rests && _comesRarely(id, now.at), easy = now.felt > 0 && !_growing && !rare;
     final long = kInTurns.contains(id) ? most ~/ 2 * 2 : most;
     final least = math.min(_leastReps, long), short = _shortOn(id, now.at) || now.reps < least;
-    final rests = daysBetween(dayOf(now.at), todayDate()) > _longBreak;
-    final rises = !short && now.felt >= 0 && !_stays && !_meetsNew && left == 1 && !rests;
+    final rises = !short && now.felt >= 0 && !_stays && !_meetsNew && left == 1 && (!rests || rare);
     final owned = _ownedOf(id), asks = owned == null || now.reps >= long && owned.reps < long;
     bool may(double kg) => asks || kg <= owned.kg + 0.01;
     final again = owned != null && now.felt >= 0 && (now.kg - owned.kg).abs() < 0.01 && !now.at.isAfter(owned.at);
     final did = again ? math.max(now.reps, math.min(long, owned.reps)) : now.reps;
-    if (rises && !isAssisted(id)) {
+    if (rises && !rare && !isAssisted(id)) {
       if (_sunkFrom(e, last) case final kg? when may(kg)) return (kg, math.min(_repsLeast, long));
     }
     double able(num reps) => top * (1 + reps / 30) * left;
@@ -1183,9 +1191,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     if (rises && !isAssisted(id) && up > top && may(up) && up <= math.max(top, courseMostKg(e))) {
       final fits = _repsAt(up, able(now.reps + (easy ? _spareReps : _moreReps)));
       final at = math.min(step <= _midStep ? _repsFew : _leastReps, long);
-      if (fits >= (_lightWeights ? _firstReps : _repsFew) ||
+      if (fits >= (_growing || rare ? _firstReps : _repsFew) ||
           easy && step <= _smallStep ||
-          step <= _midStep && !now.own && _findsKg(id) ||
+          step <= _midStep && !now.own && !rare && _findsKg(id) ||
           now.reps >= long && (easy || step <= _bigStep)) {
         return (up, fits.clamp(at, math.max(at, now.reps.floor())));
       }
@@ -1235,6 +1243,15 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       c.owns(e.id, (kg: top, reps: reps.reduce(math.max), at: now, spot: courseSpot));
     }
     c.owned.removeWhere((_, most) => daysBetween(dayOf(most.at), todayDate()) > kOwnedDays);
+  }
+
+  bool _comesRarely(String id, DateTime at) {
+    final day = dayOf(at);
+    for (final h in exerciseHistory(id)) {
+      final before = dayOf(h.date);
+      if (before.isBefore(day)) return daysBetween(before, day) > _longBreak;
+    }
+    return false;
   }
 
   bool _findsKg(String id) {
@@ -1511,7 +1528,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   bool get _namesLater {
     final made = dayOf(course!.made);
-    return _planned.isAfter(todayDate()) && sessions.any((s) => daysBetween(s.dayKey, made) <= _waitMost);
+    return _planned.isAfter(todayDate()) && sessions.any((s) => _buildsMuscle(s) && daysBetween(s.dayKey, made) <= _waitMost);
   }
 
   void courseYes(CourseSay how) {
@@ -1824,17 +1841,31 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     if (s == null || s.complete) return;
     final again = s.reopened != null;
     if (s.course != null) course?.open = s;
+    final own = !again && s.course == null, rested = own && _mayTire;
     super.finishSession();
-    if (!again && s.course == null && _filed != null) _learnOwn(_filed!);
-    if (s.course == null) _forgetYes();
+    if (own && _filed != null) _learnOwn(_filed!);
+    if (rested && _tiredAt(DateTime.now())) _forgetYes();
+  }
+
+  bool get _mayTire {
+    final c = course;
+    if (c == null || c.off || c.sick != null || c.saidOn == null && c.askAt == null) return false;
+    return !courseDoneToday && !_tiredAt(DateTime.now());
+  }
+
+  @override
+  void setDayOff(DateTime d, String? reason) {
+    if (reason != null && dayOf(d) == todayDate() && course?.askAt != null) {
+      course
+        ?..askAt = null
+        ..wait = null;
+    }
+    super.setDayOff(d, reason);
   }
 
   void _forgetYes() {
-    final c = course;
-    if (c == null || c.off || c.sick != null || c.saidOn == null && c.askAt == null) return;
-    if (courseDoneToday || !_tiredAt(DateTime.now())) return;
-    c
-      ..say = null
+    course
+      ?..say = null
       ..saidOn = null
       ..askAt = null
       ..wait = null;

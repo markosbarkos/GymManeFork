@@ -51,7 +51,7 @@ CourseMove _move(String id, {int seconds = 40, double share = 1}) {
 
 void _trained(String id, List<LoggedSet> sets, DateTime at, {int? felt, int? step}) {
   final e = fit.exerciseById(id)!;
-  fit.sessions.add(LoggedSession(at, 900, [LoggedExercise(id, e.name, e.primary, sets)], course: step ?? fit.course!.step)
+  fit.sessions.add(LoggedSession(at, 60, [LoggedExercise(id, e.name, e.primary, sets)], course: step ?? fit.course!.step)
     ..felt = felt);
   fit.notifyListeners();
 }
@@ -917,6 +917,66 @@ void main() {
         }
       }
     }
+  });
+
+  test('QA-465 a lift that only comes every five to seven weeks still grows, slowly', () {
+    for (final age in [14, 30, 70]) {
+      _begin(age: age);
+      const id = 'one-arm-dumbbell-row';
+      final today = DateTime.now().subtract(const Duration(hours: 1));
+      DateTime ago(int n) => DateTime(today.year, today.month, today.day - n, today.hour, today.minute);
+      final first = fit.courseExercise(_move(id)).sets.first;
+      var last = (first.weight, first.weakReps);
+      final start = last.$1 * (1 + last.$2 / 30);
+      for (var use = 0; use < 6; use++) {
+        final all = [...fit.sessions];
+        fit.sessions.clear();
+        for (final s in all) {
+          final d = s.date;
+          fit.sessions.add(LoggedSession.fromJson(
+              {...s.toJson(), 'd': DateTime(d.year, d.month, d.day - 35, d.hour, d.minute).toIso8601String()}));
+        }
+        for (var n = 32; n > 0; n -= 7) {
+          _trained('7zdxRTl', [LoggedSet(10, 40)], ago(n), felt: 0);
+        }
+        final (kg, reps) = use == 0 ? last : _next(id);
+        expect(kg, lessThanOrEqualTo(last.$1 * 1.35), reason: '$age, use $use');
+        _trained(id, [LoggedSet(reps, kg), LoggedSet(reps, kg)], today, felt: 0);
+        last = (kg, reps);
+      }
+      expect(last.$1 * (1 + last.$2 / 30), greaterThan(start * 1.08), reason: '$age');
+    }
+  });
+
+  test('QA-466 at 16 and 17 the next weight waits until eight reps of it fit', () {
+    for (final (age, waits) in [(16, true), (17, true), (18, false)]) {
+      _begin(age: age);
+      const id = 'one-arm-dumbbell-row';
+      final kg = _lift(id, 5, says: (_) => 0).last.kg;
+      _trained(id, [LoggedSet(9, kg)], fit.sessions.last.date.add(const Duration(minutes: 10)), felt: 0);
+      final (now, reps) = _next(id);
+      if (waits) {
+        expect(now == kg || reps >= 8, isTrue, reason: '$age: $kg x 9, then $now x $reps');
+      } else {
+        expect(now, greaterThan(kg), reason: '$age: $kg x 9, then $now x $reps');
+      }
+    }
+  });
+
+  test('QA-467 after "Too hard" in the first workouts after sickness the sets stay fewer until another answer', () {
+    _begin();
+    final c = fit.course!..step = 45;
+    c.learned.addAll([for (final m in fit.courseStepMoves(45)) m.ex.id]);
+    int sets() => fit.courseMoves(tired: const {}).fold(0, (n, m) => n + m.sets);
+    final usual = sets();
+    for (final (i, says) in [-1, -1, -1].indexed) {
+      final at = DateTime.now().subtract(Duration(days: 20 - i * 3));
+      if (i == 0) c.soft.add(at.add(const Duration(minutes: 20)));
+      _trained('7zdxRTl', [LoggedSet(10, 40)], at, felt: says);
+      expect(sets(), lessThan(usual), reason: '$i');
+    }
+    _trained('7zdxRTl', [LoggedSet(10, 40)], DateTime.now().subtract(const Duration(days: 9)), felt: 0);
+    expect(sets(), usual);
   });
 
   group('QA-448 one kettlebell or one pair of dumbbells', () {

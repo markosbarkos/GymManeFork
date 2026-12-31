@@ -2549,7 +2549,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   }
 
   String saveSessionAsRoutine(String name) {
-    final exs = _savable;
+    final all = _savable, work = [for (final e in all) if (e.sets.any((st) => st.counts)) e];
+    final exs = session?.course != null && work.isNotEmpty ? work : all;
     if (exs.isEmpty) return '';
     final id = createRoutine(name);
     for (final ex in exs) {
