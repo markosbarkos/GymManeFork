@@ -676,7 +676,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     final i = foodLog.indexWhere((e) => e.id == id);
     if (i < 0) return;
     final old = foodLog[i].at;
-    final at = atClock(day, old.hour, old.minute).add(Duration(seconds: old.second));
+    final at = atClock(day, old.hour, old.minute).add(
+        Duration(seconds: old.second, milliseconds: old.millisecond, microseconds: old.microsecond));
     if (_dayKey(at) == _dayKey(old)) return;
     foodLog[i] = foodLog[i].copyWith(at: at);
     _foodByDay = null;
