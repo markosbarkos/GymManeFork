@@ -103,7 +103,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       final since = DateTime.now().subtract(const Duration(days: 30));
       for (final s in sessions.where((s) => s.date.isAfter(since)).toList()) {
         if (!hcWrite) break;
-        await _sendWorkout(s);
+        if (_hasWorkout(healthWorkoutId(s))) await _sendWorkout(s);
       }
     } finally {
       _backfilling = false;
@@ -212,18 +212,45 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       hcSeenWorkouts.contains(s.day.millisecondsSinceEpoch ~/ 60000);
 
   static const _retryNote = 'pendingWorkouts';
+  static const _goneNote = 'goneWorkouts';
   final _pendingWorkouts = <String>{};
+  final _goneWorkouts = <String>{};
   final _sendingWorkouts = <String, Object>{};
 
   void _clearWorkoutRetries() {
     _pendingWorkouts.clear();
+    _goneWorkouts.clear();
     _sendingWorkouts.clear();
-    if (!readOnly && Store.instance.note(_retryNote) != null) Store.instance.setNote(_retryNote, '');
+    if (readOnly) return;
+    for (final note in [_retryNote, _goneNote]) {
+      if ((Store.instance.note(note) ?? '').isNotEmpty) Store.instance.setNote(note, '');
+    }
   }
 
-  void _rememberWorkout(String id, bool pending) {
-    final changed = pending ? _pendingWorkouts.add(id) : _pendingWorkouts.remove(id);
-    if (changed && !readOnly) Store.instance.setNote(_retryNote, _pendingWorkouts.join(','));
+  void _loadWorkoutRetries() {
+    if (!hcWrite) return;
+    for (final (note, into) in [(_retryNote, _pendingWorkouts), (_goneNote, _goneWorkouts)]) {
+      final ids = Store.instance.note(note) ?? '';
+      if (ids.isNotEmpty) into.addAll(ids.split(','));
+    }
+  }
+
+  void _rememberWorkout(String id, bool pending) => _noteWorkout(_retryNote, _pendingWorkouts, id, pending);
+
+  void _noteWorkout(String note, Set<String> ids, String id, bool on) {
+    final changed = on ? ids.add(id) : ids.remove(id);
+    if (changed && !readOnly) Store.instance.setNote(note, ids.join(','));
+  }
+
+  bool _hasWorkout(String id) => sessions.any((s) => healthWorkoutId(s) == id);
+
+  Future<void> _dropWorkout(String id) async {
+    _noteWorkout(_goneNote, _goneWorkouts, id, true);
+    final gone = await deleteHealthWorkout(id);
+    if (!gone) return;
+    _noteWorkout(_goneNote, _goneWorkouts, id, false);
+    final back = hcWrite ? sessions.where((s) => healthWorkoutId(s) == id).firstOrNull : null;
+    if (back != null) await _sendWorkout(back);
   }
 
   Future<void> _sendWorkout(LoggedSession s) async {
@@ -231,10 +258,15 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     final id = healthWorkoutId(s);
     final attempt = Object();
     _sendingWorkouts[id] = attempt;
+    _noteWorkout(_goneNote, _goneWorkouts, id, false);
+    _rememberWorkout(id, true);
     final sent = await writeHealthWorkout(s);
-    if (_sendingWorkouts[id] != attempt) return;
+    if (_sendingWorkouts[id] != attempt) {
+      if (sent && hcWrite && !_hasWorkout(id)) await _dropWorkout(id);
+      return;
+    }
     _sendingWorkouts.remove(id);
-    _rememberWorkout(id, !sent && hcWrite && sessions.contains(s));
+    _rememberWorkout(id, !sent && hcWrite && _hasWorkout(id));
   }
 
   Future<bool> writeHealthWorkout(LoggedSession s) {
@@ -260,8 +292,10 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     final id = healthWorkoutId(s);
     _sendingWorkouts.remove(id);
     _rememberWorkout(id, false);
-    if (hcWrite) HealthMetrics.deleteWorkout(id);
+    if (hcWrite && !readOnly) unawaited(_dropWorkout(id));
   }
+
+  Future<bool> deleteHealthWorkout(String id) => HealthMetrics.deleteWorkout(id);
 
   Future<bool> setHcWeights(bool on) async {
     if (on && !(await HealthMetrics.grantedKeys()).contains('weight')) {
@@ -311,7 +345,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
 
   bool _newWorkout(DateTime start, DateTime end) {
     final minute = start.millisecondsSinceEpoch ~/ 60000;
-    if ([minute - 1, minute, minute + 1].any(hcSeenWorkouts.contains)) return false;
+    if (hcSeenWorkouts.any((m) => (m - minute).abs() * 60 < _shortest)) return false;
     hcSeenWorkouts.add(minute);
     final half = end.difference(start).inSeconds ~/ 2;
     return !sessions.any((s) {
@@ -597,7 +631,11 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   }
 
   Future<void> syncHealthExtras() async {
-    if (hcWrite && !readOnly && _pendingWorkouts.isNotEmpty) {
+    if (hcWrite && !readOnly) {
+      for (final id in _goneWorkouts.toList()) {
+        if (!hcWrite || !_goneWorkouts.contains(id)) continue;
+        _hasWorkout(id) ? _noteWorkout(_goneNote, _goneWorkouts, id, false) : await _dropWorkout(id);
+      }
       for (final id in _pendingWorkouts.toList()) {
         if (!hcWrite) break;
         if (_sendingWorkouts.containsKey(id) || !_pendingWorkouts.contains(id)) continue;
@@ -615,11 +653,11 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     var dirty = false;
     if (hcWeights && keys.contains('weight')) {
       final rows = await HealthMetrics.readKey('weight', now.subtract(const Duration(days: 30)), now);
-      if (rows != null && importWeighIns(rows)) dirty = true;
+      if (rows != null && hcWeights && importWeighIns(rows)) dirty = true;
     }
     if (hcWorkouts && keys.contains('workouts')) {
       final rows = await HealthMetrics.readKey('workouts', now.subtract(const Duration(days: 30)), now);
-      if (rows != null && importWatchWorkouts(rows) > 0) dirty = true;
+      if (rows != null && hcWorkouts && importWatchWorkouts(rows) > 0) dirty = true;
     }
     if (!dirty) return;
     _persist();
@@ -972,8 +1010,8 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   void wakeBand({bool asked = false}) {
     if (!onAndroid || (!xiaomiOn && bandLastAt == null)) return;
     final now = DateTime.now(), last = bandLastAt, woken = _bandWoken;
-    if (!asked && last != null && now.difference(last).inMinutes < 10) return;
-    if (woken != null && now.difference(woken).inMinutes < (asked ? 1 : 5)) return;
+    if (!asked && last != null && now.difference(last).inMinutes.abs() < 10) return;
+    if (woken != null && now.difference(woken).inMinutes.abs() < (asked ? 1 : 5)) return;
     _bandWoken = now;
     unawaited(XiaomiAccount.wake());
   }
@@ -1000,7 +1038,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       await Future.wait([
         refreshSteps(),
         refreshHealth().then((_) => wakeBand(asked: true)),
-        start ? startXiaomi() : refreshXiaomi(force: asked || before == null || now.difference(before) >= _calm),
+        start ? startXiaomi() : refreshXiaomi(force: asked || before == null || now.difference(before).abs() >= _calm),
       ]);
     } finally {
       if (healthBusy) {
@@ -1129,7 +1167,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
 
   bool _within(DateTime? at, int minutes) {
     final now = DateTime.now();
-    return at != null && dayOf(at) == dayOf(now) && now.difference(at).inMinutes < minutes;
+    return at != null && dayOf(at) == dayOf(now) && now.difference(at).inMinutes.abs() < minutes;
   }
 
   Future<void> refreshHealth({bool quick = false}) => _healthRunning ??= () async {
@@ -1157,11 +1195,13 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       final back = !quick ? healthDays - 1 : (m == HealthMetric.sleep ? 2 : 1);
       final from = DateTime(now.year, now.month, now.day - back);
       final read = await _readDays(m, from, to, quick: quick);
+      if (!healthShown.contains(m)) continue;
       if (read == null) {
         dirty |= healthFailed.add(m);
         continue;
       }
       dirty |= await _readNow(m, recent, to);
+      if (!healthShown.contains(m)) continue;
       final edge = HealthMetrics.dayKey(recent);
       final days = withXiaomi(
         m,
@@ -1171,7 +1211,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
                 for (final e in read.entries)
                   if (e.key.compareTo(edge) >= 0) e.key: e.value,
               }
-            : {...olderDays(healthByDay[m], from), ...read},
+            : {...keptDays(healthByDay[m], read.keys, now), ...read},
       );
       dirty |= healthFailed.remove(m);
       if (m == HealthMetric.sleep && _nightsMoved) {
@@ -1191,6 +1231,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   Future<Map<String, List<double>>?> _readDays(HealthMetric m, DateTime from, DateTime to, {bool quick = false}) async {
     if (m == HealthMetric.sleep) {
       final found = await HealthMetrics.readNights(from, to);
+      if (!healthShown.contains(m)) return null;
       if (found != null && found.isNotEmpty) {
         final nights = withXiaomiNights(mergeNights(healthNights, found, from, quick: quick));
         _nightsMoved = jsonEncode(_nightsJson(healthNights)) != jsonEncode(_nightsJson(nights));
@@ -1211,16 +1252,24 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     final second = shiftDays(dayOf(from), 1);
     final edge = HealthMetrics.dayKey(second);
     final whole = {for (final e in found.entries) if (e.key.compareTo(edge) >= 0) e.key: e.value};
-    return quick ? {...old, ...whole} : {...found, ...olderDays(old, second), ...whole};
+    return quick ? {...old, ...whole} : {...found, ...keptDays(old, whole.keys, DateTime.now()), ...whole};
   }
 
-  static Map<String, T> olderDays<T>(Map<String, T>? all, DateTime day) {
-    final from = HealthMetrics.dayKey(shiftDays(day, healthDays - healthKept));
-    final to = HealthMetrics.dayKey(day);
+  static Map<String, T> keptDays<T>(Map<String, T>? all, Iterable<String> read, DateTime now) {
+    if (all == null || all.isEmpty) return {};
+    final today = HealthMetrics.dayKey(now), edge = oldestKept(all.keys, now);
+    final first = read.isEmpty ? null : read.reduce((a, b) => a.compareTo(b) <= 0 ? a : b);
+    bool gone(String day) => first != null && day.compareTo(first) >= 0 && day.compareTo(today) <= 0;
     return {
-      for (final e in (all ?? <String, T>{}).entries)
-        if (e.key.compareTo(from) >= 0 && e.key.compareTo(to) < 0) e.key: e.value,
+      for (final e in all.entries)
+        if (e.key.compareTo(edge) >= 0 && !gone(e.key)) e.key: e.value,
     };
+  }
+
+  static String oldestKept(Iterable<String> days, DateTime now) {
+    final last = days.fold('', (a, b) => a.compareTo(b) >= 0 ? a : b);
+    final newest = last.compareTo(HealthMetrics.dayKey(now)) < 0 ? DateTime.tryParse(last) : null;
+    return HealthMetrics.dayKey(shiftDays(newest ?? now, -healthKept));
   }
 
   final Map<HealthMetric, List<List<double>>> _rows = {};
@@ -1232,7 +1281,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       HealthMetric.restingHr => await HealthMetrics.readKey('restingNow', from, to),
       _ => _rows.remove(m),
     };
-    return rows != null && keepReadings(m, HealthMetrics.readingsOf(rows), from);
+    return rows != null && healthShown.contains(m) && keepReadings(m, HealthMetrics.readingsOf(rows), from);
   }
 
   bool keepReadings(HealthMetric m, List<VitalReading> own, DateTime from) {

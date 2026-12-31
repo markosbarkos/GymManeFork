@@ -482,10 +482,19 @@ void main() {
 
   group('un año de historia', () {
     test('los días que ya no se leen se guardan hasta un año', () {
-      final from = DateTime.now().subtract(const Duration(days: HealthState.healthDays - 1));
+      final now = DateTime.now();
       final days = {key(400): [91.0], key(200): [94.0], key(40): [95.0], key(3): [80.0]};
-      expect(HealthState.olderDays(days, from), {key(200): [94.0], key(40): [95.0]});
-      expect(HealthState.olderDays<List<double>>(null, from), isEmpty);
+      expect(HealthState.keptDays(days, [key(0), key(29)], now), {key(200): [94.0], key(40): [95.0]});
+      expect(HealthState.keptDays<List<double>>(null, const [], now), isEmpty);
+    });
+
+    test('QA-105 a phone with an empty or wrong history keeps the days that were saved', () {
+      final now = DateTime.now();
+      final days = {for (var i = 0; i < 365; i++) key(i): [90.0]};
+      expect(HealthState.keptDays(days, const [], now), hasLength(365));
+      expect(HealthState.keptDays(days, [key(0)], now), hasLength(364));
+      expect(HealthState.keptDays(days, const [], shiftDays(now, 900)), hasLength(365));
+      expect(HealthState.keptDays(days, const [], shiftDays(now, -900)), hasLength(365));
     });
 
     test('las noches viejas siguen ahí y la primera del mes no se queda a medias', () {

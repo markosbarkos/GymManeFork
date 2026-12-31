@@ -7,6 +7,7 @@ import 'package:gymmane/services/alarm_store.dart';
 import 'package:gymmane/services/backup_zip.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/media_store.dart';
+import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
 
 void main() {
@@ -15,6 +16,7 @@ void main() {
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final disk = <String, Object>{};
   late Directory dir;
+  ProgressReminder.instance.enabled = false;
   var fail = false;
   var throws = false;
 
@@ -89,6 +91,109 @@ void main() {
     expect(fit.alarmSoundName, 'Before');
     expect(File(fit.alarmSoundPath!).readAsBytesSync(), [3, 4]);
     expect(Directory('${dir.path}/alarm').listSync(), hasLength(1));
+  });
+
+  void restart() => fit.loadFromStore(jsonDecode(disk['flutter.gymmane_v1'] as String) as Map<String, dynamic>);
+
+  Future<String> source(int byte) async => (await File('${dir.path}/source.png').writeAsBytes([byte])).path;
+
+  for (final refused in [false, true]) {
+    test('QA-100 a photo leaves the disk only when the change is saved (refused $refused)', () async {
+      final day = DateTime(2026, 5, 5);
+      await fit.attachExerciseMedia('bench', await source(1));
+      await fit.addMoment(await source(2));
+      await fit.attachShot(day, 'front', await source(3));
+      fit.setAlarmSound((await AlarmStore.importSound(await source(4)))!, 'Old');
+      final photo = (await MediaStore.importFor('food', await source(5)))!;
+      final food = fit.saveFood(name: 'Oats', photo: photo);
+      await fit.persistNow();
+      final before = MediaStore.names();
+      expect(before, hasLength(4));
+
+      fail = refused;
+      Future<void> change() async {
+        await fit.attachExerciseMedia('bench', await source(11));
+        fit.deleteMoments([fit.moments.single.file]);
+        await fit.attachShot(day, 'front', await source(13));
+        fit.setAlarmSound((await AlarmStore.importSound(await source(14)))!, 'New');
+        fit.deleteFood(food.id);
+        if (fail) expect(await fit.persistNow(), isFalse);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+
+      await change();
+      restart();
+      expect(MediaStore.names(), containsAll(before));
+      expect(await MediaStore.readBytes(fit.mediaFor('bench')), [1]);
+      expect(await MediaStore.readBytes(fit.moments.single.file), [2]);
+      expect(await MediaStore.readBytes(fit.shots.single.shot('front')!), [3]);
+      expect(fit.alarmSoundName, 'Old');
+      expect(await MediaStore.readBytes(fit.foods.single.photo), [5]);
+
+      fail = false;
+      await change();
+      expect(await fit.persistNow(), isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      restart();
+      expect(await MediaStore.readBytes(fit.mediaFor('bench')), [11]);
+      expect(fit.moments, isEmpty);
+      expect(await MediaStore.readBytes(fit.shots.single.shot('front')!), [13]);
+      expect(fit.alarmSoundName, 'New');
+      expect(MediaStore.names().intersection(before), isEmpty);
+      expect(Directory('${dir.path}/alarm').listSync(), hasLength(1));
+    });
+  }
+
+  test('QA-100 Delete everything keeps the files until it is saved', () async {
+    await fit.addMoment(await source(1));
+    fit.setAlarmSound((await AlarmStore.importSound(await source(2)))!, 'Mine');
+    await fit.setBgPhoto(await source(3));
+    await fit.persistNow();
+    fail = true;
+    fit.resetAllData();
+    expect(await fit.persistNow(), isFalse);
+    restart();
+    expect(await MediaStore.readBytes(fit.moments.single.file), [1]);
+    expect(await MediaStore.readBytes(fit.bgPhoto!), [3]);
+    expect(fit.alarmSoundName, 'Mine');
+    fail = false;
+    fit.resetAllData();
+    expect(await fit.persistNow(), isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(MediaStore.names(), isEmpty);
+    expect(Directory('${dir.path}/alarm').listSync(), isEmpty);
+    expect((fit.alarmSound, fit.alarmSoundName, fit.bgPattern), (null, null, 'dots'));
+  });
+
+  test('QA-101 a backup made while photos come and go holds exactly the moment it began', () async {
+    for (var i = 0; i < 6; i++) {
+      await fit.addMoment(await source(i));
+      await fit.attachExerciseMedia('e$i', await source(i));
+    }
+    final making = buildBackupZip();
+    for (var i = 0; i < 6; i++) {
+      await Future<void>.delayed(Duration.zero);
+      await fit.attachExerciseMedia('later$i', await source(40));
+      fit.deleteMoments([fit.moments.first.file]);
+      fit.toggleFavorite('later$i');
+    }
+    final zip = await making;
+    expect(MediaStore.names(), hasLength(12), reason: 'the photos taken out are gone once the copy is ready');
+    fit.resetAllData();
+    expect(await restoreBackupZip(zip), isTrue);
+    expect([for (final m in fit.moments) (await MediaStore.readBytes(m.file))!.single], [0, 1, 2, 3, 4, 5]);
+    expect(fit.exerciseMedia.keys, {for (var i = 0; i < 6; i++) 'e$i'});
+    expect(fit.favorites, isEmpty);
+  });
+
+  test('QA-101 two progress photos of the same day and side both stay in the backup', () async {
+    await fit.attachShot(DateTime(2026, 5, 5), 'front', await source(1));
+    await fit.attachShot(DateTime(2026, 5, 6), 'front', await source(2));
+    final data = localSyncState();
+    (data['shots'][1] as Map)['d'] = data['shots'][0]['d'];
+    expect(fit.tryApplyBackup(data), isTrue);
+    expect(await restoreBackupZip(await buildBackupZip()), isTrue);
+    expect({for (final s in fit.shots) (await MediaStore.readBytes(s.shot('front')!))!.single}, {1, 2});
   });
 
   for (final error in [false, true]) {

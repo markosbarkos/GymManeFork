@@ -10,6 +10,7 @@ mixin StepsState on FitCore, XiaomiState {
   final Set<String> stepsBandDays = {};
   bool stepsWaiting = false;
   Future<void>? _stepsRunning;
+  DateTime? _stepsRead;
 
   static String _sk(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -85,6 +86,7 @@ mixin StepsState on FitCore, XiaomiState {
       ..clear()
       ..addAll([for (final k in (j?['band'] as List?) ?? const []) if (k is String) k]);
     stepsWaiting = false;
+    _stepsRead = stepsByDay.isEmpty ? null : DateTime.tryParse(stepsByDay.keys.reduce((a, b) => a.compareTo(b) >= 0 ? a : b));
   }
 
   Map<String, dynamic> stepsJson() => {
@@ -109,18 +111,20 @@ mixin StepsState on FitCore, XiaomiState {
     }
     final today = todayDate();
     final quick = only != null && stepsBandDays.contains(_sk(today));
-    final days = quick
-        ? only
-        : stepsBandDays.isNotEmpty || only != null
-            ? stepsWeekDays
-            : [for (var i = _readDays - 1; i >= 0; i--) shiftDays(today, -i)];
+    final read = _stepsRead;
+    final reach = stepsBandDays.isEmpty && only == null
+        ? _readDays
+        : read == null ? 7 : (daysBetween(read, today) + 1).clamp(7, _readDays);
+    final days = quick ? only : [for (var i = reach - 1; i >= 0; i--) shiftDays(today, -i)];
     final band = await HealthSteps.read(days, band: true);
     if (quick && (band?[today] ?? 0) == 0) return;
     final all = await HealthSteps.read(days);
+    if (!stepsOn) return;
     if (band == null && all == null) {
       if (changed) notifyListeners();
       return;
     }
+    if (band != null && all != null && !quick && identical(read, _stepsRead)) _stepsRead = today;
     final picked = pickSteps(today, band ?? const {}, all ?? const {});
     final waiting = picked.waiting && (!xiaomiOn || (xiaomi.steps[_sk(today)] ?? 0) == 0);
     var dirty = stepsWaiting != waiting;
@@ -136,7 +140,7 @@ mixin StepsState on FitCore, XiaomiState {
       fromBand ? stepsBandDays.add(key) : stepsBandDays.remove(key);
       dirty = true;
     });
-    final oldest = _sk(shiftDays(today, -HealthState.healthKept));
+    final oldest = HealthState.oldestKept(stepsByDay.keys, today);
     final before = stepsByDay.length;
     stepsByDay.removeWhere((k, _) => k.compareTo(oldest) < 0);
     stepsBandDays.removeWhere((k) => k.compareTo(oldest) < 0);

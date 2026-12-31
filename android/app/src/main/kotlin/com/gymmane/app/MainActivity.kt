@@ -64,6 +64,8 @@ class MainActivity : FlutterActivity() {
 
     override fun shouldDestroyEngineWithHost(): Boolean = !keepEngine
 
+    override fun shouldHandleDeeplinking(): Boolean = false
+
     override fun getFlutterShellArgs(): FlutterShellArgs {
         val args = super.getFlutterShellArgs()
         GraphicsMode.starting(this)
@@ -379,7 +381,13 @@ class MainActivity : FlutterActivity() {
         WatchLinkBridge.detach()
         HealthBridge.channel = null
         keepEngine = LiveNotifier.anyActive
-        if (keepEngine) kept = flutterEngine else LiveNotifier.all.forEach { it.dart = null }
+        if (keepEngine) {
+            kept = flutterEngine
+        } else {
+            LiveNotifier.all.forEach { it.dart = null }
+            ShakeBridge.detach(this)
+            StrapBridge.detach()
+        }
         if (isFinishing) WearOngoing.stop(this)
         super.cleanUpFlutterEngine(flutterEngine)
     }

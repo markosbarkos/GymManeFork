@@ -37,6 +37,7 @@ void main() {
   });
 
   tearDown(() async {
+    await MediaStore.clearAll();
     MediaStore.directory = null;
     if (tmp.existsSync()) await tmp.delete(recursive: true);
   });

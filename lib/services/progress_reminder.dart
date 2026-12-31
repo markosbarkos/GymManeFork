@@ -17,6 +17,8 @@ class ProgressReminder {
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool enabled = true;
+  int _photoTurn = 0;
+  int _fastTurn = 0;
 
   AndroidNotificationDetails get _android => AndroidNotificationDetails(
         NotifSound.channelOf('progress_photo', SoundGroup.other),
@@ -37,22 +39,25 @@ class ProgressReminder {
 
   Future<void> scheduleFor(DateTime day, int intervalDays) async {
     if (!enabled) return;
-    await cancel();
-    if (intervalDays <= 0) return;
+    final turn = ++_photoTurn;
+    await _drop(const [_id, _tapeId]);
+    if (intervalDays <= 0 || turn != _photoTurn) return;
 
     try {
       final when = atLocal(DateTime(day.year, day.month, day.day, 10));
       if (!when.isAfter(tz.TZDateTime.now(tz.local))) return;
+      final mode = await reminderMode(_plugin);
+      if (turn != _photoTurn) return;
       await _plugin.zonedSchedule(
         id: _id,
         title: t.notifPhotoTitle,
         body: t.notifPhotoBody(intervalDays),
         scheduledDate: when,
         notificationDetails: NotificationDetails(android: _android, iOS: _darwin),
-        androidScheduleMode: await reminderMode(_plugin),
+        androidScheduleMode: mode,
       );
     } catch (e) {
-      debugPrint('Could not schedule the photo reminder: $e');
+      debugPrint('Could not schedule the photo reminder: ${e.runtimeType}');
     }
   }
 
@@ -93,7 +98,9 @@ class ProgressReminder {
 
   Future<void> showFast(DateTime start, DateTime end) async {
     if (!enabled) return;
-    await cancelFast();
+    final turn = ++_fastTurn;
+    await _drop(const [_fastId, _fastDoneId]);
+    if (turn != _fastTurn) return;
     try {
       if (end.isAfter(DateTime.now())) {
         await _plugin.show(
@@ -104,17 +111,19 @@ class ProgressReminder {
               android: _liveAndroid('fasting_live', t.notifFastLiveChannel, t.notifFastLiveChannelWhy,
                   when: end, countDown: true)),
         );
+        final mode = await reminderMode(_plugin);
+        if (turn != _fastTurn) return;
         await _plugin.zonedSchedule(
           id: _fastDoneId,
           title: t.notifFastDoneTitle,
           body: t.notifFastDoneBody(end.difference(start).inHours),
           scheduledDate: tz.TZDateTime.from(end, tz.local),
           notificationDetails: NotificationDetails(android: _fastDoneAndroid, iOS: _darwin),
-          androidScheduleMode: await reminderMode(_plugin),
+          androidScheduleMode: mode,
         );
       }
     } catch (e) {
-      debugPrint('Could not schedule the fasting alert: $e');
+      debugPrint('Could not schedule the fasting alert: ${e.runtimeType}');
     }
   }
 
@@ -139,7 +148,7 @@ class ProgressReminder {
                 when: clock.countFrom)),
       );
     } catch (e) {
-      debugPrint('Could not show the recovery alert: $e');
+      debugPrint('Could not show the recovery alert: ${e.runtimeType}');
     }
   }
 
@@ -152,9 +161,15 @@ class ProgressReminder {
 
   Future<void> cancelFast() async {
     if (!enabled) return;
+    _fastTurn++;
+    await _drop(const [_fastId, _fastDoneId]);
+  }
+
+  Future<void> _drop(List<int> ids) async {
     try {
-      await _plugin.cancel(id: _fastId);
-      await _plugin.cancel(id: _fastDoneId);
+      for (final id in ids) {
+        await _plugin.cancel(id: id);
+      }
     } catch (_) {}
   }
 
@@ -169,9 +184,7 @@ class ProgressReminder {
 
   Future<void> cancel() async {
     if (!enabled) return;
-    try {
-      await _plugin.cancel(id: _id);
-      await _plugin.cancel(id: _tapeId);
-    } catch (_) {}
+    _photoTurn++;
+    await _drop(const [_id, _tapeId]);
   }
 }

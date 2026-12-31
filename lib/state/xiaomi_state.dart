@@ -26,10 +26,19 @@ mixin XiaomiState on FitCore {
 
   void loadXiaomi(Map<String, dynamic>? j) {
     xiaomi.load(j);
-    xiaomiOn = _xiaomiSync != null || j?['on'] == true;
-    xiaomiAgain = xiaomiOn && j?['again'] == true;
+    if (_xiaomiSync case final sync?) _restartXiaomi(sync);
+    final user = _xiaomiSync?.cloud.keys.userId;
+    if (user != null) _ownXiaomi(user, other: xiaomi.owner.isNotEmpty && xiaomi.owner != XiaomiCloud.ownerOf(user));
+    xiaomiOn = user != null || j?['on'] == true;
+    if (user == null) xiaomiAgain = xiaomiOn && j?['again'] == true;
     final device = j?['device'];
     _xiaomiDevice = device is String && RegExp(r'^wb_[0-9a-f]{32}$').hasMatch(device) ? device : '';
+  }
+
+  void _restartXiaomi(XiaomiSync sync) {
+    sync.stopped = true;
+    _xiaomiSync = XiaomiSync(sync.cloud, xiaomi);
+    _xiaomiRunning?.whenComplete(() => refreshXiaomi(force: true));
   }
 
   Map<String, dynamic>? get xiaomiJson {
@@ -186,7 +195,7 @@ mixin XiaomiState on FitCore {
     if (sync == null && xiaomiOn && !xiaomiAgain && onAndroid) return startXiaomi();
     if (sync == null || xiaomiAgain) return Future.value();
     final tried = _xiaomiTried;
-    if (!force && tried != null && DateTime.now().difference(tried) < _rest) return Future.value();
+    if (!force && tried != null && DateTime.now().difference(tried).abs() < _rest) return Future.value();
     return _xiaomiRunning ??= _pullXiaomi(sync, force: force).whenComplete(() => _xiaomiRunning = null);
   }
 
@@ -220,7 +229,7 @@ mixin XiaomiState on FitCore {
   void refreshXiaomiSoon() {
     if (_xiaomiSync == null || xiaomiAgain || (_xiaomiSoon?.isActive ?? false)) return;
     final tried = _xiaomiTried;
-    final left = tried == null ? Duration.zero : _soonAgain - DateTime.now().difference(tried);
+    final left = tried == null ? Duration.zero : _soonAgain - DateTime.now().difference(tried).abs();
     _xiaomiSoon = Timer(left > _upload ? left : _upload, () => refreshXiaomi(force: true));
   }
 

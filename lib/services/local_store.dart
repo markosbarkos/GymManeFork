@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -17,7 +18,10 @@ class Store {
   Future<void> init() async {
     final person = ServerLink.person;
     if (_prefs == null && person != null) SharedPreferences.setPrefix('flutter.$person.');
-    _prefs ??= await SharedPreferences.getInstance();
+    if (_prefs == null) {
+      _prefs = await SharedPreferences.getInstance();
+      _saved = _sent = _prefs?.getString(_key) ?? '';
+    }
     if (kIsWeb) await ServerLink.instance.connect();
   }
 
@@ -53,6 +57,10 @@ class Store {
     if (raw.isNotEmpty) _prefs?.setString('${_key}_aside', raw);
   }
 
+  Future<void> dropAside() async {
+    if (aside != null) await _prefs?.remove('${_key}_aside');
+  }
+
   String? note(String key) => _prefs?.getString('gm_$key');
 
   Future<void> setNote(String key, String value) async {
@@ -64,8 +72,62 @@ class Store {
     }
   }
 
+  String _saved = '';
+  String _sent = '';
+  final Map<String, Future<void> Function()> _leaving = {};
+  Future<void>? _sweeping;
+  int _readers = 0;
+
+  @visibleForTesting
+  int get leaving => _leaving.length;
+
+  Future<T> keepFiles<T>(Future<T> Function() work) async {
+    _readers++;
+    try {
+      return await work();
+    } finally {
+      _readers--;
+      await _sweep();
+    }
+  }
+
+  Future<void> release(String file, Future<void> Function() delete) {
+    _leaving[file] = delete;
+    return _sweeping ??= Future.microtask(_sweep).whenComplete(() => _sweeping = null);
+  }
+
+  Future<void> _sweep() async {
+    if (_leaving.isEmpty || _readers > 0) return;
+    await Future.wait([for (final file in unnamed({..._leaving.keys})) _leaving.remove(file)!()]);
+  }
+
+  String get saved => _saved;
+
+  Set<String> unnamed(Set<String> files, {String also = ''}) => files
+      .difference(_namedIn(_saved, files))
+      .difference(_namedIn(also, files))
+      .difference(identical(_saved, _sent) ? const {} : _namedIn(_sent, files))
+      .difference(_namedIn(aside ?? '', files));
+
+  static Set<String> _namedIn(String text, Set<String> files) {
+    final lengths = {for (final f in files) f.length};
+    final out = <String>{};
+    var at = text.indexOf('"');
+    while (at >= 0) {
+      final next = text.indexOf('"', at + 1);
+      if (next < 0) break;
+      if (lengths.contains(next - at - 1)) {
+        final name = text.substring(at + 1, next);
+        if (files.contains(name)) out.add(name);
+      }
+      at = next;
+    }
+    return out;
+  }
+
   Future<bool> save(Map<String, dynamic> data, {Map<String, String> raw = const {}}) async {
     try {
+      final waiting = {..._leaving.keys};
       var text = encode(data);
       for (final e in raw.entries) {
         text = text.replaceFirst(jsonEncode(rawMark(e.key)), e.value);
@@ -75,8 +137,14 @@ class Store {
         link.push(text);
         return true;
       }
+      _sent = text;
       final saved = await _prefs?.setString(_key, text) ?? false;
       troubled.value = !saved;
+      if (saved) {
+        _saved = text;
+        unawaited(_sweep());
+        if (_readers == 0 && identical(_saved, _sent)) waiting.forEach(_leaving.remove);
+      }
       return saved;
     } catch (e) {
       debugPrint('Store.save failed: ${e.runtimeType}');
@@ -110,7 +178,7 @@ class Store {
         'date,exercise,muscle,set,reps,weight_kg,volume_kg,est_1rm_kg,distance_km,duration_s,set_type,rpe,rir,note\n');
     final ordered = [...sessions]..sort((a, b) => a.date.compareTo(b.date));
     for (final s in ordered) {
-      final day = s.date.toIso8601String().split('T').first;
+      final day = s.dayKey.toIso8601String().split('T').first;
       for (final e in s.exercises) {
         for (var i = 0; i < e.sets.length; i++) {
           final st = e.sets[i];

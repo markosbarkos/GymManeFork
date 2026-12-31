@@ -68,6 +68,11 @@ object StrapBridge {
         }
     }
 
+    fun detach() {
+        stop()
+        channel = null
+    }
+
     fun onPermissionResult(requestCode: Int, grantResults: IntArray): Boolean {
         if (requestCode != PERMISSION_CODE) return false
         pendingPermission?.success(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)

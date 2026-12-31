@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'local_store.dart';
 import 'server/server_link.dart';
 
 class MediaStore {
@@ -43,29 +44,32 @@ class MediaStore {
       final bytes = await ServerLink.instance.fetchBytes(srcPath);
       return bytes == null ? null : saveBytes(exerciseId, extOf(srcPath), bytes);
     }
+    return _keep(_newName(exerciseId, extOf(srcPath)), (to) => File(srcPath).copy(to.path));
+  }
+
+  static const _part = '.part';
+
+  static Future<String?> _keep(String base, Future<void> Function(File to) write) async {
     if (_dir == null) return null;
+    final part = File('$_dir/$base$_part');
     try {
-      final base = _newName(exerciseId, extOf(srcPath));
-      await File(srcPath).copy('$_dir/$base');
+      await write(part);
+      await part.rename('$_dir/$base');
       return base;
     } catch (_) {
+      await _erase(part);
       return null;
     }
   }
+
+  static Future<void> _erase(File f) => f.delete().then<void>((_) {}, onError: (_) {});
 
   static Future<String?> saveBytes(String exerciseId, String ext, Uint8List bytes) async {
     if (remote) {
       final base = _newName(exerciseId, ext);
       return await ServerLink.instance.putMedia(base, bytes) ? base : null;
     }
-    if (_dir == null) return null;
-    try {
-      final base = _newName(exerciseId, ext);
-      await File('$_dir/$base').writeAsBytes(bytes, flush: true);
-      return base;
-    } catch (_) {
-      return null;
-    }
+    return _keep(_newName(exerciseId, ext), (to) => to.writeAsBytes(bytes, flush: true));
   }
 
   static final RegExp _plainName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,160}$');
@@ -73,15 +77,8 @@ class MediaStore {
   static Future<String?> saveNamed(String base, Uint8List bytes) async {
     if (!_plainName.hasMatch(base) || base.contains('..')) return null;
     if (remote) return await ServerLink.instance.putMedia(base, bytes) ? base : null;
-    if (_dir == null) return null;
-    try {
-      final file = File('$_dir/$base');
-      if (await file.exists()) return null;
-      await file.writeAsBytes(bytes, flush: true);
-      return base;
-    } catch (_) {
-      return null;
-    }
+    if (_dir == null || File('$_dir/$base').existsSync()) return null;
+    return _keep(base, (to) => to.writeAsBytes(bytes, flush: true));
   }
 
   static Future<Uint8List?> readBytes(String basename) async {
@@ -99,13 +96,13 @@ class MediaStore {
   static Future<void> delete(String basename) async {
     if (remote && basename.isNotEmpty) return ServerLink.instance.deleteMedia(basename);
     if (_dir == null || !_inside(basename)) return;
-    try {
-      final f = File('$_dir/$basename');
-      if (await f.exists()) await f.delete();
-    } catch (_) {}
+    final f = File('$_dir/$basename');
+    await Store.instance.release(basename, () => _erase(f));
   }
 
-  static Set<String> names() {
+  static Future<void> deleteAll(Iterable<String> names) => Future.wait([for (final name in names) delete(name)]);
+
+  static Set<String> _all() {
     if (_dir == null) return {};
     try {
       return {
@@ -117,14 +114,25 @@ class MediaStore {
     }
   }
 
-  static Future<void> clearAll() async {
-    if (_dir == null) return;
-    try {
-      for (final f in Directory(_dir!).listSync()) {
-        if (f is File) await f.delete();
-      }
-    } catch (_) {}
+  static Set<String> names() => {
+        for (final name in _all())
+          if (!name.endsWith(_part)) name,
+      };
+
+  static Future<void> dropStray({Duration older = const Duration(days: 1), Duration wait = Duration.zero}) async {
+    final before = Store.instance.saved;
+    if (before.isEmpty) return;
+    await Future<void>.delayed(wait);
+    final edge = DateTime.now().subtract(older);
+    for (final name in Store.instance.unnamed(_all(), also: before)) {
+      final f = File('$_dir/$name');
+      try {
+        if ((await f.lastModified()).isBefore(edge)) await _erase(f);
+      } catch (_) {}
+    }
   }
+
+  static Future<void> clearAll() => deleteAll(_all());
 
   static int _seq = 0;
 

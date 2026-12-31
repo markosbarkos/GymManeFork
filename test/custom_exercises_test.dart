@@ -67,6 +67,25 @@ void main() {
       fit.mergeExerciseInto(mine, bench);
       expect(fit.sessions.single.exercises.map((e) => e.id), [bench, bench]);
     });
+
+    test('QA-109e joining keeps the band numbers and the body weight of that day', () {
+      final mine = fit.addCustomExercise(name: 'My pull', primary: 'back', equipment: 'Bodyweight');
+      final pullUp = idOf('Pull-up');
+      fit.bodyweight.addAll([
+        BodyweightEntry(DateTime.now().subtract(const Duration(days: 90)), 90),
+        BodyweightEntry(DateTime.now().subtract(const Duration(days: 1)), 70),
+      ]);
+      fit.sessions.add(day(60, [
+        LoggedExercise(mine, 'My pull', 'back', [LoggedSet(10, 0)], kcal: 40, heart: 121, peak: 150, oxygen: 97),
+      ]));
+      fit.mergeExerciseInto(mine, pullUp);
+      final e = fit.sessions.single.exercises.single;
+      expect((e.id, e.kcal, e.heart, e.peak, e.oxygen), (pullUp, 40, 121, 150, 97));
+      expect(e.volume, closeTo(900, .01), reason: '10 reps with the 90 kg of that day');
+      final before = e.volume;
+      fit.loadFromStore();
+      expect(fit.sessions.single.exercises.single.volume, before);
+    });
   });
 
   group('your own exercises', () {

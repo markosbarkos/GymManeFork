@@ -389,7 +389,9 @@ mixin LibraryState on FitCore {
           s.exercises.firstWhere((e) => e.id == toId).sets.addAll(from.sets);
           s.exercises.removeAt(i);
         } else {
-          s.exercises[i] = LoggedExercise(to.id, to.name, to.primary, from.sets, incline: from.incline, kcal: from.kcal);
+          s.exercises[i] = LoggedExercise(to.id, to.name, to.primary, from.sets,
+              incline: from.incline, kcal: from.kcal, heart: from.heart, peak: from.peak, oxygen: from.oxygen)
+            ..on = from.on;
         }
       }
     }
@@ -419,9 +421,9 @@ mixin LibraryState on FitCore {
     final base = await MediaStore.importFor(id, srcPath);
     if (base == null) return;
     final old = mediaFor(id);
-    if (old.isNotEmpty && old != base) await MediaStore.delete(old);
     exerciseMedia[id] = base;
     videoMarks.remove(id);
+    if (old.isNotEmpty) MediaStore.delete(old);
     _persist();
     notifyListeners();
   }

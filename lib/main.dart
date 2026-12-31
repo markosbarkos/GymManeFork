@@ -78,6 +78,7 @@ Future<void> main() async {
   runApp(const GymManeApp());
 
   GraphicsMode.watchFirstFrame();
+  if (!fit.dataLost) unawaited(MediaStore.dropStray(wait: const Duration(seconds: 20)));
 }
 
 @pragma('vm:entry-point')
