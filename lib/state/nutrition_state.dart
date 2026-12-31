@@ -491,11 +491,15 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     notifyListeners();
   }
 
-  String amountOf(FoodEntry e) => !e.liquid && exactGrams(e.foodId)
-      ? '${e.shownGrams.round()} g'
-      : e.cooked > 0
-          ? amountLabel(e.shownGrams, e.liquid)
-          : FoodMeasure.of(e.foodId, e.totalGrams) ?? amountLabel(e.totalGrams, e.liquid);
+  String amountOf(FoodEntry e) {
+    final grams = e.shownGrams, tenth = (grams * 10).round() / 10;
+    final small = grams < 10 && tenth > 0 && tenth != tenth.roundToDouble() ? '${fmt(tenth)} ${e.liquid ? 'ml' : 'g'}' : null;
+    return !e.liquid && exactGrams(e.foodId)
+        ? small ?? '${grams.round()} g'
+        : (e.cooked > 0 ? null : FoodMeasure.of(e.foodId, grams)) ??
+            (isLb ? null : small) ??
+            amountLabel(grams, e.liquid);
+  }
 
   String servingLabel(FoodEntry e) {
     if (e.grams > 0) {

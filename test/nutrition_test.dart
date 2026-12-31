@@ -1472,6 +1472,16 @@ void main() {
     expect([for (final f in fit.favoriteFoodItems) f.id], before);
   });
 
+  test('QA-179d a small amount is shown as it was typed', () {
+    String shown(String slug, double grams) =>
+        fit.amountOf(fit.entryFor(FoodLibrary.byId('a:$slug')!.item, servings: grams / 100));
+    expect([for (final g in [2.5, 0.5, 7.0, 9.96, 12.5, 150.4]) shown('chicken-breast', g)],
+        ['2.5 g', '0.5 g', '7 g', '10 g', '13 g', '150 g']);
+    expect(shown('2-milk', 7.5), '7.5 ml');
+    fit.setExactGrams('a:chicken-breast', true);
+    expect(shown('chicken-breast', 2.5), '2.5 g');
+  });
+
   test('QA-174 an archived plan that gets days is in use again', () {
     final a = fit.createMealPlan(name: 'A'), b = fit.createMealPlan(name: 'B');
     fit.setPlanArchived(a.id, true);
