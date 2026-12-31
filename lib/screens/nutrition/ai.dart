@@ -297,7 +297,10 @@ class _MealAiSheetState extends State<_MealAiSheet> with PasteBack {
     } else {
       final shot = _shot;
       final photo = shot == null ? null : await MediaStore.saveBytes('recipe', 'jpg', shot);
-      if (!mounted) return;
+      if (!mounted || ModalRoute.of(context)?.isCurrent == false) {
+        if (photo != null) await MediaStore.delete(photo);
+        return;
+      }
       fit.saveRecipe(name, [for (final d in chosen) d.entry],
           photo: photo ?? '', steps: o.steps[widget.meal] ?? const [], minutes: o.minutes);
     }

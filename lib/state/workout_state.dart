@@ -1126,7 +1126,9 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       _runningSince = null;
       _sessionTimer?.cancel();
       _restTimer?.cancel();
-      RestAlarm.instance.cancel();
+      RestAlarm.instance
+        ..cancel()
+        ..stopSound();
       if (s != null) {
         s.restFrozen = s.restRemaining;
         s.restEndsAt = null;
@@ -2251,7 +2253,9 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     _advanceTimer?.cancel();
     _sessionTimer?.cancel();
     _restTimer?.cancel();
-    RestAlarm.instance.cancel();
+    RestAlarm.instance
+      ..cancel()
+      ..stopSound();
     VoiceCoach.stop();
     final s = session!;
     final done = <SessionSet>[];
@@ -3097,7 +3101,9 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     _advanceTimer?.cancel();
     _sessionTimer?.cancel();
     _restTimer?.cancel();
-    RestAlarm.instance.cancel();
+    RestAlarm.instance
+      ..cancel()
+      ..stopSound();
     VoiceCoach.stop();
     _runningSince = null;
     _elapsedBefore = 0;

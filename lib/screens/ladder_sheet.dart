@@ -266,5 +266,5 @@ Future<Exercise?> _pickStep(BuildContext context, Exercise base, List<String> ta
         );
       }),
     ),
-  );
+  ).whenComplete(() => Future<void>.delayed(const Duration(milliseconds: 600), search.dispose));
 }

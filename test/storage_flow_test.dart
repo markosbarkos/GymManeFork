@@ -478,6 +478,23 @@ void main() {
     }
   });
 
+  test('a meal deleted right before the app closes also goes in Health Connect', () async {
+    rig.granted.add('writeNutrition');
+    await fit.setHcFood(true);
+    final food = fit.saveFood(name: 'Oats', grams: 100, macros: const Macros(kcal: 380));
+    fit.logFood(food, servings: 1);
+    await fit.persistNow();
+    await fit.syncFoodToHealth();
+    expect(rig.foods, hasLength(1));
+    fit.removeEntry(fit.foodLog.single.id);
+    await fit.persistNow();
+    final reopened = FitState()..loadFromStore(rig.saved);
+    await reopened.syncFoodToHealth();
+    expect(rig.foods, isEmpty);
+    expect(rig.disk['flutter.gm_foodLeft'], '');
+    reopened.dispose();
+  });
+
   test('QA-109l a deleted band workout does not return through the other source', () async {
     final at = day(1).add(const Duration(hours: 9));
     rig.granted.add('workouts');

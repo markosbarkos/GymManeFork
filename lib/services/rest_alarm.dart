@@ -117,6 +117,7 @@ class RestAlarm {
   bool _ready = false;
   bool _permissionAsked = false;
   int _generation = 0;
+  int _ring = 0;
 
   Future<void> init() async {
     if (_ready) return;
@@ -247,6 +248,7 @@ class RestAlarm {
   }
 
   Future<void> fireNow() async {
+    final ring = ++_ring;
     final visible = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     final custom = customSoundPath?.isNotEmpty ?? false;
     if (_ready && !visible && !custom && onAndroid) {
@@ -278,24 +280,26 @@ class RestAlarm {
     final player = _player;
     if (player == null) return;
     try {
-      await _sound(player);
+      await _sound(player, ring);
     } catch (e) {
       debugPrint('Could not play the alert: $e');
     }
   }
 
   Future<void> preview() async {
+    final ring = ++_ring;
     final player = _player;
     if (player == null) return;
     try {
-      await _sound(player);
+      await _sound(player, ring);
     } catch (e) {
       debugPrint('Could not play the preview: $e');
     }
   }
 
-  Future<void> _sound(AudioPlayer player) async {
+  Future<void> _sound(AudioPlayer player, int ring) async {
     await _applyAudioContext();
+    if (ring != _ring) return;
     await player.stop();
     final warm = _warm;
     if (_phones && warm != null) {
@@ -305,6 +309,7 @@ class RestAlarm {
         await Future<void>.delayed(const Duration(milliseconds: 450));
       } catch (_) {}
     }
+    if (ring != _ring) return;
     await player.play(_source, volume: 1.0);
   }
 
@@ -333,6 +338,7 @@ class RestAlarm {
   }
 
   Future<void> stopSound() async {
+    _ring++;
     try {
       await _player?.stop();
     } catch (_) {}

@@ -71,7 +71,8 @@ Future<void> openTrendScreen(
       ranges: ranges,
     ),
     transitionsBuilder: (_, a, _, child) {
-      final curve = CurvedAnimation(parent: a, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+      final leaving = a.status == AnimationStatus.reverse;
+      final curve = a.drive(CurveTween(curve: leaving ? Curves.easeInCubic : Curves.easeOutCubic));
       return FadeTransition(
         opacity: curve,
         child: SlideTransition(

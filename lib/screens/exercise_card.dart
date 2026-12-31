@@ -21,7 +21,27 @@ class _ExerciseCardState extends State<_ExerciseCard> with SingleTickerProviderS
   void initState() {
     super.initState();
     _ticker = createTicker((_) => _beat.value++);
-    if (!fit.calmMotion) _ticker.start();
+  }
+
+  void _run() {
+    final run = ex.art.isNotEmpty &&
+        !fit.hasCustomMedia(ex.id) &&
+        !fit.calmMotion &&
+        !MediaQuery.disableAnimationsOf(context);
+    if (run == _ticker.isActive) return;
+    run ? _ticker.start() : _ticker.stop();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _run();
+  }
+
+  @override
+  void didUpdateWidget(_ExerciseCard old) {
+    super.didUpdateWidget(old);
+    _run();
   }
 
   @override

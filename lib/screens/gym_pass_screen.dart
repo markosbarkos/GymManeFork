@@ -220,7 +220,8 @@ Future<void> showGymPass(BuildContext context, GymPass pass) async {
   fit.useGymPass(pass.id);
   HapticFeedback.lightImpact();
   ScreenAwake.bright(true);
-  ScreenAwake.keepOn(true);
+  final shown = Object();
+  ScreenAwake.hold(shown, true);
   await Navigator.of(context).push(StillPageRoute<void>(
     opaque: false,
     barrierColor: Colors.transparent,
@@ -229,7 +230,7 @@ Future<void> showGymPass(BuildContext context, GymPass pass) async {
     pageBuilder: (_, animation, _) => _PassView(pass: pass, animation: animation),
   ));
   ScreenAwake.bright(false);
-  ScreenAwake.keepOn(fit.screenStaysOn);
+  ScreenAwake.hold(shown, false);
 }
 
 class _PassView extends StatelessWidget {

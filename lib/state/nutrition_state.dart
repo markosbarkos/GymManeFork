@@ -1927,6 +1927,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
   @override
   void afterSave() {
     if (!hcFood) return;
+    _noteFoodLeft();
     _hcFoodTimer?.cancel();
     _hcFoodTimer = Timer(const Duration(seconds: 2), syncFoodToHealth);
   }
@@ -1978,6 +1979,15 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     return (put: put, gone: [for (final id in sent.keys) if (!kept.contains(id)) id]);
   }
 
+  static const _foodNote = 'foodLeft';
+
+  void _noteFoodLeft() {
+    if (readOnly) return;
+    final (:put, :gone) = hcFoodChanges(DateTime.now());
+    final left = [for (final e in put) e.id, ...gone].join(',');
+    if (left != (Store.instance.note(_foodNote) ?? '')) Store.instance.setNote(_foodNote, left);
+  }
+
   Future<void> syncFoodToHealth() async {
     if (!hcFood) return;
     if (_hcFoodBusy) {
@@ -2001,6 +2011,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
       }
     } finally {
       _hcFoodBusy = false;
+      _noteFoodLeft();
     }
   }
 
@@ -2274,6 +2285,11 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
                 if (_hcFoodCounts(e) && !e.at.isAfter(now)) e.id: e.at.isBefore(lately) ? _hcFoodSig(e) : 0,
             }
         : null;
+    if (_hcFoodSent case final sent?) {
+      for (final id in (Store.instance.note(_foodNote) ?? '').split(',')) {
+        if (id.isNotEmpty) sent[id] = 0;
+      }
+    }
     final wGoal = (j?['wGoal'] as num?)?.toDouble() ?? 0;
     weightGoalKg = wGoal.isFinite && wGoal > 0 && wGoal < 500 ? wGoal : 0;
     final aim = j?['wAim'];

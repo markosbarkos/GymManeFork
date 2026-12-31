@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -283,9 +284,8 @@ class _ScrollFadeState extends State<ScrollFade> {
         ),
       ),
     );
-    if (_top == 0 && _bottom == 0) return body;
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
+    return _FadeMask(
+      on: _top != 0 || _bottom != 0,
       shaderCallback: (rect) {
         final height = math.max(rect.height, 1);
         final edge = (_above / height).clamp(0.0, 0.5), end = (_below / height).clamp(0.0, 0.5);
@@ -303,6 +303,45 @@ class _ScrollFadeState extends State<ScrollFade> {
       },
       child: body,
     );
+  }
+}
+
+class _FadeMask extends SingleChildRenderObjectWidget {
+  const _FadeMask({required this.on, required this.shaderCallback, super.child});
+
+  final bool on;
+  final ShaderCallback shaderCallback;
+
+  @override
+  _RenderFadeMask createRenderObject(BuildContext context) => _RenderFadeMask(on, shaderCallback);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderFadeMask render) => render
+    ..on = on
+    ..shaderCallback = shaderCallback;
+}
+
+class _RenderFadeMask extends RenderShaderMask {
+  _RenderFadeMask(this._on, ShaderCallback shaderCallback)
+      : super(shaderCallback: shaderCallback, blendMode: BlendMode.dstIn);
+
+  bool _on;
+
+  set on(bool v) {
+    if (v == _on) return;
+    _on = v;
+    markNeedsCompositingBitsUpdate();
+    markNeedsPaint();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => _on && child != null;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_on) return super.paint(context, offset);
+    layer = null;
+    if (child case final child?) context.paintChild(child, offset);
   }
 }
 

@@ -557,7 +557,6 @@ List<_Phase> _phasesOf(Circuit c) {
 Future<void> startCircuit(BuildContext context, Circuit c) async {
   if (c.steps.isEmpty) return;
   HapticFeedback.mediumImpact();
-  ScreenAwake.keepOn(true);
   await Navigator.of(context).push(PageRouteBuilder<void>(
     transitionDuration: const Duration(milliseconds: 320),
     reverseTransitionDuration: const Duration(milliseconds: 240),
@@ -573,7 +572,6 @@ Future<void> startCircuit(BuildContext context, Circuit c) async {
       );
     },
   ));
-  ScreenAwake.keepOn(fit.screenStaysOn);
 }
 
 class _CircuitPlayer extends StatefulWidget {
@@ -627,12 +625,14 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
   @override
   void initState() {
     super.initState();
+    ScreenAwake.hold(this, true);
     _timer = Timer.periodic(const Duration(milliseconds: 100), (_) => _tick());
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    ScreenAwake.hold(this, false);
     super.dispose();
   }
 
@@ -709,6 +709,7 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
   void _finish() {
     if (_finished) return;
     _timer?.cancel();
+    ScreenAwake.hold(this, false);
     if (_paused) _togglePause();
     final now = DateTime.now(), start = _start.add(Duration(milliseconds: _awayMs));
     final done = [for (final e in _done.entries) (step: _phases[e.key].step, seconds: e.value.seconds, to: e.value.to)];

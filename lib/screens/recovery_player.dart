@@ -364,7 +364,7 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
-    ScreenAwake.keepOn(fit.screenStaysOn);
+    ScreenAwake.hold(this, false);
     super.dispose();
   }
 
@@ -442,7 +442,7 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   void _start() {
     if (_ticker.isActive) return;
     if (_retention) fit.seeRecoveryTip();
-    ScreenAwake.keepOn(true);
+    ScreenAwake.hold(this, true);
     setState(() {
       _elapsed = _raw = _gone = Duration.zero;
       _away = false;
@@ -465,6 +465,7 @@ class _BreathSheetState extends State<_BreathSheet> with SingleTickerProviderSta
   void _end() {
     if (!_ticker.isActive) return;
     _ticker.stop();
+    ScreenAwake.hold(this, false);
     if (_step == _Step.hold) _holds.add(_inStep.inSeconds);
     final sec = _elapsed.inSeconds;
     if (sec >= 30) {

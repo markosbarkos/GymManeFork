@@ -287,7 +287,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
               onTap: () => _count(e.sets[g.set].aim ?? reps),
             )
           else
-            GuideRing(clock: g, look: look, beat: _beat, size: ring),
+            RepaintBoundary(child: GuideRing(clock: g, look: look, beat: _beat, size: ring)),
         ]),
       ),
     );

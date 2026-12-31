@@ -61,6 +61,7 @@ class _GuideArtState extends State<GuideArt> {
   FigureView? _view;
   Duration? _stamp;
   double _seconds = 0;
+  bool _fast = false;
 
   FigureMotion? get _motion => _figures?.motion(widget.ex.art);
 
@@ -69,15 +70,28 @@ class _GuideArtState extends State<GuideArt> {
   @override
   void initState() {
     super.initState();
-    ScreenAwake.smooth(true);
     widget.beat.addListener(_move);
     _figures = Figures.ready;
     if (_figures == null) _load();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _pace();
+  }
+
+  void _pace({bool gone = false}) {
+    final fast = !gone && widget.clock.running && !_still && _motion != null && !fit.hasCustomMedia(widget.ex.id);
+    if (fast == _fast) return;
+    _fast = fast;
+    ScreenAwake.smooth(fast);
+  }
+
+  @override
   void didUpdateWidget(GuideArt old) {
     super.didUpdateWidget(old);
+    _pace();
     if (old.beat != widget.beat) {
       old.beat.removeListener(_move);
       widget.beat.addListener(_move);
@@ -91,7 +105,7 @@ class _GuideArtState extends State<GuideArt> {
 
   @override
   void dispose() {
-    ScreenAwake.smooth(false);
+    _pace(gone: true);
     widget.beat.removeListener(_move);
     _phase.dispose();
     super.dispose();
@@ -102,6 +116,7 @@ class _GuideArtState extends State<GuideArt> {
       final figures = await Figures.load();
       if (!mounted) return;
       setState(() => _figures = figures);
+      _pace();
       _move();
     } catch (_) {}
   }

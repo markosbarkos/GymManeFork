@@ -8,6 +8,8 @@ class ScreenAwake {
 
   static const _channel = MethodChannel('gymmane/screen');
   static bool? _last;
+  static bool _asked = false;
+  static final _holders = <Object>{};
   static bool? _dimmed;
 
   static void onAmbient(void Function(bool on)? listener) {
@@ -69,7 +71,14 @@ class ScreenAwake {
     }
   }
 
-  static Future<void> keepOn(bool on) async {
+  static Future<void> hold(Object who, bool on) {
+    on ? _holders.add(who) : _holders.remove(who);
+    return keepOn(_asked);
+  }
+
+  static Future<void> keepOn(bool asked) async {
+    _asked = asked;
+    final on = asked || _holders.isNotEmpty;
     if (kIsWeb || _last == on) return;
     _last = on;
     try {

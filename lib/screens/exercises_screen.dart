@@ -21,7 +21,7 @@ import '../widgets/exercise_media.dart';
 import '../widgets/glass.dart';
 import '../widgets/look_kit.dart';
 import '../widgets/ui_kit.dart';
-import '../widgets/local_image.dart';
+import '../widgets/file_thumb.dart';
 
 class ExercisesScreen extends StatefulWidget {
   const ExercisesScreen({super.key});
@@ -918,7 +918,7 @@ void showCreateExerciseSheet(BuildContext context,
                                                     style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary)),
                                               ]),
                                             )
-                                          : Center(child: Image(image: localImage(mediaPath!), fit: BoxFit.contain, alignment: Alignment.center)),
+                                          : Center(child: FileThumb(mediaPath!, fit: BoxFit.contain)),
                                     ),
                                     Positioned(
                                       top: 8,
@@ -975,7 +975,7 @@ void showCreateExerciseSheet(BuildContext context,
                           } else if (picture != null && picture != mediaBefore) {
                             await fit.attachExerciseMedia(editing.id, picture);
                           }
-                          if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                          if (sheetCtx.mounted && ModalRoute.of(sheetCtx)?.isCurrent != false) Navigator.pop(sheetCtx);
                           return;
                         }
                         final id = fit.addCustomExercise(
@@ -992,7 +992,7 @@ void showCreateExerciseSheet(BuildContext context,
                         if (mediaPath != null) {
                           await fit.attachExerciseMedia(id, mediaPath!);
                         }
-                        if (!sheetCtx.mounted) return;
+                        if (!sheetCtx.mounted || ModalRoute.of(sheetCtx)?.isCurrent == false) return;
                         Navigator.pop(sheetCtx);
                         if (onCreated != null) {
                           onCreated(id);
@@ -1009,7 +1009,11 @@ void showCreateExerciseSheet(BuildContext context,
         ),
       );
     },
-  );
+  ).whenComplete(() => Future<void>.delayed(const Duration(milliseconds: 600), () {
+        for (final c in [nameCtrl, stepsCtrl, aliasCtrl, nameFocus, scroll]) {
+          c.dispose();
+        }
+      }));
 }
 
 

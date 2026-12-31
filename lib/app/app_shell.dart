@@ -100,7 +100,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   final _snap = SnapshotController();
   final _appKey = GlobalKey();
   final _pageKey = GlobalKey();
-  ui.Image? _blurred;
+  final _soft = ValueNotifier<ui.Image?>(null);
+  ui.Image? get _blurred => _soft.value;
   bool _blurQueued = false;
   bool _changedUnder = false;
   bool _started = false;
@@ -311,7 +312,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     if (p <= 0.001 || !blurEffects) {
       if (_blurred != null) {
         final old = _blurred;
-        _blurred = null;
+        _soft.value = null;
         WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
       }
       return;
@@ -352,7 +353,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         drawn.dispose();
         small.dispose();
         final old = _blurred;
-        setState(() => _blurred = soft);
+        _soft.value = soft;
         old?.dispose();
       } catch (_) {
       } finally {
@@ -367,6 +368,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     _blurAgain?.cancel();
     _snapLater?.cancel();
     _blurred?.dispose();
+    _soft.dispose();
     glassOpen.removeListener(_syncSnap);
     glassShown.removeListener(_syncSnap);
     fit.removeListener(_fitChanged);
@@ -623,9 +625,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
                   clipBehavior: p > 0.001 ? Clip.antiAlias : Clip.none,
                   child: Stack(children: [
                     app!,
-                    if (_blurred != null && blurEffects && p > 0.01)
+                    if (blurEffects && p > 0.01)
                       Positioned.fill(
-                        child: IgnorePointer(child: CustomPaint(painter: _SoftCopy(_blurred!, p))),
+                        child: IgnorePointer(
+                          child: ValueListenableBuilder<ui.Image?>(
+                            valueListenable: _soft,
+                            builder: (_, soft, _) =>
+                                soft == null ? const SizedBox.shrink() : CustomPaint(painter: _SoftCopy(soft, p)),
+                          ),
+                        ),
                       ),
                     if (p > 0.01)
                       Positioned.fill(

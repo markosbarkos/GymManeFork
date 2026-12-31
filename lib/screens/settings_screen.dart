@@ -1579,7 +1579,7 @@ class SettingsScreen extends StatelessWidget {
                 if (context.mounted) _snack(context, t.alarmChangedDefault);
               },
       ),
-    );
+    ).whenComplete(RestAlarm.instance.stopSound);
   }
 
   Future<void> _pickAlarmSound(BuildContext context) async {

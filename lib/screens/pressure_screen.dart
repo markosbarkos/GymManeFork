@@ -83,7 +83,8 @@ Future<void> openPressureScreen(BuildContext context) {
     reverseTransitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (_, _, _) => const PressureScreen(),
     transitionsBuilder: (_, a, _, child) {
-      final curve = CurvedAnimation(parent: a, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+      final leaving = a.status == AnimationStatus.reverse;
+      final curve = a.drive(CurveTween(curve: leaving ? Curves.easeInCubic : Curves.easeOutCubic));
       return FadeTransition(
         opacity: curve,
         child: SlideTransition(
