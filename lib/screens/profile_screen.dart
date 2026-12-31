@@ -82,7 +82,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   }
 
   void _move(PointerMoveEvent e) {
-    if (_opening || e.pointer != _finger || !_scroll.hasClients) return;
+    if (_opening || e.pointer != _finger || !mounted || !_scroll.hasClients) return;
     final dy = e.delta.dy;
     if (!_pulling) {
       if (_scroll.position.pixels > 0.5) {
@@ -111,7 +111,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   }
 
   Future<void> _release(PointerEvent e) async {
-    if (e.pointer != _finger) return;
+    if (e.pointer != _finger || !mounted) return;
     _finger = null;
     if (!_pulling) return;
     _pulling = false;

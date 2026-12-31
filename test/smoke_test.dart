@@ -11,6 +11,7 @@ import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_colors.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/dialogs.dart';
+import 'package:gymmane/widgets/entrance.dart';
 import 'package:gymmane/widgets/gym_pass_card.dart';
 import 'package:gymmane/widgets/share_cards.dart';
 import 'package:gymmane/widgets/sheet_page.dart';
@@ -167,6 +168,19 @@ void main() {
         final small = find.ancestor(of: find.text('General').last, matching: find.byType(Opacity)).first;
         expect(tester.widget<Opacity>(small).opacity, page.maxScrollExtent == 0 ? 0 : 1, reason: '$n rows, slivers $slivers');
       }
+    }
+  });
+
+  testWidgets('QA-199c a number that turns into a word while it rolls in stays readable', (tester) async {
+    for (final next in ['Mild', '—', '']) {
+      for (final text in ['133', next, '86']) {
+        await tester.pumpWidget(MaterialApp(home: RollIn(text, style: const TextStyle(fontSize: 20))));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.takeException(), isNull, reason: 'to "$next"');
+      }
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.bySemanticsLabel('86'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     }
   });
 

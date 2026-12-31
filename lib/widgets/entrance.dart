@@ -154,8 +154,9 @@ class _RollInState extends State<RollIn> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final c = _c;
-    if (c == null || c.isCompleted) {
+    final c = _c, chars = widget.text.characters.toList();
+    final digits = [for (var i = 0; i < chars.length; i++) if (_isDigit(chars[i])) i];
+    if (c == null || c.isCompleted || digits.isEmpty) {
       return RollingText(
         widget.text,
         style: widget.style,
@@ -164,8 +165,6 @@ class _RollInState extends State<RollIn> with SingleTickerProviderStateMixin {
         duration: const Duration(milliseconds: 620),
       );
     }
-    final chars = widget.text.characters.toList();
-    final digits = [for (var i = 0; i < chars.length; i++) if (_isDigit(chars[i])) i];
     final total = int.parse(digits.map((i) => chars[i]).join());
     final scaler = MediaQuery.textScalerOf(context);
     final line = scaler.scale(widget.style.fontSize ?? 14) * (widget.style.height ?? 1.2);
