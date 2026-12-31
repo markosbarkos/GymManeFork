@@ -377,17 +377,14 @@ void main() {
     fit.toggleItem('home', 'bar');
     int? twin;
     for (var n = 4; n < 80 && twin == null; n++) {
-      final s = fit.course!.stepAt(n), slot = s.fresh;
-      if (slot == null) continue;
-      if (fit.courseMoveOf(s, slot)?.id == fit.courseMoveOf(fit.course!.stepAt(n - 1), slot)?.id) twin = n;
+      if (courseStep(n).fresh != null && fit.courseNewMove(n) == null) twin = n;
     }
-    if (twin == null) return;
     fit.course!
-      ..step = twin
+      ..step = twin!
       ..best = twin;
     fit.openCourse();
     await show(tester);
-    final name = fit.courseMoveOf(fit.course!.stepAt(twin), fit.course!.stepAt(twin).fresh!)!.name;
+    final name = fit.courseMoveOf(fit.course!.stepAt(twin), courseStep(twin).fresh!)!.name;
     expect(find.text(name), findsNothing);
     await tap(tester, find.textContaining('workouts done'));
     expect(find.text('$twin. Longer sets'), findsOneWidget);

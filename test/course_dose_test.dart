@@ -3,9 +3,11 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/items.dart';
+import 'package:gymmane/catalog/short_steps.dart';
 import 'package:gymmane/catalog/turns.dart';
 import 'package:gymmane/models/exercise.dart';
 import 'package:gymmane/models/free_week.dart';
+import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/state/fit_state.dart';
 
@@ -192,7 +194,7 @@ void main() {
     fit.course!
       ..finish(_said(0, did: {press: 1}), pace: 1, now: DateTime.now())
       ..say = null;
-    expect((kg(), reps()), (20, 12), reason: 'ten reps done, one more, one more for too easy');
+    expect((kg(), reps()), (22.5, 9), reason: 'ten reps done and too easy: the next weight');
   });
 
   test('QA-233 a barbell never weighs less than its bar', () {
@@ -276,7 +278,7 @@ void main() {
       for (var i = 2; i < all.length; i++) {
         expect(all[i].kg, lessThanOrEqualTo(all[i - 1].kg + 1.01));
       }
-      expect(all.last.kg, lessThan(9));
+      expect(all.last.kg, lessThan(11));
     });
   });
 
@@ -291,7 +293,7 @@ void main() {
     expect(_lift(press, 3, says: (_) => 0).map((x) => x.kg), everyElement(7.5), reason: 'a course of this version leaves it');
     fit.sessions.removeRange(6, 9);
     fit.course!.exact = null;
-    expect(_lift(press, 7, says: (_) => 0).map((x) => x.kg), [10, 12.5, 15, 17.5, 20, 20, 20]);
+    expect(_lift(press, 7, says: (_) => 0).map((x) => x.kg), [10, 12.5, 15, 17.5, 20, 20, 22.5]);
   });
 
   test('QA-238 a move that is new starts with 8 reps or 20 seconds, whatever was answered before', () {
@@ -469,7 +471,7 @@ void main() {
       c.good = 2;
       expect(c.stepAt(24).fresh, isNotNull);
       c.finish(_said(0), pace: 2, now: _day);
-      expect((c.step, c.good), (23, 3), reason: 'two of the last three');
+      expect((c.step, c.good), (23, 2), reason: 'two of the last three');
       c.finish(_said(0), pace: 2, now: _day);
       expect(c.step, 24);
     });
@@ -674,7 +676,7 @@ void main() {
           ..step = 27
           ..learned.add('a'))
         .toJson();
-    for (final key in ['at', 'good', 'cut', 'best', 'quick', 'n', 'last', 'same', 'size', 'once', 'rest', 'back', 'goal', 'wait', 'say', 'ease', 'shift', 'skill', 'skips', 'short', 'down', 'felt', 'soft', 'exact']) {
+    for (final key in ['at', 'good', 'cut', 'best', 'quick', 'n', 'last', 'same', 'size', 'once', 'rest', 'back', 'goal', 'wait', 'say', 'ease', 'shift', 'skill', 'skips', 'short', 'down', 'felt', 'soft', 'exact', 'names', 'waited']) {
       for (final bad in <Object?>[-1, 1e308, double.infinity, double.nan, 'x', [], [[1e308, 1e308]], [[1, 1e308, double.infinity]], {'a': double.infinity}, {'a': [1e308, 'x']}, {'push': [1e308, -5]}]) {
         final c = Course.fromJson({...whole, key: bad});
         expect(c, isNotNull, reason: '$key $bad');
@@ -718,5 +720,401 @@ void main() {
     ]));
     fit.notifyListeners();
     expect(fit.courseMoves().map((m) => m.ex.primary), isNot(contains('chest')));
+  });
+
+  group('QA-362 the weights really grow', () {
+    const press = 'WbNq5Xu';
+
+    (double, int) next(String id) {
+      final set = fit.courseExercise(_move(id)).sets.first;
+      return (set.weight, set.weakReps);
+    }
+
+    test('too hard with every rep done holds, only a move that was short goes down', () {
+      _begin();
+      _lift(press, 5, says: (_) => 0);
+      final (kg, reps) = next(press);
+      _lift(press, 1, says: (_) => -1);
+      expect(next(press), (kg, reps));
+      _lift(press, 1, says: (_) => -1, part: (_) => 0.7);
+      final (after, few) = next(press);
+      expect(after * (1 + few / 30), lessThan(kg * (1 + reps / 30)));
+      expect(few, lessThanOrEqualTo(math.max(8, reps + 2)));
+    });
+
+    test('five uses of a lift that takes turns with others are enough for more weight', () {
+      for (final units in ['kg', 'lb']) {
+        for (final id in _lifts.values) {
+          _begin(units: units);
+          final first = _lift(id, 5, says: (_) => 0).first.kg;
+          if (fit.steppedKg(id, first, 1) > first * 1.36) continue;
+          expect(next(id).$1, greaterThan(first * 1.1), reason: '$id $units');
+        }
+      }
+    });
+
+    test('too easy is one weight step at once', () {
+      _begin();
+      _lift(press, 6, says: (_) => 0);
+      final kg = fit.sessions.last.exercises.first.sets.first.weight;
+      _lift(press, 1, says: (_) => 1);
+      expect(next(press).$1, greaterThan(kg));
+      expect(next(press).$2, greaterThanOrEqualTo(6));
+    });
+
+    test('the first three times find the weight, not under 16, from 65 on, or after too hard', () {
+      for (final (age, says, finds) in [(30, 0, true), (15, 0, false), (66, 0, false), (30, -1, false)]) {
+        _begin(age: age);
+        final all = _lift(press, 4, says: (_) => says);
+        expect(all[3].kg - all[0].kg, finds ? greaterThanOrEqualTo(7.4) : lessThan(5), reason: '$age $says');
+        if (says < 0) expect(all[3].kg, all[0].kg);
+      }
+    });
+
+    test('no set is longer than 60 seconds', () {
+      for (final id in _lifts.values) {
+        for (final says in [0, -1]) {
+          _begin(units: 'lb');
+          fit.profile.age = 66;
+          final all = _lift(id, 40, says: (i) => i.isEven ? 0 : says, part: (i) => i % 5 == 4 ? 0.7 : 1);
+          expect([for (final x in all) x.asked * fit.paceOf(id)], everyElement(lessThanOrEqualTo(60)), reason: id);
+        }
+      }
+    });
+  });
+
+  test('QA-363 after a set that was short never more is asked than the last time', () {
+    _begin(spot: 'home');
+    final c = fit.course!..step = 14;
+    c.learned.addAll([for (final m in fit.courseStepMoves(14)) m.ex.id]);
+    c.eases.add(const CourseEase(1, 6));
+    for (final (slot, asked, did) in [(CourseSlot.core, 55, [54, 54]), (CourseSlot.push, 10, [9, 9]), (CourseSlot.push, 10, [10, 8])]) {
+      final m = fit.courseStepMoves(14).firstWhere((m) => m.slot == slot), timed = fit.isTimed(m.ex.id);
+      final at = DateTime.now().subtract(const Duration(days: 2));
+      fit.sessions.clear();
+      _trained(m.ex.id, [for (final n in did) timed ? LoggedSet(0, 0, sec: n) : LoggedSet(n, 0)], at, felt: 0);
+      c
+        ..finish(_said(0, did: {m.ex.id: did.reduce((a, b) => a + b) / asked / 2}), pace: 0, now: at)
+        ..step = 14;
+      final now = fit.courseStepMoves(14).firstWhere((m) => m.slot == slot);
+      expect(timed ? now.seconds : fit.repsIn(m.ex.id, now.seconds), lessThanOrEqualTo(asked), reason: '$asked $did');
+    }
+  });
+
+  test('QA-364 the second too hard of a step counts too, also with a just right between', () {
+    final c = Course(made: _day)
+      ..step = 14
+      ..finish(_said(-1), pace: 0, now: _day);
+    final (ease, rest) = (c.easeAt(14), c.restAt(14));
+    c.finish(_said(0), pace: 0, now: _day);
+    c.finish(_said(-1), pace: 0, now: _day);
+    expect(c.easeAt(14), lessThan(ease));
+    expect(c.restAt(14), greaterThan(rest));
+    for (var i = 0; i < 4; i++) {
+      c
+        ..finish(_said(0), pace: 0, now: _day)
+        ..step = 14
+        ..good = 0
+        ..finish(_said(-1), pace: 0, now: _day);
+    }
+    expect(c.easeAt(14), greaterThanOrEqualTo(-2.0));
+  });
+
+  test('QA-365 too hard with one short move eases that one fully and the others half', () {
+    double seconds(Course c, String id) => c.secondsAt(14, CourseSlot.legs, id: id);
+    final all = Course(made: _day)..step = 14, one = Course(made: _day)..step = 14, none = seconds(all, 'legs');
+    all.finish(_said(-1, did: {'legs': 1, 'core': 1}), pace: 0, now: _day);
+    one.finish(_said(-1, did: {'legs': 1, 'core': 0.9}), pace: 0, now: _day);
+    expect(seconds(one, 'legs'), greaterThan(seconds(all, 'legs')));
+    expect(seconds(one, 'legs'), lessThan(none));
+    expect(seconds(one, 'core'), lessThanOrEqualTo(seconds(all, 'core')));
+  });
+
+  test('QA-366 after too hard in a light week the sets do not come back in the next workout', () {
+    _begin(spot: 'home');
+    final c = fit.course!..step = 14, today = todayDate();
+    int sets(CourseSay say) => fit.courseMoves(say: say, tired: const {}).fold(0, (n, m) => n + m.sets);
+    final usual = sets(CourseSay.normal);
+    for (final (light, felt) in [(true, -1), (true, 0), (false, -1)]) {
+      fit.sessions.clear();
+      c.easyWeek = light ? DateTime(today.year, today.month, today.day - 7) : null;
+      _trained('6YUfHPL', [LoggedSet(8, 0)], DateTime.now().subtract(const Duration(days: 3)), felt: felt);
+      expect(fit.courseLight, isFalse);
+      if (light && felt < 0) {
+        expect(sets(CourseSay.normal), lessThan(usual));
+        expect(sets(CourseSay.hard), lessThanOrEqualTo(usual));
+      } else {
+        expect(sets(CourseSay.normal), usual);
+      }
+    }
+  });
+
+  test('QA-367 no plan has a handful of seconds or one to three reps', () {
+    for (final (spot, step) in [('home', 14), ('home', 30), ('gym', 50), ('outdoors', 70)]) {
+      _begin(spot: spot);
+      final c = fit.course!..step = step;
+      final at = DateTime.now().subtract(const Duration(days: 2));
+      for (final m in fit.courseMoves(tired: const {})) {
+        c.learned.add(m.ex.id);
+        _trained(m.ex.id, [fit.isTimed(m.ex.id) ? LoggedSet(0, 0, sec: 4) : LoggedSet(1, 0)], at, felt: -1);
+      }
+      for (final back in [0, 4]) {
+        c.back = back;
+        for (final say in CourseSay.values) {
+          for (final m in fit.courseMoves(say: say, tired: const {})) {
+            final set = fit.courseExercise(m).sets.first;
+            final reason = '$spot $step $back $say ${m.ex.name}';
+            fit.modeOf(m.ex.id).isNotEmpty
+                ? expect(set.sec, greaterThanOrEqualTo(10), reason: reason)
+                : expect(set.weakReps, greaterThanOrEqualTo(3), reason: reason);
+          }
+        }
+      }
+    }
+  });
+
+  test('QA-368 a move that comes back after eight easier workouts starts like a new move', () {
+    _begin(spot: 'home');
+    final c = fit.course!..step = 27;
+    final hard = fit.courseMoveOf(c.now, CourseSlot.push)!.id;
+    c.learned.add(hard);
+    for (var i = 0; i < 2; i++) {
+      _trained(hard, [LoggedSet(2, 0)], DateTime.now().subtract(Duration(days: 4 - i)), felt: 0);
+      c
+        ..finish(_said(0, did: {hard: 0.4}), pace: 0, now: DateTime.now())
+        ..step = 27;
+    }
+    expect(fit.courseMoveOf(c.now, CourseSlot.push)!.id, isNot(hard));
+    for (var i = 0; i < 8; i++) {
+      c
+        ..finish(_said(0), pace: 0, now: DateTime.now())
+        ..step = 27;
+    }
+    final m = fit.courseMoves(tired: const {}).firstWhere((m) => m.slot == CourseSlot.push);
+    expect((m.ex.id, m.sets), (hard, 2));
+    expect(fit.repsIn(hard, m.seconds), inInclusiveRange(5, 8));
+  });
+
+  group('QA-369 the name of a step', () {
+    test('is true for the free time, the things and the answers', () {
+      for (final (spot, items) in [('home', <String>{}), ('home', {'mat', 'chair', 'dumb'}), ('gym', null), ('outdoors', <String>{})]) {
+        for (final minutes in [10, 15, 20, 30, 60]) {
+          for (final answer in [0, -1, 1]) {
+            _begin(spot: spot, items: items);
+            fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) [(from: 0, to: minutes)]]));
+            final c = fit.course!..step = 1;
+            for (var i = 0; i < 4; i++) {
+              c.finish(_said(answer), pace: 0, now: DateTime.now());
+            }
+            for (var n = c.step + 1; n < 130; n++) {
+              final step = c.stepAt(n), why = '$spot $items $minutes min, $answer, step $n';
+              int sets(int n) => fit.courseStepSets(n).fold(0, (a, b) => a + b);
+              switch (step.kind) {
+                case CourseKind.shorter:
+                  expect(c.restAt(n), lessThanOrEqualTo(c.restAt(n - 1) - 5), reason: why);
+                case CourseKind.sets:
+                  expect(sets(n), greaterThan(sets(n - 1)), reason: why);
+                case CourseKind.move:
+                  expect(fit.courseNewMove(n), isNotNull, reason: why);
+                default:
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('grows like longer sets when the rung keeps the move', () {
+      _begin(spot: 'home', items: {});
+      final c = fit.course!, step = c.stepAt(28);
+      expect(step.kind, CourseKind.longer);
+      expect(step.more, greaterThan(0));
+      expect(step.fresh, isNull);
+    });
+
+    test('stays the same while the step runs, also after a restart', () {
+      for (var from = 4; from < 30; from++) {
+        final c = Course(made: _day)..step = from;
+        for (var i = 0; i < 9 && c.step == from; i++) {
+          c.finish(_said(0), pace: 2, now: _day);
+        }
+        final step = c.step, name = c.now.kind;
+        for (final f in [-1, -1, 0, -1, -1, 0, 1]) {
+          c
+            ..finish(_said(f), pace: 0, now: _day)
+            ..good = 0;
+          if (c.step != step) break;
+          expect(c.now.kind, name, reason: 'step $step');
+          expect(Course.fromJson(jsonDecode(jsonEncode(c.toJson())))!.now.kind, name, reason: 'step $step');
+        }
+      }
+    });
+  });
+
+  test('QA-370 the same steps wait with and without a restart, and only one of them', () {
+    for (final answer in [-1, 1]) {
+      final c = Course(made: _day)..step = 7;
+      for (var i = 0; i < 30; i++) {
+        c.finish(_said(answer), pace: 0, now: _day);
+        final again = Course.fromJson(jsonDecode(jsonEncode(c.toJson())))!;
+        final kinds = [for (var n = c.step; n < c.step + 20; n++) c.stepAt(n).kind];
+        expect([for (var n = c.step; n < c.step + 20; n++) again.stepAt(n).kind], kinds, reason: '$answer $i');
+        expect(kinds.skip(1).where((k) => k == CourseKind.again).length, lessThan(2), reason: '$answer $i');
+      }
+    }
+  });
+
+  test('QA-371 a second set is never left out', () {
+    for (final pace in [0, 1, 2]) {
+      final c = Course(made: _day), kinds = <int, CourseKind>{};
+      for (var i = 0; i < 12; i++) {
+        c.finish(_said(1), pace: pace, now: _day);
+        kinds[c.step] = c.now.kind;
+      }
+      expect(kinds.values, contains(CourseKind.second), reason: '$pace');
+      final at = kinds.entries.firstWhere((e) => e.value == CourseKind.second).key;
+      expect(c.stepAt(at).fresh, isNull);
+    }
+  });
+
+  test('QA-372 the page never says that all workouts of a step are done while the step stays', () {
+    for (final hungry in [true, false]) {
+      final c = Course(made: _day)
+        ..step = 23
+        ..felts.addAll([-1, -1, 0]);
+      for (var i = 0; i < 12; i++) {
+        c.finish((answer: 0, share: 1, early: false, badNight: false, hungry: hungry, did: const {}), pace: 1, now: _day);
+        expect(c.good, lessThan(c.needed(1)), reason: '$hungry $i');
+      }
+      expect(c.step, greaterThan(24), reason: 'a week with little food only holds it once per step');
+    }
+  });
+
+  test('QA-373 a step needs one good workout less when every main move is at its longest set', () {
+    int workouts(int step, int pace, {required bool longest, int answer = 0}) {
+      final c = Course(made: _day)..step = step;
+      var n = 0;
+      while (c.step == step) {
+        c.finish(_said(answer), pace: pace, now: _day, longest: longest);
+        n++;
+      }
+      return n;
+    }
+
+    for (final (step, pace) in [(10, 0), (10, 1), (10, 2), (30, 0), (30, 1), (30, 2)]) {
+      final usual = workouts(step, pace, longest: false);
+      expect(workouts(step, pace, longest: true), math.max(2, usual - 1), reason: '$step $pace');
+    }
+    _begin(spot: 'home');
+    final c = fit.course!..step = 14;
+    for (final (part, cut) in [(1.0, 1), (0.9, 0)]) {
+      c
+        ..step = 14
+        ..good = 0
+        ..cut = 0;
+      fit.sessions.clear();
+      final s = fit.coursePlan();
+      for (final e in s.exercises) {
+        final seconds = fit.isEachSide(e.id) || fit.isSidedReps(e.id) ? 45 : 60;
+        for (final st in e.sets) {
+          st.done = true;
+          if (fit.modeOf(e.id).isNotEmpty) {
+            st
+              ..work = seconds
+              ..sec = (seconds * part).round();
+          } else {
+            st
+              ..aim = fit.repsIn(e.id, seconds)
+              ..reps = (fit.repsIn(e.id, seconds) * part).round();
+          }
+        }
+      }
+      fit
+        ..session = s
+        ..finishSession()
+        ..courseAnswer(0);
+      expect((c.good, c.cut), (1, cut));
+    }
+  });
+
+  test('QA-374 with five free minutes every part of the body comes in two workouts', () {
+    for (final (spot, age, step) in [('home', 30, 5), ('home', 30, 15), ('gym', 30, 30), ('home', 70, 15), ('home', 88, 35)]) {
+      _begin(spot: spot, age: age);
+      fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 600, to: 605)]]));
+      final c = fit.course!..step = step;
+      final all = <Set<CourseSlot>>[];
+      for (var i = 0; i < 6; i++) {
+        c.count = i;
+        final moves = fit.courseToday();
+        for (final m in moves) {
+          c.learned.add(m.ex.id);
+        }
+        all.add({for (final m in fit.courseToday()) if (m.ex.id != 'one-leg-stand' && m.ex.id != 'heel-to-toe-walk') m.slot});
+        expect(moves.map((m) => m.sets), everyElement(1));
+        expect(moves.map((m) => m.rest), everyElement(45));
+        expect(fit.courseSecondsOf(fit.coursePlan()), lessThanOrEqualTo(400), reason: '$spot $age $step');
+      }
+      for (var i = 1; i < all.length; i++) {
+        expect({...all[i - 1], ...all[i]}, CourseSlot.values.toSet(), reason: '$spot $age $step, workout $i');
+      }
+    }
+  });
+
+  test('QA-375 a stand-in that is a small move and a move never done have two sets at most', () {
+    for (final spot in ['home', 'gym']) {
+      for (var n = 40; n < 200; n += 3) {
+        _begin(spot: spot);
+        final c = fit.course!..step = n;
+        for (final tired in <Map<String, double>>[
+          {},
+          {'chest': 2, 'back': 2},
+          {'quads': 2, 'glutes': 2, 'hamstrings': 2},
+          {'chest': 2, 'back': 2, 'quads': 2},
+        ]) {
+          for (final m in fit.courseMoves(tired: tired)) {
+            if (!c.learned.contains(m.ex.id)) expect(m.sets, lessThanOrEqualTo(2), reason: '$spot $n ${m.ex.name}');
+          }
+          c.learned.addAll([for (final m in fit.courseMoves(tired: tired)) m.ex.id]);
+          for (final m in fit.courseMoves(tired: tired)) {
+            if (const {'biceps', 'triceps', 'shoulders', 'calves', 'forearm', 'trapezius', 'lowerback'}.contains(m.ex.primary)) {
+              expect(m.sets, lessThanOrEqualTo(2), reason: '$spot $n ${m.ex.name}');
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test('QA-376 a second or small move stays away when its muscle had 20 sets in seven days', () {
+    var checked = 0;
+    for (final n in [30, 50, 70, 90, 110]) {
+      _begin();
+      final c = fit.course!..step = n;
+      final mains = {for (final slot in CourseSlot.values) fit.courseMoveOf(c.now, slot)?.id};
+      final more = [for (final m in fit.courseMoves(tired: const {})) if (!mains.contains(m.ex.id)) m.ex];
+      expect(more, isNotEmpty);
+      final at = DateTime.now().subtract(const Duration(days: 5));
+      for (final e in more) {
+        _trained(e.id, [for (var i = 0; i < 20; i++) LoggedSet(8, 5)], at);
+      }
+      final full = {for (final e in more) e.primary};
+      for (final m in fit.courseMoves(tired: const {})) {
+        if (mains.contains(m.ex.id)) continue;
+        expect(full, isNot(contains(m.ex.primary)), reason: '$n ${m.ex.name}');
+        checked++;
+      }
+      expect({for (final m in fit.courseMoves(tired: const {})) m.ex.id}.intersection(mains), isNotEmpty);
+    }
+    expect(checked, greaterThan(0));
+  });
+
+  test('QA-377 every move that says switch and has one count for both sides is known as such', () {
+    _begin();
+    final missing = [
+      for (final e in fit.allExercises)
+        if (!kInTurns.contains(e.id) && fit.countable(e.id) && !fit.isSidedReps(e.id) && !fit.isEachSide(e.id))
+          if (shortSteps(e).any((s) => s.toLowerCase().contains('switch'))) '${e.id} ${e.name}: ${shortSteps(e).join(' ')}',
+    ];
+    expect(missing, isEmpty);
   });
 }

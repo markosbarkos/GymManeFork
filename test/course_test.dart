@@ -553,6 +553,7 @@ void main() {
       play(answer: 0);
       later(4);
       fit.course!.step = 7;
+      fit.course!.learned.addAll([for (final m in fit.courseStepMoves(7)) m.ex.id]);
       expect(fit.courseDay, CourseDay.ask);
       fit.courseYes(CourseSay.easy);
       expect([for (final m in fit.courseToday()) m.sets], everyElement(1));
@@ -780,6 +781,7 @@ void main() {
       }
       fit.profile.age = 30;
       expect(fit.courseDaysAWeek, 4);
+      c.learned.addAll([for (final m in fit.courseMoves()) m.ex.id]);
       expect(fit.courseMoves(say: CourseSay.hard).map((m) => m.sets), contains(greaterThan(3)));
       fit.profile.age = 15;
       expect((fit.courseDaysAWeek, fit.courseSplit), (3, CourseSplit.whole));
@@ -1369,6 +1371,7 @@ void main() {
       sleep(i, 8);
     }
     expect((fit.readyToday!.score!.call, fit.courseDay), (ReadyCall.hard, CourseDay.ask));
+    fit.course!.learned.addAll([for (final m in fit.courseMoves()) m.ex.id]);
     expect(fit.courseMoves().map((m) => m.sets), [2, 3, 2, 3, 2]);
     sleep(0, 5.5);
     expect((fit.readyToday!.score!.call, fit.courseDay), (ReadyCall.easy, CourseDay.ask));

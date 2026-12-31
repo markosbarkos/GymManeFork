@@ -27,14 +27,16 @@ const kEaseMost = 8.0;
 const kFarStep = 2;
 const kFarSets = 8;
 const kLastEasy = 7.0;
-const kDoneWhole = 0.98;
+const kDoneWhole = 0.99;
 const kDoneLittle = 0.6;
 const kDownWorkouts = 8;
 const kDownSeconds = 40;
+const kLessRest = 5;
 const _moreSeconds = 3;
 const _slowTo = [20, 30, 40, 50];
 const _easeStays = 0.9;
 const _easeLeast = 0.25;
+const _leastSkill = 0.7;
 const _softMost = 20;
 const _softFor = Duration(hours: 12);
 const kCourseLongSide = 45;
@@ -96,14 +98,18 @@ class CourseStep {
   }
 
   CourseStep _as(CourseKind kind, {int? more, Set<CourseSlot>? extra}) =>
-      CourseStep(at, part, kind, rungs, laps, ages, sets, rest, kind == CourseKind.again ? null : fresh,
+      CourseStep(at, part, kind, rungs, laps, ages, sets, rest, null,
           longer: longer, more: more ?? this.more, extra: extra ?? this.extra, down: down);
 
   CourseStep get same => _as(CourseKind.again);
 
-  CourseStep get longerSets => _as(CourseKind.longer, more: _moreSeconds);
-
-  CourseStep get moreSets => _as(CourseKind.sets, more: 0, extra: _pair(part, focus.index + 1 + inPart % 4));
+  CourseStep called(CourseKind kind) => kind == this.kind
+      ? this
+      : switch (kind) {
+          CourseKind.longer => _as(kind, more: _moreSeconds, extra: const {}),
+          CourseKind.sets => _as(kind, more: 0, extra: _pair(part, focus.index + 1 + inPart % 4)),
+          _ => this,
+        };
 
   CourseStep lower(Map<CourseSlot, int> to) => CourseStep(
         at,
@@ -213,6 +219,8 @@ class CourseShift {
   final int by;
 }
 
+typedef CourseCheck = bool Function(int n, CourseStep step, CourseStep was);
+
 typedef CourseResult = ({
   int? answer,
   double share,
@@ -241,10 +249,13 @@ class Course {
   int goal = 0;
   bool off = false;
   bool brisk = false;
+  bool waited = false;
+  CourseCheck? comesTrue;
   final List<CourseEase> eases = [];
   final List<CourseShift> shifts = [];
   final Map<String, double> skill = {};
   final Map<String, int> skips = {};
+  final Map<int, CourseKind> names = {};
   final Map<String, String> liked = {};
   final Map<String, int> likedAt = {};
   final Set<String> learned = {};
@@ -277,9 +288,18 @@ class Course {
     if (log.length > _logMost) log.removeRange(0, log.length - _logMost);
   }
 
-  CourseStep stepAt(int n) {
+  void nameStep() {
+    names.removeWhere((n, kind) => n != step && kind == _stepAt(n).kind);
+    names[step] ??= _namedAt(step).kind;
+  }
+
+  CourseStep _namedAt(int n) {
     final own = _stepAt(n);
-    final step = n < 3 || own.kind == CourseKind.again ? own : _named(n, own, _stepAt(n - 1));
+    return n < 2 || own.kind == CourseKind.again ? own : _named(n, own, _stepAt(n - 1));
+  }
+
+  CourseStep stepAt(int n) {
+    final step = _namedAt(n);
     final to = n == this.step && down.isNotEmpty ? _lowerNow : const <CourseSlot, int>{};
     return to.isEmpty ? step : step.lower(to);
   }
@@ -288,14 +308,18 @@ class Course {
       {for (final MapEntry(key: slot, value: (until, rung)) in down.entries) if (count < until) slot: rung};
 
   CourseStep _named(int n, CourseStep step, CourseStep was) {
+    if (names[n] case final kind?) return step.called(kind);
     final ease = _easeAt(n);
-    var out = step;
-    if (out.kind == CourseKind.shorter && _restOf(out, ease) >= _restOf(was, ease)) out = out.longerSets;
+    bool holds(CourseStep s) => n < this.step || (comesTrue?.call(n, s, was) ?? true);
+    var out = step.fresh == null || holds(step) ? step : step.called(CourseKind.longer);
+    if (out.kind == CourseKind.shorter && _restOf(out, ease) > _restOf(was, ease) - kLessRest) {
+      out = step.called(CourseKind.longer);
+    }
     if (out.kind == CourseKind.longer &&
         !CourseSlot.values.any((slot) => _easedSeconds(out, slot, ease) > _easedSeconds(was, slot, ease) + 1)) {
-      out = out.moreSets;
+      out = step.called(CourseKind.sets);
     }
-    return out;
+    return out.kind == CourseKind.sets && !holds(out) ? step.called(CourseKind.longer) : out;
   }
 
   double _easedSeconds(CourseStep step, CourseSlot slot, double ease) =>
@@ -338,7 +362,9 @@ class Course {
 
   double easeAt(int n) => _easeAt(n) + (n == step ? once : 0);
 
-  int restAt(int n) => _restOf(stepAt(n), easeAt(n));
+  int restAt(int n) => restOf(stepAt(n), n);
+
+  int restOf(CourseStep step, int n) => _restOf(step, easeAt(n));
 
   double secondsAt(int n, CourseSlot slot, {double? own, double? mainOwn, String? id, int? base, bool known = true}) {
     final other = own == null || mainOwn == null || own <= 0 ? 1.0 : (mainOwn / own) * (mainOwn / own);
@@ -365,7 +391,7 @@ class Course {
 
   bool get _strained => felts.where((f) => f < 0).length > 1;
 
-  void finish(CourseResult r, {required int pace, required DateTime now}) {
+  void finish(CourseResult r, {required int pace, required DateTime now, bool longest = false}) {
     count++;
     exact ??= now;
     once = 0;
@@ -376,7 +402,7 @@ class Course {
     if (r.answer case final f?) {
       felts.add(f);
       if (felts.length > 3) felts.removeAt(0);
-      _balance(f, _halved(f, r.badNight), now);
+      _balance(f, _halved(f, r.badNight), now, did: r.did);
     }
     if (r.early || r.share < 0.8 || (r.answer ?? 0) < 0) {
       note(now, 'stay', step);
@@ -384,20 +410,26 @@ class Course {
     }
     good++;
     if ((r.answer ?? 0) > 0) cut++;
-    if (good < needed(pace) + (r.hungry && step >= quick ? 1 : 0)) {
+    if (longest && r.answer == 0 && cut == 0 && needed(pace) > 2) cut = 1;
+    if (good < needed(pace)) {
       note(now, 'good', good);
       return;
     }
-    if (_strained && stepAt(step + 1).fresh != null) {
+    if (r.hungry && step >= quick && !waited || _strained && stepAt(step + 1).fresh != null) {
+      good = math.max(0, needed(pace) - 1);
+      waited = true;
       note(now, 'wait', step);
       return;
     }
     step++;
     up = now;
     good = cut = 0;
+    waited = false;
     if (step >= quick) quick = 0;
     best = math.max(best, step);
     _settleEases(fades: true);
+    names.remove(step);
+    nameStep();
     note(now, 'step', step);
   }
 
@@ -441,6 +473,7 @@ class Course {
       final at = own < 0 && later ? kCourseRungs - 1 : own;
       if (at < 1) continue;
       down[slot] = (count + kDownWorkouts, at - 1);
+      learned.remove(id);
       note(now, 'down', base);
       return;
     }
@@ -450,10 +483,10 @@ class Course {
     for (final MapEntry(key: id, value: did) in r.did.entries) {
       final was = skill[id] ?? 1;
       final felt = kJustRight + 0.35 * (1 - did.clamp(0.0, 1.0));
-      final now = did < 0.98
+      final now = did < kDoneWhole
           ? was * math.pow(kJustRight / felt, 0.27)
           : was * switch (r.answer ?? 0) { > 0 => 1.015, 0 => 1.005, _ => 1 };
-      skill[id] = _nine(now.clamp(0.7, 1.4).toDouble());
+      skill[id] = _nine(now.clamp(_leastSkill, 1.4).toDouble());
     }
   }
 
@@ -462,7 +495,7 @@ class Course {
   void feel(int answer, {required bool badNight, required DateTime now}) =>
       _balance(answer, _halved(answer, badNight), now);
 
-  void _balance(int f, bool half, DateTime now) {
+  void _balance(int f, bool half, DateTime now, {Map<String, double> did = const {}}) {
     if (f == 0) {
       last = same = 0;
       size = 0;
@@ -476,12 +509,21 @@ class Course {
             ? math.max(0.5, size / 2)
             : math.min(2.0, size * 1.5);
     last = f;
-    final by = _nine(f * size * (half ? 0.5 : 1));
+    final weak = [if (f < 0 && !half) for (final MapEntry(:key, :value) in did.entries) if (value < kDoneWhole) key];
+    final some = weak.isNotEmpty && weak.length < did.length;
+    final by = _nine(f * size * (half || some ? 0.5 : 1));
+    if (some) {
+      for (final id in weak) {
+        skill[id] = _nine(math.max(_leastSkill, (skill[id] ?? 1) * math.pow(kEaseStep, by)));
+      }
+    }
     if (turned) {
       once = by;
     } else {
-      if (same == 1) eases.removeWhere((e) => e.steps == kEaseReach && e.from == step);
-      eases.add(CourseEase(step, by, steps: same > 1 ? null : kEaseReach));
+      final before = [if (same == 1) for (final e in eases) if (e.steps == kEaseReach && e.from == step) e];
+      eases.removeWhere(before.contains);
+      final more = before.fold(0.0, (n, e) => e.by * by > 0 ? n + e.by : n);
+      eases.add(CourseEase(step, _nine((by + more).clamp(-2.0, 2.0)), steps: same > 1 ? null : kEaseReach));
       _settleEases();
     }
     note(now, 'balance', by);
@@ -490,16 +532,18 @@ class Course {
     if (f < 0 && stepAt(step + 1).kind == CourseKind.again) {
       step = math.max(1, step - 1);
       good = cut = 0;
+      nameStep();
       note(now, 'step back', step);
       return;
     }
     var after = step;
     if (f > 0) {
-      while (stepAt(after + 1).fresh != null) {
+      while (after < 3 || stepAt(after + 1).fresh != null) {
         after++;
       }
     }
     shifts.add(CourseShift(after, -f));
+    _settleShifts();
     note(now, f > 0 ? 'step out' : 'step in', after);
   }
 
@@ -512,7 +556,9 @@ class Course {
 
   void _settleShifts() {
     final waits = [for (final s in shifts) if (s.by > 0 && s.after >= step) s];
-    if (waits.length > 1) shifts.removeWhere(waits.skip(1).contains);
+    if (waits.length < 2) return;
+    final next = waits.reduce((a, b) => b.after <= a.after ? b : a);
+    shifts.removeWhere((s) => !identical(s, next) && waits.contains(s));
   }
 
   static int _farGone(int days) => days <= 7 ? 0 : (days <= 28 ? 1 : (days <= 90 ? 2 : 3));
@@ -590,6 +636,8 @@ class Course {
         if (goal > 0) 'goal': goal,
         if (off) 'off': true,
         if (brisk) 'brisk': true,
+        if (waited) 'waited': true,
+        if (names.isNotEmpty) 'names': {for (final MapEntry(key: n, value: kind) in names.entries) '$n': kind.index},
         if (eases.isNotEmpty) 'ease': [for (final e in eases) [e.from, e.by, ?e.steps]],
         if (shifts.isNotEmpty) 'shift': [for (final s in shifts) [s.after, s.by]],
         if (skill.isNotEmpty) 'skill': skill,
@@ -661,6 +709,7 @@ class Course {
       ..goal = math.max(0, n('goal'))
       ..off = raw['off'] == true
       ..brisk = raw['brisk'] == true
+      ..waited = raw['waited'] == true
       ..left = [...list('left').whereType<String>()]
       ..spot = raw['spot'] is String ? raw['spot'] as String : ''
       ..due = near('due')
@@ -675,6 +724,10 @@ class Course {
       ..wait = oneOf(CourseWait.values, 'wait')
       ..say = oneOf(CourseSay.values, 'say');
     course.best = math.max(course.step, n('best', 1));
+    for (final MapEntry(:key, :value) in map('names').entries) {
+      final n = int.tryParse('$key'), kind = value is num ? CourseKind.values.elementAtOrNull(math.max(0, whole(value))) : null;
+      if (n != null && kind != null) course.names[n] = kind;
+    }
     course.eases.addAll([for (final e in list('ease')) ..._eases(e)]);
     course._settleEases();
     for (final s in list('shift')) {
