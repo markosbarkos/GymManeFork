@@ -17,7 +17,10 @@ class Store {
   Future<void> init() async {
     final person = ServerLink.person;
     if (_prefs == null && person != null) SharedPreferences.setPrefix('flutter.$person.');
-    _prefs ??= await SharedPreferences.getInstance();
+    if (_prefs == null) {
+      _prefs = await SharedPreferences.getInstance();
+      _saved = _sent = _prefs?.getString(_key) ?? '';
+    }
     if (kIsWeb) await ServerLink.instance.connect();
   }
 
@@ -64,6 +67,55 @@ class Store {
     }
   }
 
+  String _saved = '';
+  String _sent = '';
+  final Map<String, Future<void> Function()> _leaving = {};
+  Future<void>? _sweeping;
+  int _readers = 0;
+
+  Future<T> keepFiles<T>(Future<T> Function() work) async {
+    _readers++;
+    try {
+      return await work();
+    } finally {
+      _readers--;
+      await _sweep();
+    }
+  }
+
+  Future<void> release(String file, Future<void> Function() delete) {
+    _leaving[file] = delete;
+    return _sweeping ??= Future.microtask(_sweep).whenComplete(() => _sweeping = null);
+  }
+
+  Future<void> _sweep() async {
+    if (_leaving.isEmpty || _readers > 0) return;
+    final held = {
+      ..._namedIn(_saved, _leaving),
+      if (!identical(_saved, _sent)) ..._namedIn(_sent, _leaving),
+    };
+    await Future.wait([
+      for (final file in [..._leaving.keys])
+        if (!held.contains(file)) _leaving.remove(file)!(),
+    ]);
+  }
+
+  static Set<String> _namedIn(String text, Map<String, Object> files) {
+    final lengths = {for (final f in files.keys) f.length};
+    final out = <String>{};
+    var at = text.indexOf('"');
+    while (at >= 0) {
+      final next = text.indexOf('"', at + 1);
+      if (next < 0) break;
+      if (lengths.contains(next - at - 1)) {
+        final name = text.substring(at + 1, next);
+        if (files.containsKey(name)) out.add(name);
+      }
+      at = next;
+    }
+    return out;
+  }
+
   Future<bool> save(Map<String, dynamic> data, {Map<String, String> raw = const {}}) async {
     try {
       var text = encode(data);
@@ -75,8 +127,13 @@ class Store {
         link.push(text);
         return true;
       }
+      _sent = text;
       final saved = await _prefs?.setString(_key, text) ?? false;
       troubled.value = !saved;
+      if (saved) {
+        _saved = text;
+        await _sweep();
+      }
       return saved;
     } catch (e) {
       debugPrint('Store.save failed: ${e.runtimeType}');

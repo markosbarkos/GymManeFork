@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'local_store.dart';
 import 'server/server_link.dart';
 
 class MediaStore {
@@ -99,10 +100,8 @@ class MediaStore {
   static Future<void> delete(String basename) async {
     if (remote && basename.isNotEmpty) return ServerLink.instance.deleteMedia(basename);
     if (_dir == null || !_inside(basename)) return;
-    try {
-      final f = File('$_dir/$basename');
-      if (await f.exists()) await f.delete();
-    } catch (_) {}
+    final f = File('$_dir/$basename');
+    await Store.instance.release(basename, () => f.delete().then<void>((_) {}, onError: (_) {}));
   }
 
   static Set<String> names() {
@@ -118,12 +117,7 @@ class MediaStore {
   }
 
   static Future<void> clearAll() async {
-    if (_dir == null) return;
-    try {
-      for (final f in Directory(_dir!).listSync()) {
-        if (f is File) await f.delete();
-      }
-    } catch (_) {}
+    await Future.wait([for (final name in names()) delete(name)]);
   }
 
   static int _seq = 0;

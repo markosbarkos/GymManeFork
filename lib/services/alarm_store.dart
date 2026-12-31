@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'local_store.dart';
+
 class AlarmStore {
   AlarmStore._();
 
@@ -63,9 +65,11 @@ class AlarmStore {
     try {
       final dir = Directory(_dir!);
       if (!await dir.exists()) return;
-      for (final f in dir.listSync()) {
-        if (f is File && (but == null || !f.path.endsWith('/$but'))) await f.delete();
-      }
+      await Future.wait([
+        for (final f in dir.listSync())
+          if (f is File && (but == null || !f.path.endsWith('/$but')))
+            Store.instance.release(f.uri.pathSegments.last, () => f.delete().then<void>((_) {}, onError: (_) {})),
+      ]);
     } catch (_) {}
   }
 

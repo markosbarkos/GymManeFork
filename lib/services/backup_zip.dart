@@ -28,13 +28,22 @@ const String _alarmDir = 'alarm';
 bool looksLikeZip(Uint8List b) =>
     b.length > 4 && b[0] == 0x50 && b[1] == 0x4B && (b[2] == 0x03 || b[2] == 0x05 || b[2] == 0x07);
 
-Future<Uint8List> buildBackupZip({Map<String, dynamic>? ledger}) async {
-  final data = fit.toJson();
+Future<Uint8List> buildBackupZip({Map<String, dynamic>? ledger}) =>
+    Store.instance.keepFiles(() => _buildBackupZip(ledger));
+
+Future<Uint8List> _buildBackupZip(Map<String, dynamic>? ledger) async {
+  final data = localSyncState();
+  final media = [...fit.exerciseMedia.entries], notes = [...fit.notes], shots = fit.timelineAsc;
+  final moments = [...fit.moments], passes = [...fit.gymPasses], alarm = fit.alarmSound;
+  final photos = [
+    for (final f in fit.foods) (f.photo, f.name),
+    for (final r in fit.recipes) (r.photo, r.name),
+  ];
   final archive = Archive();
   final used = <String>{};
   final paths = <String, String>{};
 
-  for (final entry in fit.exerciseMedia.entries) {
+  for (final entry in media) {
     final bytes = await MediaStore.readBytes(entry.value);
     if (bytes == null || bytes.isEmpty) continue;
     final ex = fit.exerciseById(entry.key);
@@ -47,7 +56,7 @@ Future<Uint8List> buildBackupZip({Map<String, dynamic>? ledger}) async {
   data['media'] = paths;
 
   final noteMedia = <String, String>{};
-  for (final note in fit.notes) {
+  for (final note in notes) {
     for (final m in note.media) {
       if (noteMedia.containsKey(m)) continue;
       final bytes = await MediaStore.readBytes(m);
@@ -60,14 +69,13 @@ Future<Uint8List> buildBackupZip({Map<String, dynamic>? ledger}) async {
   data['noteMedia'] = noteMedia;
 
   final shotMedia = <String, String>{};
-  for (final entry in fit.timelineAsc) {
+  for (final entry in shots) {
     for (final pose in kPoses) {
       final name = entry.shot(pose);
       if (name == null || shotMedia.containsKey(name)) continue;
       final bytes = await MediaStore.readBytes(name);
       if (bytes == null || bytes.isEmpty) continue;
-      final path = '$_timelineDir/${_day(entry.date)}/$pose.${MediaStore.extOf(name)}';
-      used.add(path);
+      final path = _uniqueName(used, '$_timelineDir/${_day(entry.date)}/$pose', MediaStore.extOf(name));
       archive.addFile(ArchiveFile.noCompress(path, bytes.length, bytes));
       shotMedia[name] = path;
     }
@@ -75,7 +83,7 @@ Future<Uint8List> buildBackupZip({Map<String, dynamic>? ledger}) async {
   data['shotMedia'] = shotMedia;
 
   final momentMedia = <String, String>{};
-  for (final moment in fit.moments) {
+  for (final moment in moments) {
     if (momentMedia.containsKey(moment.file)) continue;
     final bytes = await MediaStore.readBytes(moment.file);
     if (bytes == null || bytes.isEmpty) continue;
@@ -88,10 +96,7 @@ Future<Uint8List> buildBackupZip({Map<String, dynamic>? ledger}) async {
   data['momentMedia'] = momentMedia;
 
   final foodMedia = <String, String>{};
-  for (final (photo, label) in [
-    for (final f in fit.foods) (f.photo, f.name),
-    for (final r in fit.recipes) (r.photo, r.name),
-  ]) {
+  for (final (photo, label) in photos) {
     if (photo.isEmpty || isAssetPhoto(photo) || foodMedia.containsKey(photo)) continue;
     final bytes = await MediaStore.readBytes(photo);
     if (bytes == null || bytes.isEmpty) continue;
@@ -102,7 +107,7 @@ Future<Uint8List> buildBackupZip({Map<String, dynamic>? ledger}) async {
   data['foodMedia'] = foodMedia;
 
   final passMedia = <String, String>{};
-  for (final pass in fit.gymPasses) {
+  for (final pass in passes) {
     if (!pass.photo || passMedia.containsKey(pass.code)) continue;
     final bytes = await MediaStore.readBytes(pass.code);
     if (bytes == null || bytes.isEmpty) continue;
@@ -112,7 +117,6 @@ Future<Uint8List> buildBackupZip({Map<String, dynamic>? ledger}) async {
   }
   data['passMedia'] = passMedia;
 
-  final alarm = fit.alarmSound;
   final alarmPath = alarm == null ? null : AlarmStore.pathFor(alarm);
   if (alarm != null && alarmPath != null) {
     try {
@@ -122,7 +126,7 @@ Future<Uint8List> buildBackupZip({Map<String, dynamic>? ledger}) async {
   }
 
   archive.addFile(
-      ArchiveFile.string(kBackupJsonEntry, const JsonEncoder.withIndent('  ').convert(Store.finite(data))));
+      ArchiveFile.string(kBackupJsonEntry, const JsonEncoder.withIndent('  ').convert(data)));
   if (ledger != null) archive.addFile(ArchiveFile.string(syncLedgerEntry, jsonEncode(ledger)));
   return ZipEncoder().encodeBytes(archive);
 }

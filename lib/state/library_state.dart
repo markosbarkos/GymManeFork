@@ -419,9 +419,9 @@ mixin LibraryState on FitCore {
     final base = await MediaStore.importFor(id, srcPath);
     if (base == null) return;
     final old = mediaFor(id);
-    if (old.isNotEmpty && old != base) await MediaStore.delete(old);
     exerciseMedia[id] = base;
     videoMarks.remove(id);
+    if (old.isNotEmpty) MediaStore.delete(old);
     _persist();
     notifyListeners();
   }
