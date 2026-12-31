@@ -449,7 +449,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   }
 
   void setNextKg(String id, double kg) {
-    nextKg[id] = math.max(0, kg);
+    if (!kg.isFinite) return;
+    nextKg[id] = kg.clamp(0, 1000).toDouble();
     _persist();
     notifyListeners();
   }
