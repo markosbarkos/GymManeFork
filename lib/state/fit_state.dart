@@ -1122,7 +1122,14 @@ class FitState extends FitCore
     notifyListeners();
   }
 
-  String exportJson() => Store.instance.exportJson(toJson());
+  Map<String, dynamic> backupState() {
+    final state = toJson(), open = openedAgain;
+    if (open == null) return state;
+    final all = [...sessions, open]..sort((a, b) => a.date.compareTo(b.date));
+    return {...state, 'sessions': [for (final s in all) s.toJson()]};
+  }
+
+  String exportJson() => Store.instance.exportJson(backupState());
 
   String exportCsv() => Store.instance.exportCsv(sessions);
 
@@ -1221,6 +1228,8 @@ class FitState extends FitCore
       ..clear()
       ..addAll(((map['sessions'] as List?) ?? [])
           .map((e) => LoggedSession.fromJson((e as Map).cast<String, dynamic>())));
+    final open = openedAgain;
+    if (open != null) sessions.removeWhere((s) => s.date.isAtSameMomentAs(open.date));
     bodyweight
       ..clear()
       ..addAll(((map['bodyweight'] as List?) ?? [])

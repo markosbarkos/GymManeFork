@@ -1243,6 +1243,35 @@ void main() {
     expect((fit.profile.name, fit.stepsOnDay(day(0))), ('Later', 99), reason: 'nothing of the last second is lost');
   });
 
+  for (final finish in [true, false]) {
+    test('QA-186b a workout that is open again from the history is in every backup, and once after a restore ($finish)', () async {
+      fit.completeOnboarding();
+      fit.sessions.addAll([workout(3), workout(2), workout(1)]);
+      final before = await buildBackupZip();
+      void leave() => finish ? fit.finishSession() : fit.discardSession();
+      fit.resumeLoggedSession(fit.sessions[1]);
+      expect(fit.sessions, hasLength(2));
+      final during = await buildBackupZip();
+      expect(jsonDecode(fit.exportJson())['sessions'], hasLength(3));
+      expect(await restoreBackupZip(before), isTrue);
+      expect(await mergeBackupZip(before, incomingNewer: true), isFalse);
+      leave();
+      expect([for (final s in fit.sessions) s.dayKey], [day(3), day(2), day(1)]);
+      fit.saveAndExit();
+
+      fit.resumeLoggedSession(fit.sessions[1]);
+      rig.refuseMain = true;
+      expect(await restoreBackupZip(before), isFalse);
+      rig.refuseMain = false;
+      leave();
+      expect(fit.sessions, hasLength(3), reason: 'also when the restore was taken back');
+      fit.saveAndExit();
+      fit.resetAllData();
+      expect(await restoreBackupZip(during), isTrue);
+      expect(fit.sessions, hasLength(3), reason: 'on another phone');
+    });
+  }
+
   test('QA-109b a restore takes the automatic height unit and the first day over', () async {
     fit.sessions.add(workout(40));
     final data = localSyncState()..remove('lengthUnits');

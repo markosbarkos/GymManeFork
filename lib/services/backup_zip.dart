@@ -272,7 +272,7 @@ Future<bool> _restoreBackupZip(Uint8List zipBytes) async {
   return true;
 }
 
-Map<String, dynamic> localSyncState() => jsonDecode(jsonEncode(Store.finite(fit.toJson()))) as Map<String, dynamic>;
+Map<String, dynamic> localSyncState() => jsonDecode(jsonEncode(Store.finite(fit.backupState()))) as Map<String, dynamic>;
 
 Future<bool?> mergeBackupZip(Uint8List zipBytes,
         {required bool incomingNewer, SyncLedger? ledger, bool fromWatch = false}) =>
