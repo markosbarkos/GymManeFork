@@ -51,9 +51,8 @@ class RangeReport {
 mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineState, StatsState, NutritionState {
   RangeReport rangeReport(DateTime from, DateTime to) {
     final a = _dayKey(from), b = _dayKey(to);
-    final end = shiftDays(b, 1);
-    bool inside(DateTime d) => !d.isBefore(a) && d.isBefore(end);
-    final picked = [for (final s in sessions) if (inside(s.day)) s];
+    bool inside(DateTime day) => !day.isBefore(a) && !day.isAfter(b);
+    final picked = [for (final s in sessions) if (inside(s.dayKey)) s];
 
     var sets = 0, seconds = 0;
     var volume = 0.0;
@@ -112,7 +111,7 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
         if (v > 0) (muscle: m, sets: v),
     ]..sort((x, y) => y.sets.compareTo(x.sets));
 
-    final weights = [for (final w in bodyweight) if (inside(w.date)) w]..sort((x, y) => x.date.compareTo(y.date));
+    final weights = [for (final w in bodyweight) if (inside(_dayKey(w.date))) w]..sort((x, y) => x.date.compareTo(y.date));
 
     ReportFood? food;
     if (nutritionBeta) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -250,6 +251,60 @@ void main() {
       expect([for (final s in rig.saved['sessions'] as List) s['n']], contains('Morning'));
     });
   });
+
+  for (final seed in [1, 2, 3]) {
+    test('QA-100 random changes, refused saves, restarts and restores never cost a picture ($seed)', () async {
+      final r = Random(seed);
+      final zips = <Uint8List>[];
+      Set<String> named() => {
+            ...fit.exerciseMedia.values,
+            for (final m in fit.moments) m.file,
+            for (final s in fit.shots) ...s.media,
+            for (final f in fit.foods) f.photo,
+          };
+      for (var step = 0; step < 100; step++) {
+        rig.refuseMain = r.nextInt(6) == 0;
+        final photo = await rig.file([seed, step, 1, 1]);
+        switch (r.nextInt(12)) {
+          case 0:
+            await fit.attachExerciseMedia('e${r.nextInt(2)}', photo);
+          case 1:
+            await fit.addMoment(photo);
+          case 2 when fit.moments.isNotEmpty:
+            fit.deleteMoments([fit.moments.first.file]);
+          case 3:
+            await fit.attachShot(day(r.nextInt(3)), 'front', photo);
+          case 4 when fit.shots.isNotEmpty:
+            fit.deleteEntry(fit.shots.first.id);
+          case 5:
+            fit.saveFood(name: 'Food', photo: (await MediaStore.importFor('food', photo))!);
+          case 6 when fit.foods.isNotEmpty:
+            fit.deleteFood(fit.foods.first.id);
+          case 7:
+            fit.setAlarmSound((await AlarmStore.importSound(photo))!, 'Tone');
+          case 8:
+            zips.add(await buildBackupZip());
+          case 9 when zips.isNotEmpty:
+            await restoreBackupZip(zips[r.nextInt(zips.length)]);
+          case 10 when zips.isNotEmpty:
+            await mergeBackupZip(zips[r.nextInt(zips.length)], incomingNewer: r.nextBool());
+          case 11:
+            rig.restart();
+          default:
+            await fit.persistNow();
+        }
+        for (final name in named()) {
+          expect(await MediaStore.readBytes(name), hasLength(4), reason: 'step $step');
+        }
+        if (fit.alarmSound != null) expect(fit.alarmSoundPath, isNotNull, reason: 'step $step');
+      }
+      rig.refuseMain = false;
+      await fit.persistNow();
+      await rig.settle();
+      await MediaStore.dropStray(older: Duration.zero);
+      expect(MediaStore.names(), named());
+    });
+  }
 
   group('A full phone', () {
     Future<void> photos(int seed) async {

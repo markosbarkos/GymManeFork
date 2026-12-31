@@ -167,7 +167,7 @@ class Store {
         'date,exercise,muscle,set,reps,weight_kg,volume_kg,est_1rm_kg,distance_km,duration_s,set_type,rpe,rir,note\n');
     final ordered = [...sessions]..sort((a, b) => a.date.compareTo(b.date));
     for (final s in ordered) {
-      final day = s.date.toIso8601String().split('T').first;
+      final day = s.dayKey.toIso8601String().split('T').first;
       for (final e in s.exercises) {
         for (var i = 0; i < e.sets.length; i++) {
           final st = e.sets[i];

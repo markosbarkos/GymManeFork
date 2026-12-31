@@ -1731,7 +1731,9 @@ class FitState extends FitCore
     };
     final days = <DateTime, List<LoggedSession>>{};
     for (final s in sessions) {
-      (days[dayOf(s.date.toLocal())] ??= []).add(s);
+      for (final day in {s.dayKey, dayOf(s.date.toLocal())}) {
+        (days[day] ??= []).add(s);
+      }
     }
     var added = 0;
     for (final ps in parsed) {

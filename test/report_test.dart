@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/local_store.dart';
+import 'package:gymmane/services/workout_import.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -69,5 +70,26 @@ void main() {
     expect(r.weightTo, 81);
     expect(fit.rangeReport(today.subtract(const Duration(days: 100)), today.subtract(const Duration(days: 90))).empty,
         true);
+  });
+
+  test('QA-112 a workout after midnight counts on its own day everywhere', () {
+    dayCutoffHour = 4;
+    addTearDown(() => dayCutoffHour = 0);
+    final eve = DateTime(2026, 5, 9), next = DateTime(2026, 5, 10);
+    fit.sessions.addAll([
+      LoggedSession(DateTime(2026, 5, 10, 0, 20), 3600, [LoggedExercise('EIeI8Vf', 'Barbell Bench Press', 'chest', [LoggedSet(5, 60)])]),
+      LoggedSession(DateTime(2026, 5, 10, 2), 1800, [LoggedExercise('EIeI8Vf', 'Barbell Bench Press', 'chest', [LoggedSet(6, 65)])]),
+    ]);
+    fit.bodyweight.add(BodyweightEntry(DateTime(2026, 5, 10, 1), 80));
+    final r = fit.rangeReport(eve, eve), later = fit.rangeReport(next, next);
+    expect((r.sessions, r.sets, r.minutes, r.weightFrom), (2, 2, 90, 80));
+    expect((later.sessions, later.weightFrom), (0, null));
+    for (final section in [ReportSection.workouts, ReportSection.sessions, ReportSection.weighIns]) {
+      final rows = fit.reportSectionCsv(r, section).trim().split('\n').skip(1);
+      expect(rows, isNotEmpty);
+      expect(rows, everyElement(startsWith('2026-05-09')), reason: section.name);
+    }
+    final own = parseImport(fit.exportCsv());
+    expect(fit.importParsedSessions(own.sessions), 0, reason: 'the own file brings nothing twice');
   });
 }
