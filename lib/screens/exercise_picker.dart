@@ -47,7 +47,7 @@ Future<void> _openPicker(
       builder: (_) => _PickerSheet(host: context, pool: pool, taken: taken, onPick: onPick, many: many),
     );
 
-class _PickerSheet extends StatefulWidget {
+class _PickerSheet extends StatelessWidget {
   const _PickerSheet({
     required this.host,
     required this.pool,
@@ -62,19 +62,83 @@ class _PickerSheet extends StatefulWidget {
   final void Function(String id) onPick;
   final bool many;
 
+  void _pick(BuildContext context, String id) {
+    if (!many) Navigator.of(context).pop();
+    onPick(id);
+  }
+
+  void _create(BuildContext context, String name) {
+    Navigator.of(context).pop();
+    if (host.mounted) showCreateExerciseSheet(host, initialName: name, onCreated: onPick);
+  }
+
   @override
-  State<_PickerSheet> createState() => _PickerSheetState();
+  Widget build(BuildContext context) => Container(
+        height: MediaQuery.sizeOf(context).height * 0.86,
+        padding: EdgeInsets.only(top: 12, bottom: 14 + MediaQuery.paddingOf(context).bottom),
+        decoration: sheetDecoration(context.gc),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const SheetHandle(),
+          const SizedBox(height: 16),
+          Expanded(
+            child: ExercisePickList(
+              pool: pool,
+              first: fit.selectedMuscles,
+              taken: taken,
+              many: many,
+              onPick: (id) => _pick(context, id),
+              onCreate: (name) => _create(context, name),
+            ),
+          ),
+          if (many)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: PrimaryButton(label: t.breathDone, onTap: () => Navigator.of(context).pop()),
+            ),
+        ]),
+      );
 }
 
-class _PickerSheetState extends State<_PickerSheet> {
+class ExercisePickList extends StatefulWidget {
+  const ExercisePickList({
+    super.key,
+    required this.pool,
+    required this.taken,
+    required this.onPick,
+    required this.onCreate,
+    this.first = const [],
+    this.chosen = _none,
+    this.many = false,
+    this.side = 20,
+    this.fill,
+  });
+
+  final List<Exercise> Function() pool;
+  final List<String> first;
+  final List<Exercise> Function() chosen;
+  final bool Function(String id) taken;
+  final void Function(String id) onPick;
+  final void Function(String name) onCreate;
+  final bool many;
+  final double side;
+  final Color? fill;
+
+  static List<Exercise> _none() => const [];
+
+  @override
+  State<ExercisePickList> createState() => _ExercisePickListState();
+}
+
+class _ExercisePickListState extends State<ExercisePickList> {
   final _search = TextEditingController();
   late final List<String> _muscles = [
-    ...fit.selectedMuscles,
+    ...widget.first,
     for (final zone in kBodyZones.values)
       for (final m in zone)
-        if (!fit.selectedMuscles.contains(m)) m,
+        if (!widget.first.contains(m)) m,
   ];
   late final List<Exercise> _usual = widget.pool();
+  late List<Exercise> _top = widget.chosen();
   String? _muscle;
 
   @override
@@ -86,128 +150,126 @@ class _PickerSheetState extends State<_PickerSheet> {
   List<Exercise> get _shown {
     final q = _search.text.trim();
     if (q.isNotEmpty) return fit.trainSearchResults(q);
-    return _muscle == null ? _usual : fit.pickPool(_muscle);
+    if (_muscle != null) return fit.pickPool(_muscle);
+    return _top.isEmpty ? _usual : [..._top, for (final ex in _usual) if (!_top.contains(ex)) ex];
   }
 
   void _pick(String id) {
     HapticFeedback.selectionClick();
-    if (!widget.many) Navigator.of(context).pop();
     widget.onPick(id);
-    if (widget.many) setState(() {});
+    if (widget.many && mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final list = _shown;
-    return Container(
-      height: MediaQuery.sizeOf(context).height * 0.86,
-      padding: EdgeInsets.only(top: 12, bottom: 14 + MediaQuery.paddingOf(context).bottom),
-      decoration: sheetDecoration(gc),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const SheetHandle(),
-        const SizedBox(height: 16),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(children: [
-            Expanded(
-              child: SearchField(
-                controller: _search,
-                hint: t.searchExercises,
-                color: gc.bgRaised2,
-                onChanged: (_) => setState(() {}),
+    final list = _shown, side = widget.side, fill = widget.fill ?? gc.bgRaised2;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: side),
+        child: Row(children: [
+          Expanded(
+            child: SearchField(
+              controller: _search,
+              hint: t.searchExercises,
+              color: fill,
+              onChanged: (_) => setState(() => _top = widget.chosen()),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Semantics(
+            button: true,
+            label: sentenceCase(t.newExercise),
+            child: Pressable(
+              scale: 0.92,
+              onTap: () => widget.onCreate(_search.text.trim()),
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+                child: Icon(PhosphorIconsRegular.plus, size: 19, color: gc.text),
               ),
             ),
-            const SizedBox(width: 10),
-            Semantics(
-              button: true,
-              label: sentenceCase(t.newExercise),
-              child: Pressable(
-                scale: 0.92,
+          ),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      SizedBox(
+        height: 34,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: side),
+          itemCount: _muscles.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (_, i) {
+            final m = _muscles[i], on = m == _muscle && _search.text.trim().isEmpty;
+            return Center(
+              child: Pill(
+                label: t.muscle(m),
+                bg: on ? gc.ember : fill,
+                fg: on ? gc.onEmber : gc.textSecondary,
                 onTap: () {
-                  final host = widget.host, name = _search.text.trim();
-                  final onPick = widget.onPick;
-                  Navigator.of(context).pop();
-                  if (host.mounted) showCreateExerciseSheet(host, initialName: name, onCreated: onPick);
+                  HapticFeedback.selectionClick();
+                  _search.clear();
+                  setState(() {
+                    _top = widget.chosen();
+                    _muscle = on ? null : m;
+                  });
                 },
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(color: gc.bgRaised2, shape: BoxShape.circle),
-                  child: Icon(PhosphorIconsRegular.plus, size: 19, color: gc.text),
+                hPad: 14,
+                vPad: 7,
+                fontSize: 13,
+              ),
+            );
+          },
+        ),
+      ),
+      const SizedBox(height: 12),
+      Expanded(
+        child: list.isEmpty
+            ? Center(
+                child: Text(t.noMatches, style: AppTheme.f(14, weight: FontWeight.w600, color: gc.textSecondary)))
+            : ScrollFade(
+                child: ListView.separated(
+                  key: ValueKey((_muscle, _search.text)),
+                  padding: EdgeInsets.fromLTRB(side, 0, side, 12),
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (_, i) {
+                    final ex = list[i], on = widget.taken(ex.id);
+                    return PickRow(
+                      ex: ex,
+                      fill: widget.fill,
+                      selected: widget.many ? on : null,
+                      icon: on ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.plus,
+                      ink: on ? gc.text : gc.textSecondary,
+                      onTap: on && !widget.many ? null : () => _pick(ex.id),
+                    );
+                  },
                 ),
               ),
-            ),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 34,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            itemCount: _muscles.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (_, i) {
-              final m = _muscles[i], on = m == _muscle && _search.text.trim().isEmpty;
-              return Center(
-                child: Pill(
-                  label: t.muscle(m),
-                  bg: on ? gc.ember : gc.bgRaised2,
-                  fg: on ? gc.onEmber : gc.textSecondary,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    _search.clear();
-                    setState(() => _muscle = on ? null : m);
-                  },
-                  hPad: 14,
-                  vPad: 7,
-                  fontSize: 13,
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: list.isEmpty
-              ? Center(
-                  child: Text(t.noMatches, style: AppTheme.f(14, weight: FontWeight.w600, color: gc.textSecondary)))
-              : ScrollFade(
-                  child: ListView.separated(
-                    key: ValueKey((_muscle, _search.text)),
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                    itemCount: list.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (_, i) {
-                      final ex = list[i], on = widget.taken(ex.id);
-                      return PickRow(
-                        ex: ex,
-                        icon: on ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.plus,
-                        ink: on ? gc.text : gc.textSecondary,
-                        onTap: on && !widget.many ? null : () => _pick(ex.id),
-                      );
-                    },
-                  ),
-                ),
-        ),
-        if (widget.many)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-            child: PrimaryButton(label: t.breathDone, onTap: () => Navigator.of(context).pop()),
-          ),
-      ]),
-    );
+      ),
+    ]);
   }
 }
 
 class PickRow extends StatelessWidget {
-  const PickRow({super.key, required this.ex, required this.icon, required this.ink, required this.onTap});
+  const PickRow({
+    super.key,
+    required this.ex,
+    required this.icon,
+    required this.ink,
+    required this.onTap,
+    this.selected,
+    this.fill,
+  });
 
   final Exercise ex;
   final IconData icon;
   final Color ink;
   final VoidCallback? onTap;
+  final bool? selected;
+  final Color? fill;
 
   @override
   Widget build(BuildContext context) {
@@ -215,6 +277,7 @@ class PickRow extends StatelessWidget {
     final last = fit.lastSetsFor(ex.id).isNotEmpty;
     return Semantics(
       button: true,
+      selected: selected,
       child: Pressable(
         scale: 0.98,
         onTap: onTap,
@@ -223,7 +286,7 @@ class PickRow extends StatelessWidget {
           opacity: fit.fitsHere(ex) ? 1 : 0.55,
           child: Container(
             padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
-            decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: fill ?? gc.bgRaised2, borderRadius: BorderRadius.circular(18)),
             child: Row(children: [
               Semantics(
                 button: true,

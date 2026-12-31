@@ -1,17 +1,20 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
+import '../services/file_share.dart';
 import '../services/plan_share.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
-import '../widgets/liquid_notch.dart';
+import '../widgets/glass.dart';
+import '../widgets/keyboard_guard.dart';
+import '../widgets/look_kit.dart';
+import '../widgets/paste_back.dart';
 import '../widgets/ui_kit.dart';
-import 'plan_import_sheet.dart';
-import '../services/file_share.dart';
+import 'onboarding_screen.dart';
+import 'plan_import_sheet.dart' show pickTextFile;
 
 class AiPlanScreen extends StatefulWidget {
   const AiPlanScreen({super.key});
@@ -20,238 +23,273 @@ class AiPlanScreen extends StatefulWidget {
   State<AiPlanScreen> createState() => _AiPlanScreenState();
 }
 
-class _AiPlanScreenState extends State<AiPlanScreen> {
+class _AiPlanScreenState extends State<AiPlanScreen> with PasteBack {
   final TextEditingController _answer = TextEditingController();
   List<String> _missed = const [];
-  int _added = 0;
-  int _routines = 0;
-  int _notesAdded = 0;
-  bool _unreadable = false;
-  bool _format = false;
+  String? _wrong;
+  String _added = '';
+  int _at = 1;
+  bool _back = false;
+
+  @override
+  void initState() {
+    super.initState();
+    setupBack = _leave;
+  }
 
   @override
   void dispose() {
+    if (setupBack == _leave) setupBack = null;
     _answer.dispose();
     super.dispose();
   }
 
+  void _go(int to) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _back = to < _at;
+      _at = to;
+    });
+  }
+
+  bool _leave() {
+    if (_at != 2) return false;
+    answered();
+    _go(1);
+    return true;
+  }
+
   @override
-  Widget build(BuildContext context) {
-    final gc = context.gc;
-    return SafeArea(
-      bottom: false,
-      child: SingleChildScrollView(
-        clipBehavior: Clip.none,
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ScreenHeader(title: t.aiRoutine, onBack: fit.backFromAiPlan, titleSize: 22),
-            const SizedBox(height: 20),
-            SoftCard(
-              radius: 22,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var i = 0; i < _steps.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 12),
-                    _step(gc, i + 1, _steps[i]),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            PrimaryButton(label: t.copyForAi, onTap: _copy),
-            const SizedBox(height: 10),
-            GhostButton(label: t.shareAsFile, icon: PhosphorIconsRegular.shareNetwork, onTap: _export),
-            const SizedBox(height: 24),
-            TextField(
-              controller: _answer,
-              minLines: 8,
-              maxLines: 16,
-              keyboardType: TextInputType.multiline,
-              onChanged: (_) => setState(() {}),
-              style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.text, height: 1.35),
-              cursorColor: gc.accent,
-              decoration: InputDecoration(
-                hintText: t.aiPasteHint,
-                hintStyle: AppTheme.f(14, weight: FontWeight.w500, color: gc.textTertiary),
-                filled: true,
-                fillColor: gc.bgRaised,
-                contentPadding: const EdgeInsets.all(16),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(children: [
-              _chip(gc, PhosphorIconsRegular.clipboardText, t.pasteAction, _paste),
-              const SizedBox(width: 8),
-              _chip(gc, PhosphorIconsRegular.fileArrowUp, t.chooseFile, _file),
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => _format = !_format),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                    child: Text(t.showFormat,
-                        textAlign: TextAlign.end,
-                        style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.accent)),
-                  ),
-                ),
-              ),
-            ]),
-            if (_format) ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(16)),
-                child: SelectableText(FitState.planTemplate,
-                    style: TextStyle(fontFamily: 'monospace', fontSize: 11.5, color: gc.textSecondary, height: 1.4)),
-              ),
-            ],
-            const SizedBox(height: 14),
-            PrimaryButton(
-              label: t.importAction,
-              bg: _answer.text.trim().isEmpty ? gc.bgRaised2 : gc.ember,
-              fg: _answer.text.trim().isEmpty ? gc.textTertiary : gc.onEmber,
-              onTap: _import,
-            ),
-            if (_unreadable || _added > 0 || _notesAdded > 0 || _missed.isNotEmpty) ...[
-              const SizedBox(height: 18),
-              _result(gc),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
+  bool isAnswer(String text) => !text.contains(t.planIntro) && parsePlan(text).isNotEmpty;
 
-  List<String> get _steps => [t.aiStepCopy, t.aiStepAsk, t.aiStepPaste];
-
-  Widget _chip(GymColors gc, IconData icon, String label, VoidCallback onTap) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(100)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 15, color: gc.text),
-            const SizedBox(width: 7),
-            Text(label, style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.text)),
-          ]),
-        ),
-      );
-
-  Widget _step(GymColors gc, int n, String text) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 22,
-          height: 22,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: gc.emberSoft, shape: BoxShape.circle),
-          child: Text('$n', style: AppTheme.f(12, weight: FontWeight.w700, color: gc.ember)),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-            child: Text(text, style: AppTheme.f(13, weight: FontWeight.w500, color: gc.text, height: 1.45))),
-      ],
-    );
-  }
-
-  Widget _result(GymColors gc) {
-    final good = _added > 0 || _notesAdded > 0;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: gc.bgRaised,
-        border: Border.all(color: good ? gc.sage : gc.border),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _unreadable
-                ? t.planFailed
-                : _added > 0
-                    ? '${t.routinesAdded(_routines)} · ${t.exerciseCount(_added)}'
-                    : _notesAdded > 0
-                    ? '${t.routineNotesAdded} · ${t.noteCount(_notesAdded)}'
-                    : t.planNothing,
-            style: AppTheme.f(13.5, weight: FontWeight.w600, color: good ? gc.sage : gc.text),
-          ),
-          if (_missed.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(t.aiMissing(_missed.length),
-                style: AppTheme.f(12, weight: FontWeight.w600, color: gc.textSecondary)),
-            const SizedBox(height: 4),
-            Text(_missed.join(' · '),
-                style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textTertiary, height: 1.4)),
-          ],
-          if (good) ...[
-            const SizedBox(height: 10),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: fit.backFromAiPlan,
-              child: Text(t.routines, style: AppTheme.f(13, weight: FontWeight.w700, color: gc.accent)),
-            ),
-          ],
-        ],
-      ),
-    );
+  @override
+  void onAnswer(String text) {
+    _answer.text = text;
+    _import();
   }
 
   Future<void> _copy() async {
     await Clipboard.setData(ClipboardData(text: fit.planRequestText()));
     if (!mounted) return;
-    showNotchToast(context, t.copiedDone,
-        subtitle: t.aiStepAsk, icon: PhosphorIconsFill.copy, accent: context.gc.sage);
+    askedAi();
+    HapticFeedback.lightImpact();
+    _go(2);
   }
 
   Future<void> _export() async {
     try {
       await shareFile('gymmane-exercises.txt', utf8Bytes(fit.planRequestText()),
           mime: 'text/plain', subject: 'GymMane exercises');
-    } catch (_) {}
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    askedAi();
+    _go(2);
   }
 
   Future<void> _paste() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = data?.text;
-    if (text == null || text.trim().isEmpty || !mounted) return;
-    setState(() => _answer.text = text);
+    String? text;
+    try {
+      text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    } catch (_) {}
+    if (!mounted) return;
+    onAnswer(text ?? '');
   }
 
   Future<void> _file() async {
     final text = await pickTextFile();
     if (text == null || !mounted) return;
-    setState(() => _answer.text = text);
+    onAnswer(text);
   }
 
   void _import() {
     final raw = _answer.text;
-    if (raw.trim().isEmpty) return;
-    FocusScope.of(context).unfocus();
-    final plans = parsePlan(raw);
-    if (plans.isEmpty) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (!isAnswer(raw)) {
+      HapticFeedback.heavyImpact();
       setState(() {
-        _unreadable = true;
-        _added = 0;
-        _routines = 0;
-        _notesAdded = 0;
+        _wrong = t.askAiWrong;
         _missed = const [];
+        _at = 2;
       });
       return;
     }
-    final outcome = fit.applyPlan(plans, schedule: fit.weeklyPlan.isEmpty);
+    final outcome = fit.applyPlan(parsePlan(raw), schedule: fit.weeklyPlan.isEmpty);
+    final good = outcome.added > 0 || outcome.notesAdded > 0;
+    if (!good) HapticFeedback.heavyImpact();
+    answered();
     setState(() {
-      _unreadable = false;
-      _added = outcome.added;
-      _routines = outcome.routines;
-      _notesAdded = outcome.notesAdded;
       _missed = outcome.missed;
+      _wrong = good ? null : t.planNothing;
+      _added = outcome.added > 0
+          ? '${t.routinesAdded(outcome.routines)} · ${t.exerciseCount(outcome.added)}'
+          : '${t.routineNotesAdded} · ${t.noteCount(outcome.notesAdded)}';
+      _back = false;
+      _at = good ? 3 : 2;
     });
   }
+
+  void _more(BuildContext context) => showAppSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheet) => AppSheet(children: [
+          SheetTitle(t.moreOptions),
+          const SizedBox(height: 14),
+          OptionGroup([
+            OptionItem(t.shareAsFile, icon: PhosphorIconsRegular.shareNetwork, onTap: () {
+              Navigator.pop(sheet);
+              _export();
+            }),
+            OptionItem(t.chooseFile, icon: PhosphorIconsRegular.fileArrowUp, onTap: () {
+              Navigator.pop(sheet);
+              _file();
+            }),
+            OptionItem(t.showFormat, icon: PhosphorIconsRegular.bracketsCurly, onTap: () {
+              Navigator.pop(sheet);
+              _format(context);
+            }),
+          ]),
+        ]),
+      );
+
+  void _format(BuildContext context) => showAppSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheet) => AppSheet(children: [
+          SheetTitle(t.showFormat),
+          const SizedBox(height: 14),
+          SelectableText(FitState.planTemplate,
+              style: TextStyle(fontFamily: 'monospace', fontSize: 11.5, color: sheet.gc.textSecondary, height: 1.4)),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) => SetupSteps(
+        at: _at,
+        total: 2,
+        back: _back,
+        onBack: () => _leave() ? null : fit.backFromAiPlan(),
+        trailing: _at > 2
+            ? null
+            : TopKey(PhosphorIconsBold.dotsThree, label: t.moreOptions, onTap: () => _more(context)),
+        child: switch (_at) { 1 => _ask(), 2 => LayoutBuilder(builder: (context, room) => _bring(context, room.maxHeight < 330)), _ => _done(context) },
+      );
+
+  Widget _ask() => LookCard(
+        child: Column(children: [
+          CardHead(t.askAnyAi, line: t.askAnyAiLine),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, room) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: room.maxHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 20, 14, 20),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      for (final (i, text) in [t.aiStepCopy, t.aiStepAsk, t.aiStepBack].indexed) ...[
+                        if (i > 0) const SizedBox(height: 26),
+                        StepLine(i + 1, text),
+                      ],
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Dock([DockKey(label: t.mealAiCopy, main: true, onTap: _copy)]),
+        ]),
+      );
+
+  Widget _bring(BuildContext context, bool low) {
+    final gc = context.gc;
+    final typing = KeyboardSpace.of(context) > 60, empty = _answer.text.trim().isEmpty;
+    return LookCard(
+      child: TallEnough(
+        height: typing ? 130 : 260,
+        child: Column(children: [
+          if (!low || !typing) ...[CardHead(t.pasteAnswer), const SizedBox(height: 16)],
+          Expanded(
+            key: const ValueKey('answer'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: TextField(
+                controller: _answer,
+                expands: true,
+                minLines: null,
+                maxLines: null,
+                textAlignVertical: TextAlignVertical.top,
+                keyboardType: TextInputType.multiline,
+                onChanged: (_) => setState(() => _wrong = null),
+                onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                style: AppTheme.f(14, weight: FontWeight.w600, color: gc.text, height: 1.4),
+                cursorColor: gc.accent,
+                decoration: InputDecoration(
+                  hintText: t.aiPasteHint,
+                  hintStyle: AppTheme.f(16, weight: FontWeight.w700, color: gc.textSecondary),
+                  filled: true,
+                  fillColor: softFill(gc),
+                  contentPadding: const EdgeInsets.all(20),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(32), borderSide: BorderSide.none),
+                ),
+              ),
+            ),
+          ),
+          if (_wrong case final wrong?)
+            Semantics(
+              liveRegion: true,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+                child: Text(wrong,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.danger, height: 1.4)),
+              ),
+            ),
+          if (_missed.isNotEmpty) _notFound(gc),
+          const SizedBox(height: 14),
+          if (!typing || (!low && !empty))
+            Dock([DockKey(label: empty ? t.pasteAction : t.importAction, main: true, onTap: empty ? _paste : _import)]),
+        ]),
+      ),
+    );
+  }
+
+  Widget _notFound(GymColors gc) => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+        child: Column(children: [
+          Text(t.aiMissing(_missed.length),
+              textAlign: TextAlign.center,
+              style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.textSecondary, height: 1.4)),
+          const SizedBox(height: 4),
+          Text(_missed.join(' · '),
+              maxLines: 6,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AppTheme.f(13, weight: FontWeight.w600, color: gc.textSecondary, height: 1.4)),
+        ]),
+      );
+
+  Widget _done(BuildContext context) => LookCard(
+        child: Column(children: [
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  DoneCheck(color: Place.train.tone, size: 150),
+                  const SizedBox(height: 28),
+                  Text(t.allDone, style: AppTheme.f(40, weight: FontWeight.w900, color: context.gc.text, height: 1.1)),
+                  const SizedBox(height: 6),
+                  Text(_added,
+                      textAlign: TextAlign.center,
+                      style: AppTheme.f(16.5, weight: FontWeight.w800, color: Place.train.ink)),
+                  if (_missed.isNotEmpty) _notFound(context.gc),
+                ]),
+              ),
+            ),
+          ),
+          Dock([DockKey(label: titleCase(t.done), main: true, onTap: fit.backFromAiPlan)]),
+        ]),
+      );
 }

@@ -74,29 +74,37 @@ class HomeScreen extends StatelessWidget {
 
   static const _doorHeight = 62.0;
 
-  Widget _doors(GymColors gc) => Row(children: [
-        Expanded(
-            child: _door(gc, PhosphorIconsRegular.path, t.yourCourse, fit.openCourse)),
-        const SizedBox(width: 10),
-        Expanded(child: _door(gc, PhosphorIconsRegular.listBullets, t.myWorkouts, fit.goRoutines)),
-      ]);
+  Widget _doors(GymColors gc) => LayoutBuilder(builder: (context, box) {
+        final style = DefaultTextStyle.of(context).style.merge(AppTheme.f(16, weight: FontWeight.w700));
+        final widest = [
+          for (final label in [t.yourCourse, t.myWorkouts])
+            measured(label, style,
+                direction: Directionality.of(context), scaler: MediaQuery.textScalerOf(context)).width,
+        ].reduce(math.max);
+        final size = 16.0 * math.min(1.0, ((box.maxWidth - 10) / 2 - 20 - 30) / widest);
+        return Row(children: [
+          Expanded(child: _door(gc, PhosphorIconsRegular.path, t.yourCourse, size, fit.openCourse)),
+          const SizedBox(width: 10),
+          Expanded(child: _door(gc, PhosphorIconsRegular.listBullets, t.myWorkouts, size, fit.goRoutines)),
+        ]);
+      });
 
-  Widget _door(GymColors gc, IconData icon, String label, VoidCallback onTap) => Semantics(
+  Widget _door(GymColors gc, IconData icon, String label, double size, VoidCallback onTap) => Semantics(
         button: true,
         child: Pressable(
           scale: 0.96,
           onTap: onTap,
           child: Container(
             height: _doorHeight,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(28)),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon, size: 22, color: gc.text),
-                const SizedBox(width: 10),
-                Text(label, maxLines: 1, style: AppTheme.f(16, weight: FontWeight.w700, color: gc.text)),
+                const SizedBox(width: 8),
+                Text(label, maxLines: 1, style: AppTheme.f(size, weight: FontWeight.w700, color: gc.text)),
               ]),
             ),
           ),

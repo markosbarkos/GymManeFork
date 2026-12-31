@@ -219,6 +219,58 @@ class PickTile extends StatelessWidget {
   }
 }
 
+class WayTile extends StatelessWidget {
+  const WayTile(this.label, {super.key, required this.icon, required this.onTap, required this.height, this.main = false});
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final double height;
+  final bool main;
+
+  @override
+  Widget build(BuildContext context) {
+    final gc = context.gc;
+    final ink = main ? kOnTone : gc.text;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Pressable(
+        scale: 0.97,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Container(
+          height: height,
+          padding: const EdgeInsetsDirectional.fromSTEB(22, 22, 16, 20),
+          decoration:
+              BoxDecoration(color: main ? Place.train.tone : Place.train.card, borderRadius: BorderRadius.circular(42)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 44, color: main ? ink : Place.train.ink),
+            const SizedBox(height: 12),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.bottomStart,
+                child: LayoutBuilder(
+                  builder: (context, room) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.bottomStart,
+                    child: Text(room.maxWidth < 260 ? label.replaceFirst(' ', '\n') : label,
+                        style: AppTheme.f(23, weight: FontWeight.w800, color: ink, height: 1.15)),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 class TickRow extends StatelessWidget {
   const TickRow(this.label, {super.key, required this.on, required this.onTap});
 

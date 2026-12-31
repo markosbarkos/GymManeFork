@@ -430,7 +430,7 @@ void main() {
       expect(fit.routineTitle(fit.routines.single), 'Empuje');
     });
 
-    test('QA-167 "Make one" and Back leaves no empty workout behind, anything done to it stays', () {
+    test('QA-167 a new empty workout and Back leaves no empty workout behind, anything done to it stays', () {
       fit.resetRoute('routines');
       for (final (i, act) in <void Function(String)>[
         (_) {},
@@ -439,7 +439,7 @@ void main() {
         (id) => fit.setRoutineGroup(id, 'Mine'),
         (id) => fit.toggleRoutineExercise(id, 'I4hDWkc'),
       ].indexed) {
-        fit.makeRoutine();
+        fit.openRoutine(fit.createRoutine());
         act(fit.activeRoutineId!);
         expect(fit.handleBack(), isTrue);
         expect((fit.route, fit.routines.length), ('routines', i));

@@ -84,29 +84,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final typing = KeyboardSpace.of(context) > 60;
-    final page = SetupFrame(
-      top: _top(gc),
-      child: AnimatedSwitcher(
-        duration: Duration(milliseconds: fit.calmMotion ? 0 : 300),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        layoutBuilder: (now, before) => Stack(fit: StackFit.expand, children: [...before, ?now]),
-        transitionBuilder: _turn,
-        child: KeyedSubtree(
-          key: ValueKey(_at),
-          child: _at == 0
-              ? _welcome(gc)
-              : _over
-                  ? _done(gc)
-                  : SetupPane(
-                      Setup.values[_at - 1],
-                      key: _pane,
-                      foot: typing
-                          ? const SizedBox.shrink()
-                          : AnimatedBuilder(animation: fit, builder: (_, _) => _foot()),
-                    ),
-        ),
-      ),
+    final page = SetupSteps(
+      at: _at,
+      total: _total,
+      back: _back,
+      onBack: () => _leave() ? null : widget.onClose?.call(),
+      child: _at == 0
+          ? _welcome(gc)
+          : _over
+              ? _done(gc)
+              : SetupPane(
+                  Setup.values[_at - 1],
+                  key: _pane,
+                  foot: typing
+                      ? const SizedBox.shrink()
+                      : AnimatedBuilder(animation: fit, builder: (_, _) => _foot()),
+                ),
     );
     if (widget.onClose != null) return page;
     return PopScope(
@@ -122,40 +115,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ]),
       ),
     );
-  }
-
-  Widget _turn(Widget child, Animation<double> a) {
-    final coming = child.key == ValueKey(_at);
-    final side = (coming != _back ? 1 : -1) * 0.12;
-    return SecondTap(
-      anywhere: true,
-      stops: () => !a.isCompleted,
-      child: FadeTransition(
-        opacity: a,
-        child: SlideTransition(position: Tween(begin: Offset(side, 0), end: Offset.zero).animate(a), child: child),
-      ),
-    );
-  }
-
-  Widget _top(GymColors gc) {
-    final at = _over ? _total : _at;
-    return Row(children: [
-      if (_at > 0 && !_over)
-        TopKey(PhosphorIconsRegular.caretLeft,
-            label: MaterialLocalizations.of(context).backButtonTooltip,
-            onTap: () => _leave() ? null : widget.onClose?.call())
-      else
-        const SizedBox.square(dimension: 46),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(t.introOf(at, _total), style: AppTheme.f(14, weight: FontWeight.w700, color: gc.textSecondary, height: 17 / 14)),
-          const SizedBox(height: 7),
-          StepBars(at, _total),
-        ]),
-      ),
-      const SizedBox(width: 54),
-    ]);
   }
 
   Widget _foot() {
@@ -246,6 +205,73 @@ class SetupScreen extends StatelessWidget {
               ]),
       ),
     );
+  }
+}
+
+class SetupSteps extends StatelessWidget {
+  const SetupSteps({
+    super.key,
+    required this.at,
+    required this.total,
+    required this.back,
+    required this.onBack,
+    required this.child,
+    this.trailing,
+  });
+
+  final int at;
+  final int total;
+  final bool back;
+  final VoidCallback onBack;
+  final Widget child;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => SetupFrame(
+        top: _top(context),
+        child: AnimatedSwitcher(
+          duration: Duration(milliseconds: fit.calmMotion ? 0 : 300),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          layoutBuilder: (now, before) => Stack(fit: StackFit.expand, children: [...before, ?now]),
+          transitionBuilder: _turn,
+          child: KeyedSubtree(key: ValueKey(at), child: child),
+        ),
+      );
+
+  Widget _turn(Widget child, Animation<double> a) {
+    final coming = child.key == ValueKey(at);
+    final side = (coming != back ? 1 : -1) * 0.12;
+    return SecondTap(
+      anywhere: true,
+      stops: () => !a.isCompleted,
+      child: FadeTransition(
+        opacity: a,
+        child: SlideTransition(position: Tween(begin: Offset(side, 0), end: Offset.zero).animate(a), child: child),
+      ),
+    );
+  }
+
+  Widget _top(BuildContext context) {
+    final step = at > total ? total : at;
+    return Row(children: [
+      if (at > 0 && at <= total)
+        TopKey(PhosphorIconsRegular.caretLeft,
+            label: MaterialLocalizations.of(context).backButtonTooltip, onTap: onBack)
+      else
+        const SizedBox.square(dimension: 46),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(t.introOf(step, total),
+              style: AppTheme.f(14, weight: FontWeight.w700, color: context.gc.textSecondary, height: 17 / 14)),
+          const SizedBox(height: 7),
+          StepBars(step, total),
+        ]),
+      ),
+      const SizedBox(width: 8),
+      trailing ?? const SizedBox.square(dimension: 46),
+    ]);
   }
 }
 

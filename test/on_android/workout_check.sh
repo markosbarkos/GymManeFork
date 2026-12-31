@@ -16,7 +16,8 @@ onward() {
 }
 
 to_muscles() {
-  press "My workouts" 2.5
+  press "Custom workouts" 2.5
+  press "More options" 1.5
   reach "Pick muscles" 2
 }
 

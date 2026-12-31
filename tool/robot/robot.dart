@@ -217,7 +217,7 @@ void robot() {
         await tester.pumpWidget(const GymManeApp());
         await tester.pump(const Duration(seconds: 1));
         const roots = ['home', 'progress', 'exercises', 'settings', 'preferences', 'routines', 'train', 'about', 'timeline', 'history',
-          'nutrition', 'recovery', 'health', 'ready', 'course', 'moments', 'passes', 'my-workout', 'places', 'compare', 'ai-plan'];
+          'nutrition', 'recovery', 'health', 'ready', 'course', 'moments', 'passes', 'my-workout', 'places', 'compare', 'ai-plan', 'week-plan', 'make-workout'];
         for (var i = 0; i < steps && clock.elapsed.inSeconds < seconds; i++) {
           if (i % 40 == 0) {
             for (var k = 0; k < 4; k++) {

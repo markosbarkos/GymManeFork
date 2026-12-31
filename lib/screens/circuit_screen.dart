@@ -40,47 +40,19 @@ class CircuitSection extends StatelessWidget {
           Expanded(
             child: Text(t.circuits, style: AppTheme.f(21, weight: FontWeight.w800, color: gc.text, height: 1.2)),
           ),
-          if (fit.circuits.isNotEmpty)
-            RoundAction(
-              label: t.newCircuit,
-              size: 32,
-              onTap: () => showCircuitEditor(context),
-              child: Icon(PhosphorIconsBold.plus, size: 14, color: gc.text),
-            ),
+          RoundAction(
+            label: t.newCircuit,
+            size: 32,
+            onTap: () => showCircuitEditor(context),
+            child: Icon(PhosphorIconsBold.plus, size: 14, color: gc.text),
+          ),
         ]),
       ),
       const SizedBox(height: 10),
-      if (fit.circuits.isEmpty)
-        Pressable(
-          scale: 0.98,
-          onTap: () => showCircuitEditor(context),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(28)),
-            child: Row(children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(13)),
-                child: Icon(PhosphorIconsRegular.timer, size: 19, color: gc.accent),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t.newCircuit, style: AppTheme.f(14.5, weight: FontWeight.w700, color: gc.text)),
-                  const SizedBox(height: 2),
-                  Text(t.circuitsHint, style: AppTheme.f(12, weight: FontWeight.w500, color: gc.textSecondary)),
-                ]),
-              ),
-              Icon(PhosphorIconsBold.plus, size: 15, color: gc.textTertiary),
-            ]),
-          ),
-        )
-      else
-        for (final c in fit.circuits) ...[
-          _CircuitCard(circuit: c),
-          const SizedBox(height: 10),
-        ],
+      for (final c in fit.circuits) ...[
+        _CircuitCard(circuit: c),
+        const SizedBox(height: 10),
+      ],
     ]);
   }
 }

@@ -83,6 +83,10 @@ mixin RoutinesState on FitCore, LibraryState {
 
   void goRoutines() => pushRoute('routines');
 
+  void goWeekPlan() => pushRoute('week-plan');
+
+  void goMakeWorkout() => pushRoute('make-workout');
+
   void goAiPlan() => pushRoute('ai-plan');
 
   void backFromAiPlan() => popRoute(fallback: 'routines');
@@ -1193,8 +1197,47 @@ mixin RoutinesState on FitCore, LibraryState {
     notifyListeners();
   }
 
-  void makeRoutine() {
-    if (route != 'routine-edit') openRoutine(createRoutine());
+  String workoutNameFor(Iterable<String> ids) {
+    final found = [for (final id in ids) ?exerciseById(id)];
+    if (found.isEmpty) return t.newRoutineName;
+    final count = <String, int>{};
+    for (final ex in found) {
+      count[ex.primary] = (count[ex.primary] ?? 0) + 1;
+    }
+    final order = count.keys.toList();
+    final muscles = [...order]
+      ..sort((a, b) => count[a] == count[b] ? order.indexOf(a) - order.indexOf(b) : count[b]! - count[a]!);
+    final names = [for (final m in muscles) muscleLabel(m)];
+    final families = {for (final m in muscles) muscleFamily(m)};
+    final name = switch (names.length) {
+      1 => names.first,
+      2 => t.twoMuscles(names.first, names.last.toLowerCase()),
+      _ when families.length == 1 => switch (families.first) {
+          'push' => t.familyPush,
+          'pull' => t.familyPull,
+          'legs' => t.familyLegs,
+          _ => t.familyCore,
+        },
+      3 => t.twoMuscles('${names[0]}, ${names[1].toLowerCase()}', names[2].toLowerCase()),
+      _ => t.fullBody,
+    };
+    final taken = {for (final r in routines) r.name};
+    var n = 1;
+    while (taken.contains(n == 1 ? name : '$name $n')) {
+      n++;
+    }
+    return n == 1 ? name : '$name $n';
+  }
+
+  void finishMakeWorkout(List<String> ids, String name) {
+    if (route != 'make-workout' || ids.isEmpty) return;
+    final id = createRoutine(name.trim().isEmpty ? workoutNameFor(ids) : name);
+    for (final ex in ids) {
+      addRoutineSlot(id, ex);
+    }
+    persistNow();
+    _stepBack('routines');
+    openMyWorkout(id);
   }
 
   void openRoutine(String id) {

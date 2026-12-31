@@ -196,7 +196,7 @@ abstract class AppLocalizations {
   /// No description provided for @routines.
   ///
   /// In en, this message translates to:
-  /// **'MY WORKOUTS'**
+  /// **'CUSTOM WORKOUTS'**
   String get routines;
 
   /// No description provided for @tools.
@@ -1054,7 +1054,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeCardRoutines.
   ///
   /// In en, this message translates to:
-  /// **'My workouts'**
+  /// **'Custom workouts'**
   String get homeCardRoutines;
 
   /// No description provided for @homeCardRecommended.
@@ -2851,12 +2851,6 @@ abstract class AppLocalizations {
   /// **'No exercise in that file matched your library'**
   String get planNothing;
 
-  /// No description provided for @planFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'That file is not a workout we can read'**
-  String get planFailed;
-
   /// No description provided for @routineGroup.
   ///
   /// In en, this message translates to:
@@ -3004,7 +2998,7 @@ abstract class AppLocalizations {
   /// No description provided for @savedAsRoutine.
   ///
   /// In en, this message translates to:
-  /// **'Saved in My workouts'**
+  /// **'Saved in Custom workouts'**
   String get savedAsRoutine;
 
   /// No description provided for @templates.
@@ -3126,12 +3120,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Make it a jump set'**
   String get jumpSetLink;
-
-  /// No description provided for @aiRoutine.
-  ///
-  /// In en, this message translates to:
-  /// **'Workout with AI'**
-  String get aiRoutine;
 
   /// No description provided for @aiMissing.
   ///
@@ -3826,7 +3814,7 @@ abstract class AppLocalizations {
   /// No description provided for @addToMyRoutines.
   ///
   /// In en, this message translates to:
-  /// **'Add to My workouts'**
+  /// **'Add to Custom workouts'**
   String get addToMyRoutines;
 
   /// No description provided for @routinesAdded.
@@ -3844,7 +3832,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiStepCopy.
   ///
   /// In en, this message translates to:
-  /// **'Copy your exercise list'**
+  /// **'Copy the request'**
   String get aiStepCopy;
 
   /// No description provided for @aiStepAsk.
@@ -3852,18 +3840,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paste it into any AI and say what you want'**
   String get aiStepAsk;
-
-  /// No description provided for @aiStepPaste.
-  ///
-  /// In en, this message translates to:
-  /// **'Paste the answer here'**
-  String get aiStepPaste;
-
-  /// No description provided for @copyForAi.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy for the AI'**
-  String get copyForAi;
 
   /// No description provided for @copiedDone.
   ///
@@ -6373,12 +6349,6 @@ abstract class AppLocalizations {
   /// **'Rotation'**
   String get planRotation;
 
-  /// No description provided for @rotationTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'ROTATION'**
-  String get rotationTitle;
-
   /// No description provided for @rotationHint.
   ///
   /// In en, this message translates to:
@@ -7939,17 +7909,17 @@ abstract class AppLocalizations {
   /// **'Timed circuits'**
   String get circuits;
 
-  /// No description provided for @circuitsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Work and rest by the clock'**
-  String get circuitsHint;
-
   /// No description provided for @newCircuit.
   ///
   /// In en, this message translates to:
   /// **'New circuit'**
   String get newCircuit;
+
+  /// No description provided for @newTimedCircuit.
+  ///
+  /// In en, this message translates to:
+  /// **'New timed circuit'**
+  String get newTimedCircuit;
 
   /// No description provided for @editCircuit.
   ///
@@ -8260,7 +8230,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearWorkoutsBody.
   ///
   /// In en, this message translates to:
-  /// **'Your history and records go. My workouts, exercises, photos, nutrition and settings stay. Export a backup first if you might want them back.'**
+  /// **'Your history and records go. Custom workouts, exercises, photos, nutrition and settings stay. Export a backup first if you might want them back.'**
   String get clearWorkoutsBody;
 
   /// No description provided for @clearWorkoutsConfirm.
@@ -12112,7 +12082,7 @@ abstract class AppLocalizations {
   /// No description provided for @inYourRoutines.
   ///
   /// In en, this message translates to:
-  /// **'In My workouts'**
+  /// **'In Custom workouts'**
   String get inYourRoutines;
 
   /// No description provided for @progEffortCap.
@@ -16396,7 +16366,7 @@ abstract class AppLocalizations {
   /// No description provided for @myWorkouts.
   ///
   /// In en, this message translates to:
-  /// **'My workouts'**
+  /// **'Custom workouts'**
   String get myWorkouts;
 
   /// No description provided for @hoursMinutes.
@@ -16705,23 +16675,23 @@ abstract class AppLocalizations {
   /// **'Close search'**
   String get closeSearch;
 
-  /// No description provided for @makeOne.
+  /// No description provided for @createCustom.
   ///
   /// In en, this message translates to:
-  /// **'Make one'**
-  String get makeOne;
+  /// **'Create custom'**
+  String get createCustom;
 
-  /// No description provided for @makeOneAi.
+  /// No description provided for @generateWithAi.
   ///
   /// In en, this message translates to:
-  /// **'Make one with AI'**
-  String get makeOneAi;
+  /// **'Generate with AI'**
+  String get generateWithAi;
 
-  /// No description provided for @orPickOne.
+  /// No description provided for @startNowTitle.
   ///
   /// In en, this message translates to:
-  /// **'Or just pick one'**
-  String get orPickOne;
+  /// **'Start right away'**
+  String get startNowTitle;
 
   /// No description provided for @pickMuscles.
   ///
@@ -16729,17 +16699,47 @@ abstract class AppLocalizations {
   /// **'Pick muscles'**
   String get pickMuscles;
 
-  /// No description provided for @moreWays.
+  /// No description provided for @whichExercises.
   ///
   /// In en, this message translates to:
-  /// **'More'**
-  String get moreWays;
+  /// **'Which exercises?'**
+  String get whichExercises;
 
-  /// No description provided for @importShort.
+  /// No description provided for @nameIt.
   ///
   /// In en, this message translates to:
-  /// **'Import'**
-  String get importShort;
+  /// **'What’s it called?'**
+  String get nameIt;
+
+  /// No description provided for @planOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: {name}'**
+  String planOn(String day, String name);
+
+  /// No description provided for @askAnyAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask any AI'**
+  String get askAnyAi;
+
+  /// No description provided for @askAnyAiLine.
+  ///
+  /// In en, this message translates to:
+  /// **'It makes your workouts'**
+  String get askAnyAiLine;
+
+  /// No description provided for @aiStepBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back with its answer'**
+  String get aiStepBack;
+
+  /// No description provided for @pasteAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste its answer'**
+  String get pasteAnswer;
 
   /// No description provided for @yourWeek.
   ///

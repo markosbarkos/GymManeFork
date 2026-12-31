@@ -28,6 +28,7 @@ import '../screens/progress_screen.dart';
 import '../screens/ready_screen.dart';
 import '../screens/recovery_screen.dart';
 import '../screens/routine_edit_screen.dart';
+import '../screens/make_workout_screen.dart';
 import '../screens/routines_screen.dart';
 import '../screens/session_screen.dart';
 import '../screens/start_sheet.dart';
@@ -37,6 +38,7 @@ import '../screens/settings_screen.dart';
 import '../screens/timeline_screen.dart';
 import '../screens/today_card.dart' show MyWorkoutScreen;
 import '../screens/train_screen.dart';
+import '../screens/week_plan_screen.dart';
 import '../screens/workout_view_screen.dart';
 import '../services/auto_backup.dart';
 import '../services/device_kind.dart';
@@ -75,7 +77,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     'progress',
     'session',
     'about',
-    'ai-plan',
+    'week-plan',
     'exercise-detail',
     'routines',
     'tools-detail',
@@ -483,7 +485,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         }
         final wide = DesktopScope.wideFor(MediaQuery.sizeOf(context).width);
         final cramped = MediaQuery.sizeOf(context).height < 480 &&
-            (fit.route == 'make-course' || fit.route.startsWith('setup/'));
+            (const ['make-course', 'make-workout', 'ai-plan'].contains(fit.route) || fit.route.startsWith('setup/'));
         final parked = fit.sessionParked && !wide && fit.route != 'home' && !cramped;
         final typing = MediaQuery.viewInsetsOf(context).bottom >= 60;
 
@@ -764,6 +766,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         'exercises' => t.exercises,
         'preferences' => t.settings,
         'routines' => t.routines,
+        'week-plan' => t.yourWeek,
         'about' => t.about,
         'health' => t.healthTitle,
         'nutrition' => t.nutrition,
@@ -796,6 +799,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         return AboutScreen();
       case 'routines':
         return RoutinesScreen();
+      case 'week-plan':
+        return WeekPlanScreen();
+      case 'make-workout':
+        return MakeWorkoutScreen();
       case 'ai-plan':
         return AiPlanScreen();
       case 'routine-edit':
@@ -1397,7 +1404,7 @@ class _Sidebar extends StatelessWidget {
   String get _active {
     final r = fit.route;
     if (r.startsWith('preferences')) return 'preferences';
-    if (const ['routine-edit', 'my-workout', 'ai-plan'].contains(r)) return 'routines';
+    if (const ['routine-edit', 'my-workout', 'week-plan', 'make-workout', 'ai-plan'].contains(r)) return 'routines';
     if (r == 'exercise-detail') return 'exercises';
     if (const ['history', 'workout', 'timeline', 'compare'].contains(r)) return 'progress';
     if (r == 'ready') return 'health';

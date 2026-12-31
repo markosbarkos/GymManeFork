@@ -124,6 +124,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     return [...all.where((e) => focus.contains(e.primary)), ...all.where((e) => !focus.contains(e.primary))];
   }
 
+  List<Exercise> get usualPicks => _usualPicks();
+
   bool suggests(String id) => !noSuggest.contains(id);
 
   void toggleSuggest(String id) {
