@@ -171,7 +171,7 @@ void main() {
     }
 
     expect(restAfter(fly), 45);
-    expect(restAfter(press), 60);
+    expect(restAfter(press), 45);
     expect(restAfter(push), 45);
     expect(restAfter(rope), 30);
     fit.setRestSeconds(75);

@@ -15,6 +15,7 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 | Easy | 4 to 9 |
 | Medium | 10 to 14 |
 | Hard | 15 to 21 |
+| When most of it is done | 22 |
 | Only ideas | the last section |
 
 ## Now
@@ -88,8 +89,9 @@ Now: "Ready to train" judges with a number and conditions. Wanted, approved as a
 
 ### 14. A new course page
 Now: a long line of steps, boring and not structured well. Wanted, approved as a demo:
+- the level at the top right ("Level 29"): the step of the course, which exists already; it goes up when a step is done
 - on top today's workout: swipe through the exercises, the drawings move, dots below, "Start workout" opens the normal workout screen
-- one path with the five levels (Start, Base, Build, Grow, Advanced): Done, Now with a bar, Later; a tap opens the exercises of that level with their reps or seconds, from the real plan of that part
+- one path with the five parts (Start, Base, Build, Grow, Advanced) and their levels ("Level 21 to 40", 20 each): Done, Now with a bar, Later; a tap opens the exercises of that level with their reps or seconds, from the real plan of that part
 - short modern words, nothing twice
 
 `lib/screens/course_screen.dart`, `lib/widgets/course_sheets.dart`.
@@ -153,6 +155,11 @@ Only an example, the format is not decided:
   "leaveOut": { "Push-up": "2 weeks" }
 }
 ```
+
+### 22. The big check of the whole app (when most of the list is done)
+The owner on 2026-12-31. Two rounds of agents, mostly on the course and the coach, but every feature is tested:
+1. **Find and fix,** like the coach loop: auditors test every feature (does it work, is it complete), strategists plan, reviewers challenge the plan, implementers build, a verifier tests again. Repeat until it is nearly perfect.
+2. **About ten agents use the app like real people** and work together: what they do not like, what to add, what to remove. Two final agents check their whole report. The owner gets it in plain words and decides what is built.
 
 ## Ideas from the long coach test (by Claude, not asked for)
 
