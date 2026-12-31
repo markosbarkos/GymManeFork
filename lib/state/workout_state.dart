@@ -442,12 +442,6 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
           if (st.counts) st,
       ];
 
-  double steppedKg(String id, double kg, int dir) {
-    if (stackFor(id) != null) return snapToStack(id, kg, dir: dir);
-    final step = weightStepFor(id);
-    return _round3(fromShownFor(id, math.max(0, _roundTo(toShownFor(id, kg), step) + dir * step)));
-  }
-
   void setNextKg(String id, double kg) {
     if (!kg.isFinite) return;
     nextKg[id] = kg.clamp(0, 1000).toDouble();
@@ -1963,14 +1957,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
 
   void bumpSessionWeight(int exIdx, int setIdx, int dir) {
     final id = session!.exercises[exIdx].id;
-    if (stackFor(id) != null) {
-      setSessionWeight(exIdx, setIdx, snapToStack(id, session!.exercises[exIdx].sets[setIdx].weight, dir: dir));
-      return;
-    }
-    final current = toShownFor(id, session!.exercises[exIdx].sets[setIdx].weight);
-    final step = weightStepFor(id);
-    final next = _roundTo(current, step) + dir * step;
-    setSessionWeight(exIdx, setIdx, fromShownFor(id, math.max(0, next)));
+    setSessionWeight(exIdx, setIdx, steppedKg(id, session!.exercises[exIdx].sets[setIdx].weight, dir));
   }
 
   List<SessionSet> _warmupFor(List<SessionSet> sets, String id) {
