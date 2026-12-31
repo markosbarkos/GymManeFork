@@ -32,6 +32,7 @@ class YearPill extends StatelessWidget {
         scale: 0.94,
         child: Stack(clipBehavior: Clip.none, children: [
           Container(
+            margin: const EdgeInsetsDirectional.only(start: 10),
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
             decoration: BoxDecoration(color: gc.bgRaised, borderRadius: BorderRadius.circular(100)),
             child: Row(
