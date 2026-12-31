@@ -3,10 +3,10 @@ from_icon=0x10200000
 to_the_open_one=0x34000000
 
 pages() { shell dumpsys activity activities | grep -E '^ *\* Hist' | grep -E "$app/(\.|$app\.)(MainActivity|Icon[A-Z][A-Za-z]*) " | grep -oE 'ActivityRecord\{[0-9a-f]+' | sort -u | wc -l; }
-in_front() { shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'; }
+in_front() { shell dumpsys activity activities | awk '/topResumedActivity|mResumedActivity/ && !n++'; }
 born() { value .born; }
 
-icon() { shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f $from_icon -n "$app/.IconDefault" > /dev/null; sleep "${1:-3}"; }
+icon() { shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f $from_icon -n "$app/.IconDefault" > /dev/null; sleep 3; }
 shared() { shell "am start -f $new_task -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '$1' -n $app/.IncomingActivity" > /dev/null; sleep 3; }
 sticker() { shell am start -f $new_task -a android.nfc.action.NDEF_DISCOVERED -d gymmane://today -n "$app/.IncomingActivity" > /dev/null; sleep 3; }
 reminder() { shell am start -f $new_task -a SELECT_NOTIFICATION -c android.intent.category.INFO -n "$app/.IncomingActivity" > /dev/null; sleep 3; }
@@ -38,10 +38,22 @@ cover() {
 
 in_view() { case "$(in_front)" in *"$app"*) right "$1: the app is in front" ;; *) wrong "$1: the app is not in front" "$(in_front)" ;; esac; }
 
-fresh() {
+close_all() {
+  local page
+  for _ in 1 2 3; do
+    page=$(in_front | grep -oE '[a-z0-9.]+/' | head -1 | tr -d /)
+    case "$page" in *soundpicker* | *providers.media* | android) shell am force-stop "$page" > /dev/null; back 1 ;; esac
+  done
   shell am force-stop "$app"
   sleep 1
-  icon 12
+  [ "$(pages)" = 0 ] || wrong "the app is closed before the next test" "$(shell dumpsys activity activities | grep -E '^ *\* (Hist|Task)' | cut -c1-200)"
+}
+
+fresh() {
+  close_all
+  icon
+  sleep 9
+  [ -n "$(born)" ] || wrong "the app answers after a fresh start"
 }
 
 say "This version"
@@ -84,8 +96,7 @@ for way in icon shared sticker reminder tile; do
   same "the icon after $way" "$was"
 
   say "First start: $way"
-  shell am force-stop "$app"
-  sleep 1
+  close_all
   "$way" hello
   sleep 9
   in_view "first start by $way"
