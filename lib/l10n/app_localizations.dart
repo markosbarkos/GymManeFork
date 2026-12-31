@@ -4735,12 +4735,6 @@ abstract class AppLocalizations {
   /// **'Off'**
   String get nfcOff;
 
-  /// No description provided for @todayRestBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Your muscles grow while you recover.'**
-  String get todayRestBody;
-
   /// No description provided for @todayNotNow.
   ///
   /// In en, this message translates to:
@@ -8191,17 +8185,17 @@ abstract class AppLocalizations {
   /// **'Great'**
   String get checkInLevel5;
 
-  /// No description provided for @readinessSleepLess.
+  /// No description provided for @liftSleptLess.
   ///
   /// In en, this message translates to:
   /// **'On short-sleep days you lift {n}% less'**
-  String readinessSleepLess(int n);
+  String liftSleptLess(int n);
 
-  /// No description provided for @readinessSleepMore.
+  /// No description provided for @liftSleptMore.
   ///
   /// In en, this message translates to:
   /// **'Funny: on short-sleep days you lift {n}% more'**
-  String readinessSleepMore(int n);
+  String liftSleptMore(int n);
 
   /// No description provided for @kindSport.
   ///
@@ -8860,7 +8854,7 @@ abstract class AppLocalizations {
   /// No description provided for @insightLoad.
   ///
   /// In en, this message translates to:
-  /// **'{pct} % more sets than your usual week. Watch your recovery.'**
+  /// **'{pct} % more sets than your usual week.'**
   String insightLoad(int pct);
 
   /// No description provided for @insightMuscle.
@@ -14185,137 +14179,23 @@ abstract class AppLocalizations {
   /// **'{meal} helps'**
   String vitaminsHelps(String meal);
 
-  /// No description provided for @readyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready to train'**
-  String get readyTitle;
-
-  /// No description provided for @readyHard.
-  ///
-  /// In en, this message translates to:
-  /// **'Train hard'**
-  String get readyHard;
-
-  /// No description provided for @readyEasy.
-  ///
-  /// In en, this message translates to:
-  /// **'Go easy'**
-  String get readyEasy;
-
-  /// No description provided for @readyRest.
-  ///
-  /// In en, this message translates to:
-  /// **'Rest today'**
-  String get readyRest;
-
-  /// No description provided for @readyLearning.
+  /// No description provided for @usualLearning.
   ///
   /// In en, this message translates to:
   /// **'Learning your normal'**
-  String get readyLearning;
+  String get usualLearning;
 
-  /// No description provided for @readyNoSleep.
-  ///
-  /// In en, this message translates to:
-  /// **'No sleep data yet'**
-  String get readyNoSleep;
-
-  /// No description provided for @readyNights.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} of {total} nights'**
-  String readyNights(int count, int total);
-
-  /// No description provided for @readyWeek.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} of {total} nights this week'**
-  String readyWeek(int count, int total);
-
-  /// No description provided for @readySleptWell.
-  ///
-  /// In en, this message translates to:
-  /// **'you slept well'**
-  String get readySleptWell;
-
-  /// No description provided for @readySleptShort.
-  ///
-  /// In en, this message translates to:
-  /// **'you slept under {hours} hours'**
-  String readySleptShort(int hours);
-
-  /// No description provided for @readyHrvUp.
-  ///
-  /// In en, this message translates to:
-  /// **'your HRV is up'**
-  String get readyHrvUp;
-
-  /// No description provided for @readyHrvNormal.
-  ///
-  /// In en, this message translates to:
-  /// **'your HRV is normal'**
-  String get readyHrvNormal;
-
-  /// No description provided for @readyHrvLow.
-  ///
-  /// In en, this message translates to:
-  /// **'your HRV is low'**
-  String get readyHrvLow;
-
-  /// No description provided for @readyRestingDown.
-  ///
-  /// In en, this message translates to:
-  /// **'your resting heart rate is down'**
-  String get readyRestingDown;
-
-  /// No description provided for @readyRestingNormal.
-  ///
-  /// In en, this message translates to:
-  /// **'your resting heart rate is normal'**
-  String get readyRestingNormal;
-
-  /// No description provided for @readyRestingUp.
-  ///
-  /// In en, this message translates to:
-  /// **'your resting heart rate is up'**
-  String get readyRestingUp;
-
-  /// No description provided for @readyTired.
-  ///
-  /// In en, this message translates to:
-  /// **'your muscles are still recovering'**
-  String get readyTired;
-
-  /// No description provided for @readyOne.
+  /// No description provided for @fullLine.
   ///
   /// In en, this message translates to:
   /// **'{first}.'**
-  String readyOne(String first);
+  String fullLine(String first);
 
-  /// No description provided for @readyAnd.
-  ///
-  /// In en, this message translates to:
-  /// **'{first} and {second}.'**
-  String readyAnd(String first, String second);
-
-  /// No description provided for @readyBut.
-  ///
-  /// In en, this message translates to:
-  /// **'{first}, but {second}.'**
-  String readyBut(String first, String second);
-
-  /// No description provided for @readyHrv.
+  /// No description provided for @hrvShort.
   ///
   /// In en, this message translates to:
   /// **'HRV'**
-  String get readyHrv;
-
-  /// No description provided for @readyResting.
-  ///
-  /// In en, this message translates to:
-  /// **'Resting'**
-  String get readyResting;
+  String get hrvShort;
 
   /// No description provided for @amountCount.
   ///
@@ -16447,23 +16327,11 @@ abstract class AppLocalizations {
   /// **'and'**
   String get andWord;
 
-  /// No description provided for @hrvLowLine.
+  /// No description provided for @yourUsual.
   ///
   /// In en, this message translates to:
-  /// **'Your HRV is lower than usual, so your body needs more rest.'**
-  String get hrvLowLine;
-
-  /// No description provided for @restingUpLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Your resting heart rate is higher than usual, so your body needs more rest.'**
-  String get restingUpLine;
-
-  /// No description provided for @allRested.
-  ///
-  /// In en, this message translates to:
-  /// **'Your muscles are rested.'**
-  String get allRested;
+  /// **'Your usual'**
+  String get yourUsual;
 
   /// No description provided for @comparedUsual.
   ///
@@ -16471,17 +16339,23 @@ abstract class AppLocalizations {
   /// **'Compared with your usual'**
   String get comparedUsual;
 
+  /// No description provided for @mostThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Most this week'**
+  String get mostThisWeek;
+
+  /// No description provided for @freshWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh'**
+  String get freshWord;
+
   /// No description provided for @usualKey.
   ///
   /// In en, this message translates to:
   /// **'The dot is today. The colour is your usual range.'**
   String get usualKey;
-
-  /// No description provided for @stillResting.
-  ///
-  /// In en, this message translates to:
-  /// **'Still resting: {names}.'**
-  String stillResting(String names);
 
   /// No description provided for @restingTab.
   ///
@@ -16522,7 +16396,7 @@ abstract class AppLocalizations {
   /// No description provided for @colourRested.
   ///
   /// In en, this message translates to:
-  /// **'Rested, good to train'**
+  /// **'Rested'**
   String get colourRested;
 
   /// No description provided for @colourAlmost.
@@ -16554,12 +16428,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rested'**
   String get restedWord;
-
-  /// No description provided for @ofNights.
-  ///
-  /// In en, this message translates to:
-  /// **'of {n} nights'**
-  String ofNights(int n);
 
   /// No description provided for @yearsOld.
   ///
@@ -17011,24 +16879,6 @@ abstract class AppLocalizations {
   /// **'Not measured'**
   String get notMeasured;
 
-  /// No description provided for @readyCalm.
-  ///
-  /// In en, this message translates to:
-  /// **'your stress is fine'**
-  String get readyCalm;
-
-  /// No description provided for @readyTense.
-  ///
-  /// In en, this message translates to:
-  /// **'your stress is up'**
-  String get readyTense;
-
-  /// No description provided for @stressHighLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Your stress is up, so your body needs more rest.'**
-  String get stressHighLine;
-
   /// No description provided for @higherThanUsual.
   ///
   /// In en, this message translates to:
@@ -17131,17 +16981,11 @@ abstract class AppLocalizations {
   /// **'Yes'**
   String get yes;
 
-  /// No description provided for @readyAgain.
+  /// No description provided for @trainToday.
   ///
   /// In en, this message translates to:
-  /// **'Ready to train again?'**
-  String get readyAgain;
-
-  /// No description provided for @restOver.
-  ///
-  /// In en, this message translates to:
-  /// **'Your rest is over'**
-  String get restOver;
+  /// **'Train today?'**
+  String get trainToday;
 
   /// No description provided for @laterToday.
   ///
@@ -17184,18 +17028,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your course waits'**
   String get courseWaits;
-
-  /// No description provided for @easyDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Easy day'**
-  String get easyDay;
-
-  /// No description provided for @bodyNeedsRest.
-  ///
-  /// In en, this message translates to:
-  /// **'Your body needs rest'**
-  String get bodyNeedsRest;
 
   /// No description provided for @courseWorkout.
   ///
@@ -17574,18 +17406,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Count for your course'**
   String get countForCourse;
-
-  /// No description provided for @moreTime.
-  ///
-  /// In en, this message translates to:
-  /// **'More time'**
-  String get moreTime;
-
-  /// No description provided for @imReady.
-  ///
-  /// In en, this message translates to:
-  /// **'I’m ready'**
-  String get imReady;
 
   /// No description provided for @littleWork.
   ///

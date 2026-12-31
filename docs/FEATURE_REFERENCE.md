@@ -1,6 +1,6 @@
 # Feature reference
 
-> Updated by Claude (QA audit) on 2026-12-31 for the update after 1.1.3 (section 8).
+> Updated by Claude (QA audit) on 2026-12-31 for the update after 1.1.3 (sections 3, 4, 8, 9 and 11).
 
 What the app does today, how each part should behave, where it lives and what else to check when you change it. Labels in quotes are the words on the screen. File names without a folder are in `lib/screens/`.
 
@@ -27,7 +27,7 @@ flowchart TD
   HOME -->|Start| WORK[Workout]
   EX[Exercises] --> ONE[One exercise] --> WORK
   HEALTH[Health] --> SLEEP[Sleep and other values]
-  HEALTH --> READY[Ready to train]
+  HEALTH --> USUAL[Your usual]
   HEALTH --> MUS[Muscles and recovery]
   HEALTH --> BAND[Mi Band: sign in and status]
   FOOD[Food] --> ADD[Add food, dishes, shakes]
@@ -52,24 +52,24 @@ The optional week row counts a past day with a workout even if a second routine 
 Tap the Home body map to open the logged workout when one is shown, or Recovery otherwise. The screen reader label includes the destination.
 
 - **What:** one big card for today, two doors under it ("Your course", "Custom workouts"), and in the top row Progress (with the streak) and Settings.
-- **The card** has one of ten states (`TodayKind` in `lib/state/today_state.dart`):
+- **The card** has one of nine states (`TodayKind` in `lib/state/today_state.dart`):
 
 | State | Shown when | Buttons |
 |---|---|---|
 | `parked` | a workout was paused and left | "Carry on" |
 | `course` | today's course workout is ready | "What's in it", **"Start workout"**, "Not today" |
-| `ask` | the rest is over: "Ready to train again?" | "Not yet", **"Yes"** |
-| `wait` | the person chose "A few more hours", or the free time of today is still ahead and the muscles need until then ("Later today") | "I'm ready now" |
+| `ask` | a workout is planned for today: "Train today?" with its exercises and minutes | "Not yet", **"Yes"** |
+| `wait` | the person chose "A few more hours", or the free time of today is still ahead and the muscles need until then ("Later today") | "I'm ready now" starts the whole workout at once, three dots: how hard |
 | `sick` | the course is paused because of sickness | **"I'm better"** |
 | `plan` | the person's own routine is planned today | like `course` |
-| `rest`, `easy` | rest day | "Easy stretch, 3 min", "Train anyway" |
+| `rest` | rest day | easy stretch, **"Train anyway"** starts the whole workout at once, three dots: how hard. With an own plan or rotation "Train anyway" starts the workout named under "Next", three dots: the sheet "Start workout". With neither: easy stretch, and that sheet |
 | `done` | trained today | "Easy stretch, 3 min", "Train again" |
 | `free` | nothing planned and no course | **"Start workout"** |
 
 - "Yes" asks how hard: "Go easy", "Go normal", "A little harder". "Not yet" offers more hours, a rest day ("Still tired, rest until …"), another day, or "I'm sick, pause my course".
-- "Light week" stands on the card when today really has fewer sets than usual.
+- "Light week" stands on the card when today really has fewer sets than usual. That only happens in the first week after more than a week away.
 - The card's middle is the moving drawing of the first exercise, or the body map with resting muscles. The small body map lights what the workout trains. A tap opens the list.
-- **More blocks** (week with day marks, Ready to train, today at a glance, this week, custom workouts, activity, suggested exercises) exist and are **off by default**. They are turned on and sorted in Settings › Home › "Home cards". Keep them: the owner wants options kept.
+- **More blocks** (week with day marks, today at a glance, this week, custom workouts, activity, suggested exercises) exist and are **off by default**. They are turned on and sorted in Settings › Home › "Home cards". Keep them: the owner wants options kept.
 - **Inside:** `home_screen.dart`, `today_card.dart`, `today_state.dart`, `course_sheets.dart`. The order of priority is: parked, course, rest day, own plan, done, free.
 - **Tests:** `home`, `new_look`, `course`, `rotation`, `weekly_plan`.
 
@@ -81,11 +81,12 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 - **Warm-up:** from the second part on one to three easy moves come first. They are marked "Warm-up" and count nowhere.
 - **Breaks** fit the move: 20 seconds after an easy one such as six wall push-ups, up to 75 after the hardest body-weight moves, 45 after small lifts, 60 to 90 after big ones. They are shorter before an exercise for other muscles, longer after "Too hard", "Not yet" and from 65 on, and get shorter for whoever keeps skipping them (big lifts keep at least 45 to 60). They come back when the breaks are taken in full again. After a set with much fewer reps than planned the break is longer, and the next set asks for what was done. The list of the day and the sheet of a step name the real range, for example "15 to 30 s break after each set".
 - **Today's list:** each move can be swapped for another one that trains the same muscles ("Same muscles, so your course stays on track"). Only moves that suit the person and the step are offered, the known ones first.
+- **The person decides, not the numbers** (the owner, 2026-12-31). Sleep, HRV, heart rate, stress and food never change a workout or a day. The course moves or gets shorter only through what the person says: "Not today", "I'm sick", a pause, "Go easy", "Too hard", free times. There is no light week in the middle of training; only after more than a week away the first week has one set less. The rest between two workouts is the plan, not a limit: a start on a rest day or with tired muscles gives the whole workout of the plan, weights and reps go on, and the next day is counted from there.
 - **The day** on Home, the reminder and the summary always name the same day.
 - **Start over** keeps the parts that were already finished for the achievements.
 - **Own workouts count too:** if someone trained by themselves and did at least 60% of today's moves, the summary offers "Count for your course".
 - **Inside:** `course.dart` (pure rules), `course_state.dart`, `course_moves.dart`, `hardness.dart`, `course_screen.dart`, `course_sheets.dart`.
-- **Check when changing:** `muscle_rest.dart` (tired muscles), `guide_state.dart` (what counts as done), `today_state.dart`, reminders. Tests: `course`, `course_dose` (how much), `course_moves` (which move), `course_when` (which day), `course_pages`, `course_growth` (1,000 steps), `breaks`, `course_screen`, `coach_inside`, `muscle_rest`, `test/on_android/coach_check.sh`.
+- **Check when changing:** `muscle_rest.dart` (tired muscles), `guide_state.dart` (what counts as done), `today_state.dart`, reminders. Tests: `course`, `course_dose` (how much), `course_moves` (which move), `course_when` (which day), `course_pages`, `course_growth` (1,000 steps), `breaks`, `person_decides` (health values, "Train anyway"), `course_screen`, `coach_inside`, `muscle_rest`, `test/on_android/coach_check.sh`.
 
 ## 5. Exercises (Works)
 
@@ -145,12 +146,14 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 
 ## 9. Health (Works)
 
-- **What:** Ready to train at the top, two tiles for Sleep and Muscles, then one row per value: heart rate, resting heart rate, stress, blood oxygen, HRV, breathing rate, steps, distance, active calories. Only values that exist or were turned on are shown. Blood pressure (`pressure_screen.dart`) has a row only when readings are saved, because the band can't measure it.
+- **What:** the muscles at the top in one glance (`MuscleGlance`: "Most this week", "Resting", "Fresh" with names, and the map in the colours of the Muscles page, a tap opens it), two tiles for Sleep and "Your usual", then one row per value: heart rate, resting heart rate, stress, blood oxygen, HRV, breathing rate, steps, distance, active calories. Only values that exist or were turned on are shown. Blood pressure (`pressure_screen.dart`) has a row only when readings are saved, because the band can't measure it.
 - **One value:** a tap opens a sheet with a graph of the day (tap or slide for the time), the last 7 days, lowest, average, highest, "What's normal" behind a question mark, and where the value came from. Stress also offers "Breathe for a minute" while it is high, and "What lowers your stress" once enough days are known.
-- **Sleep:** total time, stages edge to edge, one line at a time under it (heart rate, oxygen or stress), naps, the week, a sleep goal, and "Full view" for the night on its side.
+- **One quiet line** in the Sleep tile ("3 h less than usual") only when last night was at least 2 hours shorter than the average of the last 30 days, from 14 nights on. A fact, never advice.
+- **"Your usual"** (`usual`, `usual_screen.dart`): last night's sleep and its stages, resting heart rate, HRV and stress, each with the person's usual range of the last 30 days (from 7 days on).
+- **Sleep:** total time, stages edge to edge, one line at a time under it (heart rate, oxygen or stress), naps, the week, a sleep goal, and "Full view" for the night on its side. Pieces with up to 90 minutes awake between them are one night, also over midnight, filed under the day of the last waking.
 - **Rules:** a value that is missing is missing. Nothing is estimated, and nothing on this page can be typed in. The line "Your band is not a medical device." stays.
-- **Inside:** `health_screen.dart`, `health_cards.dart`, `vital_sheet.dart`, `day_graph.dart`, `sleep_sheet.dart`, `sleep_graph.dart`, `night_screen.dart`, `pressure_screen.dart`, `trend_screen.dart`, `health_state.dart`, `health_metrics.dart`, `vital_scale.dart` (healthy ranges with sources).
-- **Tests:** `health`, `health_graph`, `sleep`, `sleep_graph`, `band_source`, `band_lines`, `band_pages`, `health_steps`.
+- **Inside:** `health_screen.dart`, `health_cards.dart`, `vital_sheet.dart`, `day_graph.dart`, `sleep_sheet.dart`, `sleep_graph.dart`, `night_screen.dart`, `pressure_screen.dart`, `trend_screen.dart`, `usual_screen.dart`, `health_state.dart`, `health_metrics.dart`, `vital_scale.dart` (healthy ranges with sources).
+- **Tests:** `health`, `health_graph`, `sleep`, `sleep_graph`, `band_source`, `band_lines`, `band_pages`, `health_steps`, `person_decides`.
 
 ## 10. Mi Band and Xiaomi (Works, not official)
 
@@ -161,17 +164,17 @@ Tap the Home body map to open the logged workout when one is shown, or Recovery 
 - **Inside:** [ARCHITECTURE.md](ARCHITECTURE.md), section 8. Files: `band_sheet.dart`, `xiaomi_state.dart`, `xiaomi_entry.dart`, `xiaomi_cloud.dart`, `xiaomi_health.dart`, `XiaomiSignInActivity.kt`, `XiaomiBridge.kt`, `BandSync.kt`.
 - **Tests:** `xiaomi` (with fixed examples of sealed requests), `band_job`, `band_workouts`. `test/on_android/open_check.dart` has a fake Xiaomi server.
 
-## 11. Muscles, recovery and Ready to train (Works)
+## 11. Muscles and recovery (Works)
 
 - **Muscles:** a body map. "Resting" shows red to yellow while a muscle rests and green when it is ready; "Trained" shows the week. A tap on a muscle tells when it is ready and lists every reason with its hours ("Basic rest 48 h, Hard workout +24 h"), and which data was missing.
 - **Tools on the same page:** sauna, cold, contrast, breathing (box, relax, even, retention) and stretches, each with a timer, a goal per week for heat and cold, and past sessions. All five have the same quiet icon square.
 - **Sauna, cold, contrast:** the sheet opens with the values, a ruler for the picked value, "Start timer" and "Log without the timer". Nothing to read or to close first. A note and "How did it feel?" are there when you log without the timer and when you tap a past session. The longest cold and the longest hold stand under "Past sessions".
 - **Breathing:** two pills over the whole width, the pattern and the minutes. Retention has one sentence instead of the minutes. The words in the ring always stay inside its smallest circle.
 - **Safety** (water, dizziness, never alone, breath holding, heart and blood pressure) is a topic of Help in Settings, found by "sauna", "cold" or "dizzy". Retention itself says "Sit or lie down".
-- **Ready to train:** a number from 0 to 100 with "Train hard", "Go easy" or "Rest today", one or two sentences why, and where today sits in the person's usual range for sleep, resting heart rate, HRV and stress. It needs about 14 nights first and says how many it has.
+- **Facts only:** the page says what was trained and what still rests. It never says that something was too much, and no workout is held back because of it.
 - **The rules** with all numbers are in [ARCHITECTURE.md](ARCHITECTURE.md), section 9. The sources are in `CREDITS.md`.
-- **Inside:** `recovery_screen.dart`, `recovery_player.dart`, `recovery_kit.dart`, `muscle_rest_card.dart`, `ready_screen.dart`, `ready_card.dart`, `muscle_rest.dart`, `rest_state.dart`, `ready_score.dart`, `stress_help.dart`.
-- **Tests:** `muscle_rest`, `muscles`, `readiness`, `ready_score`, `recovery`, `recovery_look`, `live_recovery`, `stress_help`.
+- **Inside:** `recovery_screen.dart`, `recovery_player.dart`, `recovery_kit.dart`, `muscle_rest_card.dart`, `muscle_rest.dart`, `rest_state.dart`, `sleep_need.dart`, `stress_help.dart`.
+- **Tests:** `muscle_rest`, `muscles`, `night_effect`, `recovery`, `recovery_look`, `live_recovery`, `stress_help`.
 
 ## 12. Food (Works)
 
@@ -271,4 +274,4 @@ Nothing here exists in the code. Do not document it as a feature and do not star
 
 ## 20. Removed, must not come back
 
-Home screen widgets, tools and calculators, journal, routes, tape measurements, medals and levels with pop-ups, stickers and video sharing, supplement tracker with powders and creatine, grocery list, Ramadan mode and named fasting plans, estimates of the resting heart rate, typing in vitals, all languages except English, the buttons upload, photo, copy and archive on the exercise and workout pages. The reasons are in [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md).
+Home screen widgets, tools and calculators, journal, routes, tape measurements, medals and levels with pop-ups, stickers and video sharing, supplement tracker with powders and creatine, grocery list, Ramadan mode and named fasting plans, estimates of the resting heart rate, typing in vitals, all languages except English, the buttons upload, photo, copy and archive on the exercise and workout pages, the score "Ready to train" with its card and every sentence that warns about too much training or tells the person to rest. The reasons are in [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md).

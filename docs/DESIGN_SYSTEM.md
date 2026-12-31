@@ -208,7 +208,7 @@ Touch targets are at least 44 × 44.
 | Place | Padding |
 |---|---|
 | Tab pages on a phone (Home, Health, Food) | left and right 12, top 12, bottom 100 to 112 so the bar never covers content |
-| Pages you open from a tab (Progress, Recovery, Ready, Course) | 12, 8, 12, 40 |
+| Pages you open from a tab (Progress, Recovery, Your usual, Course) | 12, 8, 12, 40 |
 | Pages that fill the screen (workout, exercise, today's workout, summary) | 12, 8, 12, 14 |
 | Inside the big card | 10, 18 or 24, 10, 16; text starts another 14 further in |
 | Sheet | sides 20, top 12, bottom 28 plus the safe area; 18 between handle and title |
@@ -346,7 +346,7 @@ Sheets, dialogs and messages:
 
 ## 14. Words
 
-- Say what it is: "Rest day", "Done for today", "Ready to train again?". No slogans, no exclamation marks, no emojis.
+- Say what it is: "Rest day", "Done for today", "Train today?". No slogans, no advice to rest, no warnings about training, no exclamation marks, no emojis.
 - Buttons are verbs or answers: "Start", "Continue", "Not yet", "Swap".
 - Numbers carry their unit, and one of something is written in the singular (use ICU plurals in the ARB).
 - Do not announce what the app does by itself. The course changes quietly.

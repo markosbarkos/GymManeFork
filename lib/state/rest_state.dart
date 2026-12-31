@@ -77,13 +77,14 @@ mixin RestState on FitCore, SettingsState, LibraryState, StatsState, RecoverySta
         null => isCardio(e.id) ? 'cardio' : '',
       };
 
-  bool _tires(LoggedSession s, LoggedExercise e) {
+  bool _tires(LoggedSession s, LoggedExercise e, {bool plain = false}) {
     if (_secondsOf(s, e) < _cardioLeast) return false;
-    final beats = _cardioHeart(s, e);
+    final beats = plain ? null : _cardioHeart(s, e);
     return beats == null ? !e.id.contains('walk') : beats >= moderateHeart(profile.age);
   }
 
-  Map<String, MuscleRest> _restsOf(LoggedSession s, List<RestNight> nights, List<RestDay> days) {
+  Map<String, MuscleRest> _restsOf(LoggedSession s,
+      {List<RestNight> nights = const [], List<RestDay> days = const [], bool plain = false}) {
     final known = {for (final m in kMuscles) m.id};
     final out = <String, MuscleRest>{};
     final own = <(String, bool), List<LoggedExercise>>{};
@@ -92,7 +93,7 @@ mixin RestState on FitCore, SettingsState, LibraryState, StatsState, RecoverySta
       if (e.workingSets.isEmpty) continue;
       final kind = _kindOf(e);
       final cardio = _isCardio(kind);
-      if (kind == 'stretch' || cardio && !_tires(s, e)) continue;
+      if (kind == 'stretch' || cardio && !_tires(s, e, plain: plain)) continue;
       (own[(e.primary, cardio)] ??= []).add(e);
       for (final id in exerciseById(e.id)?.secondary ?? const <String>[]) {
         final most = helped[(id, cardio)];
@@ -103,7 +104,7 @@ mixin RestState on FitCore, SettingsState, LibraryState, StatsState, RecoverySta
       final (id, cardio) = key;
       if (!known.contains(id)) continue;
       final main = own[key];
-      final beats = [for (final e in main ?? const <LoggedExercise>[]) ?_cardioHeart(s, e)];
+      final beats = [if (!plain) for (final e in main ?? const <LoggedExercise>[]) ?_cardioHeart(s, e)];
       final rest = MuscleRest(
         start: s.date,
         effort: main == null ? null : _effortFor(s, main, cardio: cardio),
@@ -112,10 +113,10 @@ mixin RestState on FitCore, SettingsState, LibraryState, StatsState, RecoverySta
         cardio: cardio,
         sets: main?.fold<int>(0, (n, e) => n + e.workingSets.length) ?? 0,
         minutes: (main?.fold<int>(0, (n, e) => n + _secondsOf(s, e)) ?? 0) ~/ 60,
-        heart: cardio ? (beats.isEmpty ? null : beats.reduce(math.max)) : s.hrAvg,
+        heart: cardio ? (beats.isEmpty ? null : beats.reduce(math.max)) : (plain ? null : s.hrAvg),
         age: profile.age,
         bmi: bodyMass,
-        sleepNeed: ReadyScore.need(profile.age).low,
+        sleepNeed: sleepNeed(profile.age),
         proteinNeed: (knownWeightKg ?? 0) * kProteinPerKg,
         nights: nights,
         days: days,
@@ -139,7 +140,7 @@ mixin RestState on FitCore, SettingsState, LibraryState, StatsState, RecoverySta
     List<RestDay>? days;
     for (final s in sessions) {
       if (s.date.isAfter(at) || at.difference(s.date).inHours >= kRestMost) continue;
-      final rests = _restsOf(s, nights ??= _restNights, days ??= _restDays(at));
+      final rests = _restsOf(s, nights: nights ??= _restNights, days: days ??= _restDays(at));
       for (final MapEntry(key: id, value: rest) in rests.entries) {
         final other = out[id];
         if (!rest.isReady(at) && (other == null || rest.ready.isAfter(other.ready))) out[id] = rest;
@@ -165,7 +166,7 @@ mixin RestState on FitCore, SettingsState, LibraryState, StatsState, RecoverySta
     final trained = {for (final s in sessions) s.dayKey};
     Set<DateTime> done(Set<String> kinds) => {for (final e in recovery) if (kinds.contains(e.kind)) dayOf(e.date)};
     final breathed = done({'breath'}), heated = done({'sauna', 'contrast'}), cooled = done({'cold', 'contrast'});
-    final need = ReadyScore.need(profile.age).low;
+    final need = sleepNeed(profile.age);
     return stressFacts(
       [
         for (var i = 1; i <= kStressDays; i++)
@@ -186,11 +187,6 @@ mixin RestState on FitCore, SettingsState, LibraryState, StatsState, RecoverySta
     final at = now ?? DateTime.now();
     final rests = muscleRests(now: at);
     return {for (final m in kMuscles) m.id: rests[m.id]?.done(at) ?? 1};
-  }
-
-  int overallRecovery({DateTime? now}) {
-    final r = muscleRecovery(now: now);
-    return (r.values.reduce((a, b) => a + b) / r.length * 100).round();
   }
 
   List<RestRow> restRows({DateTime? now}) {

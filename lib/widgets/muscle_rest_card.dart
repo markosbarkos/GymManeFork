@@ -21,7 +21,7 @@ import 'look_kit.dart';
 import 'tones.dart';
 import 'ui_kit.dart';
 
-String muscleNames(List<String> ids) {
+String muscleNames(List<String> ids, {int? first}) {
   final left = {...ids};
   final out = <String>[];
   for (final m in kMuscles) {
@@ -37,8 +37,10 @@ String muscleNames(List<String> ids) {
     }
   }
   if (ids.length == kMuscles.length) return t.muscleGoalsAll;
-  if (out.length > 4) return t.muscleCount(ids.length);
-  return [for (final (i, n) in out.indexed) i == 0 ? n : n.toLowerCase()].join(', ');
+  if (first == null && out.length > 4) return t.muscleCount(ids.length);
+  final more = first == null ? 0 : out.length - first;
+  final names = [for (final (i, n) in out.take(first ?? 4).indexed) i == 0 ? n : n.toLowerCase()].join(', ');
+  return more > 0 ? '$names +$more' : names;
 }
 
 String restWhen(DateTime at, DateTime now, {bool inside = false}) {
@@ -295,7 +297,7 @@ class _RestSheet extends StatelessWidget {
         RestWhy.heart => t.restHeart(rest.heart!),
         RestWhy.age => t.restAge(fit.profile.age),
         RestWhy.bmi => t.restBmi(fmt((fit.bodyMass * 10).round() / 10)),
-        RestWhy.sleep => rest.parts.containsKey(why) && rest.night! >= ReadyScore.need(fit.profile.age).low
+        RestWhy.sleep => rest.parts.containsKey(why) && rest.night! >= sleepNeed(fit.profile.age)
             ? t.restAwake(rest.awake!)
             : t.restSlept(clockOf(rest.night!)),
         RestWhy.food => t.restProtein(rest.protein!.round()),

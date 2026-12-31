@@ -338,7 +338,7 @@ class _LiftPainter extends CustomPainter {
 typedef _Note = ({IconData icon, Tone tone, String text, String? exerciseId});
 
 List<_Note> _strengthNotes() {
-  final effect = fit.readinessEffect;
+  final effect = fit.nightEffect;
   final balance = fit.structuralBalance;
   return [
     for (final n in fit.weekInsights)
@@ -369,7 +369,7 @@ List<_Note> _strengthNotes() {
       (
         icon: PhosphorIconsFill.moon,
         tone: Tone.yellow,
-        text: effect.pct < 0 ? t.readinessSleepLess(-effect.pct) : t.readinessSleepMore(effect.pct),
+        text: effect.pct < 0 ? t.liftSleptLess(-effect.pct) : t.liftSleptMore(effect.pct),
         exerciseId: null,
       ),
   ];

@@ -318,6 +318,24 @@ void main() {
     expect(fit.healthByDay[HealthMetric.spo2], hasLength(60));
   });
 
+  test('QA-576 the evening piece of a night goes away when the whole night arrives', () async {
+    rig.granted.add('sleep');
+    fit.healthShown.add(HealthMetric.sleep);
+    double ms(int back, int h, int m) => atClock(day(back), h, m).millisecondsSinceEpoch.toDouble();
+    List<double> piece(double from, double to) => [from, to, from, to, 2.0];
+    final evening = piece(ms(1, 22, 0), ms(1, 23, 50));
+    rig.health['sleepStages'] = (_) => [evening];
+    await fit.refreshHealth();
+    expect(fit.healthByDay[HealthMetric.sleep], {key(1): [110.0]});
+    rig.health['sleepStages'] = (_) => [evening, piece(ms(0, 0, 15), ms(0, 6, 30))];
+    await fit.refreshHealth(quick: true);
+    expect(fit.healthNights.keys, [key(0)]);
+    expect(fit.healthByDay[HealthMetric.sleep], {key(0): [485.0]});
+    await fit.persistNow();
+    rig.restart();
+    expect((fit.sleptOn(todayDate()), fit.healthByDay[HealthMetric.sleep]!.length), (485, 1));
+  });
+
   group('QA-180 a health value that is switched off', () {
     const heart = HealthMetric.heartRate, sleep = HealthMetric.sleep, stress = HealthMetric.stress;
 
@@ -346,7 +364,7 @@ void main() {
         expect(fit.healthOnDay(m, day(3)), isNull, reason: m.name);
         expect(fit.healthLatest(m), isNull, reason: m.name);
       }
-      expect((fit.nightOn(day(0)), fit.lastNight, fit.sleptOn(day(0)), fit.readyToday), (null, null, null, null));
+      expect((fit.nightOn(day(0)), fit.lastNight, fit.sleptOn(day(0)), fit.nightLines.length), (null, null, null, 0));
       expect(fit.stressLately, isNull);
     }
 
@@ -367,7 +385,7 @@ void main() {
 
     test('is used nowhere and brings its whole history back, also over a restart, a refresh and a backup', () async {
       await fill();
-      expect(fit.readyToday, isNotNull);
+      expect(fit.nightLines, isNotEmpty);
       await all(false);
       isOff();
       rig.restart();

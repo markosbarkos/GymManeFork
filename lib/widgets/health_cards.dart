@@ -111,7 +111,7 @@ String? healthUpdatedLine() => fit.healthBusy
     ? t.healthUpdating
     : switch (fit.healthSyncedAt) { final at? => t.healthUpdated(t.clockTime(at)), _ => null };
 
-String vitalName(HealthMetric m) => m == HealthMetric.hrv ? t.readyHrv : healthName(m);
+String vitalName(HealthMetric m) => m == HealthMetric.hrv ? t.hrvShort : healthName(m);
 
 String hoursText(int minutes) {
   final h = minutes ~/ 60, m = minutes % 60;

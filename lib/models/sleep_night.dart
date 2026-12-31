@@ -121,11 +121,18 @@ class SleepNight {
       if (kept.every((k) => !n.start.isBefore(k.end) || !n.end.isAfter(k.start))) kept.add(n);
     }
     final byDay = <String, List<SleepNight>>{};
-    for (final n in kept) {
+    for (final n in _joined(kept)) {
       (byDay[dayKey(n.end)] ??= []).add(n);
     }
-    return {for (final e in byDay.entries) e.key: _join(e.value)};
+    return {for (final e in byDay.entries) e.key: _dayOf(e.value)};
   }
+
+  bool _holds(SleepNight n) => !n.start.isBefore(start) && !n.end.isAfter(end);
+
+  static Map<String, SleepNight> withoutPieces(Map<String, SleepNight> all, String Function(DateTime) dayKey) => {
+        for (final MapEntry(key: day, value: n) in all.entries)
+          if (all[dayKey(DateTime(n.end.year, n.end.month, n.end.day + 1))]?._holds(n) != true) day: n,
+      };
 
   static List<SleepPart> _tidy(List<SleepPart> raw) {
     final parts = [...raw]..sort((a, b) => a.start.compareTo(b.start));
@@ -145,7 +152,7 @@ class SleepNight {
 
   static const _sameNight = Duration(minutes: 90);
 
-  static SleepNight _join(List<SleepNight> nights) {
+  static List<SleepNight> _joined(List<SleepNight> nights) {
     final sorted = [...nights]..sort((a, b) => a.start.compareTo(b.start));
     final groups = <SleepNight>[];
     for (final n in sorted) {
@@ -164,6 +171,10 @@ class SleepNight {
         ],
       );
     }
+    return groups;
+  }
+
+  static SleepNight _dayOf(List<SleepNight> groups) {
     final main = groups.reduce((a, b) => b.asleepMinutes > a.asleepMinutes ? b : a);
     final naps = [for (final g in groups) if (!identical(g, main)) g];
     return SleepNight(

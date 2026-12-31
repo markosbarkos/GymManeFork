@@ -70,7 +70,6 @@ void _later(int days) {
     ..saidOn = _back(c.saidOn, days)
     ..askAt = _back(c.askAt, days)
     ..lightUntil = _back(c.lightUntil, days)
-    ..easyWeek = _back(c.easyWeek, days)
     ..up = _back(c.up, days)
     ..sick = _back(c.sick, days);
   for (final (i, l) in c.log.indexed) {
@@ -252,7 +251,6 @@ void main() {
       _train();
       final j = jsonDecode(jsonEncode(fit.course!.toJson())) as Map<String, dynamic>, wrong = DateTime.now().add(Duration(days: ahead));
       final c = Course.fromJson(j)!..missed(ahead, wrong);
-      c.easyWeek = shiftDays(todayDate(), ahead);
       return jsonDecode(jsonEncode(c.toJson())) as Map<String, dynamic>;
     }
 
@@ -260,7 +258,7 @@ void main() {
       for (final ahead in [10, 40, 365]) {
         fit.loadCourse(state(ahead));
         final c = fit.course!;
-        expect((c.step, c.quick, c.good, c.lightUntil, c.easyWeek), (46, 0, 1, null, null), reason: '$ahead days');
+        expect((c.step, c.quick, c.good, c.lightUntil), (46, 0, 1, null), reason: '$ahead days');
         expect(daysBetween(todayDate(), fit.courseNext), lessThanOrEqualTo(4));
         expect(_notes(), isNot(contains('missed')));
       }
@@ -812,11 +810,11 @@ void main() {
       _begin(step: 80);
       fit.course = Course.fromJson(fit.course!.toJson()..remove('brisk')..remove('goal'));
       expect(fit.courseDaysAWeek, 3);
-      fit.course!.finish((answer: null, early: false, badNight: false, hungry: false, did: const {}),
+      fit.course!.finish((answer: null, early: false, did: const {}),
           pace: 1, now: DateTime.now());
       fit.course!
         ..good = 20
-        ..finish((answer: null, early: false, badNight: false, hungry: false, did: const {}),
+        ..finish((answer: null, early: false, did: const {}),
             pace: 1, now: DateTime.now());
       expect((fit.course!.step, fit.course!.brisk, fit.courseDaysAWeek), (81, true, 4));
     });
@@ -868,7 +866,7 @@ void main() {
       expect((fit.courseNext, fit.courseDay), (todayDate(), CourseDay.ask));
     });
 
-    test('QA-311 "Train anyway" while every muscle rests keeps the rest day', () {
+    test('QA-311, QA-573 "Train anyway" while every muscle rests starts the whole workout', () {
       _begin(step: 2);
       _train();
       final all = _own(0, minutes: 0, ids: [
@@ -880,11 +878,15 @@ void main() {
       }
       fit.sessions.add(all);
       _later(1);
-      expect(fit.courseMoves(), isEmpty);
-      final before = (fit.courseDay, fit.courseNext, fit.today.kind);
-      fit.courseYes(CourseSay.normal);
-      expect((fit.courseDay, fit.courseNext, fit.today.kind), before);
-      expect(fit.today.kind, TodayKind.rest);
+      expect((fit.courseDay, fit.today.kind), (CourseDay.rest, TodayKind.rest));
+      final whole = [for (final m in fit.courseMoves()) (m.ex.id, m.sets)];
+      expect(whole.length, greaterThan(4));
+      fit.trainAnyway();
+      expect(fit.route, 'session');
+      expect([
+        for (final e in fit.session!.exercises)
+          if (e.sets.any((st) => st.counts)) (e.id, e.sets.where((st) => st.counts).length),
+      ], whole);
     });
 
     test('QA-312 "A little harder" is for the day it was said', () {
@@ -894,7 +896,7 @@ void main() {
       expect((fit.course!.say, fit.courseDay), (null, CourseDay.ready));
     });
 
-    test('QA-309 an easy day moves the workout, on Home and on the phone', () {
+    test('QA-309, QA-571 a night of three hours moves no workout, on Home and on the phone', () {
       _begin(step: 7);
       _train();
       _later(4);
@@ -907,27 +909,8 @@ void main() {
         (fit.healthByDay[HealthMetric.hrv] ??= {})[HealthMetrics.dayKey(day)] = [50.0 + i % 3];
       }
       fit.persistNow();
-      expect((fit.courseDay, fit.isCourseDay(todayDate())), (CourseDay.easy, false));
-      expect(fit.courseNext.isAfter(todayDate()), isTrue);
-    });
-
-    test('QA-298 a light week comes every five weeks with two workouts each', () {
-      _begin(step: 25, age: 45);
-      fit.course = Course(made: shiftDays(todayDate(), -80))
-        ..step = 25
-        ..best = 25
-        ..count = 20
-        ..up = shiftDays(todayDate(), -2)
-        ..due = todayDate();
-      final into = daysBetween(fit.weekStartOf(todayDate()), todayDate());
-      for (var week = 5; week > 0; week--) {
-        for (final day in [6, 2]) {
-          fit.sessions.add(_own(into + week * 7 - 6 + day)..course = 25);
-        }
-      }
-      fit.persistNow();
-      fit.courseTidy();
-      expect(fit.course!.easyWeek, fit.weekStartOf(todayDate()));
+      expect((fit.courseDay, fit.isCourseDay(todayDate())), (CourseDay.ask, true));
+      expect(fit.courseNext, todayDate());
     });
   });
 

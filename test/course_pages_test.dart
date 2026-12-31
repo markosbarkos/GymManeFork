@@ -13,7 +13,6 @@ import 'package:gymmane/models/report_doc.dart';
 import 'package:gymmane/screens/course_screen.dart';
 import 'package:gymmane/screens/history_screen.dart';
 import 'package:gymmane/screens/start_sheet.dart';
-import 'package:gymmane/screens/today_card.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/services/report_content.dart';
@@ -345,7 +344,7 @@ void main() {
     await close(tester);
   });
 
-  test('QA-333 the card names the muscles when the main moves are not in it', () {
+  test('QA-333, QA-572 the card says Full body and means it, also the day after the same moves', () {
     fit.courseYes(CourseSay.normal);
     expect(fit.today.title, 'Full body');
     step(35);
@@ -358,9 +357,8 @@ void main() {
     final plan = fit.today.plan!;
     final main = {for (final m in fit.courseStepMoves(35)) m.ex.primary};
     final now2 = {for (final e in plan.exercises) if (e.sets.any((st) => st.counts)) fit.exerciseById(e.id)!.primary};
-    expect(main.where(now2.contains).length * 2, lessThan(main.length), reason: '$now2');
-    expect(fit.today.title, isNot('Full body'));
-    expect(fit.today.title, startsWith(t.muscle(now2.first)));
+    expect(now2, containsAll(main));
+    expect(fit.today.title, 'Full body');
   });
 
   testWidgets('QA-334 the sheet of a step counts the sets and moves of one real workout', (tester) async {
@@ -547,29 +545,34 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('QA-417 "Train anyway" with everything tired opens the own start sheet', (tester) async {
+  testWidgets('QA-417, QA-573 one tap on "Train anyway" with everything tired starts the whole workout', (tester) async {
     step(10);
     fit.course!.due = shiftDays(todayDate(), 2);
-    fit.sessions.add(LoggedSession(DateTime.now().subtract(const Duration(minutes: 5)), 5400, [
+    final whole = [for (final m in fit.courseMoves()) (m.ex.id, m.sets)];
+    fit.sessions.add(LoggedSession(DateTime.now().subtract(const Duration(days: 1)), 5400, [
       for (final e in fit.allExercises.where((e) => fit.suggests(e.id) && !fit.isCardio(e.id)).take(400))
         LoggedExercise(e.id, e.name, e.primary, [for (var i = 0; i < 4; i++) LoggedSet(12, 0)]),
     ]));
     fit.notifyListeners();
-    expect(fit.coursePlan().exercises, isEmpty);
+    expect(fit.today.kind, TodayKind.rest);
     await show(tester);
-    showCourseYes(tester.element(find.byType(TodayCard)));
+    await tester.tap(find.text(t.trainAnyway));
     await settle(tester);
-    expect(find.text('How do you want to go?'), findsNothing);
-    expect(find.byType(StartSheet), findsOneWidget);
+    expect((fit.route, find.byType(StartSheet).evaluate().length), ('session', 0));
+    expect([
+      for (final e in fit.session!.exercises)
+        if (e.sets.any((st) => st.counts)) (e.id, e.sets.where((st) => st.counts).length),
+    ], whole);
+    fit.discardSession();
     await close(tester);
   });
 
   testWidgets('QA-418 a light week says so on Home and in the sheet, a normal one does not', (tester) async {
     step(45);
-    fit.course!.easyWeek = shiftDays(todayDate(), -2);
+    fit.course!.lightUntil = DateTime.now().add(const Duration(days: 5));
     fit.notifyListeners();
     expect(fit.today.kind, TodayKind.ask);
-    expect(fit.today.line, 'Light week');
+    expect(fit.today.line, startsWith('Light week · '));
     await show(tester);
     await tap(tester, find.text('Yes'));
     expect(find.descendant(of: find.byType(AppSheet), matching: find.text('Light week')), findsOneWidget);
@@ -584,7 +587,7 @@ void main() {
     expect(fit.today.line, isNot(contains('Light week')), reason: 'with little time it is as long as ever');
     fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) evening]));
     expect(fit.today.line, contains('Light week'));
-    fit.course!.easyWeek = shiftDays(todayDate(), -7);
+    fit.course!.lightUntil = null;
     fit.courseYes(CourseSay.normal);
     expect(fit.today.line, isNot(contains('Light week')));
     await close(tester);

@@ -4,8 +4,7 @@ import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/sleep_night.dart';
 import 'package:gymmane/models/workout.dart';
-import 'package:gymmane/screens/health_screen.dart';
-import 'package:gymmane/screens/ready_screen.dart';
+import 'package:gymmane/screens/usual_screen.dart';
 import 'package:gymmane/screens/today_card.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/local_store.dart';
@@ -121,7 +120,7 @@ void main() {
         night(i, deep: 60, rem: 90);
       }
       NightLine of(NightPart p) => fit.nightLines.firstWhere((l) => l.part == p);
-      expect(nightCompare(of(NightPart.total)), t.readyLearning);
+      expect(nightCompare(of(NightPart.total)), t.usualLearning);
       for (var i = 6; i <= 20; i++) {
         night(i, deep: 60 + i % 3, rem: 90);
       }
@@ -129,11 +128,9 @@ void main() {
       night(0, deep: 100, rem: 130);
       expect(of(NightPart.total).now, 480);
       expect(nightCompare(of(NightPart.total)), '1 h 19 min more than usual');
-      expect(readyStory(fit.readyToday!),
-          'You slept 1 h 19 min longer than usual, with more deep and REM sleep. Your muscles are rested.');
+      expect(usualStory(fit.nightLines), 'You slept 1 h 19 min longer than usual, with more deep and REM sleep.');
       night(0, deep: 20, rem: 90, light: 180);
-      log(null, bench);
-      expect(readyStory(fit.readyToday!), startsWith('You slept 1 h 51 min less than usual, with less deep sleep. Still resting: '));
+      expect(usualStory(fit.nightLines), 'You slept 1 h 51 min less than usual, with less deep sleep.');
     });
 
     test('hours are written in plain words', () {
@@ -338,7 +335,7 @@ void main() {
       for (final route in [
         'home',
         'health',
-        'ready',
+        'usual',
         'recovery',
         'nutrition',
         'exercises',
@@ -367,7 +364,6 @@ void main() {
         ..clear()
         ..addAll(kHomeBlocks);
     }
-    expect(find.byType(ReadyDoor), findsNothing);
     fit.setThemePref('dark');
     await close(tester);
   });

@@ -13,8 +13,7 @@ import 'ui_kit.dart';
 List<(String, bool, VoidCallback)> homeCardRows() => [
       (t.homeCardFocus, fit.showFocus, fit.toggleFocusCard),
       for (final id in kHomeBlocks)
-        if (id != 'ready' || fit.readyToday != null)
-          (_blockLabel(id), fit.homeCards.contains(id), () => fit.toggleHomeCard(id)),
+        (_blockLabel(id), fit.homeCards.contains(id), () => fit.toggleHomeCard(id)),
     ];
 
 class HomeCardsPanel extends StatelessWidget {
@@ -102,7 +101,6 @@ class HomeCardsPanel extends StatelessWidget {
 
 String _blockLabel(String id) => switch (id) {
       'weekdays' => t.homeOrderWeekdays,
-      'ready' => t.readyTitle,
       'steps' => t.homeGlance,
       'week' => t.homeCardWeek,
       'routines' => t.homeCardRoutines,
@@ -210,17 +208,6 @@ class _HomeSketch extends StatelessWidget {
         return _box(26,
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               for (var i = 0; i < 7; i++) _dot(9, i > 2 && i < 6 ? gc.text : gc.bgRaised2),
-            ]));
-      case 'ready':
-        return _box(30,
-            child: Row(children: [
-              _hoop(16, gc.sage),
-              const SizedBox(width: 8),
-              Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _bar(34, 6, strong),
-                const SizedBox(height: 4),
-                _bar(22, 4, soft),
-              ]),
             ]));
       case 'steps':
         return _pair(

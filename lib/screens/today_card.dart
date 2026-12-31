@@ -188,7 +188,7 @@ class TodayCard extends StatelessWidget {
           DockKey(label: t.yes, main: true, onTap: () => showCourseYes(context)),
         ];
       case TodayKind.wait:
-        return [DockKey(label: t.readyNow, onTap: () => showCourseYes(context))];
+        return [DockKey(label: t.readyNow, flex: 19, onTap: fit.trainAnyway), _howKey(context)];
       case TodayKind.sick:
         return [DockKey(label: t.imBetter, main: true, onTap: fit.courseBetter)];
       case TodayKind.free:
@@ -200,8 +200,19 @@ class TodayCard extends StatelessWidget {
               label: t.startWorkout,
               onTap: () => today.exercise == null ? showStartSheet(context) : fit.startFocusWorkout()),
         ];
-      case TodayKind.rest || TodayKind.done || TodayKind.easy:
-        final rest = today.kind != TodayKind.done;
+      case TodayKind.rest when fit.courseStarts:
+        return [
+          _stretchKey(),
+          DockKey(label: t.trainAnyway, flex: 19, onTap: fit.trainAnyway),
+          _howKey(context),
+        ];
+      case TodayKind.rest when today.routine != null && fit.routineSlots(today.routine!).isNotEmpty:
+        return [
+          _stretchKey(),
+          DockKey(label: t.trainAnyway, flex: 19, onTap: () => fit.startRoutine(today.routine!)),
+          DockKey(icon: PhosphorIconsBold.dotsThree, label: t.startTitle, onTap: () => showStartSheet(context)),
+        ];
+      case TodayKind.rest || TodayKind.done:
         return [
           DockKey(
               icon: PhosphorIconsFill.play,
@@ -212,13 +223,19 @@ class TodayCard extends StatelessWidget {
               onTap: fit.startStretch),
           DockKey(
               icon: PhosphorIconsRegular.barbell,
-              label: rest ? t.trainAnyway : t.trainAgain,
-              onTap: () => rest && fit.courseOn && fit.courseDay != CourseDay.done
-                  ? showCourseYes(context)
-                  : showStartSheet(context)),
+              label: today.kind == TodayKind.rest ? t.trainAnyway : t.trainAgain,
+              onTap: () => showStartSheet(context)),
         ];
     }
   }
+
+  Widget _stretchKey() => DockKey(
+      icon: PhosphorIconsRegular.personSimpleTaiChi,
+      label: '${t.easyStretch}, ${t.doseMinutes(fit.minutesOf(fit.stretchPlan))}',
+      onTap: fit.startStretch);
+
+  Widget _howKey(BuildContext context) =>
+      DockKey(icon: PhosphorIconsBold.dotsThree, label: t.howToGo, onTap: () => showCourseYes(context));
 }
 
 class MyWorkoutScreen extends StatelessWidget {

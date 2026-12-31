@@ -64,7 +64,7 @@ void main() {
       fit.activeRoutineId = fit.routines.first.id;
       for (final route in [
         'home', 'exercises', 'exercise-detail', 'progress', 'recovery', 'nutrition', 'health', 'preferences',
-        'history', 'routines', 'week-plan', 'make-workout', 'settings', 'train', 'ready', 'my-workout', 'places', 'routine-edit',
+        'history', 'routines', 'week-plan', 'make-workout', 'settings', 'train', 'usual', 'my-workout', 'places', 'routine-edit',
         'timeline', 'moments', 'passes', 'about', 'ai-plan', 'make-course', 'course', 'session',
       ]) {
         if (route == 'course') fit.makeCourse();

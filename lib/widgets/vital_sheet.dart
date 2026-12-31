@@ -299,7 +299,7 @@ class _VitalSheetState extends State<_VitalSheet> {
             },
             label: switch (f.help) {
               StressHelp.workout => t.stressWorkout,
-              StressHelp.sleep => t.stressSleep(ReadyScore.need(fit.profile.age).low ~/ 60),
+              StressHelp.sleep => t.stressSleep(sleepNeed(fit.profile.age) ~/ 60),
               StressHelp.breathing => t.recoveryKindBreath,
               StressHelp.sauna => t.recoveryKindSauna,
               StressHelp.cold => t.recoveryKindCold,

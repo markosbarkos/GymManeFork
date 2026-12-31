@@ -55,10 +55,6 @@ abstract class FitCore extends ChangeNotifier {
   int? sleptOn(DateTime day) => null;
   int? sleptBefore(DateTime day, DateTime at) => sleptOn(day);
 
-  ReadyToday? get readyToday => null;
-
-  ReadyToday? readyAt(DateTime at) => null;
-
   void courseTidy() {}
 
   static const tabs = ['home', 'exercises', 'health', 'nutrition'];

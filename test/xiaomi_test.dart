@@ -1058,6 +1058,28 @@ void main() {
       expect(got.woke[key(0)], at(0, 6, 30));
     });
 
+    test('QA-576 a night with a waking around midnight is one night with its HRV, also when it comes in two pulls', () {
+      XiaomiRow part(DateTime from, DateTime to, int hrv) => row('sleep', to, {
+            'bedtime': sec(from),
+            'wake_up_time': sec(to),
+            'avg_hrv': hrv,
+            'items': [
+              {'start_time': sec(from), 'end_time': sec(to), 'state': 3},
+            ],
+          });
+      final before = part(at(2, 23), at(1, 7), 60);
+      final evening = part(at(1, 22), at(1, 23, 50), 40), morning = part(at(0, 0, 15), at(0, 6, 30), 50);
+      final got = XiaomiHealth.sleep([before, evening, morning]);
+      expect({for (final e in got.nights.entries) e.key: e.value.totalMinutes}, {key(1): 480, key(0): 485});
+      expect(got.hrv, {key(1): [60.0], key(0): [50.0]});
+
+      final health = XiaomiHealth()..add('sleep', [evening], DateTime.now());
+      expect(health.nights.keys, [key(1)]);
+      health.add('sleep', [evening, morning], DateTime.now());
+      expect(health.nights.keys, [key(0)]);
+      expect(health.days[HealthMetric.sleep], {key(0): [485.0]});
+    });
+
     test('the daily summary adds HRV and breathing to the night with stages', () {
       final got = XiaomiHealth.sleep([
         row('sleep', at(0, 6, 30), stages(0)),

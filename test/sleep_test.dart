@@ -66,6 +66,59 @@ void main() {
     expect(n.totalMinutes, 530);
   });
 
+  group('QA-576 a waking around midnight does not cut the night in two', () {
+    List<double> piece(double from, double to, [double stage = 2]) => [from, to, from, to, stage];
+    Map<String, int> nights(List<List<double>> rows) => {
+          for (final e in SleepNight.fromRows(rows, HealthMetrics.dayKey).entries) e.key: e.value.totalMinutes,
+        };
+
+    test('up to 90 minutes awake it is one night, of the day of the last waking', () {
+      final first = piece(ms(22, 0, -1), ms(23, 50, -1));
+      final n = SleepNight.fromRows([first, piece(ms(0, 15), ms(6, 30))], HealthMetrics.dayKey);
+      expect(n.keys, ['2026-12-10']);
+      final one = n.values.single;
+      expect((one.start, one.end), (DateTime(2026, 12, 9, 22), DateTime(2026, 12, 10, 6, 30)));
+      expect((one.totalMinutes, one.awakeMinutes, one.napMinutes), (485, 25, 0));
+      expect(nights([first, piece(ms(1, 20), ms(6, 30))]), {'2026-12-10': 420});
+      expect(nights([first, piece(ms(1, 21), ms(6, 30))]), {'2026-12-09': 110, '2026-12-10': 309});
+      expect(nights([piece(ms(22, 0, -1), ms(0, 10)), piece(ms(0, 35), ms(6, 30))]), {'2026-12-10': 485});
+    });
+
+    test('three pieces, over the end of a month, next to the night before and a nap', () {
+      final all = [
+        piece(ms(23, 0, -11), ms(7, 0, -10)),
+        piece(ms(15, 0, -10), ms(15, 40, -10)),
+        piece(ms(21, 30, -10), ms(23, 0, -10)),
+        piece(ms(23, 40, -10), ms(0, 30, -9)),
+        piece(ms(1, 30, -9), ms(6, 0, -9)),
+      ];
+      expect(nights(all), {'2026-11-30': 520, '2026-12-01': 410});
+    });
+
+    test('the piece that was saved in the evening is gone when the night is whole, old nights stay as they are', () {
+      Map<String, SleepNight> read(List<List<double>> rows) => SleepNight.fromRows(rows, HealthMetrics.dayKey);
+      final evening = piece(ms(22, 0, -1), ms(23, 50, -1)), morning = piece(ms(0, 15), ms(6, 30));
+      final old = {
+        ...read([piece(ms(22, 0, -41), ms(23, 50, -41))]),
+        ...read([piece(ms(0, 15, -40), ms(6, 30, -40))]),
+        ...read([evening]),
+      };
+      expect(old, hasLength(3));
+      final merged = HealthState.mergeNights(old, read([evening, morning]), DateTime(2026, 12, 8), quick: true);
+      final all = SleepNight.withoutPieces(merged, HealthMetrics.dayKey);
+      expect({for (final e in all.entries) e.key: e.value.totalMinutes},
+          {'2026-10-30': 110, '2026-10-31': 375, '2026-12-10': 485});
+      fit.healthShown.add(HealthMetric.sleep);
+      fit.healthNights.addAll({for (final e in old.entries) e.key: e.value});
+      fit.healthByDay[HealthMetric.sleep] = HealthState.sleepDays(old);
+      fit
+        ..persistNow()
+        ..loadFromStore();
+      expect({for (final e in fit.healthNights.entries) e.key: e.value.totalMinutes},
+          {'2026-10-30': 110, '2026-10-31': 375, '2026-12-09': 110}, reason: 'opening the app changes nothing');
+    });
+  });
+
   test('a night with no stages still has its length', () {
     final n = SleepNight.fromRows([
       [ms(0, 0), ms(6, 0), ms(0, 0), ms(6, 0), 0],

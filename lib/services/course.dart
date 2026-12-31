@@ -25,7 +25,6 @@ const kEaseReach = 4;
 const kEaseRest = 10;
 const kBackWorkouts = 4;
 const kLightDays = 7;
-const kStallDays = 21;
 const kEaseMost = 8.0;
 const kFarStep = 2;
 const kFarSets = 8;
@@ -232,8 +231,6 @@ typedef CourseCheck = bool Function(int n, CourseStep step, CourseStep was);
 typedef CourseResult = ({
   int? answer,
   bool early,
-  bool badNight,
-  bool hungry,
   Map<String, double> did,
 });
 
@@ -259,7 +256,6 @@ class Course {
   int rowsFrom = 1;
   bool off = false;
   bool brisk = false;
-  bool waited = false;
   bool fits = true;
   CourseCheck? comesTrue;
   final List<CourseEase> eases = [];
@@ -280,7 +276,6 @@ class Course {
   String spot = '';
   DateTime? due;
   DateTime? lightUntil;
-  DateTime? easyWeek;
   DateTime? up;
   DateTime? sick;
   DateTime? askAt;
@@ -449,7 +444,7 @@ class Course {
     if (r.answer != null || !r.early) felts.add(r.answer ?? 0);
     if (felts.length > 3) felts.removeAt(0);
     if (r.answer case final f?) {
-      _balance(f, _halved(f, r.badNight), now, did: r.did);
+      _balance(f, _halved(f), now, did: r.did);
     }
     if (r.early || (r.answer ?? 0) < 0) {
       note(now, 'stay', step);
@@ -462,9 +457,8 @@ class Course {
       note(now, 'good', good);
       return;
     }
-    if (r.hungry && step >= quick && !waited || _strained && stepAt(step + 1).fresh != null) {
+    if (_strained && stepAt(step + 1).fresh != null) {
       good = math.max(0, needed(pace) - 1);
-      waited = true;
       note(now, 'wait', step);
       return;
     }
@@ -473,7 +467,6 @@ class Course {
     if (stepAt(step).part > part) brisk = true;
     up = now;
     good = cut = 0;
-    waited = false;
     if (step >= quick) quick = 0;
     best = math.max(best, step);
     _settleEases(fades: true);
@@ -489,7 +482,7 @@ class Course {
 
   bool wasSoft(DateTime at) => soft.any((t) => !at.isAfter(t) && t.difference(at) < _softFor);
 
-  bool _halved(int f, bool badNight) => f < 0 ? badNight || say == CourseSay.hard : say == CourseSay.easy;
+  bool _halved(int f) => f < 0 ? say == CourseSay.hard : say == CourseSay.easy;
 
   void _stumble(Map<String, double> did, DateTime now, {required bool hard}) {
     down.removeWhere((_, d) => count >= d.$1);
@@ -543,8 +536,7 @@ class Course {
 
   void lift(String id) => skill[id] = _nine(math.min(1.4, (skill[id] ?? 1) * 1.01));
 
-  void feel(int answer, {required bool badNight, required DateTime now}) =>
-      _balance(answer, _halved(answer, badNight), now);
+  void feel(int answer, {required DateTime now}) => _balance(answer, _halved(answer), now);
 
   void _balance(int f, bool half, DateTime now, {Map<String, double> did = const {}}) {
     if (f == 0) {
@@ -657,7 +649,6 @@ class Course {
     _undoAhead(soon);
     if (ahead(due, kNextMost)) due = today;
     if (ahead(lightUntil, kLightDays)) lightUntil = null;
-    if (ahead(easyWeek)) easyWeek = null;
     if (ahead(saidOn)) saidOn = null;
     if (ahead(askAt)) askAt = null;
     if (up?.isAfter(soon) ?? false) up = now;
@@ -700,7 +691,6 @@ class Course {
         if (parts > 0) 'parts': parts,
         if (off) 'off': true,
         if (brisk) 'brisk': true,
-        if (waited) 'waited': true,
         if (fits) 'fits': true,
         if (names.isNotEmpty) 'names': {for (final MapEntry(key: n, value: kind) in names.entries) '$n': kind.index},
         if (eases.isNotEmpty) 'ease': [for (final e in eases) [e.from, e.by, ?e.steps]],
@@ -721,7 +711,7 @@ class Course {
         if (soft.isNotEmpty) 'soft': [for (final t in soft) t.toIso8601String()],
         if (left.isNotEmpty) 'left': left,
         if (spot.isNotEmpty) 'spot': spot,
-        for (final (k, d) in [('due', due), ('light', lightUntil), ('easy', easyWeek), ('up', up), ('sick', sick), ('ask', askAt), ('said', saidOn), ('exact', exact)])
+        for (final (k, d) in [('due', due), ('light', lightUntil), ('up', up), ('sick', sick), ('ask', askAt), ('said', saidOn), ('exact', exact)])
           if (d != null) k: d.toIso8601String(),
         if (wait case final w?) 'wait': w.index,
         if (say case final s?) 'say': s.index,
@@ -784,13 +774,11 @@ class Course {
       ..parts = math.max(0, n('parts'))
       ..off = raw['off'] == true
       ..brisk = raw['brisk'] == true
-      ..waited = raw['waited'] == true
       ..fits = raw['fits'] == true || n('n') == 0
       ..left = [...list('left').whereType<String>()]
       ..spot = raw['spot'] is String ? raw['spot'] as String : ''
       ..due = near('due')
       ..lightUntil = near('light')
-      ..easyWeek = near('easy')
       ..up = near('up')
       ..sick = near('sick')
       ..askAt = near('ask')

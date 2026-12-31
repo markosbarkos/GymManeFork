@@ -23,7 +23,7 @@ void main() {
 
   const pages = [
     'home', 'progress', 'exercises', 'settings', 'preferences', 'preferences/general', 'preferences/training', 'preferences/data',
-    'routines', 'train', 'about', 'timeline', 'history', 'nutrition', 'recovery', 'health', 'ready', 'course', 'moments', 'passes',
+    'routines', 'train', 'about', 'timeline', 'history', 'nutrition', 'recovery', 'health', 'usual', 'course', 'moments', 'passes',
     'places', 'compare', 'ai-plan', 'week-plan', 'make-workout', 'exercise-detail',
   ];
 

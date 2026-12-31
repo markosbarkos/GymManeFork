@@ -17,7 +17,6 @@ import '../widgets/entrance.dart';
 import '../widgets/exercise_media.dart';
 import '../widgets/glass.dart';
 import '../widgets/look_kit.dart';
-import '../widgets/ready_card.dart';
 import '../widgets/scroll_away.dart';
 import '../widgets/sleep_sheet.dart' show sleepTime;
 import '../widgets/steps_card.dart';
@@ -175,9 +174,6 @@ class HomeScreen extends StatelessWidget {
     switch (id) {
       case 'weekdays':
         return [_away(_weekGoal(context, gc))];
-      case 'ready':
-        final today = fit.readyToday;
-        return [if (today != null) _away(ReadyCard(today: today))];
       case 'steps':
         return _glance(context, gc);
       case 'week':
@@ -361,7 +357,7 @@ class HomeScreen extends StatelessWidget {
     }
     final heart = fit.healthWaiting(HealthMetric.restingHr) ? HealthMetric.heartRate : HealthMetric.restingHr;
     for (final m in [HealthMetric.sleep, heart]) {
-      if (!fit.healthShown.contains(m) || fit.homeCards.contains('ready') && fit.readyToday != null) continue;
+      if (!fit.healthShown.contains(m)) continue;
       final latest = fit.vital(m);
       tiles.add(_glanceTile(
         gc,

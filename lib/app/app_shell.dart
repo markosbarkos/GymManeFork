@@ -25,7 +25,6 @@ import '../screens/setup_panes.dart';
 import '../screens/places_screen.dart';
 import '../screens/plan_import_sheet.dart';
 import '../screens/progress_screen.dart';
-import '../screens/ready_screen.dart';
 import '../screens/recovery_screen.dart';
 import '../screens/routine_edit_screen.dart';
 import '../screens/make_workout_screen.dart';
@@ -38,6 +37,7 @@ import '../screens/settings_screen.dart';
 import '../screens/timeline_screen.dart';
 import '../screens/today_card.dart' show MyWorkoutScreen;
 import '../screens/train_screen.dart';
+import '../screens/usual_screen.dart';
 import '../screens/week_plan_screen.dart';
 import '../screens/workout_view_screen.dart';
 import '../services/auto_backup.dart';
@@ -826,8 +826,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         return RecoveryScreen();
       case 'health':
         return HealthScreen();
-      case 'ready':
-        return ReadyScreen();
+      case 'usual':
+        return UsualScreen();
       case 'course':
         return CourseScreen();
       case 'make-course':
@@ -1405,7 +1405,7 @@ class _Sidebar extends StatelessWidget {
     if (const ['routine-edit', 'my-workout', 'week-plan', 'make-workout', 'ai-plan'].contains(r)) return 'routines';
     if (r == 'exercise-detail') return 'exercises';
     if (const ['history', 'workout', 'timeline', 'compare'].contains(r)) return 'progress';
-    if (r == 'ready') return 'health';
+    if (r == 'usual') return 'health';
     if (const ['moments', 'passes', 'places'].contains(r)) return 'settings';
     if (r == 'about' || r.startsWith('setup/')) return 'preferences';
     return r;

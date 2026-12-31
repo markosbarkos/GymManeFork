@@ -416,32 +416,5 @@ void main() {
       fit.deleteBodyweight(fit.bodyweight.last);
       expect((fit.latestBodyweight!.kg, fit.knownWeightKg), (80, 80));
     });
-
-    test('QA-352 one plan of the coach asks for the readiness of the day once', () {
-      final own = _Asked();
-      own
-        ..guided = true
-        ..completeOnboarding()
-        ..toggleSpot('home')
-        ..makeCourse();
-      own.course!.step = 30;
-      expect(own.courseMoves().length, greaterThan(5));
-      expect(own.asked, 1);
-      expect(own.courseLight, isFalse);
-      expect(own.asked, 1, reason: 'kept until something changes');
-      own.persistNow();
-      expect(own.courseLight, isFalse);
-      expect(own.asked, 2);
-    });
   });
-}
-
-class _Asked extends FitState {
-  int asked = 0;
-
-  @override
-  ReadyToday? readyAt(DateTime at) {
-    asked++;
-    return super.readyAt(at);
-  }
 }
