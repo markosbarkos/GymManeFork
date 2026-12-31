@@ -18,6 +18,7 @@ import '../catalog/hardness.dart';
 import '../catalog/items.dart';
 import '../catalog/program_templates.dart';
 import '../catalog/short_steps.dart';
+import '../catalog/turns.dart';
 import '../l10n/l10n.dart';
 import '../models/band_workout.dart';
 import '../models/exercise.dart';

@@ -126,7 +126,7 @@ void main() {
       }
       await tap(tester, find.text(t.goHarder));
       expect((fit.today.kind, fit.course!.say), (TodayKind.course, CourseSay.hard));
-      expect(fit.courseToday().map((m) => m.sets), everyElement(4));
+      expect(fit.courseToday().map((m) => m.sets), [3, 4, 3, 4, 3]);
       expect(find.text('Full body'), findsOneWidget);
     });
 
@@ -156,7 +156,7 @@ void main() {
       }
       await tap(tester, find.text(t.imBetter));
       expect((fit.course!.sick, fit.today.kind), (null, TodayKind.course));
-      expect(fit.courseToday().map((m) => m.sets), everyElement(2));
+      expect(fit.courseToday().map((m) => m.sets), [1, 2, 1, 2, 1]);
     });
 
     testWidgets('a workout from the first move to how was it ($wide)', (tester) async {
