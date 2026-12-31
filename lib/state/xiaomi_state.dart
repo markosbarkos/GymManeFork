@@ -26,12 +26,19 @@ mixin XiaomiState on FitCore {
 
   void loadXiaomi(Map<String, dynamic>? j) {
     xiaomi.load(j);
+    if (_xiaomiSync case final sync?) _restartXiaomi(sync);
     final user = _xiaomiSync?.cloud.keys.userId;
     if (user != null) _ownXiaomi(user, other: xiaomi.owner.isNotEmpty && xiaomi.owner != XiaomiCloud.ownerOf(user));
     xiaomiOn = user != null || j?['on'] == true;
     if (user == null) xiaomiAgain = xiaomiOn && j?['again'] == true;
     final device = j?['device'];
     _xiaomiDevice = device is String && RegExp(r'^wb_[0-9a-f]{32}$').hasMatch(device) ? device : '';
+  }
+
+  void _restartXiaomi(XiaomiSync sync) {
+    sync.stopped = true;
+    _xiaomiSync = XiaomiSync(sync.cloud, xiaomi);
+    _xiaomiRunning?.whenComplete(() => refreshXiaomi(force: true));
   }
 
   Map<String, dynamic>? get xiaomiJson {

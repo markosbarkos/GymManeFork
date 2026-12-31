@@ -85,6 +85,46 @@ void main() {
     });
   });
 
+  test('QA-113 a restore while the band is being read leaves no days out', () async {
+    final x = FakeXiaomi(DateTime.now());
+    var slow = false;
+    XiaomiCloud.web = (method, url, headers, [form]) async {
+      if (slow) await Future<void>.delayed(const Duration(milliseconds: 10));
+      return x.send(method, url, headers, form);
+    };
+    rig.keys = jsonEncode(x.keys.toJson());
+    for (var i = 1; i <= 25; i++) {
+      final noon = day(i).add(const Duration(hours: 12));
+      x
+        ..put('steps', noon, {'steps': 1000 + i, 'time': noon.millisecondsSinceEpoch ~/ 1000})
+        ..put('heart_rate', noon, {'bpm': 60 + i, 'time': noon.millisecondsSinceEpoch ~/ 1000});
+    }
+    await fit.startXiaomi();
+    final steps = {...fit.stepsByDay}, heart = fit.xiaomi.days[HealthMetric.heartRate]!.length;
+    expect(steps, {for (var i = 1; i <= 25; i++) key(i): 1000 + i});
+    final data = localSyncState(), band = (data['health'] as Map)['xiaomi'] as Map;
+    final then = day(24).add(const Duration(hours: 12)).millisecondsSinceEpoch;
+    for (final days in [(data['steps'] as Map)['days'], band['steps'], ...(band['days'] as Map).values]) {
+      (days as Map).removeWhere((k, _) => (k as String).compareTo(key(24)) > 0);
+    }
+    for (final marks in [band['last'] as Map, band['done'] as Map]) {
+      marks.updateAll((_, _) => then);
+    }
+    band['at'] = then;
+    for (var wait = 0; wait < 120; wait += 8) {
+      slow = true;
+      final running = fit.refreshXiaomi(force: true);
+      await rig.settle(wait);
+      expect(await restoreBackupJson(jsonEncode(data)), isTrue);
+      await running;
+      slow = false;
+      await rig.settle();
+      await fit.refreshXiaomi(force: true);
+      expect(fit.stepsByDay, steps, reason: 'restored after $wait ms');
+      expect(fit.xiaomi.days[HealthMetric.heartRate], hasLength(heart), reason: 'restored after $wait ms');
+    }
+  });
+
   test('QA-109g the hourly job leaves the data, the fast and its alert alone, and the app takes its find over once', () async {
     final noon = day(1).add(const Duration(hours: 12));
     final x = FakeXiaomi(DateTime.now());
