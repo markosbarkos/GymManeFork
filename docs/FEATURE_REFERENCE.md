@@ -1,6 +1,6 @@
 # Feature reference
 
-> Updated by Codex on 2026-12-30 for `next-update`, version 1.1.1+29. Changes since the APK are in `6c03e1e` and `ff94e36`.
+> Updated by Claude (QA audit) on 2026-12-31 for `next-update`, version 1.1.2+30.
 
 What the app does today, how each part should behave, where it lives and what else to check when you change it. Labels in quotes are the words on the screen. File names without a folder are in `lib/screens/`.
 
@@ -233,7 +233,9 @@ There are no home screen widgets, on purpose.
 - Settings reports a completed restore only after the main save succeeds. A failed write keeps the previous photos and alarm available. Folder sync can try an incomplete copy again.
 - **Backup ZIP** with everything, **auto backup** to a folder after a workout, daily, weekly, on leaving, or kept in sync between devices.
 - **Import** from Hevy, Strong, Lyfta, Fitbod, Liftosaur, StrongLifts, JEFIT, FitNotes, Flex, GymKeeper, openGym, Garmin, GPX and any CSV with date, exercise, reps and weight.
-- **Health Connect** has separate switches for exporting workouts and meals. While workout sharing is enabled, this phone retries refused workouts on a later health refresh. Weigh-ins from other apps and workouts from the band can be read from it.
+- **Health Connect** has separate switches for exporting workouts and meals. While workout sharing is enabled, this phone retries refused workouts on a later health refresh. Weigh-ins from other apps and workouts from the band can be read from it. After a restore the app asks once for the permissions of the switches in the backup and sends the workouts of the last 30 days that are missing there. It deletes nothing there.
+- **A health value that is switched off** is used nowhere, but its history is kept and comes back when it is switched on.
+- **The automatic backup** tries again the next time the app is opened or left when a copy failed.
 - **Tests:** `backup_complete`, `backup_roundtrip`, `backup_zip`, `import`, `garmin_import`, `fitnotes_backup`, `gymkeeper_import`, `liftosaur_import`, `lyfta_import`, `fit_export`, `export`, `persistence`.
 
 ## 18. From the original project, not developed here

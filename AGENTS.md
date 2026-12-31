@@ -1,6 +1,6 @@
 # Instructions for AI coding agents
 
-> Updated by Codex on 2026-12-30 for `next-update`, version 1.1.1+29. Changes since the APK are in `6c03e1e` and `ff94e36`.
+> Updated by Claude (QA audit) on 2026-12-31 for `next-update`, version 1.1.2+30.
 > These rules are mandatory. If a wish typed by the owner in chat says something else, the wish wins. Then update this file.
 
 **The project:** GymManeFork, a free gym app for Android in Flutter and Kotlin. It builds a training course that adapts, leads through every workout with line drawings, reads the Mi Band, and tracks food, sleep and recovery. It is a fork of [InlitX/GymMane](https://github.com/InlitX/GymMane) (GPL-3.0), made for one person, "the owner".
@@ -87,7 +87,7 @@ Details and recipes: `docs/DEVELOPMENT_GUIDE.md`.
 
 **First [`TIMELINE.md`](TIMELINE.md), with every push** (the owner, 2026-12-30): one entry on top with the date, the version of the app, **your own name**, and the basic changes in plain words. Other agents and the owner must see at a glance who changed what, when, and in which version. Never rewrite the entry of another agent.
 
-**A fault you found or fixed** goes into [`docs/QA_REPORT.md`](docs/QA_REPORT.md) with the next number: how to see it, why it happened, what you changed, which test proves it.
+**A fault you found or fixed** goes into [`docs/QA_REPORT.md`](docs/QA_REPORT.md) with the next number (QA-060 to QA-230 are in [`docs/QA_FAULTS.md`](docs/QA_FAULTS.md)): how to see it, why it happened, what you changed, which test proves it.
 
 A change is not finished until these are true again: `CHANGELOG.md`, `docs/FEATURE_REFERENCE.md`, `docs/DESIGN_SYSTEM.md`, `docs/ARCHITECTURE.md`, `docs/CODEBASE_MAP.md`, `docs/CURRENT_STATE.md`, `docs/KNOWN_ISSUES.md`, `docs/DEVELOPMENT_HISTORY.md` for decisions and dropped ideas, and this file for new rules. Which one for which change: `docs/DEVELOPMENT_GUIDE.md` section 12. Set the date and commit at the top.
 

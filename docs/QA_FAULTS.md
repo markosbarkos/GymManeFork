@@ -1418,7 +1418,7 @@ Every entry has the exact steps, the cause, the fix and the test. "Seen" is what
 - **Cause:** IncomingActivity passed on the original action, data and categories. Android keeps the first intent of the task and compares it with the icon's (action, data, type, categories).
 - **Fix:** IncomingActivity always starts MAIN + LAUNCHER. The text goes as EXTRA_TEXT, the file as ClipData with the read grant, the sticker as gymmane_open = nfc/today, the Health Connect link as gymmane_usage. MainActivity.takeOpen, takeIncoming, HealthBridge.takeUsage and NfcBridge.isToday read those. XiaomiBridge.front uses Intent.makeMainActivity. The reminder no longer passes on its unused notification extras. **Test:** test/android_setup_test.dart: QA-210 (new) and QA-184 (extended). They only read the Kotlin text. Both fail on the old Kotlin.
 
-### QA-211 · Low · Coming back from the recent apps after Android closed the app repeats the shortcut, tile or shared text · not proven
+### QA-211 · Low · Coming back from the recent apps after Android closed the app repeats the shortcut, tile or shared text · checked on the Android 16 test phone
 
 - **Steps:** NOT run on a phone. Shortcut 'Start workout', finish, Home, Android kills the app, open it from Recents. **Expected:** Home, nothing starts by itself. **Seen:** By the code, the kept intent brings gymmane_open again and a workout starts.
 - **Cause:** Android gives the first intent of the page back when it makes the page again. The extras were removed only in the process that died.

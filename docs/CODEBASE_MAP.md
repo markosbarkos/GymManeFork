@@ -1,6 +1,6 @@
 # Codebase map
 
-> Updated by Codex on 2026-12-30 for `next-update`, version 1.1.1+29. Changes since the APK are in `6c03e1e` and `ff94e36`.
+> Updated by Claude (QA audit) on 2026-12-31 for `next-update`, version 1.1.2+30.
 
 Where everything is. How it works together is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -11,7 +11,7 @@ Where everything is. How it works together is in [ARCHITECTURE.md](ARCHITECTURE.
 | `lib/` | the app (about 163,000 lines, of which 28,000 are generated texts and 20,000 are exercise data) | yes |
 | `android/` | native Android side, Kotlin | yes |
 | `assets/` | drawings, food photos, food data, fonts, icons, sounds, one shader | yes |
-| `test/` | 157 test suites, the opt-in `audit_probe.dart` and `test/on_android/` for Android | yes |
+| `test/` | 165 test suites, the opt-in `audit_probe.dart` and `test/on_android/` for Android | yes |
 | `docs/` | documentation, README pictures | yes |
 | `.github/workflows/` | `apk.yml` builds this fork's APK; the others come from upstream | `apk.yml` only |
 | `packages/sync/` | merging two saved states, merged exercise ids | when saved data changes |

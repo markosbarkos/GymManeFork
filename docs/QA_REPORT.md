@@ -1,5 +1,7 @@
 # Quality report
 
+> **Claude · 2026-12-31 · 1.1.2+30.** The newest results are in section 11. Every fault from QA-060 on is in [QA_FAULTS.md](QA_FAULTS.md).
+
 > **Codex · 2026-12-30 · 1.1.1+29 · source `ff94e36`.** See QA-050 through QA-059 in section 2 and the current evidence in section 10. The Android results and verdict in sections 3 through 9 apply to earlier revisions.
 
 > Written by **Claude (QA audit)** on 2026-12-30. Started with version 1.1.0+28 (commit `304d765`), finished with 1.1.1+29. The verdict is in section 9.
@@ -539,3 +541,57 @@ These are individual observations using the listed references. No framework cert
 ### 10.6 Decision
 
 The ten changes passed their host checks. Both APKs built and the Android 16 test app passed its launch and page checks. Lint still fails with the same findings as the earlier audit. No production release decision follows from this run. The owner requested essential checks only, so the rest of the emulator matrix and the upgrade run were deferred. The release APK was compiled, while the emulator ran a separate test entry point. Physical storage failures, watch and Health Connect transfers, Xiaomi sign-in, TalkBack and on-device performance remain unverified. Prioritize the Galaxy S26+ for device checks. Preserve a separate backup before any update to a phone with real data. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for the two phone observations and remaining risks.
+
+## 11. The second hunt, 1.1.2+30 (Claude, 2026-12-31)
+
+The owner asked for the most thorough pass possible. Three rounds, 24 agents, each with its own part of the app and its own copy of the code. **About 250 entries (QA-060 to QA-230), each with steps, cause, fix and test, are in [QA_FAULTS.md](QA_FAULTS.md).** That file also lists what every agent tried and found right, and what still needs a real phone, band or watch.
+
+### 11.1 Who did what
+
+| Round | Agents | What they did |
+|---|---|---|
+| 1 | five areas, two agents each: workouts and coaching, food and recovery, storage and sync, everyday use, memory and lifecycle | The first agent hunted and fixed. The second took each fix out again to see its test fail, and hunted from another side |
+| 2 | three that only tried to break the joined result, then four that fixed: training, food, data, pages | The three found 19 things, some made by round 1 |
+| 3 | four that only tried to break it, one of them with 60 simulated days per person and its own bookkeeping, then three that fixed | 22 findings, among them two serious ones made by the earlier rounds (QA-200, QA-201) |
+| Lead | joined the branches, the faults between two areas, the test phone, all final checks | found QA-230, made by round 3, with the random robot |
+
+| Severity | Entries |
+|---|---|
+| Critical | 1: photos and alarm sounds were deleted before the change was saved (QA-100) |
+| High | about 35 |
+| Medium | about 85 |
+| Low | about 130 |
+
+### 11.2 Final checks
+
+| Check | Result |
+|---|---|
+| Analyzer | 0 errors, 0 warnings, the same 8 hints |
+| All tests of the app | 2,465 passed, 0 failed, 6 skipped (private files that are not in the repository) |
+| `packages/sync`, `server`, `mcp` | 20, 23 and 6 passed |
+| All tests with the clock at 1 January 00:03 in New York | only tests failed that wrote a workout of 10 minutes and expected it on the new day. Corrected |
+| All tests on the night of the clock change, 01:50 in New York | one test of file ages can't pass with a moved clock, one test corrected |
+| Six robots, 75 seconds each | about 47,000 taps and 18,000 random actions with saving and opening. One find, QA-230, fixed. Four more memory robots with other seeds, 65,000 actions: nothing |
+| GitHub: debug build, release build, Android Lint | all passed, tests there too. Lint: the same 16 old errors about guarded or watch code, 168 warnings (5 new ones that only concern a watch) |
+| Android 16 test phone | no crash. Workout 75, pages 71, coach 46, drawings 16, update over 1.1.1 19 and slow graphics 3 checks passed. New walk `ways`: 97 checks, every way into the app finds the open one, and shared texts and files arrive once |
+
+### 11.3 What the owner reported
+
+| Report | Cause | Checked |
+|---|---|---|
+| The profile picture breaks loose | While pulling, the real picture was hidden and a second one drawn along a curve. 1.1.0 had it too (QA-120) | frame by frame while pulling, before and after |
+| "Copy request" half grey | The fade at the lower edge of the sheet was painted over the button (QA-121) | as a picture at 384 and 412 wide |
+| Shakes lag when they open | The liquid was coloured strip by strip, 48 extra passes for one drawing (QA-080) | one drawing of the big shaker: 1,050 to 1,390 ms before, about 44 ms after, both with the phone's drawing engine on the computer. How smooth it feels needs the phone |
+
+### 11.4 Not proven
+
+- **A test phone is no Galaxy S26+.** No real band, Xiaomi account, camera, sticker, Health Connect with data of other apps, or Samsung keyboard was used.
+- **QA-089e** has no test that failed before the fix. **QA-123b** and **QA-128b** have none of their own.
+- Sideways typing with a real keyboard, the feel of the short pauses against double taps, battery use and smoothness need a hand on the phone.
+
+### 11.5 Suspicions that were left alone
+
+- A saved week that both phones changed between two syncs can stay different on them. Seen in 1 of 110 random runs, nothing was lost.
+- Protein, feats and steps: rare differences after restarts in hostile test runs were not followed further.
+- If both phones do different course workouts before a sync while "How was it?" is open on one of them, that one may close without counting.
+- A deleted workout history stays in Health Connect. See the open questions in [KNOWN_ISSUES.md](KNOWN_ISSUES.md), 6.7.

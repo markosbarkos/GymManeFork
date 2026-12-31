@@ -7,14 +7,18 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ---
 
-## 2026-12-31 · version 1.1.2+30 · Claude (QA audit), work in progress
+## 2026-12-31 · version 1.1.2+30 · Claude (QA audit)
 
-A second, deeper bug hunt by several agents, each with its own part of the app. The fixes of all three rounds are joined here. **Not ready for the phone yet:** the last checks are running, the documents are being written. The full list follows with the last entry of this work.
+A second, deeper bug hunt: 24 agents in three rounds, each with its own part of the app, then all checks again. About 250 faults and small flaws found and fixed. It runs on the Android 16 test phone without a crash, also as an update over 1.1.1. **Save a backup before you install it.**
 
-- Profile: the picture stays in its place when the page is pulled down. "Copy request" is no longer half grey.
-- The shake builder and the shake recipes open smoothly.
-- Workouts, food, backups, sync, double taps and memory: many smaller faults, each with its own test.
-- New check on the Android test phone (`ways`): every way into the app must find the one that is already open.
+- **Reported by the owner:** the profile picture stays in its place, "Copy request" is no longer half grey, the shakes open without the long wait.
+- **Workouts and course:** a double tap no longer saves two workouts or skips something. A course workout counts exactly once, also after a restart. Nothing gets lost when you go on with a workout.
+- **Food:** numbers from an AI answer are read right, one tap logs one thing, a meal removed by mistake comes back with Undo.
+- **Your data:** photos are only deleted after everything is saved. Restoring a backup keeps all health days. "Delete everything" stays deleted. Switching a health value off keeps its history.
+- **Everyday use:** the app never opens twice, whether you share something, scan the sticker or tap a notification. Back closes one thing at a time.
+- **Less battery:** still pages and paused workouts no longer keep the screen at its fastest.
+
+Every fault with its steps: [`docs/QA_FAULTS.md`](docs/QA_FAULTS.md). Results and what still needs a real phone: section 11 of [`docs/QA_REPORT.md`](docs/QA_REPORT.md). Next: a long test of the coach and the course.
 
 ## 2026-12-31 · version 1.1.1+29 · Claude (QA audit)
 
