@@ -105,26 +105,17 @@ void main() {
     expect(there(), isTrue);
   }
 
-  testWidgets('QA-321 "I did fewer" is there for push-ups too, in the course only', (tester) async {
+  testWidgets('QA-321 "I did fewer" is only there for weights; a tap on the ring tells it for push-ups', (tester) async {
     fit.startCourse();
     work(() => fit.guide!.phase == Phase.work && fit.guide!.counted);
     await show(tester);
-    final e = fit.currentExercise!;
+    final e = fit.currentExercise!, aim = e.sets.first.aim!;
     expect(fit.takesWeight(e.id), isFalse);
-    await tap(tester, find.text('I did fewer'));
-    expect(find.text('How many did you do?'), findsOneWidget);
-    final aim = e.sets.first.aim!;
-    await tap(tester, find.text('Save'));
-    expect((e.sets.first.done, e.sets.first.reps), (true, aim - 1));
-    fit
-      ..discardSession()
-      ..startPicking()
-      ..togglePick(e.id)
-      ..startSession();
-    await settle(tester);
-    work(() => fit.guide!.phase == Phase.work);
-    await settle(tester);
     expect(find.text('I did fewer'), findsNothing);
+    await tap(tester, find.text('$aim').first);
+    expect(find.text('How many did you do?'), findsOneWidget);
+    await tap(tester, find.text('Save'));
+    expect(e.sets.first.done, isTrue);
     await close(tester);
   });
 

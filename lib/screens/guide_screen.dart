@@ -385,8 +385,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
   Widget _fewer(GymColors gc, SessionExercise e, GuideClock g) {
     final reps = g.reps;
     final st = e.sets[g.set];
-    final offers = fit.takesWeight(e.id) || fit.session?.course != null && st.counts;
-    if (reps == null || reps < 2 || _asks(st) || !offers) return const SizedBox.shrink();
+    if (reps == null || reps < 2 || _asks(st) || !st.counts || !fit.takesWeight(e.id)) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Semantics(
