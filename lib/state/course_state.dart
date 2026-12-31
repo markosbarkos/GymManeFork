@@ -695,7 +695,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     ];
   }
 
-  List<int> courseStepSets(int n) {
+  List<int> courseStepSets(int n) => _remember(('stepSets', n), () => _stepSetsOf(n), _planStamp);
+
+  List<int> _stepSetsOf(int n) {
     final s = course!.stepAt(n), taken = <String>{};
     return [
       for (final slot in CourseSlot.values)

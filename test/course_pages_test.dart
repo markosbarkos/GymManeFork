@@ -734,6 +734,7 @@ void main() {
     step(50);
     final e = fit.courseMoves().first.ex;
     expect(identical(fit.courseStepMoves(51), fit.courseStepMoves(51)), isTrue);
+    expect(identical(fit.courseStepSets(51), fit.courseStepSets(51)), isTrue);
     expect(identical(fit.courseSwaps(e), fit.courseSwaps(e)), isTrue);
     final before = [for (final m in fit.courseStepMoves(51)) m.ex.id];
     final swap = fit.courseSwaps(e).first, m = fit.courseMoves().first;
