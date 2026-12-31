@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/sleep_night.dart';
 import 'package:gymmane/screens/night_screen.dart';
+import 'package:gymmane/screens/trend_screen.dart';
 import 'package:gymmane/services/health_metrics.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/vital_scale.dart';
@@ -681,6 +682,36 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await openSleep(tester);
       shows('5:40', '5:44', t.zoneShort);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('QA-199b "Full view" of the sleep is only there when there is one to show', (tester) async {
+      late BuildContext ctx;
+      await _open(tester, Builder(builder: (c) {
+        ctx = c;
+        return const SizedBox();
+      }), size: const Size(384, 1200));
+      fit.healthShown.add(HealthMetric.sleep);
+      for (final nights in [
+        [0],
+        [0, 12],
+      ]) {
+        fit.healthNights.addAll({for (final n in nights) _key(n): _night(n)});
+        fit.healthByDay[HealthMetric.sleep] = HealthState.sleepDays(fit.healthNights);
+        showSleepSheet(ctx);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text(t.trendFullView), nights.length > 1 ? findsOneWidget : findsNothing);
+        if (nights.length > 1) {
+          await tester.tap(find.text(t.trendFullView));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(find.byType(TrendScreen), findsOneWidget);
+        }
+        Navigator.of(ctx).popUntil((r) => r.isFirst);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
       expect(tester.takeException(), isNull);
     });
 
