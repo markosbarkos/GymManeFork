@@ -2601,7 +2601,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     final layout = _routineLayout;
     final counts = _sessionSetChanges;
     final values = _sessionValueChanges;
-    final before = [...r.exerciseIds];
+    final before = [...r.exerciseIds], renamed = <String, String>{};
     for (final c in values) {
       if (skip.contains('${c.reps ? 'reps' : 'weight'}:${c.slot}')) continue;
       final l = layout.where((x) => x.keep && x.slot == c.slot).firstOrNull;
@@ -2620,7 +2620,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
         }
         final made = replaceRoutineExercise(r.id, slot, l.e.id, beside: true);
         if (made == null) continue;
-        l.e.slot = made;
+        l.e.slot = renamed[slot] = made;
         order.add(made);
       } else {
         if (skip.contains('add:$i')) continue;
@@ -2657,6 +2657,15 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     r.exerciseIds
       ..clear()
       ..addAll(order);
+    final was = [for (final slot in before) renamed[slot] ?? slot].where(order.contains).toList();
+    for (var i = 0; i + 1 < order.length; i++) {
+      final at = was.indexOf(order[i]);
+      if (at >= 0 && at + 1 < was.length && was[at + 1] == order[i + 1]) continue;
+      final e = layout.where((l) => l.e.routineSlot == order[i]).firstOrNull?.e;
+      r.unchain(order[i]);
+      if (e?.linkedNext ?? false) r.chained.add(order[i]);
+      if (e?.jumpNext ?? false) r.jumped.add(order[i]);
+    }
     for (final c in counts) {
       if (skip.contains('sets:${c.slot}')) continue;
       bumpRoutineSets(r.id, c.slot, c.to - c.from);
