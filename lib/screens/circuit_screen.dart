@@ -8,6 +8,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../l10n/l10n.dart';
 import '../models/circuit.dart';
 import '../models/exercise.dart';
+import '../models/guide.dart';
 import '../services/beeper.dart';
 import '../services/exercise_match.dart';
 import '../services/screen_awake.dart';
@@ -587,11 +588,14 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
   late final List<_Phase> _phases = _phasesOf(widget.circuit);
   final Map<int, ({int seconds, DateTime to})> _done = {};
 
-  void _did(int seconds) => _done[_index] = (seconds: seconds, to: DateTime.now());
-  final DateTime _start = DateTime.now();
+  void _did(int seconds, {int lateMs = 0}) =>
+      _done[_index] = (seconds: seconds, to: guideNow().subtract(Duration(milliseconds: lateMs)));
+  final DateTime _start = guideNow();
   Timer? _timer;
+  static const _asleepMs = 10000;
+
   int _index = 0;
-  DateTime _phaseStart = DateTime.now();
+  DateTime _phaseStart = guideNow();
   int _pausedMs = 0;
   DateTime? _pausedAt;
   DateTime? _away;
@@ -599,14 +603,14 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
   int _shownLeft = -1;
   bool _finished = false;
   Duration _total = Duration.zero;
-  DateTime _touched = DateTime.now();
+  DateTime _touched = guideNow();
 
   bool get _dim =>
-      !_paused && _phase.kind != _Kind.ready && DateTime.now().difference(_touched) > const Duration(seconds: 4);
+      !_paused && _phase.kind != _Kind.ready && guideNow().difference(_touched) > const Duration(seconds: 4);
 
   void _wake() {
     final was = _dim;
-    _touched = DateTime.now();
+    _touched = guideNow();
     if (was) setState(() {});
   }
 
@@ -616,7 +620,7 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
   bool get _sound => fit.alarmStyle != 'vibrate';
 
   int get _elapsedMs {
-    final now = _pausedAt ?? DateTime.now();
+    final now = _pausedAt ?? guideNow();
     return now.difference(_phaseStart).inMilliseconds - _pausedMs;
   }
 
@@ -640,7 +644,9 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
     if (_finished || _paused) return;
     final left = (_leftMs / 1000).ceil();
     if (_leftMs <= 0) {
-      if (_phase.kind == _Kind.work) _did(_phase.seconds);
+      final late = _elapsedMs - _phase.seconds * 1000;
+      if (late > _asleepMs) _awayMs += late;
+      if (_phase.kind == _Kind.work) _did(_phase.seconds, lateMs: late);
       Beeper.instance.go(sound: _sound);
       HapticFeedback.mediumImpact();
       _go(_index + 1);
@@ -662,9 +668,9 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
     }
     setState(() {
       _index = index;
-      _phaseStart = DateTime.now();
+      _phaseStart = guideNow();
       _pausedMs = 0;
-      if (_pausedAt != null) _pausedAt = DateTime.now();
+      if (_pausedAt != null) _pausedAt = guideNow();
       _shownLeft = -1;
     });
   }
@@ -697,10 +703,10 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
     HapticFeedback.selectionClick();
     setState(() {
       if (_pausedAt == null) {
-        _pausedAt = _away = DateTime.now();
+        _pausedAt = _away = guideNow();
       } else {
-        _pausedMs += DateTime.now().difference(_pausedAt!).inMilliseconds;
-        _awayMs += DateTime.now().difference(_away!).inMilliseconds;
+        _pausedMs += guideNow().difference(_pausedAt!).inMilliseconds;
+        _awayMs += guideNow().difference(_away!).inMilliseconds;
         _pausedAt = _away = null;
       }
     });
@@ -711,7 +717,7 @@ class _CircuitPlayerState extends State<_CircuitPlayer> {
     _timer?.cancel();
     ScreenAwake.hold(this, false);
     if (_paused) _togglePause();
-    final now = DateTime.now(), start = _start.add(Duration(milliseconds: _awayMs));
+    final now = guideNow(), start = _start.add(Duration(milliseconds: _awayMs));
     final done = [for (final e in _done.entries) (step: _phases[e.key].step, seconds: e.value.seconds, to: e.value.to)];
     fit.logCircuit(_c, done, start, now);
     HapticFeedback.heavyImpact();

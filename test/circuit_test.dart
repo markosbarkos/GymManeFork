@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/circuit.dart';
+import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/screens/circuit_screen.dart';
 import 'package:gymmane/services/local_store.dart';
@@ -198,6 +199,40 @@ void main() {
     await tester.tap(find.text(titleCase(t.done)).last);
     await wait();
     expect(find.byType(CircuitSection), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('QA-169d the time while Android let the app sleep is not training time', (tester) async {
+    fit.completeOnboarding();
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    var slept = Duration.zero;
+    guideNow = () => tester.binding.clock.now().add(slept);
+    addTearDown(() => guideNow = DateTime.now);
+    final c = fit.newCircuit()
+      ..name = 'Short'
+      ..rounds = 1;
+    c.steps.addAll([CircuitStep('plank-hold', work: 30, rest: 10), CircuitStep('side-plank-hold', work: 20)]);
+    await tester.pumpWidget(const GymManeApp());
+    Future<void> wait(double seconds) async {
+      for (var i = 0; i < seconds * 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await wait(1);
+    startCircuit(tester.element(find.byType(Scaffold).first), c);
+    await wait(5 + 10);
+    slept = const Duration(minutes: 10);
+    for (var i = 0; i < 60 && fit.sessions.isEmpty; i++) {
+      await wait(1);
+    }
+    final s = fit.sessions.single;
+    expect([for (final e in s.exercises) e.sets.single.sec], [30, 20]);
+    expect(s.durationSec, inInclusiveRange(60, 70));
+    expect(s.exercises.last.sets.single.span!.to.difference(s.exercises.first.sets.single.span!.to).inSeconds, greaterThan(600));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });
