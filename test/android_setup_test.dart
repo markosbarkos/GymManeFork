@@ -96,4 +96,17 @@ void main() {
     }
     expect(main, contains('front = flutterEngine'));
   });
+
+  test('QA-353 the workout notification rests while the app is in front or it was swiped away, the end of a break does not', () {
+    String kotlin(String file) =>
+        File('android/app/src/main/kotlin/com/gymmane/app/$file.kt').readAsStringSync();
+    final live = kotlin('LiveNotifier'), main = kotlin('MainActivity');
+    expect(live, contains('!paused && !appInFront && !swiped'));
+    expect(live, contains('.setDeleteIntent('));
+    final show = live.indexOf('if (!swiped) {'), arm = live.indexOf('armRestEnd(ctx, if (resting');
+    expect(live.substring(show, arm), allOf(contains('nm.notify(id, n)'), contains('LiveService.show(')));
+    expect(live.substring(arm), contains('if (resting && !paused) wait = minOf(wait, restEnd - now + 15)'));
+    expect(RegExp(r'override fun onWindowFocusChanged.*?LiveNotifier\.front\(hasFocus\)', dotAll: true).hasMatch(main), isTrue);
+    expect(RegExp(r'override fun onStop.*?LiveNotifier\.front\(false\)', dotAll: true).hasMatch(main), isTrue);
+  });
 }
