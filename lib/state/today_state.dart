@@ -44,7 +44,9 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
 
   WorkoutSession get stretchPlan {
     final tired = muscleRests().keys.toList()..sort();
-    final ids = {for (final m in tired) ?_stretchFor[m], ..._stretchFirst}.toList();
+    final day = daysBetween(DateTime(2026), todayDate()).abs();
+    List<String> from(List<String> all) => [for (var i = 0; i < all.length; i++) all[(day + i) % all.length]];
+    final ids = {...from([for (final m in tired) ?_stretchFor[m]]), ...from(_stretchFirst)}.toList();
     var plan = WorkoutSession();
     for (var n = 1; n <= ids.length; n++) {
       plan = _plan([for (final id in ids.take(n)) ?exerciseById(id)], brief: true);
@@ -134,11 +136,12 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
     switch (now) {
       case CourseDay.ready:
         final plan = coursePlan();
-        if (plan.exercises.isEmpty) return null;
+        final work = [for (final e in plan.exercises) if (e.sets.any((st) => st.counts)) e];
+        if (work.isEmpty) return null;
         return Today(TodayKind.course,
             title: courseTitle,
-            line: '${t.exerciseCount(plan.exercises.length)} · ${minutesLabel(plan)}',
-            exercise: exerciseById(plan.exercises.first.id),
+            line: '${t.exerciseCount(work.length)} · ${minutesLabel(plan)}',
+            exercise: exerciseById(work.first.id),
             plan: plan);
       case CourseDay.ask:
         return Today(TodayKind.ask, title: t.readyAgain, line: t.restOver);
