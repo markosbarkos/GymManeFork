@@ -26,7 +26,7 @@ In work, not released: no Christmas features, "Custom workouts" instead of "My w
 
 ### 2. New pop-ups and a bell
 Now: a black drop that grows out of the camera hole (`lib/widgets/liquid_notch.dart`, `showNotchToast`), and phone reminders without buttons. Wanted, approved as a demo:
-- pop-ups like on an iPhone: a small pill falls in, bounces and grows wide; a throw upwards closes it, a pull downwards opens it with buttons; a new message changes the open one instead of waiting
+- pop-ups like on an iPhone: a small pill falls in fast (full size after about a quarter of a second), bounces, grows wide and swings out softly for about a second; always round, also at the widest moment, with space to the edges of the screen; a throw upwards closes it, a pull downwards opens it with buttons; a new message changes the open one instead of waiting
 - a pop-up that belongs behind the bell and was not touched shrinks and flies into the bell, which rings; every other one leaves upwards
 - a bell at the top right of Home between the progress key and Settings, with a green dot, and a sheet with what the person may have missed (changes in the course, the day, problems, progress photo); small confirmations never go there. A row can be swiped away, "Clear all" empties the list
 - the reminder on the phone gets "Start" and "Not today"
@@ -39,6 +39,7 @@ Everything moves with real physics, together with item 2 (the owner on 2026-12-3
 - Everything that can be dragged follows the finger, keeps its speed when it is let go, and can be caught again in the middle of a movement.
 - Six named vibrations (Tick, Tap, Landing, Set done, Finish, Problem) with Android's `VibrationEffect`; plain ones where the phone cannot do more. Today the app only uses Flutter's simple `HapticFeedback`. **In Settings only one switch, on or off** (the owner): nobody chooses or adjusts vibrations in the app.
 - **High priority, checked in rounds of agents like the course** (the owner): auditor, strategist, reviewer, implementer, verifier, until no tap is lost and nothing jerks.
+- **Fast in, soft out:** everything that lands swings out softly, nothing stops dead (the owner, with the demo).
 - **Smooth until the very end** (the owner saw it in the demo): a moving thing never changes its layout while it moves, else words jump by whole pixels when it slows down. Only transforms, opacity and a clip. Measured with pictures of the last 6 pixels: every step moves, none jumps.
 - **Fixes go into the demo first,** and the finished app is compared with the demo before it is handed over.
 - No frames while nothing moves. No movement when the phone reduces motion. Measure on the test phone before and after.
