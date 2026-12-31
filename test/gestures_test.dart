@@ -126,187 +126,194 @@ void main() {
     });
   });
 
-  group('QA-123 a double tap does one thing', () {
-    setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      await Store.instance.init();
-      fit.resetAllData();
-      fit.onboarded = true;
-      fit.nutritionBeta = false;
-    });
+  for (final still in [false, true]) {
+    group(still ? 'QA-132 the same with the animations of Android off' : 'QA-123 a double tap does one thing', () {
+      setUp(() async {
+        SharedPreferences.setMockInitialValues({});
+        await Store.instance.init();
+        fit.resetAllData();
+        fit.onboarded = true;
+        fit.nutritionBeta = false;
+      });
 
-    Future<void> settle(WidgetTester tester) async {
-      for (var i = 0; i < 8; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
-
-    Future<void> twice(WidgetTester tester, Offset at, {int gap = 80}) async {
-      await tester.tapAt(at);
-      await tester.pump();
-      await tester.pump(Duration(milliseconds: gap));
-      await tester.tapAt(at);
-      await settle(tester);
-    }
-
-    Future<void> start(WidgetTester tester, String route) async {
-      tester.view.physicalSize = const Size(384, 832);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      fit.resetRoute('home');
-      fit.pushRoute(route);
-      await tester.pumpWidget(const GymManeApp());
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
-    }
-
-    Future<void> close(WidgetTester tester) async {
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(seconds: 5));
-    }
-
-    testWidgets('on Save in a sheet, nothing of the page below is tapped', (tester) async {
-      var below = 0, saved = 0;
-      late BuildContext ctx;
-      await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: Builder(builder: (c) {
-        ctx = c;
-        return GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => below++, child: const SizedBox.expand());
-      })));
-      for (final gap in [40, 80, 120]) {
-        saved = 0;
-        for (final show in [showAppSheet<void>, showAppDialog<void>]) {
-          show(
-            context: ctx,
-            builder: (sheet) => Center(
-              child: PrimaryButton(
-                  label: 'Save',
-                  onTap: () {
-                    saved++;
-                    Navigator.of(sheet).pop();
-                  }),
-            ),
-          ).ignore();
-          await settle(tester);
-          await twice(tester, tester.getCenter(find.text('Save')), gap: gap);
-          expect(find.text('Save'), findsNothing);
+      Future<void> settle(WidgetTester tester) async {
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
         }
-        expect((saved, below), (2, 0), reason: 'after $gap ms');
       }
-    });
 
-    testWidgets('on a card, the sheet that opens stays open', (tester) async {
-      await start(tester, 'settings');
-      for (final gap in [40, 80, 160]) {
-        await twice(tester, tester.getCenter(find.text(t.male).first), gap: gap);
-        expect(find.byType(AppSheet), findsOneWidget, reason: 'after $gap ms');
-        Navigator.of(tester.element(find.byType(AppSheet))).pop();
+      Future<void> twice(WidgetTester tester, Offset at, {int gap = 80}) async {
+        await tester.tapAt(at);
+        await tester.pump();
+        await tester.pump(Duration(milliseconds: gap));
+        await tester.tapAt(at);
         await settle(tester);
       }
-      await close(tester);
-    });
 
-    testWidgets('on a door to another page, nothing on that page is tapped', (tester) async {
-      await start(tester, 'preferences');
-      for (final (id, door) in [
-        ('general', t.sectionGeneral),
-        ('training', t.sectionTraining),
-        ('data', t.sectionData),
-        ('home', t.sectionHome),
-      ]) {
-        await tester.scrollUntilVisible(find.text(door), 120, scrollable: find.byType(Scrollable).first);
-        await tester.pump();
-        final before = jsonEncode(fit.toJson());
-        await twice(tester, tester.getCenter(find.text(door)));
-        expect(fit.route, 'preferences/$id');
-        expect(glassOpen.value, 0, reason: door);
-        expect(jsonEncode(fit.toJson()), before, reason: door);
-        expect(await tester.binding.handlePopRoute(), isTrue);
+      Future<void> start(WidgetTester tester, String route) async {
+        tester.view.physicalSize = const Size(384, 832);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        if (still) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(disableAnimations: true);
+          addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        }
+        fit.resetRoute('home');
+        fit.pushRoute(route);
+        await tester.pumpWidget(const GymManeApp());
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      Future<void> close(WidgetTester tester) async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      }
+
+      testWidgets('on Save in a sheet, nothing of the page below is tapped', (tester) async {
+        var below = 0, saved = 0;
+        late BuildContext ctx;
+        await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: Builder(builder: (c) {
+          ctx = c;
+          return GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => below++, child: const SizedBox.expand());
+        })));
+        for (final gap in [40, 80, 120]) {
+          saved = 0;
+          for (final show in [showAppSheet<void>, showAppDialog<void>]) {
+            show(
+              context: ctx,
+              builder: (sheet) => Center(
+                child: PrimaryButton(
+                    label: 'Save',
+                    onTap: () {
+                      saved++;
+                      Navigator.of(sheet).pop();
+                    }),
+              ),
+            ).ignore();
+            await settle(tester);
+            await twice(tester, tester.getCenter(find.text('Save')), gap: gap);
+            expect(find.text('Save'), findsNothing);
+          }
+          expect((saved, below), (2, 0), reason: 'after $gap ms');
+        }
+      });
+
+      testWidgets('on a card, the sheet that opens stays open', (tester) async {
+        await start(tester, 'settings');
+        for (final gap in [40, 80, 160]) {
+          await twice(tester, tester.getCenter(find.text(t.male).first), gap: gap);
+          expect(find.byType(AppSheet), findsOneWidget, reason: 'after $gap ms');
+          Navigator.of(tester.element(find.byType(AppSheet))).pop();
+          await settle(tester);
+        }
+        await close(tester);
+      });
+
+      testWidgets('on a door to another page, nothing on that page is tapped', (tester) async {
+        await start(tester, 'preferences');
+        for (final (id, door) in [
+          ('general', t.sectionGeneral),
+          ('training', t.sectionTraining),
+          ('data', t.sectionData),
+          ('home', t.sectionHome),
+        ]) {
+          await tester.scrollUntilVisible(find.text(door), 120, scrollable: find.byType(Scrollable).first);
+          await tester.pump();
+          final before = jsonEncode(fit.toJson());
+          await twice(tester, tester.getCenter(find.text(door)));
+          expect(fit.route, 'preferences/$id');
+          expect(glassOpen.value, 0, reason: door);
+          expect(jsonEncode(fit.toJson()), before, reason: door);
+          expect(await tester.binding.handlePopRoute(), isTrue);
+          await settle(tester);
+          expect(fit.route, 'preferences');
+        }
+        await close(tester);
+      });
+
+      testWidgets('on Back, even before the next picture, goes back one page', (tester) async {
+        await start(tester, 'preferences');
+        fit.goAbout();
+        await settle(tester);
+        final back = tester.getCenter(find.byType(RoundBtn).first);
+        await tester.tapAt(back);
+        await tester.tapAt(back);
         await settle(tester);
         expect(fit.route, 'preferences');
-      }
-      await close(tester);
-    });
-
-    testWidgets('on Back, even before the next picture, goes back one page', (tester) async {
-      await start(tester, 'preferences');
-      fit.goAbout();
-      await settle(tester);
-      final back = tester.getCenter(find.byType(RoundBtn).first);
-      await tester.tapAt(back);
-      await tester.tapAt(back);
-      await settle(tester);
-      expect(fit.route, 'preferences');
-      await tester.tap(find.text(t.sectionGeneral));
-      await settle(tester);
-      expect(fit.route, 'preferences/general', reason: 'taps work again');
-      await close(tester);
-    });
-
-    testWidgets('on Done at the bottom, the bar that comes back is not tapped', (tester) async {
-      await start(tester, 'setup/free');
-      for (final gap in [40, 80, 160]) {
-        await twice(tester, tester.getCenter(find.byIcon(PhosphorIconsBold.check).last), gap: gap);
-        expect(fit.route, 'home', reason: 'after $gap ms');
-        fit.pushRoute('setup/free');
+        await tester.tap(find.text(t.sectionGeneral));
         await settle(tester);
-      }
-      await close(tester);
-    });
-
-    testWidgets('on Undo brings the pass back once', (tester) async {
-      fit.gymPasses.add(const GymPass(id: 'p', name: 'City gym', code: '123456789012', format: PassFormat.qr));
-      await start(tester, 'passes');
-      for (final gap in [0, 40]) {
-        await tester.tap(find.bySemanticsLabel(t.moreOptions));
-        await settle(tester);
-        await tester.tap(find.text(t.delete));
-        await settle(tester);
-        expect(fit.gymPasses, isEmpty);
-        await tester.pump(const Duration(milliseconds: 500));
-        final undo = tester.getCenter(find.text(t.undo));
-        await tester.tapAt(undo);
-        if (gap > 0) await tester.pump(Duration(milliseconds: gap));
-        await tester.tapAt(undo);
-        await settle(tester);
-        expect(fit.gymPasses, hasLength(1), reason: '$gap ms');
-      }
-      await close(tester);
-      fit.gymPasses.clear();
-    });
-
-    testWidgets('on a gym pass and on a photo opens it once, and closes it once', (tester) async {
-      fit.gymPasses.add(const GymPass(id: 'p', name: 'City gym', code: '123456789012', format: PassFormat.qr));
-      final folder = Directory.systemTemp.createTempSync('double');
-      addTearDown(() => folder.deleteSync(recursive: true));
-      MediaStore.directory = folder.path;
-      File('${folder.path}/a.jpg').writeAsBytesSync(base64Decode(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
-      fit.moments.add(Moment(DateTime.now(), 'a.jpg'));
-      await start(tester, 'passes');
-      int pages() => find.byType(ModalBarrier, skipOffstage: false).evaluate().length;
-      await twice(tester, tester.getCenter(find.byType(AspectRatio).first));
-      expect(pages(), 2, reason: 'the pass is open');
-      await twice(tester, const Offset(190, 200));
-      expect(pages(), 1, reason: 'closed, and not opened again');
-
-      fit.resetRoute('home');
-      await settle(tester);
-      fit.goMoments();
-      await settle(tester);
-      final photo = tester.getCenter(find.byType(Hero).first);
-      final page = tester.element(find.byType(MomentsScreen));
-      await tester.runAsync(() async {
-        openMoment(page, fit.moments.single).ignore();
-        openMoment(page, fit.moments.single).ignore();
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(fit.route, 'preferences/general', reason: 'taps work again');
+        await close(tester);
       });
-      await settle(tester);
-      expect(pages(), 2, reason: 'one photo page over the app');
-      await twice(tester, photo);
-      expect(pages(), 1);
-      await close(tester);
-      fit.moments.clear();
-      fit.gymPasses.clear();
+
+      testWidgets('on Done at the bottom, the bar that comes back is not tapped', (tester) async {
+        await start(tester, 'setup/free');
+        for (final gap in [40, 80, 160]) {
+          await twice(tester, tester.getCenter(find.byIcon(PhosphorIconsBold.check).last), gap: gap);
+          expect(fit.route, 'home', reason: 'after $gap ms');
+          fit.pushRoute('setup/free');
+          await settle(tester);
+        }
+        await close(tester);
+      });
+
+      testWidgets('on Undo brings the pass back once', (tester) async {
+        fit.gymPasses.add(const GymPass(id: 'p', name: 'City gym', code: '123456789012', format: PassFormat.qr));
+        await start(tester, 'passes');
+        for (final gap in [0, 40]) {
+          await tester.tap(find.bySemanticsLabel(t.moreOptions));
+          await settle(tester);
+          await tester.tap(find.text(t.delete));
+          await settle(tester);
+          expect(fit.gymPasses, isEmpty);
+          await tester.pump(const Duration(milliseconds: 500));
+          final undo = tester.getCenter(find.text(t.undo));
+          await tester.tapAt(undo);
+          if (gap > 0) await tester.pump(Duration(milliseconds: gap));
+          await tester.tapAt(undo);
+          await settle(tester);
+          expect(fit.gymPasses, hasLength(1), reason: '$gap ms');
+        }
+        await close(tester);
+        fit.gymPasses.clear();
+      });
+
+      testWidgets('on a gym pass and on a photo opens it once, and closes it once', (tester) async {
+        fit.gymPasses.add(const GymPass(id: 'p', name: 'City gym', code: '123456789012', format: PassFormat.qr));
+        final folder = Directory.systemTemp.createTempSync('double');
+        addTearDown(() => folder.deleteSync(recursive: true));
+        MediaStore.directory = folder.path;
+        File('${folder.path}/a.jpg').writeAsBytesSync(base64Decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+        fit.moments.add(Moment(DateTime.now(), 'a.jpg'));
+        await start(tester, 'passes');
+        int pages() => find.byType(ModalBarrier, skipOffstage: false).evaluate().length;
+        await twice(tester, tester.getCenter(find.byType(AspectRatio).first));
+        expect(pages(), 2, reason: 'the pass is open');
+        await twice(tester, const Offset(190, 200));
+        expect(pages(), 1, reason: 'closed, and not opened again');
+
+        fit.resetRoute('home');
+        await settle(tester);
+        fit.goMoments();
+        await settle(tester);
+        final photo = tester.getCenter(find.byType(Hero).first);
+        final page = tester.element(find.byType(MomentsScreen));
+        await tester.runAsync(() async {
+          openMoment(page, fit.moments.single).ignore();
+          openMoment(page, fit.moments.single).ignore();
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+        });
+        await settle(tester);
+        expect(pages(), 2, reason: 'one photo page over the app');
+        await twice(tester, photo);
+        expect(pages(), 1);
+        await close(tester);
+        fit.moments.clear();
+        fit.gymPasses.clear();
+      });
     });
-  });
+  }
 }
