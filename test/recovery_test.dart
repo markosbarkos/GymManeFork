@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
@@ -287,6 +289,33 @@ void main() {
       expect(fit.recoveryLive, isNull);
       expect(fit.recovery.single.kind, 'cold');
       expect(fit.finishRecoveryLive(), isNull);
+    });
+
+    test('QA-097 a running or paused timer keeps its time after a change of the time zone and a restart', () {
+      startedAgo('sauna', recoveryPlan('sauna', heat: 900, rest: 300, rounds: 2), const Duration(seconds: 480));
+      Map<String, dynamic> abroad(int hours) {
+        final saved = jsonDecode(jsonEncode(fit.recoveryLive!.toJson())) as Map<String, dynamic>;
+        final c = saved['c'] as Map<String, dynamic>;
+        for (final k in ['s', 'pa']) {
+          if (c[k] case final String at) c[k] = DateTime.parse(at).add(Duration(hours: hours)).toIso8601String();
+        }
+        return saved;
+      }
+
+      for (final hours in const [5, -3]) {
+        fit.restoreRecoveryLive(abroad(hours));
+        expect(fit.recoveryLive!.clock.elapsedAt(DateTime.now()), closeTo(480, 2), reason: '$hours h');
+      }
+      fit.pauseRecoveryLive();
+      fit.restoreRecoveryLive(abroad(5));
+      expect(fit.recoveryLive!.clock.paused, isTrue);
+      expect(fit.recoveryLive!.clock.elapsedAt(DateTime.now()), closeTo(480, 2));
+      final old = abroad(0);
+      (old['c'] as Map)
+        ..remove('su')
+        ..remove('pu');
+      fit.restoreRecoveryLive(old);
+      expect(fit.recoveryLive!.clock.elapsedAt(DateTime.now()), closeTo(480, 2), reason: 'saved before this version');
     });
 
     test('QA-089g a phase that was skipped only counts for as long as it lasted', () {
