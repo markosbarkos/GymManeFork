@@ -124,7 +124,7 @@ void main() {
 
   test('QA-142 two beeps at the same time share their players', () async {
     final dir = await Directory.systemTemp.createTemp('gymmane_beep');
-    final made = <Object?>[];
+    final made = <Object?>[], gone = <String>[];
     const paths = MethodChannel('plugins.flutter.io/path_provider');
     const audio = MethodChannel('xyz.luan/audioplayers'), all = MethodChannel('xyz.luan/audioplayers.global');
     messenger
@@ -132,6 +132,10 @@ void main() {
       ..setMockMethodCallHandler(all, (_) async => null)
       ..setMockMethodCallHandler(audio, (call) async {
         if (call.method == 'create') made.add(call.arguments);
+        if (call.method == 'setSourceUrl') {
+          final path = (call.arguments as Map)['url'] as String;
+          if (!File(path).existsSync()) gone.add(path);
+        }
         return null;
       });
     addTearDown(() {
@@ -145,6 +149,22 @@ void main() {
     unawaited(Beeper.instance.go(sound: true));
     await Future<void>.delayed(const Duration(milliseconds: 400));
     expect(made.length, 2, reason: 'one for the beeps and one that holds the sound');
+
+    for (final f in dir.listSync()) {
+      f.deleteSync();
+    }
+    unawaited(Beeper.instance.tick(sound: true));
+    unawaited(Beeper.instance.go(sound: true));
+    unawaited(Beeper.instance.chime());
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(gone, isEmpty, reason: 'QA-156 the sounds are written again when Android emptied the cache');
+    for (final f in dir.listSync()) {
+      f.deleteSync();
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    unawaited(Beeper.instance.chime());
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect((gone.length, made.length), (0, 3));
   });
 
   test('QA-152 a sentence that still waits for the speech engine is dropped when the workout stops', () {

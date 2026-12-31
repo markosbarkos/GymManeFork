@@ -86,10 +86,7 @@ class Beeper {
       }
     }
     try {
-      final dir = await getTemporaryDirectory();
-      _tick = await _write(dir, 'gm_tick2.wav', _tone(880, 0.09));
-      _go = await _write(dir, 'gm_go2.wav', _tone(1318.5, 0.32));
-      _silence = await _write(dir, 'gm_hold1.wav', _tone(0, 0.5));
+      await _files();
       final p = AudioPlayer();
       await p.setReleaseMode(ReleaseMode.stop);
       await p.setAudioContext(_context(AndroidAudioFocus.none));
@@ -103,6 +100,17 @@ class Beeper {
       _failed = true;
       return false;
     }
+  }
+
+  Future<void>? _writing;
+
+  Future<void> _files() => _writing ??= _writeAll().whenComplete(() => _writing = null);
+
+  Future<void> _writeAll() async {
+    final dir = await getTemporaryDirectory();
+    _tick = await _write(dir, 'gm_tick2.wav', _tone(880, 0.09));
+    _go = await _write(dir, 'gm_go2.wav', _tone(1318.5, 0.32));
+    _silence = await _write(dir, 'gm_hold1.wav', _tone(0, 0.5));
   }
 
   Future<void> tick({required bool sound}) => _play(_TickKind.tick, sound);
@@ -129,6 +137,7 @@ class Beeper {
     _release?.cancel();
     _release = Timer(Duration(milliseconds: kind == _TickKind.go ? 700 : 1600), _letGo);
     try {
+      if (!await File(path).exists() || !await File(_silence!).exists()) await _files();
       if (!_holding) {
         _holding = true;
         await _hold!.play(DeviceFileSource(_silence!), volume: 1);
@@ -157,9 +166,11 @@ class Beeper {
     _lastChime = now;
     try {
       await _route();
+      final chime = _chime;
+      if (chime == null || !await File(chime).exists()) {
+        _chime = await _write(await getTemporaryDirectory(), 'gm_chime1.wav', chimeWav());
+      }
       if (_soft == null) {
-        final dir = await getTemporaryDirectory();
-        _chime = await _write(dir, 'gm_chime1.wav', chimeWav());
         final p = AudioPlayer();
         await p.setReleaseMode(ReleaseMode.stop);
         await p.setAudioContext(_chimeContext());
