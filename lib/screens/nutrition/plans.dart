@@ -11,12 +11,12 @@ String _planSummary(MealPlan p) {
   return lines.join('\n');
 }
 
-Future<void> shareMealPlans(List<MealPlan> plans) async {
+Future<void> shareMealPlans(List<MealPlan> plans, {Set<int>? days}) async {
   if (plans.isEmpty) return;
   final name = plans.length == 1 ? plans.first.name : t.mealPlansTitle;
   try {
     final slug = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
-    await shareFile('gymmane-${slug.isEmpty ? 'plan' : slug}.json', utf8Bytes(fit.exportMealPlansJson(plans)),
+    await shareFile('gymmane-${slug.isEmpty ? 'plan' : slug}.json', utf8Bytes(fit.exportMealPlansJson(plans, days: days)),
         mime: 'application/json', text: [for (final p in plans) _planSummary(p)].join('\n\n'), subject: name);
   } catch (_) {}
 }
@@ -347,7 +347,8 @@ class _PlanEditorState extends State<_PlanEditor> {
           OptionGroup([
             OptionItem(t.planShare, icon: PhosphorIconsRegular.shareNetwork, onTap: () {
               Navigator.of(sheet).pop();
-              shareMealPlans([plan]);
+              final name = _name.text.trim();
+              shareMealPlans([_plan.copyWith(name: name.isEmpty ? plan.name : name)], days: _days);
             }),
             OptionItem(t.planDuplicate, icon: PhosphorIconsRegular.copy, onTap: () async {
               Navigator.of(sheet).pop();

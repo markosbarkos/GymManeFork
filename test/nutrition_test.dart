@@ -1472,6 +1472,22 @@ void main() {
     expect([for (final f in fit.favoriteFoodItems) f.id], before);
   });
 
+  test('QA-174 an archived plan that gets days is in use again', () {
+    final a = fit.createMealPlan(name: 'A'), b = fit.createMealPlan(name: 'B');
+    fit.setPlanArchived(a.id, true);
+    fit.setPlanArchived(b.id, true);
+    fit.toggleArchivedPlans();
+    fit.saveMealPlan(a.copyWith(name: 'A2'), const {});
+    expect(fit.archivedPlanList, hasLength(2));
+    fit.saveMealPlan(a, const {2, 5});
+    expect([for (final p in fit.activeMealPlans) p.id], [a.id]);
+    expect([for (final p in fit.archivedPlanList) p.id], [b.id]);
+    expect(fit.showArchivedPlans, isTrue);
+    restart();
+    expect(fit.planDays(a.id), [2, 5]);
+    expect(fit.activeMealPlans.single.id, a.id);
+  });
+
   test('QA-089o the steps of a plan stay when its meal is removed or the plan is shared', () {
     final pre = fit.addMealSlot('Late bite')!;
     final plan = fit.saveMealPlan(

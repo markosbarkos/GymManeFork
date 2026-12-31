@@ -1388,6 +1388,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     for (final d in days) {
       if (d >= 1 && d <= 7) mealWeek[d] = saved.id;
     }
+    if (days.isNotEmpty && archivedPlans.remove(saved.id) && archivedPlans.isEmpty) showArchivedPlans = false;
     _persist();
     notifyListeners();
     return saved;
@@ -1470,8 +1471,8 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     notifyListeners();
   }
 
-  String exportMealPlansJson(List<MealPlan> chosen) {
-    final plans = [for (final p in chosen) mealPlanById(p.id) ?? p];
+  String exportMealPlansJson(List<MealPlan> chosen, {Set<int>? days}) {
+    final plans = days != null ? chosen : [for (final p in chosen) mealPlanById(p.id) ?? p];
     final used = {for (final p in plans) for (final e in p.items) e.meal.id};
     return const JsonEncoder.withIndent('  ').convert({
       'kind': mealPlanTag,
@@ -1484,7 +1485,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
         for (final p in plans)
           {
             'n': p.name,
-            'days': planDays(p.id),
+            'days': days == null ? planDays(p.id) : ([...days]..sort()),
             if (p.guides.isNotEmpty) 'st': p.guides,
             'i': [for (final e in p.items) e.toJson()..remove('id')..remove('at')],
           },

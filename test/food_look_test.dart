@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -454,6 +455,40 @@ void main() {
         await leave(tester);
       });
     }
+
+    testWidgets('QA-174 sharing a plan shares what the page shows, also before it is saved', (tester) async {
+      final plan = fit.saveMealPlan(MealPlan(id: '', name: 'Old', items: [fit.entryFor(food('banana'))]), const {1});
+      final dir = Directory.systemTemp.createTempSync('share');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      const share = MethodChannel('dev.fluttercommunity.plus/share'), paths = MethodChannel('plugins.flutter.io/path_provider');
+      final sent = <Map<String, dynamic>>[];
+      messenger.setMockMethodCallHandler(paths, (_) async => dir.path);
+      messenger.setMockMethodCallHandler(share, (call) async {
+        final file = ((call.arguments as Map)['paths'] as List).single as String;
+        sent.add(jsonDecode(File(file).readAsStringSync()) as Map<String, dynamic>);
+        return 'dev.fluttercommunity.plus/share/unavailable';
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(paths, null);
+        messenger.setMockMethodCallHandler(share, null);
+        dir.deleteSync(recursive: true);
+      });
+      await open(tester, phone, (c) => showMealPlanEditor(c, plan: plan));
+      await tester.enterText(find.widgetWithText(TextField, 'Old'), 'New');
+      await press(tester, find.text(t.weekdayInitial(3)).last);
+      await tester.tap(find.byIcon(PhosphorIconsBold.dotsThree).last);
+      await settle(tester);
+      await tester.runAsync(() async {
+        await tester.tap(find.text(t.planShare));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await settle(tester);
+      final shared = (sent.single['plans'] as List).single as Map;
+      expect(shared['n'], 'New');
+      expect(shared['days'], [1, 3]);
+      expect(fit.mealPlans.single.name, 'Old');
+      await leave(tester);
+    });
 
     testWidgets('QA-089m the amount of a food that is in no list can be changed in a dish and a plan', (tester) async {
       final now = DateTime.now();
