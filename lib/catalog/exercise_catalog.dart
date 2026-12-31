@@ -12,7 +12,7 @@ const List<Exercise> kExercises = [
     steps: [
       'Lie flat on a bench with your feet flat on the ground and your back pressed against the bench.',
       'Grasp the barbell with an overhand grip slightly wider than shoulder-width apart.',
-      'Lift the barbell off the rack and hold it directly above your chest with your arms fully extended.',
+      'Use the safety bars or a helper, then lift the bar off the rack and hold it above your chest.',
       'Lower the barbell slowly towards your chest, keeping your elbows tucked in.',
       'Pause for a moment when the barbell touches your chest.',
     ],
@@ -453,7 +453,7 @@ const List<Exercise> kExercises = [
     difficulty: 'Intermediate',
     art: 'barbell-full-squat',
     steps: [
-      'Stand with your feet shoulder-width apart, toes slightly turned out.',
+      'Set the safety bars, then stand with your feet shoulder-width apart, toes slightly turned out.',
       'Hold the barbell across your upper back, resting it on your traps or rear delts.',
       'Engage your core and keep your chest up as you begin to lower your body down.',
       'Bend at the knees and hips, pushing your hips back and down as if sitting into a chair.',
@@ -996,11 +996,11 @@ const List<Exercise> kExercises = [
     difficulty: 'Intermediate',
     art: 'inverted-row',
     steps: [
-      'Position yourself under a bar or a sturdy horizontal surface that is at chest height.',
+      'Lie under a low bar or the edge of a heavy table that can\'t tip.',
       'Grab the bar or surface with an overhand grip, slightly wider than shoulder-width apart.',
       'Hang with your arms fully extended and your body straight.',
       'Pull your chest towards the bar or surface by squeezing your shoulder blades together and bending your elbows.',
-      'Continue pulling until your chin is above the bar or surface.',
+      'Lower yourself slowly until your arms are straight.',
     ],
   ),
   Exercise(
@@ -1188,7 +1188,7 @@ const List<Exercise> kExercises = [
     difficulty: 'Beginner',
     art: 'negative-pull-up',
     steps: [
-      'Step onto a box so your chin already clears the bar.',
+      'Step onto a sturdy chair or box, or hop up, so your chin already clears the bar.',
       'Grab the bar with your palms facing away from you.',
       'Take your feet off the box and hold the top position.',
       'Lower yourself as slowly as you can, counting to three.',
@@ -1540,11 +1540,11 @@ const List<Exercise> kExercises = [
     difficulty: 'Intermediate',
     art: 'archer-push-up',
     steps: [
-      'Start in a push-up position with your hands slightly wider than shoulder-width apart.',
-      'Extend one arm straight out to the side, parallel to the ground.',
-      'Lower your body by bending your elbows, keeping your back straight and core engaged.',
-      'Push back up to the starting position.',
-      'Repeat on the other side, extending the opposite arm out to the side.',
+      'Start in a push-up position with your hands very wide apart.',
+      'Bend one arm and move your chest towards that hand.',
+      'Keep the other arm straight, with its hand on the floor.',
+      'Push back up to the middle, body in a straight line.',
+      'Go to the other hand next time.',
     ],
   ),
   Exercise(
@@ -1764,7 +1764,7 @@ const List<Exercise> kExercises = [
     difficulty: 'Beginner',
     art: 'incline-push-up',
     steps: [
-      'Put your hands on a bench or a sturdy box, slightly wider than your shoulders.',
+      'Put your hands on a heavy table, a bench or a sturdy box, slightly wider than your shoulders.',
       'Walk your feet back until your body is in a straight line.',
       'Lower your chest to the edge of the bench.',
       'Keep your elbows at about forty-five degrees from your body.',
@@ -7202,7 +7202,7 @@ const List<Exercise> kExercises = [
     difficulty: 'Beginner',
     art: 'incline-row',
     steps: [
-      'Set a bar at about waist height, or use the edge of a sturdy table.',
+      'Set a bar at about waist height, or use the edge of a heavy table that can\'t tip.',
       'Take an overhand grip a little wider than your shoulders.',
       'Walk your feet forward so your body hangs at an angle, straight from head to heels.',
       'Pull your chest to the bar and squeeze your shoulder blades together.',
