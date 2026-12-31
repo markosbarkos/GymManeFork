@@ -199,20 +199,26 @@ class _ScrollFadeState extends State<ScrollFade> {
   final _bright = <_StayBrightState>{};
   double _top = 0;
   double _bottom = 0;
-  late double _length = widget.fade;
+  late double _above = widget.fade;
+  late double _below = widget.fade;
 
-  double _room() {
+  (double, double) _room() {
+    var above = widget.fade, below = widget.fade;
     final view = context.findRenderObject();
-    if (view is! RenderBox || !view.hasSize) return widget.fade;
-    var room = widget.fade;
+    if (view is! RenderBox || !view.hasSize) return (above, below);
     for (final b in _bright) {
       final box = b.context.findRenderObject();
       if (box is! RenderBox || !box.attached || !box.hasSize) continue;
-      final gap = view.size.height - box.localToGlobal(Offset(0, box.size.height), ancestor: view).dy;
-      if (gap <= -box.size.height) continue;
-      room = math.min(room, gap < 0 ? -gap * 2 * widget.fade / box.size.height : gap);
+      final height = box.size.height, top = box.localToGlobal(Offset.zero, ancestor: view).dy;
+      double free(double gap) => gap <= -height
+          ? widget.fade
+          : gap < 0
+              ? -gap * 2 * widget.fade / height
+              : gap;
+      above = math.min(above, free(top));
+      below = math.min(below, free(view.size.height - top - height));
     }
-    return room;
+    return (above, below);
   }
 
   @override
@@ -230,17 +236,19 @@ class _ScrollFadeState extends State<ScrollFade> {
     if (m.axis != Axis.vertical) return;
     final top = (m.pixels / widget.fade).clamp(0.0, 1.0);
     final bottom = ((m.maxScrollExtent - m.pixels) / widget.fade).clamp(0.0, 1.0);
-    final length = _bright.isEmpty || bottom == 0 ? widget.fade : _room();
+    final (above, below) = _bright.isEmpty ? (widget.fade, widget.fade) : _room();
     if ((top - _top).abs() < 0.01 &&
         (bottom - _bottom).abs() < 0.01 &&
-        (length - _length).abs() < 0.5 &&
+        (above - _above).abs() < 0.5 &&
+        (below - _below).abs() < 0.5 &&
         (bottom == 0) == (_bottom == 0)) {
       return;
     }
     setState(() {
       _top = top;
       _bottom = bottom;
-      _length = length;
+      _above = above;
+      _below = below;
     });
   }
 
@@ -279,8 +287,8 @@ class _ScrollFadeState extends State<ScrollFade> {
     return ShaderMask(
       blendMode: BlendMode.dstIn,
       shaderCallback: (rect) {
-        final edge = (widget.fade / math.max(rect.height, 1)).clamp(0.0, 0.5);
-        final end = (_length / math.max(rect.height, 1)).clamp(0.0, 0.5);
+        final height = math.max(rect.height, 1);
+        final edge = (_above / height).clamp(0.0, 0.5), end = (_below / height).clamp(0.0, 0.5);
         return LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,

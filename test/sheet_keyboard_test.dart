@@ -191,7 +191,7 @@ void main() {
                 const SizedBox(height: 20),
                 PlaceTheme(Place.food, child: BigChoice('', main: true, onTap: () {})),
                 const SizedBox(height: 20),
-                Container(height: 200, color: main),
+                Container(height: 900, color: main),
               ]),
             ),
           ),
@@ -207,8 +207,9 @@ void main() {
         final colour = await colours(tester);
         for (final button in [find.byType(PrimaryButton), find.byType(BigChoice)]) {
           final r = tester.getRect(button);
-          if (r.bottom > view.bottom || r.top < 40) continue;
+          if (r.bottom > view.bottom || r.top < view.top) continue;
           expect(colour(r.bottomCenter - const Offset(0, 1.5)), greaterThan(0xEEEEEE), reason: 'moved by $y');
+          expect(colour(r.topCenter + const Offset(0, 1.5)), greaterThan(0xEEEEEE), reason: 'moved by $y');
         }
         if (colour(Offset(view.center.dx, view.bottom - 2)) < 0x404040) dimmed++;
       }
