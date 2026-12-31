@@ -8,10 +8,11 @@ What is broken, unproven, unfinished or outdated, and what to do about it. Remov
 
 ## 1. Faults in the app
 
-Two, seen on the owner's phone on 2026-12-30, cause not found yet. Details in [NEXT_UPDATES.md](NEXT_UPDATES.md), items 2 and 9:
+Three, seen on the owner's phone, cause not found yet. Details in [NEXT_UPDATES.md](NEXT_UPDATES.md), items 2, 9 and 22:
 
 - The round profile picture comes loose when you swipe down on the profile page.
 - The lower half of the button "Copy request" on "Meals with AI" turns grey.
+- The shake builder and the shake recipes lag when they open.
 
 The earlier release fixed 49 issues. The [quality report](QA_REPORT.md) covers the next ten changes, QA-050 through QA-059. These have host tests. The updated code still needs Android verification.
 
@@ -57,7 +58,7 @@ In a sandbox without Android, plugins or real files these fail or are skipped, o
 
 None of this is in the app. The order is the owner's to give.
 
-**The plan for the next updates is in [NEXT_UPDATES.md](NEXT_UPDATES.md)** (21 items, 2026-12-30). Below are the older wishes.
+**The plan for the next updates is in [NEXT_UPDATES.md](NEXT_UPDATES.md)** (22 items). Below are the older wishes.
 
 ### 6.1 Weekly recap, month next to month, automatic journal (on hold)
 

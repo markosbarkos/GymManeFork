@@ -7,6 +7,10 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ---
 
+## 2026-12-31 · version 1.1.1+29 · Claude (QA audit)
+
+Only documents. New on the list for the next update: the shake builder and the shake recipes lag when they open (item 22 in [`docs/NEXT_UPDATES.md`](docs/NEXT_UPDATES.md)).
+
 ## 2026-12-30 · version 1.1.1+29 · Codex (Android results)
 
 Both APKs built. The Android 16 test app passed all 71 page checks without a reported crash. The Lint findings are unchanged. Only the test notes changed in this commit.
