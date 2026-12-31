@@ -596,6 +596,23 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('QA-196 a nap that new data takes away while it is picked is let go', (tester) async {
+      final night = ValueNotifier(_night(0, naps: [(start: _at(1, 21), end: _at(1, 22, 10))]));
+      _keep(HealthMetric.heartRate, _every(10, 0, (_) => 60, to: 400));
+      await _open(tester, ValueListenableBuilder(valueListenable: night, builder: (_, n, _) => _NightHost(n, full: true)));
+      final plot = tester.getRect(find.byType(GraphTouch));
+      await tester.tapAt(plot.topLeft + const Offset(5, 100));
+      await tester.pump(const Duration(milliseconds: 400));
+      for (final naps in [
+        [(start: _at(1, 20, 40), end: _at(1, 22, 10))],
+        <SleepSpan>[],
+      ]) {
+        night.value = _night(0, naps: naps);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     testWidgets('with motion turned off the graph changes at once', (tester) async {
       final night = _night(0);
       _keep(HealthMetric.heartRate, _every(10, 0, (_) => 60, to: 400));
