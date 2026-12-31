@@ -101,7 +101,7 @@ class _CutoutEditorState extends State<_CutoutEditor> {
       setState(() {
         _maskImage?.dispose();
         _maskImage = img;
-        _live.clear();
+        _live.removeWhere((s) => s != _current);
       });
     });
   }
@@ -243,14 +243,19 @@ class _CutoutEditorState extends State<_CutoutEditor> {
   Future<void> _done() async {
     if (_busy) return;
     setState(() => _busy = true);
-    final png = await renderSticker(widget.draft, _mask);
+    final mask = Uint8List.fromList(_mask);
+    final png = await renderSticker(widget.draft, mask);
     if (!mounted) return;
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      setState(() => _busy = false);
+      return;
+    }
     if (png == null) {
       HapticFeedback.heavyImpact();
       setState(() => _busy = false);
       return;
     }
-    Navigator.of(context).pop((png: png, mask: Uint8List.fromList(_mask)));
+    Navigator.of(context).pop((png: png, mask: mask));
   }
 
   @override

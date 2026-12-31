@@ -133,24 +133,28 @@ Uint8List _region((int, int, Uint8List, int, int) args) {
 }
 
 Future<(int, int, Uint8List)?> _decode(Uint8List bytes, int maxSide) async {
+  ui.ImmutableBuffer? buffer;
+  ui.ImageDescriptor? descriptor;
+  ui.Codec? codec;
   try {
-    final probe = await ui.instantiateImageCodec(bytes);
-    final first = (await probe.getNextFrame()).image;
-    final w = first.width, h = first.height;
-    final scale = math.min(1.0, maxSide / math.max(w, h));
-    ui.Image image = first;
-    if (scale < 1) {
-      first.dispose();
-      final codec = await ui.instantiateImageCodec(bytes,
-          targetWidth: (w * scale).round(), targetHeight: (h * scale).round());
-      image = (await codec.getNextFrame()).image;
-    }
+    buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+    descriptor = await ui.ImageDescriptor.encoded(buffer);
+    final scale = math.min(1.0, maxSide / math.max(descriptor.width, descriptor.height));
+    codec = await descriptor.instantiateCodec(
+      targetWidth: (descriptor.width * scale).round(),
+      targetHeight: (descriptor.height * scale).round(),
+    );
+    final image = (await codec.getNextFrame()).image;
     final data = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
     final result = (image.width, image.height, data!.buffer.asUint8List());
     image.dispose();
     return result;
   } catch (_) {
     return null;
+  } finally {
+    codec?.dispose();
+    descriptor?.dispose();
+    buffer?.dispose();
   }
 }
 

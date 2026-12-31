@@ -153,11 +153,29 @@ class _VideoTileState extends State<_VideoTile> {
   Timer? _stop;
   bool _ok = false;
   bool _failed = false;
+  bool _covered = false;
+  bool _goesOn = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final covered = !TickerMode.valuesOf(context).enabled;
+    if (covered == _covered) return;
+    _covered = covered;
+    final c = _c;
+    if (c == null || widget.still) return;
+    if (covered) {
+      _goesOn = c.value.isPlaying;
+      c.pause();
+    } else if (_goesOn) {
+      c.play();
+    }
   }
 
   Future<void> _load() async {
@@ -181,6 +199,10 @@ class _VideoTileState extends State<_VideoTile> {
         _ok = true;
       });
       if (widget.short) _stop = Timer(_shortDemo, () => c.setLooping(false));
+      if (_covered && !widget.still) {
+        _goesOn = true;
+        c.pause();
+      }
     } catch (_) {
       c.dispose();
       if (mounted) setState(() => _failed = true);

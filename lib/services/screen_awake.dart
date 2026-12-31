@@ -43,10 +43,14 @@ class ScreenAwake {
     }
   }
 
+  static int _lit = 0;
+
   static Future<void> bright(bool on) async {
-    if (kIsWeb) return;
+    final was = _lit > 0;
+    _lit = math.max(0, _lit + (on ? 1 : -1));
+    if (kIsWeb || was == _lit > 0) return;
     try {
-      await _channel.invokeMethod<void>('bright', {'on': on});
+      await _channel.invokeMethod<void>('bright', {'on': _lit > 0});
     } catch (e) {
       debugPrint('ScreenAwake unavailable: $e');
     }

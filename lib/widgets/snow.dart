@@ -521,11 +521,19 @@ class SnowLayerState extends State<SnowLayer> with SingleTickerProviderStateMixi
     if (_driver) {
       _ticker = createTicker(_onTick);
       WidgetsBinding.instance.addObserver(this);
-      _watch = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _sync();
-      });
     }
     _sync();
+  }
+
+  void _guard(bool on) {
+    if (!on) {
+      _watch?.cancel();
+      _watch = null;
+      return;
+    }
+    _watch ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _sync();
+    });
   }
 
   @override
@@ -534,6 +542,7 @@ class SnowLayerState extends State<SnowLayer> with SingleTickerProviderStateMixi
       _sync(force: true);
     } else {
       _listen(false);
+      _guard(false);
     }
   }
 
@@ -550,12 +559,13 @@ class SnowLayerState extends State<SnowLayer> with SingleTickerProviderStateMixi
     controller.setBar(widget.active ? widget.bar : null);
     _listen(controller.falling && WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused);
     final ticker = _ticker!;
+    final want = !controller.still && (widget.active || !controller.idle);
+    _guard(want && WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused);
     if (controller.still) {
       if (ticker.isActive) ticker.stop();
       controller.rest();
       return;
     }
-    final want = widget.active || !controller.idle;
     if (want && ticker.isActive && !ticker.muted && (force || _clock.elapsedMilliseconds - _beat > 500)) ticker.stop();
     if (want && !ticker.isActive) {
       _last = Duration.zero;

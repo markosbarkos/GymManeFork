@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -169,6 +170,38 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 16));
     expect(c.flakes.any((f) => f.y > 40), isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('QA-147 the snow only looks after itself while it snows', (tester) async {
+    var looks = 0;
+    Future<void> show(bool active) => runZoned(
+          () => tester.pumpWidget(Directionality(
+            textDirection: TextDirection.ltr,
+            child: SnowLayer(active: active, bar: null, front: false),
+          )),
+          zoneSpecification: ZoneSpecification(createPeriodicTimer: (self, parent, zone, every, tick) =>
+              parent.createPeriodicTimer(zone, every, (t) {
+                looks++;
+                tick(t);
+              })),
+        );
+    SnowLayerState.controller.flakes.clear();
+    await show(false);
+    await tester.pump(const Duration(seconds: 5));
+    expect(looks, 0);
+    await show(true);
+    await tester.pump(const Duration(seconds: 5));
+    expect(looks, 5);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(seconds: 5));
+    expect(looks, 5);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
     await tester.pumpWidget(const SizedBox());
   });
 }

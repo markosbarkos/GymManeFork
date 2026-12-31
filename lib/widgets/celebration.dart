@@ -16,11 +16,14 @@ void celebrate(BuildContext context, {required List<Color> colors}) {
   if (overlay == null) return;
   late final OverlayEntry entry;
   final snow = fit.festive;
+  void over() => entry
+    ..remove()
+    ..dispose();
   entry = OverlayEntry(
     builder: (_) => IgnorePointer(
       child: snow
-          ? Snowfall(color: colors.last, onDone: () => entry.remove())
-          : Confetti(colors: colors, onDone: () => entry.remove()),
+          ? Snowfall(color: colors.last, onDone: over)
+          : Confetti(colors: colors, onDone: over),
     ),
   );
   overlay.insert(entry);

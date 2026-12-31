@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 class HeartRate {
   HeartRate._(String name) : _channel = MethodChannel(name) {
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'bpm') add((call.arguments as num).toInt());
+      if (call.method == 'bpm' && (_running || _starting)) add((call.arguments as num).toInt());
       if (call.method == 'lost') bpm.value = null;
     });
   }
@@ -21,7 +21,9 @@ class HeartRate {
   Duration heard = Duration.zero;
   Object? _owner;
   bool _running = false;
-  bool _asking = false;
+  bool _starting = false;
+  bool _wanted = false;
+  Future<void> Function()? _after;
   Object? _deniedFor;
 
   @visibleForTesting
@@ -54,7 +56,9 @@ class HeartRate {
     _forget();
     _owner = null;
     _running = false;
-    _asking = false;
+    _starting = false;
+    _wanted = false;
+    _after = null;
     _deniedFor = null;
     bpm.value = null;
   }
@@ -65,27 +69,39 @@ class HeartRate {
       if (owner != null) _forget();
       _owner = owner;
     }
-    if (!live || !allowed) {
+    _wanted = live && allowed;
+    if (!_wanted) {
+      _after = null;
       await _stop();
       return;
     }
-    if (_running || _asking || identical(owner, _deniedFor)) return;
+    if (_running || identical(owner, _deniedFor)) return;
+    if (_starting) {
+      _after = () => sync(owner: owner, live: live, allowed: allowed, args: args, onDenied: onDenied);
+      return;
+    }
+    _starting = true;
+    await _start(owner, args, onDenied);
+    _starting = false;
+    final after = _after;
+    _after = null;
+    if (after != null && _wanted && !_running) await after();
+  }
+
+  Future<void> _start(Object? owner, Object? args, VoidCallback? onDenied) async {
     try {
       if (await _channel.invokeMethod<bool>('available') != true) return;
       if (await _channel.invokeMethod<bool>('granted') != true) {
-        _asking = true;
-        final ok = await _channel.invokeMethod<bool>('permission') == true;
-        _asking = false;
-        if (!ok) {
+        if (await _channel.invokeMethod<bool>('permission') != true) {
           _deniedFor = owner;
           onDenied?.call();
           return;
         }
       }
-      if (!identical(owner, _owner) || _running) return;
+      if (!identical(owner, _owner) || !_wanted) return;
       _running = await _channel.invokeMethod<bool>('start', args) == true;
+      if (!_wanted) await _stop();
     } catch (e) {
-      _asking = false;
       debugPrint('HeartRate unavailable: $e');
     }
   }

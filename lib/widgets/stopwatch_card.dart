@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
+import '../models/guide.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'ui_kit.dart';
@@ -18,26 +19,36 @@ class StopwatchCard extends StatefulWidget {
 }
 
 class _StopwatchCardState extends State<StopwatchCard> {
-  final Stopwatch _sw = Stopwatch();
+  Duration _kept = Duration.zero;
+  DateTime? _since;
+  int _shown = 0;
   Timer? _ticker;
+
+  Duration get _gone {
+    final since = _since;
+    final run = since == null ? Duration.zero : guideNow().difference(since);
+    return run.isNegative ? _kept : _kept + run;
+  }
 
   void _toggle() {
     setState(() {
-      if (_sw.isRunning) {
-        _sw.stop();
+      if (_since != null) {
+        _kept = _gone;
+        _since = null;
         _ticker?.cancel();
       } else {
-        _sw.start();
-        _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) => setState(() {}));
+        _since = guideNow();
+        _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) {
+          if (_gone.inSeconds != _shown) setState(() {});
+        });
       }
     });
   }
 
   void _reset() {
     setState(() {
-      _sw
-        ..stop()
-        ..reset();
+      _kept = Duration.zero;
+      _since = null;
       _ticker?.cancel();
     });
   }
@@ -51,9 +62,9 @@ class _StopwatchCardState extends State<StopwatchCard> {
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
-    final s = _sw.elapsed.inSeconds;
+    final s = _shown = _gone.inSeconds;
     final label = '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
-    final running = _sw.isRunning;
+    final running = _since != null;
     final compact = widget.compact;
     return Container(
       padding: compact
