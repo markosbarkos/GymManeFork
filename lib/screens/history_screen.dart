@@ -267,7 +267,7 @@ class WorkoutHistoryCard extends StatelessWidget {
     final clock = MaterialLocalizations.of(context)
         .formatTimeOfDay(start, alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context));
     final meta = [clock, if (s.durationSec >= 60) '${(s.durationSec / 60).round()} min'].join(' · ');
-    final shown = s.exercises.take(4).toList();
+    final shown = s.moves.take(4).toList();
     return Pressable(
       scale: 0.98,
       onTap: () => fit.openWorkout(s),
@@ -311,7 +311,7 @@ class WorkoutHistoryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                    [t.exerciseCount(s.exercises.length), t.setCount(s.shownSetCount), if (s.volume > 0) fit.volumeLabel(s.volume)]
+                    [t.exerciseCount(s.moves.length), t.setCount(s.shownSetCount), if (s.volume > 0) fit.volumeLabel(s.volume)]
                         .join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -336,10 +336,10 @@ class WorkoutHistoryCard extends StatelessWidget {
           Container(height: 1, color: gc.border),
           const SizedBox(height: 10),
           for (final e in shown) _line(gc, e),
-          if (s.exercises.length > shown.length)
+          if (s.moves.length > shown.length)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(t.historyMore(s.exercises.length - shown.length),
+              child: Text(t.historyMore(s.moves.length - shown.length),
                   style: AppTheme.f(11.5, weight: FontWeight.w600, color: gc.textTertiary)),
             ),
         ]),

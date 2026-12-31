@@ -359,9 +359,9 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     final named = sessionTitle(s);
     if (named != null && named.trim().isNotEmpty) return named;
     final count = <String, int>{};
-    final lifts = s.exercises.where((e) => countsForMuscles(e.id));
+    final lifts = s.moves.where((e) => countsForMuscles(e.id));
     if (lifts.isEmpty && s.exercises.length == 1) return s.exercises.single.name;
-    for (final e in lifts.isEmpty ? s.exercises : lifts) {
+    for (final e in lifts.isEmpty ? s.moves : lifts) {
       final g = muscleGroup(e.primary);
       count[g] = (count[g] ?? 0) + e.workingSets.length;
     }
@@ -693,7 +693,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     if (ofDay.isEmpty) return null;
     final names = <String>[];
     for (final s in ofDay) {
-      for (final e in s.exercises) {
+      for (final e in s.moves) {
         final n = e.name;
         if (!names.contains(n)) names.add(n);
       }
@@ -1946,7 +1946,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   bool get hasTrainingHabit => usualWeekdays.isNotEmpty && usualStartMinute != null;
 
   String? familyOnWeekday(int weekday) {
-    final onDay = _recentSessions.where((s) => s.dayKey.weekday == weekday).toList();
+    final onDay = _recentSessions.where((s) => s.course == null && s.dayKey.weekday == weekday).toList();
     if (onDay.length < 2) return null;
     final volume = <String, double>{};
     for (final s in onDay) {

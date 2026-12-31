@@ -8,6 +8,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../l10n/l10n.dart';
 import '../models/exercise.dart';
 import '../models/live_session.dart';
+import '../screens/start_sheet.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -81,7 +82,17 @@ String _saysWhat(CourseSay how, WorkoutSession plan, WorkoutSession normal) {
   }
 }
 
-Future<void> showCourseYes(BuildContext context) => showAppSheet<void>(
+String breakLine(Iterable<int> rests) {
+  final least = rests.reduce(math.min), most = rests.reduce(math.max);
+  return least == most ? t.breakAfter(least) : t.breakAfterTo(least, most);
+}
+
+Future<void> showCourseYes(BuildContext context) async {
+  if (fit.coursePlan().exercises.isEmpty) return showStartSheet(context);
+  return _askHow(context);
+}
+
+Future<void> _askHow(BuildContext context) => showAppSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -99,7 +110,7 @@ Future<void> showCourseYes(BuildContext context) => showAppSheet<void>(
         }
 
         return AppSheet(children: [
-          SheetTitle(t.howToGo),
+          SheetTitle(t.howToGo, subtitle: fit.courseLightWeek ? t.lightWeek : null),
           const SizedBox(height: 18),
           _choices([
             for (final (how, label) in [
@@ -200,7 +211,7 @@ class _CourseListState extends State<_CourseList> {
         ),
       if (moves.isNotEmpty) ...[
         const SizedBox(height: 10),
-        Text(t.breakAfter(moves.first.rest),
+        Text(breakLine([for (final m in moves) m.rest]),
             style: AppTheme.f(13.5, weight: FontWeight.w600, color: gc.textSecondary)),
       ],
     ]);
@@ -323,7 +334,7 @@ Future<void> showCourseStep(BuildContext context, int n) => showAppSheet<void>(
               [
                 if (more > 0) '${t.andMore(more)}.',
                 if (fit.courseSplits(step)) t.takeTurns,
-                '${t.breakAfter(course.restAt(n))}.',
+                '${breakLine(fit.courseRests(n))}.',
                 if (n >= course.step) t.canChange,
               ].join(' '),
               style: AppTheme.f(13.5, weight: FontWeight.w600, color: gc.textSecondary, height: 1.4)),

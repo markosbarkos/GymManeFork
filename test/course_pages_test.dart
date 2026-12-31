@@ -8,13 +8,20 @@ import 'package:gymmane/models/free_week.dart';
 import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/workout.dart';
+import 'package:gymmane/models/report_doc.dart';
+import 'package:gymmane/screens/course_screen.dart';
+import 'package:gymmane/screens/history_screen.dart';
+import 'package:gymmane/screens/start_sheet.dart';
+import 'package:gymmane/screens/today_card.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
+import 'package:gymmane/services/report_content.dart';
 import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/body_rulers.dart';
 import 'package:gymmane/widgets/celebration.dart';
+import 'package:gymmane/widgets/course_sheets.dart';
 import 'package:gymmane/widgets/guide_kit.dart';
 import 'package:gymmane/widgets/look_kit.dart';
 import 'package:gymmane/widgets/ui_kit.dart';
@@ -499,5 +506,243 @@ void main() {
     expect(place.rect.height, greaterThanOrEqualTo(44));
     handle.dispose();
     await close(tester);
+  });
+
+  testWidgets('QA-416 the warm-up is no exercise: Home, page, history, workout and report say the same number',
+      (tester) async {
+    step(45);
+    fit.courseYes(CourseSay.normal);
+    final said = RegExp(r'^\d+ exercises').stringMatch(fit.today.line!)!;
+    fit.startCourse();
+    expect(fit.session!.exercises.first.sets.single.counts, isFalse);
+    work(() => fit.guide!.phase == Phase.work && fit.guideSet!.counts);
+    expect(guideWhere(), 'Exercise 1 of ${said.split(' ').first}');
+    var now = DateTime.now();
+    guideNow = () => now;
+    for (var i = 0; i < 400 && !fit.session!.complete; i++) {
+      final g = fit.guide!;
+      if (g.counted || g.phase != Phase.work) {
+        fit.guideSkip();
+      } else {
+        now = now.add(Duration(seconds: g.seconds));
+        fit.guideTick();
+      }
+    }
+    final s = fit.filedSession!, warm = s.exercises.first;
+    expect(warm.workingSets, isEmpty);
+    fit.courseAnswer(0);
+    expect(fit.daySummary(todayDate())!.exercises, int.parse(said.split(' ').first));
+    expect(fit.healthWorkoutNotes(s), isNot(contains(warm.name)));
+    fit.pushRoute('history');
+    await show(tester);
+    expect(find.textContaining(said), findsOneWidget);
+    expect(find.descendant(of: find.byType(HistoryScreen), matching: find.text(warm.name)), findsNothing);
+    fit.openWorkout(s);
+    await settle(tester);
+    expect(find.textContaining(said), findsAtLeastNWidgets(1));
+    final report = fit.rangeReport(shiftDays(todayDate(), -1), todayDate());
+    final text = reportMarkdown(reportBlocks(report, ReportKind.full));
+    expect(text, isNot(contains(warm.name)));
+    expect(text, contains(s.exercises.last.name));
+    await close(tester);
+  });
+
+  testWidgets('QA-417 "Train anyway" with everything tired opens the own start sheet', (tester) async {
+    step(10);
+    fit.course!.due = shiftDays(todayDate(), 2);
+    fit.sessions.add(LoggedSession(DateTime.now().subtract(const Duration(minutes: 5)), 5400, [
+      for (final e in fit.allExercises.where((e) => fit.suggests(e.id) && !fit.isCardio(e.id)).take(400))
+        LoggedExercise(e.id, e.name, e.primary, [for (var i = 0; i < 4; i++) LoggedSet(12, 0)]),
+    ]));
+    fit.notifyListeners();
+    expect(fit.coursePlan().exercises, isEmpty);
+    await show(tester);
+    showCourseYes(tester.element(find.byType(TodayCard)));
+    await settle(tester);
+    expect(find.text('How do you want to go?'), findsNothing);
+    expect(find.byType(StartSheet), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('QA-418 a light week says so on Home and in the sheet, a normal one does not', (tester) async {
+    step(45);
+    fit.course!.easyWeek = shiftDays(todayDate(), -2);
+    fit.notifyListeners();
+    expect(fit.today.kind, TodayKind.ask);
+    expect(fit.today.line, 'Light week');
+    await show(tester);
+    await tap(tester, find.text('Yes'));
+    expect(find.descendant(of: find.byType(AppSheet), matching: find.text('Light week')), findsOneWidget);
+    await tap(tester, find.text('Go normal'));
+    expect(fit.today.line, startsWith('Light week · '));
+    expect(find.textContaining('Light week'), findsOneWidget);
+    fit.courseYes(CourseSay.hard);
+    expect(fit.today.line, isNot(contains('Light week')), reason: 'harder takes the light week away');
+    fit.courseYes(CourseSay.normal);
+    fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 17 * 60, to: 17 * 60 + 12)]]));
+    expect({for (final m in fit.courseToday()) m.sets}, {1});
+    expect(fit.today.line, isNot(contains('Light week')), reason: 'with little time it is as long as ever');
+    fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) evening]));
+    expect(fit.today.line, contains('Light week'));
+    fit.course!.easyWeek = shiftDays(todayDate(), -7);
+    fit.courseYes(CourseSay.normal);
+    expect(fit.today.line, isNot(contains('Light week')));
+    await close(tester);
+  });
+
+  test('QA-419 the first page of the workout says the same minutes as Home, and they only go down', () {
+    fit.setBySets(false);
+    for (final n in [1, 4, 8, 14, 25, 45, 85]) {
+      for (final known in [false, true]) {
+        step(n);
+        if (!known) fit.course!.learned.clear();
+        final home = fit.minutesOf(fit.coursePlan());
+        fit
+          ..courseYes(CourseSay.normal)
+          ..startCourse();
+        int page() => int.parse(guideWhere()!.split(' ').first);
+        expect(page(), home, reason: 'step $n, known $known');
+        var before = fit.guideProgress.left, now = DateTime.now();
+        guideNow = () => now;
+        fit.startGuide();
+        for (var i = 0; i < 4000 && !fit.session!.complete; i++) {
+          now = now.add(const Duration(seconds: 1));
+          fit.guideTick();
+          if (fit.session!.complete) break;
+          expect(fit.guideProgress.left, lessThanOrEqualTo(before), reason: 'step $n, ${fit.guide!.phase} after $i s');
+          before = fit.guideProgress.left;
+        }
+        expect(before, lessThan(5), reason: 'nothing is left at the end, step $n');
+        guideNow = DateTime.now;
+        fit.discardSession();
+        fit.sessions.clear();
+      }
+    }
+  });
+
+  testWidgets('QA-420 the breaks in the list are the ones of the workout', (tester) async {
+    for (final (n, age) in [(5, 30), (45, 30), (25, 70)]) {
+      fit.updateProfile(birthday: DateTime(todayDate().year - age, 1, 1));
+      step(n);
+      fit
+        ..goHome()
+        ..courseYes(CourseSay.normal);
+      final rests = {for (final m in fit.courseToday()) m.rest}.toList()..sort();
+      await show(tester);
+      await tap(tester, find.bySemanticsLabel(t.whatsInIt));
+      expect(find.text(rests.length == 1 ? '${rests.first} s break after each set' : '${rests.first} to ${rests.last} s break after each set'),
+          findsOneWidget, reason: 'step $n, $age years: $rests');
+      Navigator.of(tester.element(find.byType(AppSheet))).pop();
+      fit.openCourse();
+      await settle(tester);
+      showCourseStep(tester.element(find.byType(CourseScreen)), n);
+      await settle(tester);
+      expect(find.textContaining(rests.length == 1 ? '${rests.first} s break' : '${rests.first} to ${rests.last} s break'), findsOneWidget,
+          reason: 'step $n, $age years: $rests');
+      await close(tester);
+    }
+  });
+
+  testWidgets('QA-421 the part that is running says the days that are lived now', (tester) async {
+    fit
+      ..setLevel(2)
+      ..setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) evening]));
+    fit.updateProfile(birthday: DateTime(todayDate().year - 25, 1, 1));
+    int? at;
+    for (var n = 2; n <= 20 && at == null; n++) {
+      step(n);
+      if (fit.courseDaysAWeek != fit.courseDaysIn(fit.course!.stepAt(1))) at = n;
+    }
+    expect(at, isNotNull);
+    fit.openCourse();
+    await show(tester);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
+    await settle(tester);
+    final part = find.ancestor(of: find.text('From step 1'), matching: find.byType(Column)).first;
+    expect(find.descendant(of: part, matching: find.text(t.daysAWeek(fit.courseDaysAWeek))), findsOneWidget);
+    await close(tester);
+  });
+
+  test('QA-422 workouts of the course are no habit of a "Pull day"', () {
+    final row = fit.exerciseById('BReCuOn') ?? fit.allExercises.firstWhere((e) => e.primary == 'back');
+    for (var week = 1; week < 5; week++) {
+      fit.sessions.add(LoggedSession(DateTime.now().subtract(Duration(days: 7 * week)), 1800,
+          [LoggedExercise(row.id, row.name, row.primary, [LoggedSet(10, 30)])], course: week));
+    }
+    fit.setCourseOff(true);
+    expect(fit.familyOnWeekday(todayDate().weekday), isNull);
+    expect(fit.today.line, isNot(contains('usually')));
+  });
+
+  test('QA-423 the achievement of a part comes with the part of the course page', () {
+    int stage(int best, List<int> shifts) {
+      fit.course = Course(made: DateTime.now())
+        ..step = best
+        ..best = best;
+      for (final by in shifts) {
+        fit.course!.shifts.add(CourseShift(3, by));
+      }
+      fit.notifyListeners();
+      expect(fit.feats.partsDone, fit.course!.stepAt(best).part, reason: '$best $shifts');
+      return fit.feats.partsDone;
+    }
+
+    expect([stage(19, []), stage(20, []), stage(21, [])], [0, 0, 1]);
+    expect([stage(19, [-1]), stage(20, [-1])], [0, 1]);
+    expect([stage(21, [1]), stage(22, [1])], [0, 1]);
+    expect(stage(60, [-1, 1]), 2);
+  });
+
+  test('QA-423 a part that was finished stays after starting over', () {
+    fit.course!
+      ..step = 20
+      ..best = 20
+      ..shifts.add(const CourseShift(3, -1));
+    expect(fit.feats.partsDone, 1);
+    fit.restartCourse();
+    expect((fit.course!.step, fit.feats.partsDone), (1, 1));
+    fit.restartCourse();
+    expect(fit.feats.partsDone, 1);
+    fit.loadCourse(fit.course!.toJson());
+    expect(fit.feats.partsDone, 1, reason: 'after closing the app');
+  });
+
+  test('QA-424 a damaged line of the log never costs the course', () {
+    final now = DateTime.now(), sec = now.millisecondsSinceEpoch ~/ 1000;
+    for (final bad in <Object>[
+      [double.infinity, 'good', 1],
+      [double.nan, 'step', 4],
+      [-double.infinity],
+      [sec, 'missed', double.infinity],
+      [sec, 'missed', 3, double.infinity, 1, 1, 1],
+      ['x', null],
+      [],
+    ]) {
+      final raw = (Course(made: now)..step = 12).toJson()..['log'] = [[sec - 90, 'good', 1], bad];
+      fit.loadCourse(raw);
+      expect(fit.course?.step, 12, reason: '$bad');
+      fit
+        ..courseTidy()
+        ..today;
+      expect(fit.course!.missesMore(40, now), isTrue);
+      fit.course!.setRight(now.subtract(const Duration(days: 9)));
+      expect(fit.course!.log.first, [sec - 90, 'good', 1]);
+    }
+  });
+
+  test('QA-425 swaps and the moves of a step are worked out once, and again after every change', () {
+    step(50);
+    final e = fit.courseMoves().first.ex;
+    expect(identical(fit.courseStepMoves(51), fit.courseStepMoves(51)), isTrue);
+    expect(identical(fit.courseSwaps(e), fit.courseSwaps(e)), isTrue);
+    final before = [for (final m in fit.courseStepMoves(51)) m.ex.id];
+    final swap = fit.courseSwaps(e).first, m = fit.courseMoves().first;
+    fit.swapCourse(m, swap.id);
+    expect(fit.courseSwaps(e).map((x) => x.id), isNot(contains(fit.courseMoves().first.ex.id)));
+    fit.toggleSpot('home');
+    expect([for (final m in fit.courseStepMoves(51)) m.ex.id], isNot(before));
+    final moves = fit.courseStepMoves(51);
+    fit.course!.step = 52;
+    expect(identical(fit.courseStepMoves(51), moves), isFalse);
   });
 }

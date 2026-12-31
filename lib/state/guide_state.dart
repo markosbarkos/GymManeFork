@@ -68,7 +68,9 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
         (isCardio(e.id) && !hasCustomRest(e.id) ? autoRest(e.id) : restFor(e.id));
   }
 
-  List<({int own, int seconds})> _ahead(List<SessionExercise> exs, SetSpot? at, OpenSet open) {
+  bool newMove(SessionExercise e) => false;
+
+  List<({int own, int seconds})> _ahead(List<SessionExercise> exs, SetSpot? at, OpenSet open, {bool course = false}) {
     final out = <({int own, int seconds})>[];
     final gone = <SetSpot>{};
     while (at != null) {
@@ -76,31 +78,43 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
       final e = exs[spot.ex];
       final sides = sidesOf(e);
       final work = setSeconds(e.id, e.sets[spot.set]);
-      out.add((own: spot.ex, seconds: work * sides + turnSeconds * (sides - 1)));
+      final learn = course && !gone.any((x) => x.ex == spot.ex) && newMove(e) ? kLearnSeconds : 0;
+      out.add((own: spot.ex, seconds: learn + work * sides + turnSeconds * (sides - 1)));
       gone.add(spot);
       at = nextSpot(exs, spot.ex, (i, j) => open(i, j) && !gone.contains((ex: i, set: j)));
-      if (at != null) out.add((own: spot.ex, seconds: math.max(kReadySeconds, _restBetween(exs, spot, at))));
+      if (at == null) break;
+      final rest = _restBetween(exs, spot, at), asks = course && at.ex != spot.ex && rest > kReadySeconds;
+      out.add((own: spot.ex, seconds: math.max(kReadySeconds, rest) + (asks ? kAgainSeconds : 0)));
     }
     return out;
   }
 
-  int secondsFor(List<SessionExercise> exs) =>
-      _ahead(exs, firstSpot(exs, 0, (_, _) => true), (_, _) => true).fold(kReadySeconds, (a, p) => a + p.seconds);
+  int secondsFor(List<SessionExercise> exs, {bool course = false}) =>
+      _ahead(exs, firstSpot(exs, 0, (_, _) => true), (_, _) => true, course: course)
+          .fold(course && exs.isNotEmpty && newMove(exs.first) ? 0 : kReadySeconds, (a, p) => a + p.seconds);
+
+  int get minutesLeft => _minutes(guideProgress.left);
+
+  static int _minutes(int seconds) => math.max(1, (seconds / 60).round());
 
   ({int left, List<double> bars}) get guideProgress {
     final s = session, g = guide;
     if (s == null || s.exercises.isEmpty) return (left: 0, bars: const []);
     final exs = s.exercises;
     final whole = List.filled(exs.length, 0), ahead = List.filled(exs.length, 0);
-    for (final p in _ahead(exs, firstSpot(exs, 0, (_, _) => true), (_, _) => true)) {
+    final course = s.course != null;
+    for (final p in _ahead(exs, firstSpot(exs, 0, (_, _) => true), (_, _) => true, course: course)) {
       whole[p.own] += p.seconds;
     }
     if (g != null) {
       final at = (ex: s.currentIndex, set: g.set);
       final e = exs[at.ex];
       final work = setSeconds(e.id, e.sets[at.set]);
-      final rest = _ahead(exs, at, (i, j) => exs[i].sets[j].open);
+      final rest = _ahead(exs, at, (i, j) => exs[i].sets[j].open, course: course);
       var now = rest.isEmpty ? 0 : rest.first.seconds;
+      final met = g.phase == Phase.learn || g.phase == Phase.work || g.phase == Phase.turn;
+      if (course && met && newMove(e)) now -= kLearnSeconds;
+      if (g.phase == Phase.rest && asksReady(g)) now += kAgainSeconds;
       if (g.phase == Phase.turn || g.side > 0) now = work;
       if (g.phase == Phase.work) now -= math.min(work, g.goneMs ~/ 1000);
       if (g.phase == Phase.turn) now += g.left;

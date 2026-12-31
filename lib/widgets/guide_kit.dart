@@ -284,12 +284,9 @@ class _RingPainter extends CustomPainter {
 String? guideWhere({bool set = false}) {
   final s = fit.session, g = fit.guide;
   if (s == null || g == null) return null;
-  if (!fit.guideCounts) return t.minutesLeft(math.max(1, (fit.guideProgress.left / 60).ceil()));
+  if (!fit.guideCounts) return t.minutesLeft(fit.minutesLeft);
   if (s.exercises.length > 1) {
-    bool works(SessionExercise e) => e.sets.any((st) => st.counts);
-    final all = s.exercises, mixed = all.any(works), warm = mixed && !works(all[s.currentIndex]);
-    bool same(SessionExercise e) => !mixed || works(e) != warm;
-    final n = all.take(s.currentIndex + 1).where(same).length, of = all.where(same).length;
+    final (:n, :of, :warm) = s.place;
     return warm ? t.warmupNow(n, of) : t.exerciseOf(n, of);
   }
   return set ? t.setNow(g.set + 1, s.exercises[s.currentIndex].sets.length) : null;

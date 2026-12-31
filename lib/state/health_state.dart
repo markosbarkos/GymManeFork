@@ -132,7 +132,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   }
 
   String healthWorkoutNotes(LoggedSession s) {
-    final text = s.exercises.map((e) => e.name).join(' · ');
+    final text = s.moves.map((e) => e.name).join(' · ');
     return text.length > 500 ? '${text.substring(0, 497)}…' : text;
   }
 

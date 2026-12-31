@@ -225,7 +225,7 @@ mixin ReportState on FitCore, ToolsState, LibraryState, SettingsState, TimelineS
             s.date.toIso8601String(),
             sessionTitle(s),
             s.durationSec,
-            s.exercises.length,
+            s.moves.length,
             s.setCount,
             s.volume,
             s.hrAvg,

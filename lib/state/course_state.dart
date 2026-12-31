@@ -160,13 +160,14 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   void restartCourse() {
-    final spot = course?.spot ?? '', goal = course?.goal ?? 0;
+    final spot = course?.spot ?? '', goal = course?.goal ?? 0, parts = course?.partsDone ?? 0;
     session?.course = null;
     course = Course(made: DateTime.now())
       ..due = todayDate()
       ..brisk = true
       ..spot = spot
       ..goal = goal
+      ..parts = parts
       ..startSlow(_gentle);
     _courseMoved();
   }
@@ -529,10 +530,29 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   bool get courseLight => _light ?? _lightNow;
 
   bool get _lightNow {
-    final c = course!, today = todayDate();
-    if (c.lightUntil?.isAfter(DateTime.now()) ?? false) return true;
-    if (c.easyWeek case final from? when daysBetween(from, today) < 7) return true;
+    if (_lightWeek) return true;
     return switch (_readyForToday) { null || ReadyCall.hard => false, _ => true };
+  }
+
+  bool get _lightWeek {
+    final c = course!;
+    if (c.lightUntil?.isAfter(DateTime.now()) ?? false) return true;
+    return switch (c.easyWeek) { null => false, final from => daysBetween(from, todayDate()) < 7 };
+  }
+
+  bool get courseLightWeek =>
+      _lightWeek && course!.say != CourseSay.hard && _remember('lightWeek', _isLighter, (_planStamp, course!.say));
+
+  bool _isLighter() {
+    int sets() => _todayOf(null).fold(0, (n, m) => n + m.sets);
+    final now = _withLight(sets);
+    _light = false;
+    _meets = _meetsNow;
+    try {
+      return now < sets();
+    } finally {
+      _light = _meets = null;
+    }
   }
 
   bool get _held => courseLight || course!.back > 0;
@@ -656,7 +676,16 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return out;
   }
 
-  List<CourseMove> courseStepMoves(int n) {
+  Object get _planStamp {
+    final c = course!, spot = courseSpot;
+    return (identityHashCode(c), c.step, c.count, c.back, c.learned.length, c.eases.length, c.shifts.length, todayDate(),
+        spot, identityHashCode(gear[spot]));
+  }
+
+  List<CourseMove> courseStepMoves(int n) =>
+      _remember(('stepMoves', n), () => List.unmodifiable(_stepMovesOf(n)), _planStamp);
+
+  List<CourseMove> _stepMovesOf(int n) {
     final s = course!.stepAt(n), taken = <String>{};
     return [
       for (final slot in CourseSlot.values)
@@ -685,10 +714,16 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   static int _smallMoves(CourseStep s) => s.part == 0 ? (s.inPart < 12 ? 0 : 1) : math.min(2, s.part);
 
+  int _smallOf(CourseStep s) =>
+      _smallMoves(s) +
+      (profile.age >= kCourseOld ? 1 : 0) -
+      (_splitsSoftly(s) && s.inPart < kPartSteps ~/ 2 ? 1 : 0);
+
+  Set<int> courseRests(int n) => {course!.restAt(n), if (_smallOf(course!.stepAt(n)) > 0) kCourseShortRest};
+
   int courseExtras(int n) {
     final s = course!.stepAt(n);
-    final soft = _splitsSoftly(s);
-    final small = _smallMoves(s) + (profile.age >= kCourseOld ? 1 : 0) - (soft && s.inPart < kPartSteps ~/ 2 ? 1 : 0);
+    final soft = _splitsSoftly(s), small = _smallOf(s);
     return s.part == 0 ? small : (courseSplits(s) && !soft ? 2 : 1) + small;
   }
 
@@ -1080,11 +1115,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return true;
   }
 
-  int courseSecondsOf(WorkoutSession plan) {
-    final ids = [for (final e in plan.exercises) if (e.sets.any((st) => st.counts)) e.id];
-    final fresh = ids.where((id) => !course!.learned.contains(id)).length;
-    return secondsFor(plan.exercises) + fresh * kLearnSeconds + math.max(0, ids.length - 1) * kAgainSeconds;
-  }
+  int courseSecondsOf(WorkoutSession plan) => secondsFor(plan.exercises, course: true);
 
   bool _freeOn(DateTime day) => freeWeek.isEmpty || freeWeek[day.weekday - 1].isNotEmpty;
 
@@ -1264,8 +1295,12 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     if (plan.exercises.isNotEmpty) _begin(plan);
   }
 
-  List<Exercise> courseSwaps(Exercise from) {
-    if (course == null) return const [];
+  List<Exercise> courseSwaps(Exercise from) => course == null
+      ? const []
+      : _remember(('swaps', from.id), () => List.unmodifiable(_courseSwapsOf(from)),
+          (_planStamp, DateTime.now().millisecondsSinceEpoch ~/ 60000));
+
+  List<Exercise> _courseSwapsOf(Exercise from) {
     final s = course!.now, slot = courseSlotOf(from), tired = courseTired();
     final not = {from.id, for (final m in courseMoves(tired: tired)) m.ex.id};
     final all = _swapsFor(from, not);
@@ -1348,11 +1383,16 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   @override
+  bool newMove(SessionExercise e) {
+    if (course == null || course!.learned.contains(e.id) || e.sets.any((st) => !st.open || !st.counts)) return false;
+    final ex = exerciseById(e.id);
+    return ex != null && shortSteps(ex).isNotEmpty;
+  }
+
+  @override
   bool learnsFirst(SetSpot at) {
     final e = session?.course == null ? null : session!.exercises.elementAtOrNull(at.ex);
-    if (e == null || course == null || e.sets.any((st) => !st.open || !st.counts)) return false;
-    final ex = exerciseById(e.id);
-    return ex != null && !course!.learned.contains(e.id) && shortSteps(ex).isNotEmpty;
+    return e != null && newMove(e);
   }
 
   GuideClock? _cutRest;

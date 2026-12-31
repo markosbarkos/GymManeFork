@@ -328,7 +328,7 @@ String _sessionLine(LoggedSession s, {bool title = true}) => [
     ].join(' · ');
 
 List<ReportBlock> _sessionGroups(LoggedSession s) => [
-      for (final e in s.exercises)
+      for (final e in s.moves)
         if (e.sets.isNotEmpty)
           RepGroup(
             e.name,

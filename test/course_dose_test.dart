@@ -633,7 +633,7 @@ void main() {
       _begin(spot: 'home');
       fit.course!.step = 1;
       final plan = fit.coursePlan();
-      expect(fit.courseSecondsOf(plan), fit.secondsFor(plan.exercises) + 5 * 20 + 4 * 10);
+      expect(fit.courseSecondsOf(plan), fit.secondsFor(plan.exercises) - 5 + 5 * 20 + 4 * 10);
       expect(fit.minutesOf(plan), (fit.courseSecondsOf(plan) / 60).round());
       fit.course!.learned.addAll([for (final e in plan.exercises) e.id]);
       expect(fit.courseSecondsOf(plan), fit.secondsFor(plan.exercises) + 4 * 10);

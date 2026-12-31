@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/models/guide.dart';
+import 'package:gymmane/models/live_session.dart';
+import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/services/live_workout.dart';
 import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -225,6 +227,28 @@ void main() {
       expect(fit.guide!.left, left);
       expect(fit.session!.exercises.every((e) => e.sets.every((st) => !st.done)), true);
     });
+  });
+
+  test('QA-416 the notification counts the exercises like the page, without the warm-up', () {
+    final s = fit.session = WorkoutSession()
+      ..exercises = [
+        for (final (id, warm) in [('marching-in-place', true), ('arm-circles', true), ('I4hDWkc', false), ('x6KpKpq', false)])
+          SessionExercise(id, id, 'chest', [
+            for (var i = 0; i < 2; i++) SessionSet(8, 0, false, kind: warm ? SetKind.warmup : SetKind.normal),
+          ]),
+      ];
+    (int, int, int) at(int ex) {
+      s.currentIndex = ex;
+      final (:index, :total, :position) = LiveWorkout.where(s);
+      return (index + 1, total, position);
+    }
+
+    expect([at(0), at(1), at(2), at(3)], [(1, 0, 0), (2, 0, 2), (1, 2, 4), (2, 2, 6)]);
+    s.exercises.removeRange(2, 4);
+    expect(at(1), (2, 2, 2), reason: 'a workout of warm-ups only counts them');
+    s.exercises.clear();
+    expect(at(0), (1, 0, 0));
+    fit.session = null;
   });
 
   test('pause and resume from the notification never flip the wrong way', () {

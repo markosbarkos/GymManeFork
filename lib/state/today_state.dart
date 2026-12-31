@@ -60,7 +60,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
   }
 
   int minutesOf(WorkoutSession s) =>
-      math.max(1, ((s.course == null ? secondsFor(s.exercises) : courseSecondsOf(s)) / 60).round());
+      GuideState._minutes(s.course == null ? secondsFor(s.exercises) : courseSecondsOf(s));
 
   String minutesLabel(WorkoutSession s) {
     final minutes = minutesOf(s);
@@ -146,11 +146,11 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
         if (work.isEmpty) return null;
         return Today(TodayKind.course,
             title: courseTitle(plan),
-            line: '${t.exerciseCount(work.length)} · ${minutesLabel(plan)}',
+            line: '${courseLightWeek ? t.lightWeek : t.exerciseCount(work.length)} · ${minutesLabel(plan)}',
             exercise: exerciseById(work.first.id),
             plan: plan);
       case CourseDay.ask:
-        return Today(TodayKind.ask, title: t.readyAgain, line: t.restOver);
+        return Today(TodayKind.ask, title: t.readyAgain, line: courseLightWeek ? t.lightWeek : t.restOver);
       case CourseDay.later:
         if (own && !_saidLater) return null;
         return Today(TodayKind.wait, title: t.laterToday, line: t.askAgainAt(t.clockTime(courseAsks)), exercise: _nextMove);
@@ -180,7 +180,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
     final counts = guideCounts || guide == null;
     final left = counts
         ? s.exercises.where((e) => e.sets.any((st) => st.open && (st.counts || s.course == null))).length
-        : (guideProgress.left / 60).ceil();
+        : minutesLeft;
     final r = s.routineId == null ? null : routineById(s.routineId!);
     return Today(TodayKind.parked,
         title: s.course != null ? t.courseWorkout : (r == null ? t.yourWorkout : routineTitle(r)),

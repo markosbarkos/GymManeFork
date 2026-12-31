@@ -218,6 +218,11 @@ class LoggedSession {
   DateTime get day => date.subtract(Duration(seconds: durationSec));
   DateTime get dayKey => dayOf(day);
   double get volume => exercises.fold(0.0, (s, e) => s + (e..on ??= date).volume);
+  List<LoggedExercise> get moves {
+    final work = [for (final e in exercises) if (e.sets.any((s) => s.counts)) e];
+    return work.isEmpty ? exercises : work;
+  }
+
   int get setCount => exercises.fold(0, (s, e) => s + e.workingSets.length);
   int get shownSetCount {
     final n = setCount;
