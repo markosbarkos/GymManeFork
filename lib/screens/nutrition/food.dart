@@ -3137,7 +3137,7 @@ class _FoodEditorState extends State<_FoodEditor> with _StickerDrafts {
           ml: _water,
           onChanged: (v) => setState(() => _water = v),
           suggest: () {
-            final g = double.tryParse(_grams.text.replaceAll(',', '.')) ?? 0;
+            final g = _read(_grams);
             final ml = _liquid && g > 0 ? (g * _k).round() : 0;
             return ml > 0 ? ml : (_shake ? 400 : 250);
           },
