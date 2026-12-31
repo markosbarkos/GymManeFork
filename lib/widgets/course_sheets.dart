@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
 import '../models/exercise.dart';
+import '../models/live_session.dart';
 import '../state/fit_state.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -30,11 +34,21 @@ String stepName(CourseStep step, Exercise? fresh) => switch (step.kind) {
       CourseKind.longer => t.stepLonger,
       CourseKind.shorter => t.stepShorter,
       CourseKind.sets => t.stepSets,
-      CourseKind.move => fresh == null ? t.newMove : exerciseName(fresh),
+      CourseKind.move => fresh == null ? t.stepLonger : exerciseName(fresh),
       CourseKind.again => t.stepAgain,
       CourseKind.fresh => t.stepFresh,
       CourseKind.all => t.stepAll,
     };
+
+String setsLine(int n) {
+  final sets = [for (final m in fit.courseStepMoves(n)) m.sets];
+  if (sets.isEmpty) return t.setsEach(fit.courseSetsIn(fit.course!.stepAt(n)));
+  final least = sets.reduce(math.min), most = sets.reduce(math.max);
+  return least == most ? t.setsEach(least) : t.setsEachTo(least, most);
+}
+
+bool newMoveIn(int n, Exercise? ex) =>
+    ex != null && fit.course!.stepAt(n).first != null && !fit.course!.learned.contains(ex.id);
 
 String courseDose(CourseMove m) => doseOf(fit.courseExercise(m));
 
@@ -44,6 +58,28 @@ Widget _choices(List<(String, String?, VoidCallback)> all) => Column(children: [
         BigChoice(label, detail: detail, onTap: onTap),
       ],
     ]);
+
+bool _alike(WorkoutSession a, WorkoutSession b) =>
+    listEquals([for (final e in a.exercises) (e.id, doseOf(e))], [for (final e in b.exercises) (e.id, doseOf(e))]);
+
+String _saysWhat(CourseSay how, WorkoutSession plan, WorkoutSession normal) {
+  List<int> sets(WorkoutSession s) => [
+        for (final e in s.exercises)
+          if (e.sets.any((st) => st.counts)) e.sets.where((st) => st.counts).length,
+      ];
+  final mine = sets(plan), usual = sets(normal);
+  int all(List<int> of) => of.fold(0, (a, b) => a + b);
+  switch (how) {
+    case CourseSay.normal:
+      return t.goNormalWhat;
+    case CourseSay.easy:
+      return all(mine) < all(usual) && mine.every((n) => n == 1) ? t.goEasyWhat : t.goEasyLess;
+    case CourseSay.hard:
+      if (all(mine) <= all(usual)) return t.goHarderMore;
+      final each = mine.length == usual.length && mine.indexed.every((x) => x.$2 == usual[x.$1] + 1);
+      return each ? t.goHarderWhat : t.goHarderSets;
+  }
+}
 
 Future<void> showCourseYes(BuildContext context) => showAppSheet<void>(
       context: context,
@@ -56,8 +92,9 @@ Future<void> showCourseYes(BuildContext context) => showAppSheet<void>(
           if (fit.route != 'home') fit.goHome();
         }
 
-        String detail(CourseSay how, String what) {
-          final plan = fit.coursePlan(say: how);
+        final plans = {for (final how in CourseSay.values) how: fit.coursePlan(say: how)};
+        String detail(CourseSay how) {
+          final plan = plans[how]!, what = _saysWhat(how, plan, plans[CourseSay.normal]!);
           return plan.exercises.any((e) => fit.goesBySets(e.id)) ? what : '$what, ${fit.minutesLabel(plan)}';
         }
 
@@ -65,9 +102,13 @@ Future<void> showCourseYes(BuildContext context) => showAppSheet<void>(
           SheetTitle(t.howToGo),
           const SizedBox(height: 18),
           _choices([
-            (t.goEasy, detail(CourseSay.easy, t.goEasyWhat), () => go(CourseSay.easy)),
-            (t.goNormal, detail(CourseSay.normal, t.goNormalWhat), () => go(CourseSay.normal)),
-            (t.goHarder, detail(CourseSay.hard, t.goHarderWhat), () => go(CourseSay.hard)),
+            for (final (how, label) in [
+              (CourseSay.easy, t.goEasy),
+              (CourseSay.normal, t.goNormal),
+              (CourseSay.hard, t.goHarder),
+            ])
+              if (how == CourseSay.normal || !_alike(plans[how]!, plans[CourseSay.normal]!))
+                (label, detail(how), () => go(how)),
           ]),
         ]);
       },
@@ -85,13 +126,13 @@ Future<void> showCourseNo(BuildContext context) => showAppSheet<void>(
         }
 
         final day = fit.courseFree;
-        final when = daysBetween(todayDate(), day) == 1 ? t.tomorrow.toLowerCase() : t.weekday(day.weekday);
+        final days = daysBetween(todayDate(), day), when = t.dayAheadInline(day, days);
         return AppSheet(children: [
           SheetTitle(t.waitAsk),
           const SizedBox(height: 18),
           _choices([
             (t.noHours, null, () => go(() => fit.courseWait(CourseWait.later))),
-            (t.noTired, null, () => go(() => fit.courseWait(CourseWait.tired))),
+            (days < 2 ? t.noTired : t.noTiredUntil(when), null, () => go(() => fit.courseWait(CourseWait.tired))),
             (t.noBusy(when), null, () => go(() => fit.courseWait(CourseWait.busy))),
             (t.noSick, null, () => go(fit.courseSick)),
           ]),
@@ -234,12 +275,6 @@ class _CourseListState extends State<_CourseList> {
   }
 }
 
-String _listed(Iterable<String> ids) {
-  final names = [for (final (i, id) in ids.indexed) i == 0 ? t.muscle(id) : t.muscle(id).toLowerCase()];
-  if (names.length < 2) return names.join();
-  return t.andLast(names.take(names.length - 1).join(', '), names.last);
-}
-
 Future<void> showCourseStep(BuildContext context, int n) => showAppSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -248,7 +283,7 @@ Future<void> showCourseStep(BuildContext context, int n) => showAppSheet<void>(
         final gc = sheet.gc, course = fit.course;
         if (course == null) return const SizedBox.shrink();
         final step = course.stepAt(n), moves = fit.courseStepMoves(n), more = fit.courseExtras(n);
-        final fresh = step.fresh == null ? null : moves.where((m) => m.slot == step.fresh).firstOrNull?.ex;
+        final fresh = fit.courseNewMove(n);
         final ramp = heatRamp(gc, fit.heatTone);
         final main = {for (final m in moves) m.ex.primary};
         final also = {for (final m in moves) ...m.ex.secondary}.difference(main);
@@ -257,7 +292,9 @@ Future<void> showCourseStep(BuildContext context, int n) => showAppSheet<void>(
             ? sentenceCase(t.done)
             : n == course.step
                 ? t.workoutsOf(course.good, pace)
-                : t.workoutsN(kCourseGoodWorkouts[fit.level]);
+                : n <= course.best
+                    ? t.swapDoneBefore
+                    : t.workoutsN(kCourseGoodWorkouts[fit.level]);
         return AppSheet(children: [
           SheetTitle('$n. ${stepName(step, fresh)}', subtitle: line),
           const SizedBox(height: 14),
@@ -268,23 +305,24 @@ Future<void> showCourseStep(BuildContext context, int n) => showAppSheet<void>(
             ),
           ),
           const SizedBox(height: 14),
-          Text(_listed(main), style: AppTheme.f(16.5, weight: FontWeight.w800, color: gc.text, height: 1.3)),
+          Text(listOfMuscles(main), style: AppTheme.f(16.5, weight: FontWeight.w800, color: gc.text, height: 1.3)),
           if (also.isNotEmpty) ...[
             const SizedBox(height: 2),
-            Text(t.alsoMuscles(_listed(also).toLowerCase()),
+            Text(t.alsoMuscles(listOfMuscles(also).toLowerCase()),
                 style: AppTheme.f(14, weight: FontWeight.w600, color: gc.textSecondary, height: 1.4)),
           ],
           const SizedBox(height: 10),
           for (final m in moves)
             DoRow(
               m.ex,
-              m.slot == step.first ? t.newMoveWith(courseDose(m)) : courseDose(m),
+              m.ex.id == fresh?.id && newMoveIn(n, fresh) ? t.newMoveWith(courseDose(m)) : courseDose(m),
               onTap: () => showExercisePreview(sheet, m.ex),
             ),
           const SizedBox(height: 10),
           Text(
               [
                 if (more > 0) '${t.andMore(more)}.',
+                if (fit.courseSplits(step)) t.takeTurns,
                 '${t.breakAfter(course.restAt(n))}.',
                 if (n >= course.step) t.canChange,
               ].join(' '),

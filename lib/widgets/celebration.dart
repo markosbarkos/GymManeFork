@@ -7,18 +7,24 @@ import 'package:flutter/services.dart';
 import '../state/fit_state.dart';
 import 'snow.dart';
 
-void celebrate(BuildContext context, {required List<Color> colors}) {
+VoidCallback? celebrate(BuildContext context, {required List<Color> colors}) {
   HapticFeedback.heavyImpact();
   Timer(const Duration(milliseconds: 110), HapticFeedback.lightImpact);
   Timer(const Duration(milliseconds: 220), HapticFeedback.lightImpact);
-  if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+  if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return null;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
-  if (overlay == null) return;
+  if (overlay == null) return null;
   late final OverlayEntry entry;
   final snow = fit.festive;
-  void over() => entry
-    ..remove()
-    ..dispose();
+  var there = true;
+  void over() {
+    if (!there) return;
+    there = false;
+    entry
+      ..remove()
+      ..dispose();
+  }
+
   entry = OverlayEntry(
     builder: (_) => IgnorePointer(
       child: snow
@@ -27,6 +33,7 @@ void celebrate(BuildContext context, {required List<Color> colors}) {
     ),
   );
   overlay.insert(entry);
+  return over;
 }
 
 class Confetti extends StatefulWidget {

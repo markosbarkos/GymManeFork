@@ -162,16 +162,18 @@ class _Step extends StatelessWidget {
   Widget build(BuildContext context) {
     final gc = context.gc, course = fit.course!;
     final step = course.stepAt(n), now = course.step;
-    final fresh = step.fresh == null ? null : fit.courseMoveOf(step, step.fresh!);
-    final past = n < now, here = n == now;
+    final fresh = fit.courseNewMove(n);
+    final past = n < now, here = n == now, before = n > now && n <= course.best;
     final opens = n == 1 || course.stepAt(n - 1).part != step.part;
     final line = past
         ? sentenceCase(t.done)
         : here
             ? t.workoutsOf(course.good, course.needed(fit.level))
-            : step.first != null
-                ? t.newMoveWith(t.setsEach(fit.courseSetsIn(step)))
-                : t.setsEach(fit.courseSetsIn(step));
+            : before
+                ? t.swapDoneBefore
+                : newMoveIn(n, fresh)
+                    ? t.newMoveWith(setsLine(n))
+                    : setsLine(n);
     return Column(children: [
       if (opens) _part(gc, step, past || here),
       Semantics(
@@ -184,7 +186,7 @@ class _Step extends StatelessWidget {
           },
           child: IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _side(gc, past: past, here: here, first: false, child: _mark(gc, course, past, here)),
+              _side(gc, past: past, here: here, first: false, child: _mark(gc, course, past, here, before)),
               Expanded(
                 child: Container(
                   margin: const EdgeInsets.symmetric(vertical: 6),
@@ -244,7 +246,7 @@ class _Step extends StatelessWidget {
     );
   }
 
-  Widget _mark(GymColors gc, Course course, bool past, bool here) {
+  Widget _mark(GymColors gc, Course course, bool past, bool here, bool before) {
     if (here) {
       return Container(
         width: 58,
@@ -265,8 +267,9 @@ class _Step extends StatelessWidget {
       height: 46,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: past ? Place.train.tone : gc.bgRaised2, shape: BoxShape.circle),
-      child: past
-          ? const Icon(PhosphorIconsBold.check, size: 20, color: kOnTone)
+      child: past || before
+          ? Icon(PhosphorIconsBold.check,
+              size: 20, color: past ? kOnTone : gc.textSecondary, semanticLabel: t.stepNo(n))
           : Text('$n',
               style: AppTheme.f(n > 999 ? 13 : 16, weight: FontWeight.w800, color: gc.textSecondary)),
     );

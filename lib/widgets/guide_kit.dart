@@ -78,11 +78,15 @@ String guideLine(GuideClock g, SessionExercise e, int at) {
       return seat.warm ? t.nextWarmup(seat.n, seat.of) : t.nextSet(seat.n, seat.of);
     case Phase.work:
       if (seat.of == 1 && fit.isCardio(e.id)) return t.cardioFocus;
-      if (seat.of == 1 && kWarmupIds.contains(e.id) && fit.sidesOf(e) == 1) return t.warmupFocus;
-      final kind = e.sets[g.set].kind;
+      final sides = fit.sidesOf(e), kind = e.sets[g.set].kind;
+      final warms = seat.warm || sides == 1 && fit.session?.course == null && kWarmupIds.contains(e.id);
       return [
-        seat.warm ? t.warmupNow(seat.n, seat.of) : t.setNow(seat.n, seat.of),
-        if (fit.sidesOf(e) > 1) g.side > 0 ? t.rightSide : t.leftSide,
+        warms && seat.of == 1
+            ? t.warmupFocus
+            : seat.warm
+                ? t.warmupNow(seat.n, seat.of)
+                : t.setNow(seat.n, seat.of),
+        if (sides > 1) g.side > 0 ? t.rightSide : t.leftSide,
         if (kind != SetKind.normal && kind != SetKind.warmup) setKindLabel(kind),
       ].join(' · ');
   }
@@ -281,7 +285,13 @@ String? guideWhere({bool set = false}) {
   final s = fit.session, g = fit.guide;
   if (s == null || g == null) return null;
   if (!fit.guideCounts) return t.minutesLeft(math.max(1, (fit.guideProgress.left / 60).ceil()));
-  if (s.exercises.length > 1) return t.exerciseOf(s.currentIndex + 1, s.exercises.length);
+  if (s.exercises.length > 1) {
+    bool works(SessionExercise e) => e.sets.any((st) => st.counts);
+    final all = s.exercises, mixed = all.any(works), warm = mixed && !works(all[s.currentIndex]);
+    bool same(SessionExercise e) => !mixed || works(e) != warm;
+    final n = all.take(s.currentIndex + 1).where(same).length, of = all.where(same).length;
+    return warm ? t.warmupNow(n, of) : t.exerciseOf(n, of);
+  }
   return set ? t.setNow(g.set + 1, s.exercises[s.currentIndex].sets.length) : null;
 }
 

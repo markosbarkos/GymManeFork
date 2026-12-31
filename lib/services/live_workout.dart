@@ -90,7 +90,7 @@ class LiveWorkout {
           {'id': 'resume', 'label': '▶  ${t.liveResume}'}
         else ...[
           {'id': 'pause', 'label': '❚❚  ${t.livePause}'},
-          {'id': 'skip', 'label': '${fit.guideCounts ? titleCase(t.continueBtn) : t.skip2}  ›'},
+          {'id': 'skip', 'label': '${fit.guideByHand ? titleCase(t.continueBtn) : t.skip2}  ›'},
         ],
       ],
     });

@@ -236,12 +236,14 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
               Expanded(
                 child: Column(children: [
                   Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(children: [
-                        _head(context, s, e, g, look),
-                        note,
-                        if (g.phase == Phase.learn && ex != null) ...[const SizedBox(height: 12), _steps(gc, ex)],
-                      ]),
+                    child: ScrollFade(
+                      child: SingleChildScrollView(
+                        child: Column(children: [
+                          _head(context, s, e, g, look),
+                          note,
+                          if (g.phase == Phase.learn && ex != null) ...[const SizedBox(height: 12), _steps(gc, ex)],
+                        ]),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -382,7 +384,9 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
 
   Widget _fewer(GymColors gc, SessionExercise e, GuideClock g) {
     final reps = g.reps;
-    if (reps == null || reps < 2 || _asks(e.sets[g.set]) || !fit.takesWeight(e.id)) return const SizedBox.shrink();
+    final st = e.sets[g.set];
+    final offers = fit.takesWeight(e.id) || fit.session?.course != null && st.counts;
+    if (reps == null || reps < 2 || _asks(st) || !offers) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Semantics(
@@ -495,7 +499,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
     final holdLabel = paused ? t.liveResume : t.livePause;
     return Dock([
       DockKey(icon: PhosphorIconsFill.skipBack, size: 24, label: t.backOneSet, onTap: _back),
-      if (fit.guideCounts || fit.guide?.phase == Phase.learn) ...[
+      if (fit.guideByHand) ...[
         DockKey(label: titleCase(t.continueBtn), main: true, onTap: () => _once(_go)),
         DockKey(icon: hold, label: holdLabel, onTap: fit.toggleSessionPause),
       ] else ...[
@@ -610,14 +614,16 @@ class _MoreSheet extends StatelessWidget {
     final open = e.sets.any((st) => st.open);
     final g = fit.guide;
     final seat = here && g != null && g.set < e.sets.length ? setSeat(e, g.set) : (n: done, of: main.length, warm: false);
-    final finished = !open && done > 0;
+    final finished = !open && (main.isEmpty ? e.sets : main).any((st) => st.done);
     final (state, ink) = finished
         ? (t.breathDone, phaseLook(Phase.work).ink)
-        : here
-            ? (t.doneOf(seat.n, seat.of), gc.text)
-            : done > 0 || !open
-                ? (t.doneOf(done, main.length), gc.textSecondary)
-                : (doseOf(e, weight: false), gc.textSecondary);
+        : main.isEmpty
+            ? (t.warmupFocus, here ? gc.text : gc.textSecondary)
+            : here
+                ? (t.doneOf(seat.n, seat.of), gc.text)
+                : done > 0 || !open
+                    ? (t.doneOf(done, main.length), gc.textSecondary)
+                    : (doseOf(e, weight: false), gc.textSecondary);
     return Semantics(
       button: true,
       selected: here,
@@ -644,9 +650,9 @@ class _MoreSheet extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 96),
+              constraints: BoxConstraints(maxWidth: MediaQuery.textScalerOf(context).scale(96)),
               child: Text(state,
-                  maxLines: 2,
+                  maxLines: 3,
                   textAlign: TextAlign.end,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.f(14.5, weight: FontWeight.w800, color: ink, height: 19 / 14.5)),

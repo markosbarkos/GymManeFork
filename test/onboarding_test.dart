@@ -70,7 +70,7 @@ void main() {
     expect(find.text('You start with'), findsOneWidget);
     await tap(tester, find.bySemanticsLabel(RegExp('Thursday')));
     await tap(tester, find.text('Same times as Monday'));
-    expect(find.text('Mon 6 PM and Thu 6 PM'), findsOneWidget);
+    expect(find.text('Mon\u00a06\u00a0PM and Thu\u00a06\u00a0PM'), findsOneWidget);
     await tap(tester, next);
 
     await tap(tester, next);
@@ -140,14 +140,14 @@ void main() {
 
     board = 'Sorry, I cannot do that.';
     await tap(tester, find.text('2. Paste its answer here'));
-    expect(find.text('That answer can\u2019t be read. Nothing changed.'), findsOneWidget);
+    expect(find.text('Nothing changed. Copy your AI\u2019s last answer, all of it, then paste again.'), findsOneWidget);
     expect(fit.freeWeek.isEmpty, isTrue);
 
     board = '{"gymmane":"free-times","version":1,"days":{"Mon":[{"from":"03:00","to":"04:00"},'
         '{"from":"20:00","to":"21:00"}],"Tue":[],"Wed":[],"Thu":[{"from":"20:00","to":"21:30"}],"Fri":[],"Sat":[],"Sun":[]}}';
     await tester.tap(find.text('2. Paste its answer here'));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Mon 8 PM and Thu 8 PM'), findsOneWidget);
+    expect(find.text('Mon\u00a08\u00a0PM and Thu\u00a08\u00a0PM'), findsOneWidget);
     expect(find.textContaining('3:00 AM', findRichText: true), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 5));
     await close(tester);

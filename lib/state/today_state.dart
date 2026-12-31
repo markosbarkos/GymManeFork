@@ -111,16 +111,21 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
             (todayDate(), activePlaceId, level)));
   }
 
-  String get courseTitle => switch (courseSplit) {
-        CourseSplit.whole => t.fullBody,
-        CourseSplit.upper => t.upperBody,
-        CourseSplit.lower => t.lowerBody,
-      };
+  String courseTitle(WorkoutSession plan) {
+    final main = {for (final slot in _mainSlots) ?courseMoveOf(course!.now, slot)?.primary};
+    final now = {for (final e in plan.exercises) if (e.sets.any((st) => st.counts)) ?exerciseById(e.id)?.primary};
+    if (main.where(now.contains).length * 2 < main.length) return listOfMuscles(now.take(3));
+    return switch (courseSplit) {
+      CourseSplit.whole => t.fullBody,
+      CourseSplit.upper => t.upperBody,
+      CourseSplit.lower => t.lowerBody,
+    };
+  }
 
   String get courseNextLine {
     final day = courseNext, minute = courseMinute(day);
     return t.nextNamed([
-      switch (daysBetween(todayDate(), day)) { 0 => t.noteToday, 1 => t.tomorrow, _ => t.weekday(day.weekday) },
+      t.dayAhead(day, daysBetween(todayDate(), day)),
       if (minute != null) t.clockTime(atClock(day, minute ~/ 60, minute % 60)),
     ].join(', '));
   }
@@ -136,7 +141,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
         final plan = coursePlan();
         if (plan.exercises.isEmpty) return null;
         return Today(TodayKind.course,
-            title: courseTitle,
+            title: courseTitle(plan),
             line: '${t.exerciseCount(plan.exercises.length)} · ${minutesLabel(plan)}',
             exercise: exerciseById(plan.exercises.first.id),
             plan: plan);
@@ -146,10 +151,11 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
         if (own && !_saidLater) return null;
         return Today(TodayKind.wait, title: t.laterToday, line: t.askAgainAt(t.clockTime(courseAsks)), exercise: _nextMove);
       case CourseDay.tired:
-        return own ? null : Today(TodayKind.wait, title: t.moreRest, line: courseNextLine);
+        final soon = daysBetween(todayDate(), courseNext) < 2;
+        return own ? null : Today(TodayKind.wait, title: soon ? t.moreRest : t.restDayShort, line: courseNextLine);
       case CourseDay.moved:
         final day = courseNext;
-        final when = daysBetween(todayDate(), day) == 1 ? t.tomorrow.toLowerCase() : t.weekday(day.weekday);
+        final when = t.dayAheadInline(day, daysBetween(todayDate(), day));
         return own ? null : Today(TodayKind.wait, title: t.workoutMoved(when), line: t.nothingLost, exercise: _nextMove);
       case CourseDay.sick:
         return Today(TodayKind.sick, title: t.getWell, line: t.courseWaits);
@@ -169,7 +175,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
     final done = sets.isEmpty ? 0.0 : sets.where((st) => !st.open).length / sets.length;
     final counts = guideCounts || guide == null;
     final left = counts
-        ? s.exercises.where((e) => e.sets.any((st) => st.open)).length
+        ? s.exercises.where((e) => e.sets.any((st) => st.open && (st.counts || s.course == null))).length
         : (guideProgress.left / 60).ceil();
     final r = s.routineId == null ? null : routineById(s.routineId!);
     return Today(TodayKind.parked,

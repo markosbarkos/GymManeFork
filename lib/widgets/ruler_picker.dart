@@ -48,6 +48,8 @@ class _RulerPickerState extends State<RulerPicker> {
 
   int _indexOf(double v) => ((v.clamp(widget.min, widget.max) - widget.min) / widget.step).round();
 
+  int get _before => (widget.min / widget.step).round();
+
   double _offsetOf(double v) => _indexOf(v) * _gap;
 
   double _valueAt(int i) {
@@ -120,8 +122,9 @@ class _RulerPickerState extends State<RulerPicker> {
                   itemExtent: _gap,
                   itemCount: _count,
                   itemBuilder: (context, i) {
-                    final major = i % widget.majorEvery == 0;
-                    final half = !major && widget.majorEvery % 2 == 0 && i % (widget.majorEvery ~/ 2) == 0;
+                    final at = i + _before;
+                    final major = at % widget.majorEvery == 0;
+                    final half = !major && widget.majorEvery % 2 == 0 && at % (widget.majorEvery ~/ 2) == 0;
                     return _Tick(
                       major: major,
                       half: half,

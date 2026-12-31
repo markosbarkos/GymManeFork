@@ -1527,6 +1527,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainReminderHint => 'Only on your planned days';
 
   @override
+  String get reminderFree => 'When your free time starts';
+
+  @override
+  String get reminderOwn => 'For your own workouts. Your course uses your free times.';
+
+  @override
   String get reminderExactTime => 'Exact time';
 
   @override
@@ -9141,6 +9147,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get youStart => 'You start with';
 
   @override
+  String get youTrain => 'You train';
+
+  @override
   String get askAi => 'Ask AI';
 
   @override
@@ -9153,7 +9162,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get askAiFree => 'It asks about your week, then your free times are filled in for you.';
 
   @override
-  String get askAiWrong => 'That answer can’t be read. Nothing changed.';
+  String get askAiWrong => 'Nothing changed. Copy your AI’s last answer, all of it, then paste again.';
 
   @override
   String get askAiFilled => 'Your free times are in';
@@ -9769,6 +9778,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goEasyWhat => 'One set each';
 
   @override
+  String get goEasyLess => 'A little less of each';
+
+  @override
   String get goNormal => 'Go normal';
 
   @override
@@ -9781,10 +9793,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goHarderWhat => 'One more set each';
 
   @override
+  String get goHarderSets => 'More sets';
+
+  @override
+  String get goHarderMore => 'A little more of each';
+
+  @override
   String get noHours => 'A few more hours';
 
   @override
   String get noTired => 'Still tired, one more rest day';
+
+  @override
+  String noTiredUntil(String day) {
+    return 'Still tired, rest until $day';
+  }
 
   @override
   String noBusy(String day) {
@@ -9895,7 +9918,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String workoutsOf(int done, int all) {
-    return '$done of $all workouts done';
+    String _temp0 = intl.Intl.pluralLogic(
+      all,
+      locale: localeName,
+      other: '$done of $all workouts done',
+      one: '$done of 1 workout done',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -9903,6 +9932,14 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n sets each', one: '1 set each');
     return '$_temp0';
   }
+
+  @override
+  String setsEachTo(int from, int to) {
+    return '$from to $to sets each';
+  }
+
+  @override
+  String get takeTurns => 'Upper and lower body take turns.';
 
   @override
   String newMoveWith(String what) {

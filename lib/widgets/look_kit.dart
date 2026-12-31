@@ -306,18 +306,21 @@ class LookSeg<T> extends StatelessWidget {
     final edge = height >= 56 ? 5.0 : 4.0;
     return Container(
       height: height,
-      padding: EdgeInsets.all(edge),
+      padding: EdgeInsets.symmetric(horizontal: edge),
       decoration: BoxDecoration(color: softFill(gc), borderRadius: BorderRadius.circular(height / 2)),
       child: Stack(children: [
-        AnimatedAlign(
-          duration: const Duration(milliseconds: 280),
-          curve: Curves.easeOutCubic,
-          alignment: AlignmentDirectional(n < 2 ? 0 : -1 + 2 * at / (n - 1), 0),
-          child: FractionallySizedBox(
-            widthFactor: 1 / n,
-            heightFactor: 1,
-            child: DecoratedBox(
-                decoration: BoxDecoration(color: gc.ember, borderRadius: BorderRadius.circular(height / 2 - edge))),
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: edge),
+          child: AnimatedAlign(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            alignment: AlignmentDirectional(n < 2 ? 0 : -1 + 2 * at / (n - 1), 0),
+            child: FractionallySizedBox(
+              widthFactor: 1 / n,
+              heightFactor: 1,
+              child: DecoratedBox(
+                  decoration: BoxDecoration(color: gc.ember, borderRadius: BorderRadius.circular(height / 2 - edge))),
+            ),
           ),
         ),
         Row(children: [
@@ -717,6 +720,17 @@ class NameFit extends StatelessWidget {
   final double height;
   final TextAlign? align;
 
+  bool _splits(TextStyle style, TextDirection direction, TextScaler scaler, double width) {
+    final joints = RegExp(r'\S+-\S+').allMatches(text);
+    if (joints.isEmpty) return false;
+    final p = TextPainter(text: TextSpan(text: text, style: style), textDirection: direction, textScaler: scaler)
+      ..layout(maxWidth: width);
+    double line(int at) => p.getOffsetForCaret(TextPosition(offset: at), Rect.zero).dy;
+    final split = joints.any((m) => line(m.start + 1) != line(m.end - 1));
+    p.dispose();
+    return split;
+  }
+
   @override
   Widget build(BuildContext context) {
     final gc = context.gc;
@@ -737,7 +751,10 @@ class NameFit extends StatelessWidget {
             text.split(' ').every((word) => laid(word, size).width <= room.maxWidth);
       }
 
-      final (size, lines) = sizes.firstWhere((s) => fits(s.$1, s.$2), orElse: () => sizes.last);
+      final good = sizes.where((s) => fits(s.$1, s.$2));
+      final (size, lines) = good.where((s) => !_splits(style(s.$1), direction, scaler, room.maxWidth)).firstOrNull ??
+          good.firstOrNull ??
+          sizes.last;
       return Text(text, maxLines: lines, textAlign: align, overflow: TextOverflow.ellipsis, style: style(size));
     });
   }

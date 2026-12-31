@@ -34,18 +34,42 @@ void main() {
 
     await tester.drag(wheels.at(1), const Offset(0, 46.0 * 12));
     await tester.pumpAndSettle();
-    expect((at(0).selectedItem, at(1).selectedItem), (72, 72), reason: '6:00 PM to 6:15 PM');
+    expect((at(0).selectedItem, at(1).selectedItem), (216, 216), reason: '6:00 PM to 6:05 PM');
 
-    at(0).jumpToItem(80);
+    at(0).jumpToItem(240);
     await tester.pumpAndSettle();
-    expect((at(0).selectedItem, at(1).selectedItem), (80, 80), reason: 'it keeps the same length');
+    expect((at(0).selectedItem, at(1).selectedItem), (240, 240), reason: 'it keeps the same length');
 
-    at(0).jumpToItem(4);
+    at(0).jumpToItem(12);
     await tester.pumpAndSettle();
-    expect(at(1).selectedItem, 80);
+    expect(at(1).selectedItem, 240);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(got, (from: 60, to: 81 * 15));
+    expect(got, (from: 60, to: 241 * 5));
+  });
+
+  testWidgets('QA-329 the end follows an earlier start until it was set, and 20 minutes can be picked', (tester) async {
+    FreeTime? got;
+    await opener(tester, (c) async => got = await askFreeTime(c, 'Monday', (from: 18 * 60, to: 19 * 60)))();
+    final wheels = find.byType(ListWheelScrollView);
+    FixedExtentScrollController at(int i) =>
+        tester.widget<ListWheelScrollView>(wheels.at(i)).controller! as FixedExtentScrollController;
+    void turn(int i, int to) => at(i).jumpToItem(to ~/ (24 * 60 / tester.widget<Wheel>(find.byType(Wheel).at(i)).count));
+
+    turn(0, 10 * 60);
+    await tester.pumpAndSettle();
+    turn(1, 10 * 60 + 15);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(got, (from: 600, to: 620));
+
+    await opener(tester, (c) async => got = await askFreeTime(c, 'Monday', (from: 18 * 60, to: 19 * 60)))();
+    turn(0, 10 * 60);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(got, (from: 600, to: 660), reason: 'one hour stays one hour');
   });
 
   testWidgets('a birthday stays a real day', (tester) async {

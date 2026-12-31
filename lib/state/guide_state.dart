@@ -33,6 +33,16 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
 
   bool get guideCounts => session?.exercises.any((e) => goesBySets(e.id)) ?? false;
 
+  bool get guideByHand {
+    final g = guide, ex = currentExercise;
+    if (g == null || ex == null) return false;
+    return switch (g.phase) {
+      Phase.learn => true,
+      Phase.work => g.counted,
+      _ => guideCounts && (bySets || goesBySets(ex.id)),
+    };
+  }
+
   List<double> get guideSetBars {
     final s = session;
     if (s == null) return const [];

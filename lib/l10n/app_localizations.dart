@@ -2785,6 +2785,18 @@ abstract class AppLocalizations {
   /// **'Only on your planned days'**
   String get trainReminderHint;
 
+  /// No description provided for @reminderFree.
+  ///
+  /// In en, this message translates to:
+  /// **'When your free time starts'**
+  String get reminderFree;
+
+  /// No description provided for @reminderOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'For your own workouts. Your course uses your free times.'**
+  String get reminderOwn;
+
   /// No description provided for @reminderExactTime.
   ///
   /// In en, this message translates to:
@@ -16171,6 +16183,12 @@ abstract class AppLocalizations {
   /// **'You start with'**
   String get youStart;
 
+  /// No description provided for @youTrain.
+  ///
+  /// In en, this message translates to:
+  /// **'You train'**
+  String get youTrain;
+
   /// No description provided for @askAi.
   ///
   /// In en, this message translates to:
@@ -16198,7 +16216,7 @@ abstract class AppLocalizations {
   /// No description provided for @askAiWrong.
   ///
   /// In en, this message translates to:
-  /// **'That answer can’t be read. Nothing changed.'**
+  /// **'Nothing changed. Copy your AI’s last answer, all of it, then paste again.'**
   String get askAiWrong;
 
   /// No description provided for @askAiFilled.
@@ -17281,6 +17299,12 @@ abstract class AppLocalizations {
   /// **'One set each'**
   String get goEasyWhat;
 
+  /// No description provided for @goEasyLess.
+  ///
+  /// In en, this message translates to:
+  /// **'A little less of each'**
+  String get goEasyLess;
+
   /// No description provided for @goNormal.
   ///
   /// In en, this message translates to:
@@ -17305,6 +17329,18 @@ abstract class AppLocalizations {
   /// **'One more set each'**
   String get goHarderWhat;
 
+  /// No description provided for @goHarderSets.
+  ///
+  /// In en, this message translates to:
+  /// **'More sets'**
+  String get goHarderSets;
+
+  /// No description provided for @goHarderMore.
+  ///
+  /// In en, this message translates to:
+  /// **'A little more of each'**
+  String get goHarderMore;
+
   /// No description provided for @noHours.
   ///
   /// In en, this message translates to:
@@ -17316,6 +17352,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Still tired, one more rest day'**
   String get noTired;
+
+  /// No description provided for @noTiredUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Still tired, rest until {day}'**
+  String noTiredUntil(String day);
 
   /// No description provided for @noBusy.
   ///
@@ -17494,7 +17536,7 @@ abstract class AppLocalizations {
   /// No description provided for @workoutsOf.
   ///
   /// In en, this message translates to:
-  /// **'{done} of {all} workouts done'**
+  /// **'{all, plural, one{{done} of 1 workout done} other{{done} of {all} workouts done}}'**
   String workoutsOf(int done, int all);
 
   /// No description provided for @setsEach.
@@ -17502,6 +17544,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n, plural, one{1 set each} other{{n} sets each}}'**
   String setsEach(int n);
+
+  /// No description provided for @setsEachTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to} sets each'**
+  String setsEachTo(int from, int to);
+
+  /// No description provided for @takeTurns.
+  ///
+  /// In en, this message translates to:
+  /// **'Upper and lower body take turns.'**
+  String get takeTurns;
 
   /// No description provided for @newMoveWith.
   ///

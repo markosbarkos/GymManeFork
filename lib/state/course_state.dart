@@ -307,7 +307,16 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
         null => null,
       };
 
-  CourseSplit get courseSplit => course!.now.part < 2 || courseDaysAWeek < 4
+  Exercise? courseNewMove(int n) {
+    final s = course!.stepAt(n), slot = s.fresh;
+    if (slot == null) return null;
+    final e = courseMoveOf(s, slot);
+    return e?.id == courseMoveOf(course!.stepAt(n - 1), slot)?.id ? null : e;
+  }
+
+  bool courseSplits(CourseStep step) => step.part >= 2 && courseDaysIn(step) >= 4;
+
+  CourseSplit get courseSplit => !courseSplits(course!.now)
       ? CourseSplit.whole
       : (course!.count.isEven ? CourseSplit.upper : CourseSplit.lower);
 
@@ -365,7 +374,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   int courseExtras(int n) {
     final s = course!.stepAt(n);
-    return s.part == 0 ? _smallMoves(s) : (courseSplit == CourseSplit.whole ? 1 : 2) + _smallMoves(s);
+    return s.part == 0 ? _smallMoves(s) : (courseSplits(s) ? 2 : 1) + _smallMoves(s);
   }
 
   List<T> _leastFirst<T>(List<T> all, int turn, bool Function(T, Exercise) counts) {
@@ -945,6 +954,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       return out;
     }, (today, c.due, c.step, c.count, c.wait, c.off, freeWeek));
   }
+
+  bool get remindsAtFree => courseOn && !freeWeek.isEmpty;
 
   bool isCourseDay(DateTime day) => _courseDates.contains(dayOf(day));
 
