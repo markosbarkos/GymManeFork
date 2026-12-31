@@ -1520,7 +1520,7 @@ class SettingsScreen extends StatelessWidget {
                       label: photo == null ? t.bgPhotoPick : t.bgPhotoChange,
                       icon: PhosphorIconsRegular.image,
                       onTap: () async {
-                        await _pickBackground();
+                        await _pickBackground(context);
                         if (sheet.mounted) setSheet(() {});
                       },
                     ),
@@ -1553,11 +1553,14 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _pickBackground() async {
+  Future<void> _pickBackground(BuildContext context) async {
     try {
       final result = await FilePicker.platform.pickFiles(type: FileType.image);
       final path = result?.files.single.path;
-      if (path != null) await fit.setBgPhoto(path);
+      if (path == null) return;
+      final before = fit.bgPhoto;
+      await fit.setBgPhoto(path);
+      if (fit.bgPhoto == before && context.mounted) showSaveTrouble(context);
     } catch (_) {}
   }
 
