@@ -260,7 +260,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   int _rungOf(CourseStep s, CourseSlot slot) => math.min(s.rungOf(slot) + s.lapOf(slot), courseTop(_gentle));
 
-  List<String> _rungIds(CourseStep s, CourseSlot slot) => kCourseLadder[slot]![_rungOf(s, slot)];
+  List<String> _ladderAt(CourseSlot slot, int level) => kCourseLadder[slot]![math.min(level, courseTop(_gentle))];
+
+  List<String> _rungIds(CourseStep s, CourseSlot slot) => _ladderAt(slot, s.rungOf(slot) + s.lapOf(slot));
 
   int _lapOf(CourseStep s, CourseSlot slot) => s.rungOf(slot) + s.lapOf(slot) - _rungOf(s, slot);
 
@@ -451,7 +453,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     if (c.liked.isEmpty || _lapOf(s, slot) > 0 || !_mains[slot]!.contains(base.id)) return null;
     for (final MapEntry(:key, :value) in c.liked.entries.toList().reversed) {
       final at = c.likedAt[key] ?? 0;
-      if (at < 1 || key == base.id || key == value || !_rungIds(c.stepAt(at), slot).contains(key)) continue;
+      if (at < 1 || key == base.id || key == value || !_ladderAt(slot, c.levelOf(at, slot)).contains(key)) continue;
       if (exerciseById(value) case final e? when _mayLike(e, base, s, again: true)) return e;
     }
     return null;
@@ -773,7 +775,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   Exercise? _twin(CourseStep s, CourseSlot slot, Exercise? main) {
     final c = course!, other = exerciseById(kCourseTwins[main?.id] ?? '');
     if (s.part > 0 || s.at < kTwinsFrom || main == null || other == null || (c.count + slot.index).isEven) return null;
-    if (s.fresh == slot || !c.learned.contains(main.id) || s.fresh != null && !c.learned.contains(other.id)) return null;
+    final begins = s.kind == CourseKind.longer || s.kind == CourseKind.shorter;
+    if (s.fresh == slot || !c.learned.contains(main.id) || !begins && !c.learned.contains(other.id)) return null;
     if (_wanted(main, s, const {}).id != main.id || (c.skips[other.id] ?? 0) > 1) return null;
     return _canHere(other) && _suits(other, s) ? other : null;
   }

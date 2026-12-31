@@ -660,11 +660,16 @@ void main() {
 
         expect(all(3).intersection({'frog-pump', 'dead-bug'}), isEmpty);
         expect(all(6), containsAll(['glute-bridge', 'frog-pump', 'knee-plank', 'dead-bug']), reason: '$age, $bmi');
-        expect(all(14), containsAll(['6YUfHPL', 'bodyweight-sumo-squat']));
+        expect(all(13), containsAll(['6YUfHPL', 'bodyweight-sumo-squat']));
         _at(12);
         for (var k = 0; k < 4; k++) {
           fit.course!.count = k;
           expect(_today().map((m) => m.ex.id), contains('6YUfHPL'), reason: 'the new move of the step is there');
+        }
+        _at(7);
+        for (var k = 0; k < 2; k++) {
+          fit.course!.count = k;
+          expect(_today().map((m) => m.ex.id), contains('glute-bridge'), reason: 'one more set is no day for a first time');
         }
         for (var step = 5; step <= 20; step++) {
           _at(step);
