@@ -1055,6 +1055,34 @@ void main() {
       expect(rig.folder.listSync(), hasLength(2), reason: 'new steps are saved');
     });
 
+    test('QA-215 a copy after a workout that was refused or cut off is made at the next look', () async {
+      b.setMode(AutoBackupMode.workout);
+      b.init();
+      fit.completeOnboarding();
+      await rig.settle();
+      expect(b.due, isFalse);
+      var broken = true;
+      rig.slow = (method, _) async {
+        if (method == 'write' && broken) throw PlatformException(code: 'full');
+      };
+      fit.sessions.add(workout(5));
+      fit.setStepsGoal(9000);
+      expect(b.due, isTrue, reason: 'the app may be closed before the copy starts');
+      b.onLeave();
+      await rig.settle(100);
+      expect((rig.folder.listSync().length, b.failed, b.due), (0, true, true));
+      broken = false;
+      b.init();
+      expect(b.due, isTrue, reason: 'also after a restart');
+      b.onLeave();
+      await rig.settle(100);
+      expect((rig.folder.listSync().length, b.failed, b.due), (1, false, false));
+      fit.setStepsGoal(9500);
+      b.onLeave();
+      await rig.settle(100);
+      expect(rig.folder.listSync(), hasLength(1), reason: 'only a workout asks for a copy');
+    });
+
     test('QA-108 the weekly backup goes on after the clock was ahead', () {
       b.setMode(AutoBackupMode.weekly);
       b.lastAt = DateTime.now().add(const Duration(days: 300));

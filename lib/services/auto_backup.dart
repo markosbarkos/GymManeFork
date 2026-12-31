@@ -38,6 +38,7 @@ class AutoBackup extends ChangeNotifier {
   int _lastCrc = 0;
   int _emptiedAt = 0;
   bool failed = false;
+  bool _owed = false;
   bool running = false;
   int _seenSessions = -1;
   String device = '';
@@ -108,6 +109,7 @@ class AutoBackup extends ChangeNotifier {
     _saveLedger();
     if (!fit.onboarded || keepsInSync) _pulled.clear();
     _lastCrc = 0;
+    _owed = false;
     _save();
     if (keepsInSync) unawaited(syncNow());
   }
@@ -165,6 +167,7 @@ class AutoBackup extends ChangeNotifier {
       _lastCrc = (j['crc'] as num?)?.toInt() ?? 0;
       _emptiedAt = (j['emptied'] as num?)?.toInt() ?? 0;
       failed = j['failed'] as bool? ?? false;
+      _owed = j['owed'] == true;
       device = j['device'] as String? ?? '';
       ((j['pulled'] as Map?) ?? const {}).forEach((k, v) {
         if (k is String && v is num) _pulled[k] = v.toInt();
@@ -194,6 +197,7 @@ class AutoBackup extends ChangeNotifier {
           'crc': _lastCrc,
           if (_emptiedAt > 0) 'emptied': _emptiedAt,
           if (failed) 'failed': true,
+          if (_owed) 'owed': true,
           'device': device,
           'pulled': _pulled,
           if (_open.isNotEmpty) 'open': [..._open],
@@ -262,6 +266,8 @@ class AutoBackup extends ChangeNotifier {
       return;
     }
     if (!grew || mode != AutoBackupMode.workout) return;
+    _owed = true;
+    _save();
     _afterWorkout?.cancel();
     _afterWorkout = Timer(const Duration(seconds: 3), () => unawaited(run()));
   }
@@ -271,7 +277,8 @@ class AutoBackup extends ChangeNotifier {
     final last = lastAt;
     final now = DateTime.now();
     return switch (mode) {
-      AutoBackupMode.off || AutoBackupMode.workout || AutoBackupMode.sync => false,
+      AutoBackupMode.off || AutoBackupMode.sync => false,
+      AutoBackupMode.workout => _owed,
       AutoBackupMode.daily => last == null || DateTime(last.year, last.month, last.day) != DateTime(now.year, now.month, now.day),
       AutoBackupMode.weekly => last == null || last.isAfter(now) || now.difference(last) >= const Duration(days: 7),
     };
@@ -310,6 +317,7 @@ class AutoBackup extends ChangeNotifier {
     }
     running = false;
     failed = !ok;
+    if (ok && !_moved) _owed = false;
     _save();
     return ok;
   }
