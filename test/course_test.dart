@@ -173,7 +173,7 @@ void main() {
         for (var i = 0; i < 80; i++) {
           c.finish(result(answer: f), pace: 1, now: _noon);
           for (final n in [c.step, c.step + 7, c.step + 90]) {
-            expect(c.restAt(n), inInclusiveRange(60, 120));
+            expect(c.restAt(n), inInclusiveRange(30, 120));
             for (final slot in CourseSlot.values) {
               expect(c.secondsAt(n, slot), inInclusiveRange(10, 60));
             }
@@ -441,9 +441,9 @@ void main() {
       fit.guideSkip();
       expect((fit.guide!.phase, fit.guide!.counted), (Phase.work, true));
       fit.guideSkip();
-      expect((fit.guide!.phase, fit.guide!.seconds), (Phase.rest, 75));
-      tick(75);
-      expect((fit.guide!.phase, fit.guide!.left), (Phase.again, 10));
+      expect((fit.guide!.phase, fit.guide!.seconds), (Phase.rest, 15));
+      tick(15);
+      expect((fit.guide!.phase, fit.guide!.left), (Phase.again, 5));
       fit.guideWait(30);
       expect((fit.guide!.phase, fit.guide!.seconds), (Phase.rest, 30));
       tick(30);
@@ -657,7 +657,7 @@ void main() {
       fit.finishSetup();
       fit.course!.step = 47;
       final long = fit.secondsFor(fit.coursePlan().exercises);
-      expect(long, greaterThan(1500));
+      expect(long, greaterThan(1200));
       fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) const [(from: 600, to: 620)]]));
       final short = fit.coursePlan();
       expect(fit.secondsFor(short.exercises), lessThanOrEqualTo(1200));
@@ -771,7 +771,7 @@ void main() {
       final c = fit.course!;
       expect((c.easeAt(kPartSteps), c.easeAt(kPartSteps + 1)), (-2, -1.5));
       final first = fit.courseToday().first;
-      expect((first.sets, first.seconds, first.rest), (1, 17, 90));
+      expect((first.sets, first.seconds, first.rest), (1, 17, 35));
       c
         ..step = 95
         ..best = 95
@@ -1302,7 +1302,8 @@ void main() {
               expect(canDoWith(m.ex, items, spot), isTrue, reason: '$spot $n ${m.ex.name}');
               expect(m.sets, inInclusiveRange(1, 5));
               expect(m.seconds, inInclusiveRange(10, 60));
-              expect(m.rest, inInclusiveRange(60, 120));
+              expect(m.rest, inInclusiveRange(15, 90));
+              expect(m.rest % 5, 0);
             }
           }
         }

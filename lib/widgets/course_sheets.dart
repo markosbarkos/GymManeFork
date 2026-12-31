@@ -211,7 +211,7 @@ class _CourseListState extends State<_CourseList> {
         ),
       if (moves.isNotEmpty) ...[
         const SizedBox(height: 10),
-        Text(breakLine([for (final m in moves) m.rest]),
+        Text(breakLine(fit.courseBreaks(moves)),
             style: AppTheme.f(13.5, weight: FontWeight.w600, color: gc.textSecondary)),
       ],
     ]);

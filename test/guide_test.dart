@@ -17,6 +17,7 @@ import 'package:gymmane/widgets/guide_art.dart';
 import 'package:gymmane/widgets/guide_kit.dart';
 
 const fly = 'yz9nUhF';
+const press = 'SpYC0Kp';
 const push = 'I4hDWkc';
 const plank = 'side-plank-hold';
 const rope = 'jump-rope';
@@ -148,9 +149,9 @@ void main() {
     expect((title(), line()), ('Dumbbell Fly', 'Set 1 of 3'));
     tick(40);
     expect((title(), line()), ('Rest', 'Next: set 2 of 3'));
-    tick(60 + 40 + 60 + 40);
+    tick(45 + 40 + 45 + 40);
     expect((title(), line()), ('Rest', 'Next: Side Plank'));
-    tick(60);
+    tick(45);
     expect((title(), line()), ('Side Plank', 'Set 1 of 3 · Left side'));
     tick(30);
     expect((title(), line()), ('Switch sides', 'Right side next'));
@@ -169,7 +170,8 @@ void main() {
       return seconds;
     }
 
-    expect(restAfter(fly), 60);
+    expect(restAfter(fly), 45);
+    expect(restAfter(press), 60);
     expect(restAfter(push), 45);
     expect(restAfter(rope), 30);
     fit.setRestSeconds(75);
@@ -344,7 +346,7 @@ void main() {
     fit.routines.add(r);
     fit.startRoutine(r);
     expect([for (final st in fit.session!.exercises.first.sets) (st.work, st.weight)], [(48, 10), (32, 12), (32, 8)]);
-    tick(5 + 48 + 60 + 32);
+    tick(5 + 48 + 45 + 32);
     expect(here(), 'ready 0.2.0');
     tick(5 + 32);
     expect([for (final st in fit.sessions.single.exercises.single.sets) st.reps], [12, 8, 8]);
@@ -363,7 +365,7 @@ void main() {
 
   test('an app that was closed comes back waiting at the same second', () {
     begin([fly, push]);
-    tick(5 + 40 + 60 + 11);
+    tick(5 + 40 + 45 + 11);
     final saved = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
     fit.saveAndExit();
     at = at.add(const Duration(minutes: 40));
@@ -499,7 +501,7 @@ void main() {
     expect(heard, ['Next: Dumbbell Fly, 40 seconds, 6 kg.']);
     heard.clear();
     tick(5 + 40);
-    expect(heard, ['3', '2', '1', "Let's go!", 'Rest 1 minute. Next: Dumbbell Fly, 40 seconds, 6 kg.']);
+    expect(heard, ['3', '2', '1', "Let's go!", 'Rest 45 seconds. Next: Dumbbell Fly, 40 seconds, 6 kg.']);
     heard.clear();
     fit.guideJump(1);
     tick(5 + 30);

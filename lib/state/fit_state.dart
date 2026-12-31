@@ -40,6 +40,7 @@ import '../models/sleep_night.dart';
 import '../models/workout.dart';
 import '../services/alarm_store.dart';
 import '../services/beeper.dart';
+import '../services/breaks.dart';
 import '../services/device_kind.dart';
 import '../services/exercise_match.dart';
 import '../services/feats.dart';

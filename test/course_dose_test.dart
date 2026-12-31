@@ -8,6 +8,7 @@ import 'package:gymmane/catalog/short_steps.dart';
 import 'package:gymmane/catalog/turns.dart';
 import 'package:gymmane/models/exercise.dart';
 import 'package:gymmane/models/free_week.dart';
+import 'package:gymmane/models/guide.dart';
 import 'package:gymmane/models/live_session.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/state/fit_state.dart';
@@ -42,6 +43,11 @@ void _begin({String spot = 'gym', Set<String>? items, int age = 30, int level = 
   fit.gear[spot] = {...?(items ?? kSpotStart[spot]?.toSet())};
   fit.finishSetup();
   fit.course!.step = 27;
+}
+
+int _plain(WorkoutSession plan) {
+  final work = plan.exercises.fold(0, (n, e) => n + fit.setSeconds(e.id, e.sets.single) * fit.sidesOf(e));
+  return kReadySeconds + work + 15 + 15 + 20 + 20;
 }
 
 CourseMove _move(String id, {int seconds = 40, double share = 1}) {
@@ -666,10 +672,10 @@ void main() {
       _begin(spot: 'home');
       fit.course!.step = 1;
       final plan = fit.coursePlan();
-      expect(fit.courseSecondsOf(plan), fit.secondsFor(plan.exercises) - 5 + 5 * 20 + 4 * 10);
+      expect(fit.courseSecondsOf(plan), _plain(plan) - 5 + 5 * 20 + 4 * 5);
       expect(fit.minutesOf(plan), (fit.courseSecondsOf(plan) / 60).round());
       fit.course!.learned.addAll([for (final e in plan.exercises) e.id]);
-      expect(fit.courseSecondsOf(plan), fit.secondsFor(plan.exercises) + 4 * 10);
+      expect(fit.courseSecondsOf(plan), _plain(plan) + 4 * 5);
     });
 
     test('fit into short free times, with three moves or more', () {
@@ -1480,9 +1486,9 @@ void main() {
           c.learned.add(m.ex.id);
         }
         all.add({for (final m in fit.courseToday()) if (m.ex.id != 'one-leg-stand' && m.ex.id != 'heel-to-toe-walk') m.slot});
-        expect(moves.map((m) => m.sets), everyElement(1));
-        expect(moves.map((m) => m.rest), everyElement(45));
-        expect(fit.courseRests(step), {45}, reason: '$spot $age $step');
+        expect(moves.map((m) => m.sets), everyElement(lessThanOrEqualTo(2)));
+        expect(moves.map((m) => m.rest), everyElement(lessThanOrEqualTo(45)));
+        expect(fit.courseRests(step), everyElement(lessThanOrEqualTo(45)), reason: '$spot $age $step');
         expect(fit.courseSecondsOf(fit.coursePlan()), lessThanOrEqualTo(400), reason: '$spot $age $step');
       }
       for (var i = 1; i < all.length; i++) {
@@ -1686,7 +1692,7 @@ void main() {
             final work = [for (final e in s.exercises) if (e.sets.any((st) => st.counts)) e];
             final steady = work.where((e) => kCourseBalance.contains(e.id)).firstOrNull;
             final few = steady != null && work.length == 3;
-            if (step == 45 && minutes < 7) expect(few, turn == 1, reason: 'pull, hips and balance');
+            if (step == 45 && minutes < 6) expect(few, turn == 1, reason: 'pull, hips and balance');
             if (leave != 'nothing' && !few) continue;
             final passed = switch (leave) { 'balance' => steady, 'main' => work.first, _ => null };
             for (final e in s.exercises) {

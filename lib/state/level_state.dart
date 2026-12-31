@@ -114,8 +114,12 @@ mixin LevelState on FitCore, ToolsState, LibraryState, SettingsState {
 
   int autoRest(String id) {
     if (kStretchIds.contains(id)) return 10;
-    if (takesWeight(id) || isCardio(id)) return 60;
-    return moveKind(id) == MoveKind.reps ? 45 : 30;
+    if (isCardio(id)) return 60;
+    final ex = exerciseById(id), own = ownHardness(id), reps = ownReps[id];
+    if (takesWeight(id)) return ex == null || isBigLift(ex) ? kBreakLift : kBreakSmallLift;
+    final usual = moveKind(id) == MoveKind.reps ? 45 : 30;
+    if (own == null) return usual;
+    return math.min(usual, inFives(bodyBreak(own, reps == null ? secondsOf(id) : reps * paceOf(id))));
   }
 
   int restFor(String id) => exerciseRest[id] ?? (isCardio(id) ? 0 : (restSeconds > 0 ? restSeconds : autoRest(id)));
