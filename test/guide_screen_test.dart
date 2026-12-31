@@ -230,6 +230,20 @@ void main() {
     expect(fit.guide!.phase, Phase.rest);
     await close(tester);
   });
+  testWidgets('QA-169c with calm motion the weight opens and closes at once, without an error', (tester) async {
+    await open(tester);
+    fit.setCalmMotion(true);
+    run([fly]);
+    await show(tester);
+    final chip = find.byIcon(PhosphorIconsFill.barbell);
+    final shut = tester.getSize(find.ancestor(of: chip, matching: find.byType(DecoratedBox)).first).width;
+    await tap(tester, chip);
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.ancestor(of: chip, matching: find.byType(DecoratedBox)).first).width, greaterThan(shut + 60));
+    await tap(tester, chip);
+    expect(tester.takeException(), isNull);
+    await close(tester);
+  });
   testWidgets('QA-078 a second quick tap on Start or on the last Continue does nothing on the next page', (tester) async {
     await open(tester, size: const Size(412, 892), sets: true);
     Future<void> twiceAt(Finder what) async {

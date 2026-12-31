@@ -318,7 +318,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
       child: DecoratedBox(
         decoration: BoxDecoration(color: gc.text.withValues(alpha: fit.dark ? 0.09 : 0.07), borderRadius: BorderRadius.circular(22)),
         child: AnimatedSize(
-          duration: Duration(milliseconds: fit.calmMotion ? 0 : 180),
+          duration: Duration(milliseconds: fit.calmMotion ? 1 : 180),
           curve: Curves.easeOutCubic,
           alignment: AlignmentDirectional.centerStart,
           child: Row(mainAxisSize: MainAxisSize.min, children: [

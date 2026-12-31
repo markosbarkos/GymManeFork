@@ -124,7 +124,7 @@ class _CourseListState extends State<_CourseList> {
           final swap = _swap;
           return AppSheet(children: [
             AnimatedSize(
-              duration: Duration(milliseconds: fit.calmMotion ? 0 : 240),
+              duration: Duration(milliseconds: fit.calmMotion ? 1 : 240),
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               child: swap == null ? _list(context) : _options(context, swap),
