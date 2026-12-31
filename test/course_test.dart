@@ -1286,6 +1286,14 @@ void main() {
     sleep(0, 3);
     expect((fit.readyToday!.score!.call, fit.courseDay), (ReadyCall.rest, CourseDay.easy));
     expect(fit.today.kind, TodayKind.easy);
+    for (final id in ['I4hDWkc', 'plank-hold']) {
+      fit.sessions.add(LoggedSession(DateTime.now(), 1, [LoggedExercise(id, id, 'chest', [LoggedSet(10, 0)])]));
+      fit.notifyListeners();
+      expect((fit.today.kind, fit.today.logged!.exercises.single.id), (TodayKind.done, id),
+          reason: 'QA-168 an own workout on an easy day is done for today, the last one opens');
+    }
+    fit.sessions.clear();
+    fit.notifyListeners();
     fit.courseYes(CourseSay.normal);
     expect((fit.courseDay, fit.today.kind), (CourseDay.ready, TodayKind.course), reason: 'you decide');
     expect(fit.courseMoves().map((m) => m.sets), everyElement(2));
