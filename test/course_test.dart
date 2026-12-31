@@ -1133,7 +1133,9 @@ void main() {
       walk();
       final data = jsonDecode(jsonEncode(fit.toJson())) as Map<String, dynamic>;
       final was = shiftDays(todayDate(), -1);
-      (((data['course'] as Map)['open'] as Map)['cr'] as Map)['d'] = was.toIso8601String();
+      final open = (data['course'] as Map)['open'] as Map;
+      (open['cr'] as Map)['d'] = was.toIso8601String();
+      open['ld'] = atClock(was, 20, 0).toIso8601String();
       ((data['sessions'] as List).single as Map)['d'] = atClock(was, 20, 0).toIso8601String();
       fit.resetAllData();
       fit.loadFromStore(data);

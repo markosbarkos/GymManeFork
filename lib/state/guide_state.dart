@@ -4,6 +4,7 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
   static const _asleepMs = 10000;
   static const _awayMs = 600000;
   static const _againMs = 2000;
+  static const _apart = Duration(hours: 1);
 
   Timer? _guideTimer;
   int _guideShown = -1;
@@ -167,8 +168,11 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     if (!guide!.running || !guiding) return;
     final raw = guide!.rawLeftMs;
     _guideTimer = Timer(Duration(milliseconds: raw > 0 ? (raw - 1) % 1000 + 1 : 1000 - -raw % 1000), () {
-      guideTick();
-      _watchGuide();
+      try {
+        guideTick();
+      } finally {
+        _watchGuide();
+      }
     });
   }
 
@@ -208,6 +212,10 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
       return;
     }
     final raw = g.rawLeftMs;
+    if (raw > g.seconds * 1000) {
+      _clockWentBack(g, raw);
+      return;
+    }
     if (raw <= 0 && _keepsOn(g)) {
       final extra = -raw ~/ 1000;
       if (_guideShown == -extra) return;
@@ -263,6 +271,13 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
     }
   }
 
+  void _clockWentBack(GuideClock g, int raw) {
+    final left = _guideShown.clamp(1, g.seconds);
+    _dropSleep(left * 1000 - raw);
+    g.again(left);
+    notifyListeners();
+  }
+
   void _dropSleep(int ms) {
     final since = _runningSince;
     if (since != null) _runningSince = since.add(Duration(milliseconds: ms));
@@ -280,10 +295,13 @@ mixin GuideState on FitCore, ToolsState, SettingsState, LibraryState, PlacesStat
   }
 
   void _clockSet(SessionSet st, GuideClock g, {bool whole = false}) {
-    final ends = g.endsAt, now = guideNow();
-    final to = whole && !g.counted && ends != null && ends.isBefore(now) ? ends : now;
-    final from = to.subtract(Duration(milliseconds: g.goneMs));
-    st.span = (from: g.side > 0 ? st.span?.from ?? from : from, to: to);
+    final ends = g.endsAt, now = guideNow(), before = g.side > 0 ? st.span : null;
+    final gone = Duration(milliseconds: g.goneMs), last = before?.to ?? session!.lastDoneAt;
+    final to = !g.running && last != null && now.difference(last) > _apart
+        ? last.add(gone)
+        : (whole && !g.counted && ends != null && ends.isBefore(now) ? ends : now);
+    final from = to.subtract(gone);
+    st.span = (from: before != null && from.difference(before.to) < _apart ? before.from : from, to: to);
   }
 
   void _closeSide({required bool whole, int? did}) {

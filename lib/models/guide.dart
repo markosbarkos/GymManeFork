@@ -70,6 +70,12 @@ class GuideClock {
     if (was) start();
   }
 
+  void again(int seconds) {
+    _left = seconds * 1000;
+    _endsAt = null;
+    start();
+  }
+
   void stretch(int by) {
     final was = running;
     stop();

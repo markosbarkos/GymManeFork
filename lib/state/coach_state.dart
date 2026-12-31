@@ -42,23 +42,27 @@ mixin CoachState on FitCore, ToolsState, LibraryState, SettingsState, PlacesStat
     final j = raw is Map ? raw : const {};
     _sexPicked = j['sex'] == true;
     freeWeek = FreeWeek.fromJson(j['free']);
-    final kept = j['gear'] is Map ? j['gear'] as Map : const {};
-    _gearBefore.clear();
     _placesBefore.clear();
     gear
       ..clear()
-      ..addAll({
-        for (final s in kSpots)
-          if (kept[s] case final List list) s: {...list.whereType<String>().where(kItems.contains)},
-      });
+      ..addAll(_itemsFrom(j['gear']));
+    _gearBefore
+      ..clear()
+      ..addAll(_itemsFrom(j['had'])..removeWhere((spot, _) => gear.containsKey(spot)));
   }
 
-  Map<String, dynamic>? coachJson() => freeWeek.isEmpty && gear.isEmpty && !_sexPicked
+  static Map<String, Set<String>> _itemsFrom(Object? raw) => {
+        for (final s in kSpots)
+          if ((raw is Map ? raw[s] : null) case final List list) s: {...list.whereType<String>().where(kItems.contains)},
+      };
+
+  Map<String, dynamic>? coachJson() => freeWeek.isEmpty && gear.isEmpty && _gearBefore.isEmpty && !_sexPicked
       ? null
       : {
           if (_sexPicked) 'sex': true,
           if (!freeWeek.isEmpty) 'free': freeWeek.toJson(),
           if (gear.isNotEmpty) 'gear': {for (final s in spots) s: [...gear[s]!]},
+          if (_gearBefore.isNotEmpty) 'had': {for (final e in _gearBefore.entries) e.key: [...e.value]},
         };
 
   void setFreeWeek(FreeWeek week) {

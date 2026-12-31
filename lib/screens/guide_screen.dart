@@ -40,6 +40,7 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
   GuideClock? _weighing;
   GuideClock? _seen = fit.guide;
   Timer? _fresh, _skipped, _wentBack;
+  bool _calm = false;
 
   @override
   void initState() {
@@ -47,7 +48,13 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
     _fresh = Timer(_doubleTap, () {});
     _ticker = createTicker((_) => _beat.value++);
     fit.addListener(_follow);
-    if (_moves) _ticker.start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _calm = MediaQuery.disableAnimationsOf(context);
+    _run();
   }
 
   bool get _moves {
@@ -55,10 +62,8 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
     if (g == null || !g.running) return false;
     if (!g.counted) return true;
     final ex = e == null ? null : fit.exerciseById(e.id);
-    return ex != null && ex.art.isNotEmpty && !fit.calmMotion && !_systemCalm && !fit.hasCustomMedia(ex.id);
+    return ex != null && ex.art.isNotEmpty && !fit.calmMotion && !_calm && !fit.hasCustomMedia(ex.id);
   }
-
-  bool get _systemCalm => WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
 
   @override
   void dispose() {
@@ -81,6 +86,10 @@ class _GuideScreenState extends State<GuideScreen> with SingleTickerProviderStat
       _skipped?.cancel();
       _skipped = Timer(_quickTap, () {});
     }
+    _run();
+  }
+
+  void _run() {
     final run = _moves;
     if (run == _ticker.isActive) return;
     if (run) {
