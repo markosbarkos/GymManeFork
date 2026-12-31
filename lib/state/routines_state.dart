@@ -1178,6 +1178,10 @@ mixin RoutinesState on FitCore, LibraryState {
     notifyListeners();
   }
 
+  void makeRoutine() {
+    if (route != 'routine-edit') openRoutine(createRoutine());
+  }
+
   void openRoutine(String id) {
     activeRoutineId = id;
     pushRoute('routine-edit');

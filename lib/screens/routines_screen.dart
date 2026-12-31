@@ -118,7 +118,7 @@ class RoutinesScreen extends StatelessWidget {
         const SizedBox(height: 10),
       ],
       _folders(context, fit.routinesInGroup(''), adds: [
-        _add(gc, PhosphorIconsRegular.plus, t.makeOne, () => fit.openRoutine(fit.createRoutine())),
+        _add(gc, PhosphorIconsRegular.plus, t.makeOne, fit.makeRoutine),
         if (fit.aiOn) _add(gc, PhosphorIconsRegular.sparkle, t.makeOneAi, fit.goAiPlan),
       ]),
       if (fit.archivedRoutines.isNotEmpty) ...[
@@ -939,7 +939,7 @@ class RoutinesScreen extends StatelessWidget {
       ...fit.routinesInGroup(''),
     ];
     if (routines.isEmpty) {
-      fit.openRoutine(fit.createRoutine());
+      fit.makeRoutine();
       return;
     }
     showAppSheet<void>(

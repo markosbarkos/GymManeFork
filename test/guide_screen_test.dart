@@ -10,6 +10,7 @@ import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/figure_view.dart';
 import 'package:gymmane/widgets/guide_art.dart';
 import 'package:gymmane/widgets/guide_kit.dart';
+import 'package:gymmane/widgets/look_kit.dart';
 import 'package:gymmane/widgets/ui_kit.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
@@ -217,6 +218,28 @@ void main() {
     expect((fit.isSessionComplete, fit.sessions.length), (true, 1), reason: 'the end is still there to look at');
     await tap(tester, find.text(titleCase(t.done)));
     expect((fit.session, fit.sessions.length), (null, 1));
+    await close(tester);
+  });
+
+  testWidgets('QA-079c two quick taps on an exercise or on "Make one" do it once', (tester) async {
+    await open(tester, size: const Size(412, 892));
+    await show(tester);
+    fit.openExercise(push);
+    await tester.pump(const Duration(milliseconds: 80));
+    final play = find.byWidgetPredicate((w) => w is DockKey && w.label == t.startNow);
+    await tester.tapAt(tester.getCenter(play));
+    await wait(tester, 0.6);
+    expect((fit.session, fit.route), (null, 'exercise-detail'), reason: 'the second tap on the row starts nothing');
+    await tap(tester, play);
+    expect((fit.isSessionActive, fit.route), (true, 'session'));
+    fit.discardSession();
+    fit.goRoutines();
+    await wait(tester, 1);
+    final make = tester.getCenter(find.text(t.makeOne));
+    await tester.tapAt(make);
+    await tester.tapAt(make);
+    await wait(tester, 0.6);
+    expect((fit.routines.length, fit.route), (1, 'routine-edit'));
     await close(tester);
   });
 
