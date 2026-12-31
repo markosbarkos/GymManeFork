@@ -492,6 +492,8 @@ void main() {
       ..toggleSpot('gym')
       ..pushRoute('setup/free');
     await show(tester, const Size(384, 832));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
     for (var d = 1; d <= 7; d++) {
       final key = tester.getSemantics(find.bySemanticsLabel(t.weekday(d)).first).rect;
       expect(key.width, greaterThanOrEqualTo(44), reason: t.weekday(d));
