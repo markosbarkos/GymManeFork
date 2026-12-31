@@ -72,29 +72,38 @@ class SessionScreen extends StatelessWidget {
   }
 
   Widget _howWasIt(BuildContext context, GymColors gc) => LookCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          CardHead(t.courseWorkout, line: t.allMovesDone),
-          if (_feats(context) case final feats when feats.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-              child: Wrap(spacing: 8, runSpacing: 8, children: [for (final chip in feats) _chip(gc, chip)]),
-            ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(t.howWasIt, style: AppTheme.f(40, weight: FontWeight.w900, color: gc.text, height: 1.1)),
+        child: CustomScrollView(physics: const ClampingScrollPhysics(), slivers: [
+          SliverToBoxAdapter(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              CardHead(t.courseWorkout, line: t.allMovesDone),
+              if (_feats(context) case final feats when feats.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+                  child: Wrap(spacing: 8, runSpacing: 8, children: [for (final chip in feats) _chip(gc, chip)]),
+                ),
+            ]),
+          ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(t.howWasIt, style: AppTheme.f(40, weight: FontWeight.w900, color: gc.text, height: 1.1)),
+                    ),
+                  ),
                 ),
               ),
-            ),
+              for (final (i, (label, felt)) in [(t.wasEasy, 1), (t.wasRight, 0), (t.wasHard, -1)].indexed) ...[
+                if (i > 0) const SizedBox(height: 8),
+                BigChoice(label, onTap: () => _answer(context, gc, felt)),
+              ],
+            ]),
           ),
-          for (final (i, (label, felt)) in [(t.wasEasy, 1), (t.wasRight, 0), (t.wasHard, -1)].indexed) ...[
-            if (i > 0) const SizedBox(height: 8),
-            BigChoice(label, onTap: () => _answer(context, gc, felt)),
-          ],
         ]),
       );
 
