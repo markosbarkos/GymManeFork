@@ -690,8 +690,12 @@ class MealPlan {
 
   List<FoodEntry> itemsOf(Meal meal) => [for (final e in items) if (e.meal == meal) e];
 
-  MealPlan copyWith({String? name, List<FoodEntry>? items, int? color}) =>
-      MealPlan(id: id, name: name ?? this.name, items: items ?? this.items, color: color ?? this.color, guides: guides);
+  MealPlan copyWith({String? name, List<FoodEntry>? items, int? color, Map<String, List<String>>? guides}) => MealPlan(
+      id: id,
+      name: name ?? this.name,
+      items: items ?? this.items,
+      color: color ?? this.color,
+      guides: guides ?? this.guides);
 
   Map<String, dynamic> toJson() => {
         'id': id,

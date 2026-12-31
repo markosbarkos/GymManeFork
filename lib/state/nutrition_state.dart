@@ -555,7 +555,16 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     for (var k = 0; k < mealPlans.length; k++) {
       final p = mealPlans[k];
       if (!p.items.any((e) => e.meal == m)) continue;
-      mealPlans[k] = p.copyWith(items: [for (final e in p.items) e.meal == m ? e.copyWith(meal: into) : e]);
+      final steps = p.guides[m.id];
+      mealPlans[k] = p.copyWith(
+        items: [for (final e in p.items) e.meal == m ? e.copyWith(meal: into) : e],
+        guides: steps == null
+            ? null
+            : {
+                for (final g in p.guides.entries) if (g.key != m.id) g.key: g.value,
+                into.id: [...?p.guides[into.id], ...steps],
+              },
+      );
     }
     _persist();
     notifyListeners();
@@ -869,7 +878,10 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     notifyListeners();
   }
 
-  List<FoodItem> get favoriteFoodItems => [for (final id in favoriteFoods) ?foodById(id)];
+  List<FoodItem> get favoriteFoodItems => [
+        for (final id in favoriteFoods)
+          if (!archivedFoods.contains(id)) ?foodById(id),
+      ];
 
   Recipe dishRecipe(ReadyDish d) => Recipe(
         id: '$kDishPrefix${d.id}',
@@ -1250,7 +1262,6 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
 
   void setFoodArchived(String id, bool on) {
     if (on ? !archivedFoods.add(id) : !archivedFoods.remove(id)) return;
-    if (on) favoriteFoods.remove(id);
     if (archivedFoods.isEmpty) showArchivedFoods = false;
     _dropCaches();
     _persist();
@@ -1462,6 +1473,7 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
           {
             'n': p.name,
             'days': planDays(p.id),
+            if (p.guides.isNotEmpty) 'st': p.guides,
             'i': [for (final e in p.items) e.toJson()..remove('id')..remove('at')],
           },
       ],
@@ -1518,12 +1530,19 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
           water: e.water,
         ));
       }
+      final steps = p['st'];
       final label = p['n'], name = label is String ? label.trim() : '';
       final plan = MealPlan(
         id: _newId('mp'),
         name: name.isEmpty ? t.mealPlanDefault(mealPlans.length + 1) : name,
         color: mealPlans.length,
         items: items,
+        guides: {
+          if (steps is Map)
+            for (final e in steps.entries)
+              if (e.value case final List raw)
+                if (cleanSteps(raw) case final clean when clean.isNotEmpty) mapped['${e.key}']?.id ?? '${e.key}': clean,
+        },
       );
       mealPlans.add(plan);
       for (final d in list(p['days'])) {

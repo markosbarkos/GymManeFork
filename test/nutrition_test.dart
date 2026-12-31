@@ -1411,6 +1411,47 @@ void main() {
     });
   });
 
+  test('QA-089n a favourite that was archived is a favourite again after undo', () {
+    final cake = fit.saveFood(name: 'Cake', macros: const Macros(kcal: 300));
+    fit.toggleFavoriteFood('${kLibraryPrefix}banana');
+    fit.toggleFavoriteFood(cake.id);
+    fit.toggleFavoriteFood('${kLibraryPrefix}egg');
+    final before = [for (final f in fit.favoriteFoodItems) f.id];
+    fit.setFoodArchived(cake.id, true);
+    expect([for (final f in fit.favoriteFoodItems) f.id], isNot(contains(cake.id)));
+    restart();
+    fit.setFoodArchived(cake.id, false);
+    expect([for (final f in fit.favoriteFoodItems) f.id], before);
+  });
+
+  test('QA-089o the steps of a plan stay when its meal is removed or the plan is shared', () {
+    final pre = fit.addMealSlot('Late bite')!;
+    final plan = fit.saveMealPlan(
+        MealPlan(id: '', name: 'Day', items: [
+          fit.entryFor(lib('Banana'), meal: Meal.lunch),
+          fit.entryFor(lib('Rice'), meal: pre.meal),
+        ], guides: {
+          'lunch': const ['Peel.'],
+          pre.meal.id: const ['Boil.'],
+        }),
+        const {1});
+    final shared = fit.exportMealPlansJson([plan]);
+    fit.moveMealSlot(pre.meal, -1);
+    fit.moveMealSlot(pre.meal, -1);
+    fit.removeMealSlot(pre.meal);
+    final into = fit.mealPlans.single.items.last.meal;
+    expect(into, Meal.lunch);
+    expect(fit.mealPlans.single.guides, {'lunch': ['Peel.', 'Boil.']});
+    fit.deleteMealPlan(plan.id);
+    fit.importMealPlans(shared);
+    final late = fit.mealSlots.firstWhere((s) => s.name == 'Late bite').meal;
+    expect(fit.mealPlans.single.guides, {'lunch': ['Peel.'], late.id: ['Boil.']});
+    restart();
+    expect(fit.mealPlans.single.guides[late.id], ['Boil.']);
+    fit.importMealPlans('{"kind":"gymmane-meal-plans","plans":[{"n":"A","st":["x"],"i":[{"n":"Rice","ml":"lunch"}]}]}');
+    expect(fit.mealPlans.last.guides, isEmpty);
+  });
+
   group('QA-089 the shake of the card', () {
     test('delete the food behind it and the next shake takes over, not only after a restart', () {
       final a = fit.saveFood(name: 'Berry', macros: const Macros(kcal: 200));
