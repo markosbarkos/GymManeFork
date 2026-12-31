@@ -1196,7 +1196,9 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     final start = manualStart;
     if (start == null) return;
     final next = atClock(dayOf(start), minuteOfDay ~/ 60, minuteOfDay % 60);
-    session!.loggedAt = next.add(Duration(seconds: _elapsedBefore));
+    final length = Duration(seconds: _elapsedBefore), now = DateTime.now();
+    final ahead = next.isAfter(now) && dayOf(now.subtract(length)) == dayOf(start);
+    session!.loggedAt = ahead ? now : next.add(length);
     persistNow();
     notifyListeners();
   }

@@ -347,6 +347,18 @@ void main() {
     expect(fit.session!.loggedAt, atClock(shiftDays(todayDate(), -3), 12, 0));
   });
 
+  test('QA-169b a start later than now is not taken for a workout of today', () {
+    fit.startPicking(on: todayDate());
+    fit.togglePick(fit.matchExerciseByName('Barbell Bench Press')!.id);
+    fit.startSession();
+    fit.setManualStart(23 * 60 + 55);
+    final now = DateTime.now(), late = now.hour == 23 && now.minute >= 55;
+    expect(late || !fit.session!.loggedAt!.isAfter(now), isTrue);
+    expect(dayOf(fit.manualStart!), todayDate());
+    fit.setManualStart(0);
+    expect(fit.manualStart, todayDate());
+  });
+
   test('QA-069n a changed name, set or rep count of a saved workout reaches Health Connect', () {
     final app = _Heard();
     final bench = app.matchExerciseByName('Barbell Bench Press')!, squat = app.matchExerciseByName('Barbell Squat')!;
