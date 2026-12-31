@@ -44,6 +44,29 @@ void main() {
     LoggedSession on(DateTime at, String id, List<LoggedSet> sets) =>
         LoggedSession(at, 1800, [LoggedExercise(id, id, 'chest', sets)]);
 
+    test('QA-069j a workout written down later is compared with what came before it', () {
+      final bench = idOf('Barbell Bench Press');
+      LoggedSession lift(int ago, double kg) =>
+          on(atClock(shiftDays(todayDate(), -ago), 12, 0), bench, [LoggedSet(5, kg)]);
+      fit.sessions.addAll([lift(10, 70), lift(1, 90)]);
+      fit.startPicking(on: shiftDays(todayDate(), -4));
+      fit.togglePick(bench);
+      fit.startSession();
+      fit.setSessionReps(0, 0, 5);
+      fit.setSessionWeight(0, 0, 77);
+      fit.toggleSet(0, 0);
+      expect(fit.liveSetIsRecord(0, 0), isTrue);
+      fit.finishSession();
+      expect((fit.summaryPrs, fit.summaryVsLast), (1, 10));
+      final s = fit.filedSession!;
+      expect((fit.sessions.indexOf(s), fit.recordsIn(s)), (1, 1));
+      fit.saveAndExit();
+      fit.resumeLoggedSession(s);
+      expect(fit.liveSetIsRecord(0, 0), isTrue);
+      fit.finishSession();
+      expect((fit.summaryPrs, fit.summaryVsLast), (1, 10));
+    });
+
     test('#628 the recap counts records from the first year, with reps too', () {
       final push = idOf('Push Up');
       final bench = idOf('Barbell Bench Press');

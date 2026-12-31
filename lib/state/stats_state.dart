@@ -326,9 +326,10 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     return out;
   }
 
-  _Best? _bestBefore(String id) => _remember(('bestBefore', id), () {
+  _Best? _bestBefore(String id, [DateTime? at]) => _remember(('bestBefore', id, at), () {
         _Best? best;
         for (final s in sessions) {
+          if (at != null && s.date.isAfter(at)) continue;
           for (final e in s.exercises) {
             if (e.id != id) continue;
             for (final st in e.workingSets) {

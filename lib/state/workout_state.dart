@@ -1450,7 +1450,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     if (ex == null || setIdx >= ex.sets.length) return false;
     final target = ex.sets[setIdx];
     if (!target.done || !target.counts) return false;
-    var best = _bestBefore(ex.id);
+    var best = _bestBefore(ex.id, session!.loggedAt);
     for (var i = 0; i < setIdx; i++) {
       final st = ex.sets[i];
       if (st.done && st.counts) best = _raise(ex.id, st.logged, best);
@@ -2690,6 +2690,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
   bool summaryFirstTime = false;
 
   void _computeSummaryHighlights(LoggedSession entry) {
+    final earlier = [for (final s in sessions) if (!identical(s, entry) && !s.date.isAfter(entry.date)) s];
     final records = <(LoggedExercise, LoggedSet)>[];
     final carried = <String, _Best?>{};
     for (final e in entry.exercises) {
@@ -2697,8 +2698,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       if (carried.containsKey(e.id)) {
         best = carried[e.id];
       } else {
-        for (final s in sessions) {
-          if (identical(s, entry)) continue;
+        for (final s in earlier) {
           for (final x in s.exercises) {
             if (x.id != e.id) continue;
             for (final st in x.workingSets) {
@@ -2720,8 +2720,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
 
     final ids = entry.exercises.map((e) => e.id).toSet();
     LoggedSession? previous;
-    for (final s in sessions.reversed) {
-      if (identical(s, entry)) continue;
+    for (final s in earlier.reversed) {
       if (s.exercises.any((e) => ids.contains(e.id))) {
         previous = s;
         break;
