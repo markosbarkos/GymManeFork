@@ -82,23 +82,28 @@ class SetupPaneState extends State<SetupPane> with TapOnce {
         builder: (context, _) {
           final gc = context.gc;
           final keys = KeyboardSpace.of(context);
-          final low = keys > 60 && MediaQuery.sizeOf(context).height - keys < 320;
-          return LookCard(
-            child: Column(children: [
-              low ? const SizedBox.shrink() : CardHead(setupTitle(widget.step), line: _line),
-              Expanded(
-                child: switch (widget.step) {
-                  Setup.you => _you(gc),
-                  Setup.free => _free(gc),
-                  Setup.where => _where(),
-                  Setup.items => _items(gc),
-                  Setup.hard => _hard(),
-                  Setup.by => _by(gc),
-                  Setup.band => _band(),
-                },
-              ),
-              widget.foot,
-            ]),
+          final typing = keys > 60 && MediaQuery.sizeOf(context).height - keys < 320;
+          final least = widget.step == Setup.items ? 200 + MediaQuery.textScalerOf(context).scale(60) : 0;
+          return LayoutBuilder(
+            builder: (context, room) => LookCard(
+              child: Column(children: [
+                typing || room.maxHeight < least
+                    ? const SizedBox.shrink()
+                    : CardHead(setupTitle(widget.step), line: _line),
+                Expanded(
+                  child: switch (widget.step) {
+                    Setup.you => _you(gc),
+                    Setup.free => _free(gc),
+                    Setup.where => _where(),
+                    Setup.items => _items(gc),
+                    Setup.hard => _hard(),
+                    Setup.by => _by(gc),
+                    Setup.band => _band(),
+                  },
+                ),
+                widget.foot,
+              ]),
+            ),
           );
         },
       );
