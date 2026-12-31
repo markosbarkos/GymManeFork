@@ -184,7 +184,7 @@ class LoggedExercise {
 enum BandHeart { waiting, some, all, none }
 
 class LoggedSession {
-  LoggedSession(this.date, this.durationSec, this.exercises, {this.routineId, this.name, this.hrAvg, this.hrMax, this.kcal, this.oxygen, this.split = false, this.band = BandHeart.waiting, this.sleep, this.energy, this.stars, this.strain, this.deload = false, this.level, this.route, this.course, this.felt}) {
+  LoggedSession(this.date, this.durationSec, this.exercises, {this.routineId, this.name, this.hrAvg, this.hrMax, this.kcal, this.oxygen, this.split = false, this.band = BandHeart.waiting, this.sleep, this.energy, this.stars, this.strain, this.deload = false, this.level, this.route, this.course, this.felt, this.next}) {
     for (final e in exercises) {
       e.on ??= date;
     }
@@ -201,6 +201,7 @@ class LoggedSession {
   bool split;
   int? course;
   int? felt;
+  int? next;
   BandHeart band;
   int? sleep;
   int? energy;
@@ -236,6 +237,7 @@ class LoggedSession {
         if (split) 'sp': true,
         if (course != null) 'cs': course,
         if (felt != null) 'fe': felt,
+        if (next != null) 'nx': next,
         if (band != BandHeart.waiting) 'bd': band.index,
         if (sleep != null) 'sl': sleep,
         if (energy != null) 'en': energy,
@@ -258,6 +260,7 @@ class LoggedSession {
         split: j['sp'] == true,
         course: (j['cs'] as num?)?.toInt(),
         felt: (j['fe'] as num?)?.toInt().clamp(-1, 1),
+        next: (j['nx'] as num?)?.toInt().clamp(1, 366),
         band: BandHeart.values.elementAtOrNull((j['bd'] as num?)?.toInt() ?? 0) ?? BandHeart.waiting,
         sleep: (j['sl'] as num?)?.toInt().clamp(1, 5),
         energy: (j['en'] as num?)?.toInt().clamp(1, 5),

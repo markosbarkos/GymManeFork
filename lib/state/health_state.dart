@@ -1203,6 +1203,7 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
       healthSyncedAt = DateTime.now();
     }
     super.xiaomiLanded();
+    syncTrainReminder();
   }
 
   Future<bool?> checkBand() async {
@@ -1279,7 +1280,10 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
     }
     if (!quick) _healthFullAt = now;
     healthSyncedAt = now;
-    if (dirty) _persist();
+    if (dirty) {
+      _persist();
+      syncTrainReminder();
+    }
     notifyListeners();
   }
 

@@ -2927,7 +2927,8 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
       ..energy = was.energy
       ..stars = was.stars
       ..strain = was.strain
-      ..felt = was.felt;
+      ..felt = was.felt
+      ..next = was.next;
     if (whole || was.liveHeart) {
       entry
         ..hrAvg = was.hrAvg
@@ -3058,6 +3059,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
     _elapsedBefore = s.summaryDuration ?? _elapsedBefore;
     s
       ..complete = false
+      ..ended = null
       ..summaryVolume = null
       ..summarySets = null
       ..summaryDuration = null;

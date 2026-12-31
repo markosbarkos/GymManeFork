@@ -117,7 +117,10 @@ class FitState extends FitCore
   }
 
   @override
-  ReadyToday? get readyToday {
+  ReadyToday? get readyToday => readyAt(DateTime.now());
+
+  @override
+  ReadyToday? readyAt(DateTime at) {
     final today = todayDate();
     DateTime on(int day) => shiftDays(today, day);
     return ReadyScore.today(
@@ -126,7 +129,7 @@ class FitState extends FitCore
       hrv: (day) => healthOnDay(HealthMetric.hrv, on(day))?.first,
       resting: (day) => healthOnDay(HealthMetric.restingHr, on(day))?.first,
       stress: stressLately,
-      muscles: overallRecovery(),
+      muscles: overallRecovery(now: at),
     );
   }
 
@@ -905,6 +908,7 @@ class FitState extends FitCore
         s.split,
         s.course,
         s.felt,
+        s.next,
         s.band,
         s.sleep,
         s.energy,
@@ -1327,6 +1331,7 @@ class FitState extends FitCore
 
   @override
   void syncTrainReminder() {
+    nameNext();
     if (trainReminderMin == null) {
       TrainReminder.instance.cancel();
       return;
@@ -1345,7 +1350,7 @@ class FitState extends FitCore
 
   bool _reminderRests(DateTime day, Set<int> habit) {
     if (daysOff.containsKey(dayIdOf(day)) || (rotating && rotationRestOn(day))) return true;
-    if (courseOn) return !isCourseDay(day) && routinesOn(day).isEmpty;
+    if (courseOn || course != null && !rotating) return !isCourseDay(day) && routinesOn(day).isEmpty;
     if (habit.isNotEmpty) return !habit.contains(day.weekday);
     return !rotating && weeklyPlan.isNotEmpty && routinesOn(day).isEmpty;
   }
