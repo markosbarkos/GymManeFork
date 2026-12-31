@@ -587,6 +587,28 @@ void main() {
       expect(one('"amount":"3 × 200 ml","kcal":600').grams, 600);
     });
 
+    test('QA-170 a half or one and a half in front of the weight counts as that', () {
+      for (final (amount, grams) in [
+        ('1/2 x 400 g', 200),
+        ('1 1/2 x 200 g', 300),
+        ('1/3 x 300 g', 100),
+        ('½ x 400 g', 200),
+        ('1½ x 200 g', 300),
+        ('2 * 150 g', 300),
+        ('1/2 kg', 500),
+        ('1 1/2 lb', 680.4),
+        ('3/4 lb', 340.2),
+        ('½ l', 500),
+        ('1/2 cup', 120),
+        ('1½ cups', 360),
+        ('1/2 can (120 g)', 120),
+      ]) {
+        expect(one('"amount":"$amount","kcal":600').grams, closeTo(grams, 0.01), reason: amount);
+      }
+      expect(one('"amount":"1/0 x 200 g","kcal":600').grams, isNull);
+      expect(one('"count":"1/2","kcal":600').count, 0.5);
+    });
+
     test('QA-096 vitamins that are needed in small amounts have no thousands', () {
       double of(String field, Micro m) => one('"grams":100,"kcal":100,$field').micro[m.index] ?? 0;
       expect(of('"vitaminB12_ug":"2.400"', Micro.b12), 2.4);

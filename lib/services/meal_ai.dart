@@ -468,6 +468,14 @@ const _unitGrams = <String, (double, bool)>{
   'cucharaditas': (5, true),
 };
 
+const _fractionSigns = {'½': '1/2', '¼': '1/4', '¾': '3/4', '⅓': '1/3', '⅔': '2/3', '⅛': '1/8'};
+
+String _inDecimals(String raw) => raw
+    .replaceAllMapped(RegExp('[${_fractionSigns.keys.join()}]'), (m) => ' ${_fractionSigns[m[0]]}')
+    .replaceAllMapped(
+        RegExp(r'(?<![\d.,/])(?:(\d{1,3})\s+)?(\d{1,2})\s*/\s*([1-9]\d?)(?![\d/])'),
+        (m) => '${int.parse(m[1] ?? '0') + int.parse(m[2]!) / int.parse(m[3]!)}');
+
 _Amount _amountOf(Object? v, String unitHint) {
   if (v == null) return const _Amount();
   if (v is num) {
@@ -479,7 +487,7 @@ _Amount _amountOf(Object? v, String unitHint) {
     return _Amount(count: n);
   }
   if (v is! String) return const _Amount();
-  final text = foldText(v
+  final text = foldText(_inDecimals(v)
       .replaceAllMapped(
           RegExp(r'(?<![\d.,])([1-9]\d{0,2}),(\d{3})(?=\s*(?:g|ml))', caseSensitive: false), (m) => '${m[1]}${m[2]}')
       .replaceAll(',', '.'));
@@ -488,7 +496,7 @@ _Amount _amountOf(Object? v, String unitHint) {
   if (metric != null) {
     final n = double.tryParse(metric.group(1)!) ?? 0;
     final u = _unitGrams[metric.group(2)!];
-    final times = RegExp(r'(\d+(?:\.\d+)?)\s*[x×]\s*$').firstMatch(text.substring(0, metric.start))?.group(1);
+    final times = RegExp(r'(\d+(?:\.\d+)?)\s*[x×*]\s*$').firstMatch(text.substring(0, metric.start))?.group(1);
     final each = double.tryParse(times ?? '') ?? 1;
     if (u != null && n > 0 && each > 0) return _Amount(grams: n * u.$1 * each, liquid: u.$2);
   }
@@ -574,7 +582,8 @@ AiFood? _food(Object? raw, String defaultMeal) {
     liquid = r.liquid;
     count ??= r.count;
   }
-  count ??= _numOf(_first(nm, _countKeys));
+  final pieces = _first(nm, _countKeys);
+  count ??= _numOf(pieces is String ? _inDecimals(pieces) : pieces);
   if (grams != null && (grams <= 0 || !grams.isFinite)) grams = null;
   final meal = _first(nm, _mealKeys);
   final label = _first(nm, _servingNameKeys);
