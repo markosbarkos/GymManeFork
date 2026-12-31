@@ -329,32 +329,49 @@ class _PullToCloseState extends State<_PullToClose> {
     return false;
   }
 
+  bool _stays() => ModalRoute.of(context)?.popDisposition == RoutePopDisposition.doNotPop;
+
   @override
   Widget build(BuildContext context) => NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: Transform.translate(
-          offset: Offset(0, _pull * 0.5),
-          child: Stack(children: [
-            widget.child,
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Semantics(
-                  button: true,
-                  label: MaterialLocalizations.of(context).closeButtonLabel,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _close,
-                    child: const SizedBox(width: 120, height: 28),
+        child: RawGestureDetector(
+          gestures: {
+            _StayRecognizer: GestureRecognizerFactoryWithHandlers<_StayRecognizer>(
+                () => _StayRecognizer(_stays), (r) => r.onStart = (_) {}),
+          },
+          child: Transform.translate(
+            offset: Offset(0, _pull * 0.5),
+            child: Stack(children: [
+              widget.child,
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Semantics(
+                    button: true,
+                    label: MaterialLocalizations.of(context).closeButtonLabel,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _close,
+                      child: const SizedBox(width: 120, height: 28),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ]),
+            ]),
+          ),
         ),
       );
+}
+
+class _StayRecognizer extends VerticalDragGestureRecognizer {
+  _StayRecognizer(this.stays);
+
+  final bool Function() stays;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) => stays() && super.isPointerAllowed(event);
 }
 
 Future<T?> showAppDialog<T>({required BuildContext context, required WidgetBuilder builder}) {

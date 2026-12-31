@@ -184,9 +184,10 @@ Future<({double? value, bool switched})> askNumberOr(
 }
 
 double? readNumber(String typed) {
-  var text = typed.trim();
+  var text = typed.replaceAll(RegExp(r'\s'), '');
   final dot = text.lastIndexOf('.'), comma = text.lastIndexOf(',');
   if (dot >= 0 && comma >= 0) text = text.replaceAll(dot > comma ? ',' : '.', '');
+  if (RegExp(r'^[1-9]\d{0,2}(,\d{3})+$').hasMatch(text)) text = text.replaceAll(',', '');
   final v = double.tryParse(text.replaceAll(',', '.'));
   return v == null || !v.isFinite ? null : v;
 }

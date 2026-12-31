@@ -82,6 +82,40 @@ void main() {
     expect(find.text('row 0'), findsNothing);
   });
 
+  testWidgets('QA-176 a sheet that may not close yet is not dragged away by its head either', (tester) async {
+    late BuildContext ctx;
+    var busy = true;
+    late StateSetter set;
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (c) {
+      ctx = c;
+      return const SizedBox();
+    })));
+    showAppSheet<void>(
+      context: ctx,
+      builder: (_) => StatefulBuilder(builder: (_, s) {
+        set = s;
+        return PopScope(
+          canPop: !busy,
+          child: const SizedBox(height: 300, width: double.infinity, child: Center(child: Text('timer'))),
+        );
+      }),
+    );
+    await tester.pumpAndSettle();
+    final head = Offset(400, tester.getRect(find.byWidgetPredicate((w) => w is PopScope)).top + 10);
+    for (final from in [head, tester.getCenter(find.text('timer'))]) {
+      await tester.dragFrom(from, const Offset(0, 250));
+      await tester.pumpAndSettle();
+      await tester.flingFrom(from, const Offset(0, 100), 2000);
+      await tester.pumpAndSettle();
+      expect(find.text('timer'), findsOneWidget);
+    }
+    set(() => busy = false);
+    await tester.pumpAndSettle();
+    await tester.dragFrom(head, const Offset(0, 250));
+    await tester.pumpAndSettle();
+    expect(find.text('timer'), findsNothing);
+  });
+
   group('arrastrar en la rutina', () {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
