@@ -1256,9 +1256,13 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
     final out = <String, List<({DateTime date, LoggedExercise ex})>>{};
     final at = Map<LoggedExercise, int>.identity();
     for (final s in sessions) {
+      final day = s.dayKey;
+      final date = day == _dayKey(s.date)
+          ? s.date
+          : atClock(shiftDays(day, 1), dayCutoffHour, 0).subtract(const Duration(milliseconds: 1));
       for (final (i, e) in s.exercises.indexed) {
         at[e] = i;
-        (out[e.id] ??= []).add((date: s.date, ex: e));
+        (out[e.id] ??= []).add((date: date, ex: e));
       }
     }
     for (final list in out.values) {

@@ -1101,6 +1101,13 @@ void main() {
       expect(fit.courseDoneToday, isFalse);
     });
 
+    test('QA-068 a workout left halfway without a time for its last set stays on its day', () {
+      final data = leftBehind();
+      (data['live'] as Map).remove('ld');
+      fit.loadFromStore(data);
+      expect((fit.session, fit.sessions.single.dayKey, fit.course!.count), (null, shiftDays(todayDate(), -1), 1));
+    });
+
     test('QA-068 an app that stays open notices the new day and missed weeks', () {
       final data = leftBehind();
       fit

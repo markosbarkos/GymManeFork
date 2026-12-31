@@ -339,8 +339,7 @@ ImportResult _parseStrongLifts(String csv) {
           from?.$1 ?? 0, from?.$2 ?? 0);
       var seconds = 0;
       if (from != null && to != null) {
-        final minutes = (to.$1 * 60 + to.$2) - (from.$1 * 60 + from.$2);
-        if (minutes > 0) seconds = minutes * 60;
+        seconds = ((to.$1 - from.$1) * 60 + to.$2 - from.$2) % (24 * 60) * 60;
       }
       return ParsedSession(when, seconds);
     });

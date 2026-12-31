@@ -120,7 +120,7 @@ class _ExerciseHistorySheetState extends State<ExerciseHistorySheet> {
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       SizedBox(
                         width: 92,
-                        child: Text(t.shortDate(rows[i].date),
+                        child: Text(t.shortDate(dayOf(rows[i].date)),
                             style: AppTheme.f(13, weight: FontWeight.w600, color: gc.text)),
                       ),
                       Expanded(
@@ -164,7 +164,10 @@ class _ExerciseHistorySheetState extends State<ExerciseHistorySheet> {
     );
   }
 
-  String _when(DateTime d) => d.year == DateTime.now().year ? t.shortDate(d) : t.shortMonthYear(d);
+  String _when(DateTime at) {
+    final d = dayOf(at);
+    return d.year == todayDate().year ? t.shortDate(d) : t.shortMonthYear(d);
+  }
 
   Widget _records(GymColors gc, PersonalRecord pr) {
     final kind = _ladder.isNotEmpty

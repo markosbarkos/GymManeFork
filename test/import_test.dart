@@ -255,6 +255,13 @@ void main() {
       expect(r.sessions.last.exercises.single.sets.single.weightKg, 140);
     });
 
+    test('QA-079 a workout that ends after midnight keeps its length', () {
+      String row(String from, String to) => '${csv.split('\n').first}\n2024/03/05,1,Workout A,Squat,$from,$to,,5,100,,,,\n';
+      final s = parseImport(row('11:30 PM', '12:20 AM')).sessions.single;
+      expect((s.date, s.durationSec), (DateTime(2024, 3, 5, 23, 30), 50 * 60));
+      expect(parseImport(row('6:30 PM', '6:30 PM')).sessions.single.durationSec, 0);
+    });
+
     test('pasa a kg las columnas en libras', () {
       const lb = 'Date (yyyy/mm/dd),Workout,Exercise,Set 1 (Reps),Set 1 (LB)\n2024/03/05,1,Squat,5,225\n';
       expect(parseImport(lb).sessions.single.exercises.single.sets.single.weightKg, closeTo(102.06, 0.05));

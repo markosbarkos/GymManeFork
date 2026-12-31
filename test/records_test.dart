@@ -44,6 +44,25 @@ void main() {
     LoggedSession on(DateTime at, String id, List<LoggedSet> sets) =>
         LoggedSession(at, 1800, [LoggedExercise(id, id, 'chest', sets)]);
 
+    test('QA-079 a workout past midnight stands on its own day in the history of an exercise', () {
+      final bench = idOf('Barbell Bench Press');
+      addTearDown(() => dayCutoffHour = 0);
+      for (final cutoff in [0, 4]) {
+        dayCutoffHour = cutoff;
+        fit.sessions.clear();
+        final evening = shiftDays(todayDate(), -5), next = shiftDays(evening, 1);
+        fit.sessions.addAll([
+          on(atClock(evening, cutoff == 0 ? 18 : 17, 0), bench, [LoggedSet(5, 60)]),
+          on(atClock(next, cutoff, 10), bench, [LoggedSet(5, 70)]),
+          on(atClock(next, 19, 0), bench, [LoggedSet(5, 65)]),
+        ]);
+        final history = fit.exerciseHistory(bench);
+        expect([for (final h in history) (dayOf(h.date), h.ex.sets.single.weight)], [(next, 65), (evening, 70), (evening, 60)]);
+        expect(fit.exerciseSeries(bench, TrendKind.top).map((p) => p.value), [70, 65], reason: 'one point for each day');
+        expect(fit.lastSetsFor(bench).single.weight, 65);
+      }
+    });
+
     test('QA-069j a workout written down later is compared with what came before it', () {
       final bench = idOf('Barbell Bench Press');
       LoggedSession lift(int ago, double kg) =>

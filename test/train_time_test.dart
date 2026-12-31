@@ -60,6 +60,8 @@ void main() {
     final times = fit.muscleSecondsFrom(day, day);
     expect(times[plank.primary], closeTo(600 * 30 / 90, 0.01), reason: '3 x 10 s next to 3 x 5 reps of 4 s');
     expect(times['chest'], closeTo(600 * 60 / 90, 0.01));
+    final short = LoggedSession(day, 0, [LoggedExercise(plank.id, plank.name, plank.primary, [LoggedSet(0, 0, sec: 10, work: 30)])]);
+    expect(fit.trainedSeconds(short), 10, reason: 'also when the workout has no length of its own');
   });
 
   test('week, month and year cover every day once', () {

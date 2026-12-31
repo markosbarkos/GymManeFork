@@ -54,7 +54,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
   bool _howOpen = true;
   bool _similarOpen = false;
 
-  String _fmtDate(DateTime d) => t.shortDate(d);
+  String _fmtDate(DateTime d) => t.shortDate(dayOf(d));
 
   @override
   Widget build(BuildContext context) {
