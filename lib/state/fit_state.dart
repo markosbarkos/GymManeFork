@@ -1576,8 +1576,10 @@ class FitState extends FitCore
           } else if (item.sets != null) {
             setRoutineSetCount(id, slot, item.sets!);
           }
-          if (item.superset && !identical(item, picked.last.$2)) toggleChain(id, slot);
-          if (item.jump && !identical(item, picked.last.$2)) toggleJump(id, slot);
+          final next = plan.items.elementAtOrNull(plan.items.indexOf(item) + 1);
+          final linked = next != null && picked.any((p) => identical(p.$2, next));
+          if (item.superset && linked) toggleChain(id, slot);
+          if (item.jump && linked) toggleJump(id, slot);
           if (item.ladder.isNotEmpty) {
             final steps = [
               for (final name in item.ladder) ?_planExercise(PlanItem(name, null))?.id,

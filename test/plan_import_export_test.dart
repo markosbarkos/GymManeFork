@@ -126,6 +126,14 @@ void main() {
       expect(fit.weeklyPlan[3], got.id);
     });
 
+    test('a superset with an exercise nobody knows does not join the next one instead', () {
+      const text = '{"name":"A","exercises":[{"name":"Barbell Bench Press","sets":3,"superset":true},'
+          '{"name":"Zorblax lift of doom","sets":3},{"name":"Barbell Full Squat","sets":3,"superset":true},'
+          '{"name":"Barbell Bent Over Row","sets":3}]}';
+      expect(fit.importPlan(text).missed, ['Zorblax lift of doom']);
+      expect((fit.routines.single.exerciseIds.length, fit.routines.single.chained.join()), (3, 'qXTaZnJ'));
+    });
+
     test('the request for an AI carries the format', () {
       final text = fit.planRequestText();
       expect(text, contains('"weeks"'));

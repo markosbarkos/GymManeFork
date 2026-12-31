@@ -94,4 +94,28 @@ void main() {
     expect(effect.short, 3);
     expect(effect.long, 3);
   });
+
+  for (final cutoff in [0, 4]) {
+    test('QA-172 a workout after midnight is compared with the night before it (day start $cutoff)', () {
+      if (cutoff > 0) fit.setDayCutoff(cutoff);
+      void night(DateTime wake, int minutes) {
+        final start = wake.subtract(Duration(minutes: minutes));
+        fit.healthNights[HealthMetrics.dayKey(wake)] =
+            SleepNight(start: start, end: wake, parts: [(start: start, end: wake, stage: SleepStage.light)]);
+      }
+
+      void lift(DateTime end, double kg) => fit.sessions.add(LoggedSession(end, 1800,
+          [LoggedExercise('EIeI8Vf', 'Barbell Bench Press', 'chest', [LoggedSet(5, kg)])]));
+      final day = shiftDays(todayDate(), -40);
+      lift(day.add(const Duration(hours: 18)), 100);
+      for (var i = 0; i < 6; i++) {
+        final good = i.isEven;
+        final d = shiftDays(day, 4 + i * 4), next = shiftDays(d, 1);
+        night(d.add(const Duration(hours: 7)), good ? 480 : 360);
+        lift(next.add(const Duration(hours: 1)), good ? 100 : 90);
+        night(next.add(const Duration(hours: 8)), good ? 360 : 480);
+      }
+      expect(fit.readinessEffect?.pct, -10);
+    });
+  }
 }

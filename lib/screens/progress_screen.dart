@@ -1237,7 +1237,7 @@ class _LogBodyweightSheetState extends State<_LogBodyweightSheet> {
     return Container(
       padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + MediaQuery.of(context).viewInsets.bottom + MediaQuery.paddingOf(context).bottom),
       decoration: sheetDecoration(gc),
-      child: Column(
+      child: SheetScroll(child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const SheetHandle(),
@@ -1302,7 +1302,7 @@ class _LogBodyweightSheetState extends State<_LogBodyweightSheet> {
             },
           ),
         ],
-      ),
+      )),
     );
   }
 

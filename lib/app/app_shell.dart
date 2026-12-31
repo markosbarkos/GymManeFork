@@ -177,7 +177,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   void _remoteChanged(String text, {required bool conflict, required bool fromPhone}) {
     final data = Store.decodeState(text);
     if (data.isEmpty || fit.isSessionActive) return;
-    fit.applyBackup(data);
+    if (!fit.tryApplyBackup(data)) return;
     if (!mounted) return;
     showNotchToast(context, fromPhone ? t.webSyncedPhone : t.webSynced, icon: PhosphorIconsFill.arrowsClockwise, accent: context.gc.sage);
   }

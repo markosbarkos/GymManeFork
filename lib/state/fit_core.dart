@@ -53,6 +53,7 @@ abstract class FitCore extends ChangeNotifier {
   Future<void> stepsAllowed() async {}
 
   int? sleptOn(DateTime day) => null;
+  int? sleptBefore(DateTime day, DateTime at) => sleptOn(day);
 
   ReadyToday? get readyToday => null;
 

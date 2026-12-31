@@ -1016,6 +1016,12 @@ mixin HealthState on FitCore, ToolsState, LibraryState, XiaomiState, StepsState 
   @override
   int? sleptOn(DateTime day) => nightOn(day)?.totalMinutes;
 
+  @override
+  int? sleptBefore(DateTime day, DateTime at) {
+    final night = nightOn(day);
+    return sleptOn(night != null && night.end.isAfter(at) ? shiftDays(day, -1) : day);
+  }
+
   ({DateTime day, SleepNight night})? get lastNight {
     final latest = healthLatest(HealthMetric.sleep);
     final night = latest == null ? null : nightOn(latest.day);
