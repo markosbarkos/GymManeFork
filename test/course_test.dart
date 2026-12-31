@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/course_moves.dart';
+import 'package:gymmane/catalog/guide_moves.dart';
 import 'package:gymmane/catalog/hardness.dart';
 import 'package:gymmane/catalog/items.dart';
 import 'package:gymmane/l10n/l10n.dart';
@@ -785,11 +786,9 @@ void main() {
         ..step = 22
         ..best = 22;
       fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) d % 4 == 0 && d < 5 ? const [(from: 600, to: 720)] : const []]));
-      String small() => fit
-          .courseMoves(tired: const {})
-          .firstWhere((m) => kCourseExtras.values.any((ids) => ids.contains(m.ex.id)))
-          .ex
-          .primary;
+      const big = {'chest', 'back', 'quads', 'glutes', 'hamstrings'};
+      String small() =>
+          fit.courseMoves(tired: const {}).firstWhere((m) => m.slot != CourseSlot.core && !big.contains(m.ex.primary)).ex.primary;
       c.count = 1;
       expect(small(), 'calves');
       fit.sessions.add(done(4, ids: ['bJYHBIN'], sets: 4));
@@ -801,22 +800,28 @@ void main() {
       expect(small(), 'calves', reason: 'that was too long ago');
       fit.setFreeWeek(const FreeWeek());
 
-      Set<String> again() => {for (final m in fit.courseMoves(tired: const {})) m.ex.id};
+      String again(int day) {
+        c.count = day * 2 + 1;
+        expect(fit.courseSplit, CourseSplit.lower);
+        return fit.courseMoves(tired: const {}).where((m) => m.slot == CourseSlot.legs).elementAt(1).ex.id;
+      }
+
       c
         ..step = 62
-        ..best = 62
-        ..count = 31;
-      expect(fit.courseSplit, CourseSplit.lower);
+        ..best = 62;
       final most = ownHardness('bulgarian-split-squat')! * 1.1;
       final ids = [
         for (final id in kCourseSeconds[CourseSlot.legs]!)
           if (fit.exerciseById(id) case final e? when canDoWith(e, fit.gear['home']!, 'home'))
             if ((fit.hardnessOf(e) ?? 0) <= most) id,
       ];
-      final loved = ids.lastWhere((id) => !again().contains(id));
+      final before = [for (var day = 0; day < 60; day++) again(day)];
+      final loved = ids.lastWhere((id) => !before.contains(id));
       fit.favorites[loved] = true;
       fit.notifyListeners();
-      expect(again(), contains(loved));
+      for (var day = 0; day < 60; day++) {
+        day.isEven ? expect(again(day), loved) : expect(again(day), before[day], reason: 'the other turn stays free');
+      }
     });
 
     test('outdoors without a mat it stays off the ground where it can', () {
@@ -829,21 +834,38 @@ void main() {
       fit.course!
         ..step = 62
         ..best = 62;
-      Set<String> all() => {
-            for (var n = 0; n < 24; n++)
-              for (final m in (fit.course!..count = n, fit.courseMoves(tired: const {})).$2)
-                if (!kCourseLadder.values.any((rungs) => rungs.any((ids) => ids.contains(m.base)))) m.ex.id,
-          };
-      final bare = all().where(isOnFloor);
-      fit.toggleItem('outdoors', 'mat');
-      final soft = all().where(isOnFloor);
-      expect(soft.length, greaterThan(bare.length));
-      for (final id in bare) {
-        final list = [...kCourseSeconds.values, ...kCourseExtras.values].firstWhere((ids) => ids.contains(id));
-        final standing = [for (final x in list) if (!isOnFloor(x)) fit.exerciseById(x)!];
-        expect(standing.where((e) => canDoWith(e, const {}, 'outdoors') && (fit.hardnessOf(e) ?? 0) < 4), isEmpty,
-            reason: id);
+      final c = fit.course!;
+      List<({Enum place, int turn, CourseMove move, Set<String> beside})> all() {
+        final out = <({Enum place, int turn, CourseMove move, Set<String> beside})>[];
+        for (var n = 0; n < 240; n++) {
+          c.count = n;
+          final day = n ~/ 2, list = fit.courseMoves(tired: const {});
+          for (final (i, m) in list.indexed) {
+            if (i < 2 || m.slot == CourseSlot.core) continue;
+            final beside = {for (final x in list) if (x != m) moveFamily(x.ex.name)};
+            if (i < 4) {
+              out.add((place: m.slot, turn: day ~/ 30 * 2 + (day + m.slot.index) % 2, move: m, beside: beside));
+            } else {
+              final place = CourseExtra.values.firstWhere((x) => fit.coursePools[x]!.contains(m.base));
+              out.add((place: place, turn: day ~/ 10, move: m, beside: beside));
+            }
+          }
+        }
+        return out;
       }
+
+      final bare = all().where((x) => isOnFloor(x.move.ex.id)).toList(), many = all().length;
+      expect(bare.length, lessThan(many * 0.4));
+      for (final x in bare.where((x) => x.turn % 3 != 2)) {
+        final standing = fit.coursePools[x.place]!
+            .where((id) => !isOnFloor(id))
+            .map((id) => fit.exerciseById(id)!)
+            .where((e) => !x.beside.contains(moveFamily(e.name)));
+        expect(standing.where((e) => canDoWith(e, const {}, 'outdoors') && (fit.hardnessOf(e) ?? 0) < 4), isEmpty,
+            reason: '${x.place} ${x.turn} ${x.move.ex.name}');
+      }
+      fit.toggleItem('outdoors', 'mat');
+      expect(all().where((x) => isOnFloor(x.move.ex.id)).length, greaterThan(bare.length));
     });
 
     test('time off is noticed once', () {

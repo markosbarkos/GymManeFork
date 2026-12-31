@@ -433,14 +433,15 @@ class Course {
 
   bool get _strained => felts.where((f) => f < 0).length > 1;
 
-  void finish(CourseResult r, {required int pace, required DateTime now, bool longest = false}) {
+  void finish(CourseResult r,
+      {required int pace, required DateTime now, bool longest = false, Set<String>? mains}) {
     count++;
     exact ??= now;
     once = 0;
     if (say == CourseSay.easy || back > kBackWorkouts ~/ 2) _markSoft(now);
     if (back > 0) back--;
     _learn(r);
-    _stumble(r.did, now, hard: (r.answer ?? 0) < 0);
+    _stumble(r.did, now, hard: (r.answer ?? 0) < 0, mains: mains);
     if (r.answer != null || !r.early) felts.add(r.answer ?? 0);
     if (felts.length > 3) felts.removeAt(0);
     if (r.answer case final f?) {
@@ -484,7 +485,7 @@ class Course {
 
   bool _halved(int f) => f < 0 ? say == CourseSay.hard : say == CourseSay.easy;
 
-  void _stumble(Map<String, double> did, DateTime now, {required bool hard}) {
+  void _stumble(Map<String, double> did, DateTime now, {required bool hard, Set<String>? mains}) {
     down.removeWhere((_, d) => count >= d.$1);
     for (final MapEntry(key: id, value: part) in did.entries) {
       final weak = part < kDoneLittle || hard && _onlyFew(id);
@@ -495,7 +496,7 @@ class Course {
       }
       final times = weak ? (short[id]?.$2 ?? 0) + 1 : 0;
       short[id] = (now, times > 1 ? 0 : times);
-      if (times > 1) _goDown(id, now);
+      if (times > 1) _goDown(id, now, mains);
     }
   }
 
@@ -506,9 +507,10 @@ class Course {
     return sets.isNotEmpty && sets.every((st) => st.sec == null ? st.weakReps < few : st.sec! < kCourseEasySet);
   }
 
-  void _goDown(String id, DateTime now) {
+  void _goDown(String id, DateTime now, Set<String>? mains) {
     final step = this.now;
     final base = open?.course?.bases[id] ?? liked.entries.where((e) => e.value == id).firstOrNull?.key ?? id;
+    if (mains != null && !mains.contains(base)) return;
     for (final slot in CourseSlot.values) {
       final rungs = kCourseLadder[slot]!, lap = step.lapOf(slot);
       final later = lap > 0 && {...?kCourseWeights[slot], ...kCourseLater[slot]!}.contains(base);

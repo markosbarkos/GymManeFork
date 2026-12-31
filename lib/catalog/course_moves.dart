@@ -120,6 +120,8 @@ const Map<CourseSlot, List<String>> kCourseLater = {
     'banded-lat-pulldown',
     'banded-row',
     'vertical-row',
+    'reverse-snow-angel',
+    'prone-y-raise',
   ],
   CourseSlot.legs: [
     'skater-squat',
@@ -154,6 +156,41 @@ const Map<CourseSlot, List<String>> kCourseLater = {
   ],
 };
 
+const kNeedsHelper = {
+  'EIeI8Vf', 'qXTaZnJ', '3TZduzM', 'zG0zs85', 'kTbSH9h', 'J6Dx1Mu', 'gfk9kD4', 'GrO65fd',
+  'reverse-grip-bench-press', 's7HX1BY', 'W9pFVv1', 'Y7YcmIJ', 'barbell-lunge', 'barbell-reverse-lunge',
+  'barbell-step-up', 'gGNQmVt',
+};
+
+const kSameMove = {
+  'c8f5cSY', 'X6C6i5Y', '61GrD55', 'yg8Totb', '4dUn2iv', 'hl8DUh8', 'JsKq9so', 'v-bar-pushdown', '2NImIAG',
+};
+
+const kOddMoves = {
+  '33AzZeV', 'VLYXo8S', 'XlZ4lAC', '1bQkKZK', 'uKyN64F', 'BbfB8Gb', 'cA9FuWG', 'Hj4FOCd', '7xeukSt',
+  'kettlebell-farmer-carry', 'cable-pallof-hold', 'VBAWRPG', 'one-leg-stand', 'heel-to-toe-walk',
+  'handgrip', 'swimming', 'flutter-kick', 'squat-pulse', '5VCj6iH', '6HiHHe0', 'MU9HnE7',
+  'smith-upright-row', 'cable-upright-row', 'dumbbell-upright-row', 'upright-row',
+};
+
+const kOnlyWithoutWeights = {'self-resisted-curl', 'towel-biceps-curl', 'towel-twist'};
+
+const kNeverMain = {'high-plank', 'bear-plank', 'inchworm', 'IpONWYv', 'kettlebell-side-bend'};
+
+const kBendsBack = {
+  'WW95auq', 's8nrDXF', 'EZeDVzO', 'fZFZ704', 'kettlebell-russian-twist', 'landmine-rotation', 'IpONWYv',
+  'kettlebell-side-bend', 'sit-up', 'v-up', 'single-leg-v-up', 'windshield-wipers', 'TFqbd8t',
+  'vertical-leg-crunch',
+};
+
+const kCompound = {
+  'press', 'push-up', 'row', 'pull-up', 'squat', 'lunge', 'leg press', 'deadlift', 'hinge', 'bridge',
+};
+
+const kHeavyFirst = {'squat', 'deadlift', 'hinge', 'lunge'};
+
+const kRearRaises = {'v1qBec9', 'lying-rear-lateral-raise', 'cable-bent-over-rear-delt-raise'};
+
 const kCourseTwins = {
   '6YUfHPL': 'bodyweight-sumo-squat',
   'glute-bridge': 'frog-pump',
@@ -182,11 +219,17 @@ const kWarmLower = [
 
 const kLaterLeast = 4;
 const kTwinsFrom = 5;
-const kTurnSteps = 4;
-const kLiftSteps = 8;
 const kRepsLeast = 5;
 const kNearBest = 0.55;
 const kNearReach = 0.75;
+const kLiftUses = 30;
+const kPlainUses = 10;
+const kCoreUses = 20;
+const kAllOpen = 30;
+const kTwinLeast = 0.8;
+const kTwinFar = 0.65;
+const kTwinCore = 0.7;
+const kWeightsMost = 3;
 const kMoveMost = 1.1;
 const kRungNear = 1.25;
 const kExtraMost = 0.9;
@@ -282,10 +325,10 @@ const kCourseSpares = [
   'vertical-row',
 ];
 
-enum CourseExtra { shoulders, calves, biceps, lowerback, triceps, upperback, sides }
+enum CourseExtra { shoulders, calves, biceps, lowerback, triceps, upperback, sides, hips }
 
 const kUpperExtras = [CourseExtra.shoulders, CourseExtra.biceps, CourseExtra.triceps, CourseExtra.upperback];
-const kLowerExtras = [CourseExtra.calves, CourseExtra.lowerback, CourseExtra.sides];
+const kLowerExtras = [CourseExtra.calves, CourseExtra.lowerback, CourseExtra.sides, CourseExtra.hips];
 
 const Map<CourseExtra, List<String>> kCourseExtras = {
   CourseExtra.shoulders: [
@@ -384,6 +427,12 @@ const Map<CourseExtra, List<String>> kCourseExtras = {
     'knee-side-plank',
     'qaZVsGk',
     'standing-knee-to-elbow',
-    'cross-body-mountain-climber',
+  ],
+  CourseExtra.hips: [
+    'clamshell',
+    'standing-leg-kickback',
+    'fire-hydrant',
+    'standing-side-leg-lift',
+    'donkey-kick',
   ],
 };

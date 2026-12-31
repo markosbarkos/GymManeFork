@@ -617,81 +617,81 @@ void main() {
       }
     });
 
-    test('QA-381 a second or small move with a weight stays 8 steps, and two take turns', () {
+    test('QA-381 two second lifts take turns for 30 days each, then two others come', () {
       for (final (spot, items) in [('gym', gym), ('home', {..._home, 'dumb'})]) {
         _person(spot: spot, items: items);
-        final seen = <String, Map<int, Set<String>>>{};
-        for (var n = 24; n < 80; n++) {
-          _at(n);
-          final mains = {for (final m in fit.courseStepMoves(n)) m.ex.id};
-          for (var k = 0; k < 14; k++) {
-            fit.course!.count = k;
-            for (final m in _today()) {
-              if (mains.contains(m.ex.id) || !fit.takesWeight(m.ex.id)) continue;
-              final small = kCourseExtras.entries.where((x) => x.value.contains(m.ex.id)).firstOrNull?.key.name;
-              ((seen[small ?? m.slot.name] ??= {})[n ~/ 8 * 10 + (n - 1) ~/ 20] ??= {}).add(m.ex.id);
+        for (final step in [70, 150]) {
+          for (final (slots, from) in [([CourseSlot.push, CourseSlot.pull], 0), ([CourseSlot.legs, CourseSlot.hips], 1)]) {
+            for (final slot in slots) {
+              final lifts = [
+                for (var day = 0; day < 240; day++)
+                  (_later(step + day ~/ 30 * 15, day * 2 + from))._list().where((m) => m.slot == slot).elementAt(1).ex.id,
+              ];
+              final all = <String>{};
+              for (var block = 0; block < 240; block += 30) {
+                _at(step + block ~/ 2);
+                final now = lifts.sublist(block, block + 30), why = '$spot, step $step, ${slot.name}, day $block: $now';
+                for (final turn in [0, 1]) {
+                  final same = {for (var i = turn; i < 30; i += 2) now[i]};
+                  expect(same.where(fit.takesWeight).length, lessThanOrEqualTo(1), reason: why);
+                  all.addAll(same);
+                }
+                final known = {for (var i = slot.index % 2; i < 30; i += 2) now[i]}.single;
+                final other = kCourseWeights[slot]!.map((id) => fit.exerciseById(id)!).any((e) =>
+                    canDoWith(e, items, spot) && moveFamily(e.name) != moveFamily(main(slot).name));
+                if (other) expect(kCourseWeights[slot], contains(known), reason: why);
+              }
+              if (spot == 'home' && slot == CourseSlot.push) continue;
+              final many = spot == 'gym' ? all.where(fit.takesWeight) : all;
+              expect(many.length, greaterThanOrEqualTo(4), reason: '$spot ${slot.name} $all');
             }
-          }
-        }
-        for (final MapEntry(key: muscle, value: blocks) in seen.entries) {
-          for (final MapEntry(key: b, value: ids) in blocks.entries) {
-            expect(ids.length, 1, reason: '$spot $muscle, block $b: $ids');
-          }
-          for (final part in [1, 2, 3]) {
-            final all = {for (final MapEntry(:key, :value) in blocks.entries) if (key % 10 == part) ...value};
-            expect(all.length, lessThanOrEqualTo(3), reason: '$spot $muscle, part $part: $all');
           }
         }
       }
     });
 
-    test('QA-382 from step 5 legs, hips and core take turns between two equally easy moves', () {
+    test('QA-382 from step 5 on every main move takes turns with another one that is not harder', () {
+      final seen = <String>{};
       for (final (age, bmi) in _people) {
         _person(age: age, bmi: bmi);
-        final learned = fit.course!.learned..addAll(['assisted-squat', '6YUfHPL', 'glute-bridge', 'knee-plank']);
-        Set<String> all(int step) {
-          _at(step);
-          return {
-            for (var k = 0; k < 2; k++) ...[
-              for (final m in (fit..course!.count = k)._list()) m.ex.id,
-            ],
-          };
+        final c = fit.course!..learned.addAll(['wall-push-up', 'vertical-row', 'assisted-squat', 'glute-bridge', 'knee-plank']);
+        CourseMove lead(int count, CourseSlot slot) {
+          final now = (fit..course!.count = count)._list().where((m) => m.slot == slot && !kCourseBalance.contains(m.ex.id));
+          return slot == CourseSlot.core ? now.last : now.first;
         }
 
-        expect(all(3).intersection({'frog-pump', 'dead-bug'}), isEmpty);
-        expect(all(6), containsAll(['glute-bridge', 'frog-pump', 'knee-plank', 'dead-bug']), reason: '$age, $bmi');
-        expect(all(13), containsAll(['6YUfHPL', 'bodyweight-sumo-squat']));
-        _at(12);
-        for (var k = 0; k < 4; k++) {
-          fit.course!.count = k;
-          expect(_today().map((m) => m.ex.id), contains('6YUfHPL'), reason: 'the new move of the step is there');
-        }
-        _at(7);
-        for (var k = 0; k < 2; k++) {
-          fit.course!.count = k;
-          expect(_today().map((m) => m.ex.id), contains('glute-bridge'), reason: 'one more set is no day for a first time');
-        }
-        for (var step = 5; step <= 20; step++) {
+        for (var step = 2; step <= 20; step++) {
           _at(step);
-          final mains = {for (final m in fit.courseStepMoves(step)) m.slot: m};
-          for (var k = 0; k < 2; k++) {
-            fit.course!.count = k;
-            final moves = _today().where((m) => !kCourseBalance.contains(m.ex.id)).toList();
-            expect(moves.where((m) => m.slot == CourseSlot.core).length, 1);
-            for (final m in moves.where((m) => !mains.values.any((x) => x.ex.id == m.ex.id))) {
-              if (kCourseExtras.values.any((ids) => ids.contains(m.ex.id))) continue;
-              expect(_own(m.ex), lessThanOrEqualTo(_own(mains[m.slot]!.ex) * 1.1), reason: m.ex.name);
-              expect(m.ex.primary, mains[m.slot]!.ex.primary);
-              if (!learned.contains(m.ex.id)) expect(m.seconds, lessThanOrEqualTo(8 * fit.paceOf(m.ex.id).ceil()));
+          final most = step == 6 || step == 14 ? 160 : 40;
+          for (final slot in CourseSlot.values) {
+            final base = main(slot), begins = const {CourseKind.longer, CourseKind.shorter}.contains(c.now.kind);
+            c.learned.add(base.id);
+            for (var k = 0; k < most; k++) {
+              final m = lead(k, slot), why = '$age, BMI $bmi, step $step, workout $k: ${m.ex.name}';
+              if (step < 5 || (k + slot.index).isEven || c.now.fresh == slot) {
+                expect(m.ex.id, base.id, reason: why);
+                continue;
+              }
+              if (m.ex.id == base.id) continue;
+              seen.add(m.ex.id);
+              expect(_own(m.ex), inInclusiveRange(_own(base) * 0.55, _own(base) * 1.1), reason: why);
+              expect((m.ex.primary, fit.isTimed(m.ex.id)), (base.primary, false), reason: why);
+              if (!c.learned.contains(m.ex.id)) {
+                expect(begins, isTrue, reason: '$why, no day for a first time');
+                expect(m.seconds, lessThanOrEqualTo((8 * fit.paceOf(m.ex.id)).ceil()), reason: '$why is new');
+              }
+              if (slot == CourseSlot.pull || slot == CourseSlot.core || kCourseTwins[base.id] == m.ex.id) continue;
+              expect(kCompound, contains(moveFamily(m.ex.name)), reason: why);
             }
           }
         }
-        _at(21);
-        for (var k = 0; k < 2; k++) {
-          fit.course!.count = k;
-          expect(_today().map((m) => m.ex.id), isNot(contains('frog-pump')), reason: 'only in the first part');
-        }
+        _at(6);
+        final legs = {for (var k = 0; k < 40; k += 2) lead(k, CourseSlot.legs).ex.id};
+        expect(legs, {'assisted-squat'}, reason: 'the main move has its own days');
+        expect({for (var k = 0; k < 40; k++) lead(k, CourseSlot.hips).ex.id}, hasLength(greaterThan(1)), reason: '$age');
+        expect({for (var k = 0; k < 40; k++) lead(k, CourseSlot.core).ex.id}, hasLength(greaterThan(1)), reason: '$age');
       }
+      expect(seen, containsAll(kCourseTwins.values));
     });
 
     test('QA-382b a swap of the main move ends the turns, and a turn counts for the step', () {
@@ -701,9 +701,10 @@ void main() {
         ..count = 0;
       final core = _today().last;
       final other = (fit..course!.count = 1)._list().last;
-      expect({core.ex.id, other.ex.id}, {'knee-plank', 'dead-bug'});
-      fit.course!.count = core.ex.id == 'dead-bug' ? 0 : 1;
+      expect(core.ex.id, 'knee-plank');
+      expect(other.ex.id, isNot('knee-plank'));
       fit.startCourse();
+      expect(fit.session!.exercises.last.id, other.ex.id);
       for (final e in fit.session!.exercises) {
         for (final st in e.sets) {
           st.done = true;
@@ -863,7 +864,7 @@ void main() {
           _person(items: things, step: step);
           expect(main(CourseSlot.pull).id, id);
           for (var k = 0; k < 2; k++) {
-            fit.course!.count = 2;
+            fit.course!.count = 3;
             fit.startCourse();
             for (final e in fit.session!.exercises) {
               for (final st in e.sets) {
@@ -1063,6 +1064,13 @@ void main() {
       }
     });
   });
+}
+
+FitState _later(int step, int count) {
+  fit.course!
+    ..step = step
+    ..count = count;
+  return fit;
 }
 
 extension on FitState {

@@ -115,7 +115,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
   }
 
   String courseTitle(WorkoutSession plan) {
-    final main = {for (final slot in _mainSlots) ?courseMoveOf(course!.now, slot)?.primary};
+    final main = {for (final e in _leadsToday) e.primary};
     final now = {for (final e in plan.exercises) if (e.sets.any((st) => st.counts)) ?exerciseById(e.id)?.primary};
     if (main.where(now.contains).length * 2 < main.length) return listOfMuscles(now.take(3));
     return switch (courseSplit) {
@@ -133,7 +133,7 @@ mixin TodayState on RestState, WorkoutState, GuideState, CoachState, CourseState
     ].join(', '));
   }
 
-  Exercise? get _nextMove => courseStepMoves(course!.step).firstOrNull?.ex;
+  Exercise? get _nextMove => _leadsToday.firstOrNull;
 
   static List<SessionExercise> _workOf(WorkoutSession plan) =>
       [for (final e in plan.exercises) if (e.sets.any((st) => st.counts)) e];
