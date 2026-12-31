@@ -51,7 +51,7 @@ void main() {
     });
 
     test('the first time you do an exercise is not a record', () {
-      final n = DateTime.now();
+      final n = atClock(todayDate(), 12, 0);
       LoggedSession lift(DateTime at, double kg) =>
           LoggedSession(at, 1800, [LoggedExercise('EIeI8Vf', 'Bench', 'chest', [LoggedSet(5, kg)])]);
       fit.sessions.add(lift(n, 80));

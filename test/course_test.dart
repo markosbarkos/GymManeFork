@@ -626,7 +626,7 @@ void main() {
         expect(day == CourseDay.rest, fit.courseNext.isAfter(todayDate()), reason: '$hours h after the workout');
         if (day != CourseDay.later) continue;
         expect((today.kind, today.title), (TodayKind.wait, 'Later today'));
-        expect(today.line, contains(t.clockTime(todayDate().add(Duration(minutes: from)))));
+        expect(today.line, contains(t.clockTime(atClock(todayDate(), from ~/ 60, from % 60))));
         expect(fit.isCourseDay(todayDate()), isTrue, reason: 'the reminder of today stays');
       }
       expect(seen, {CourseDay.ask, CourseDay.later, CourseDay.rest});
