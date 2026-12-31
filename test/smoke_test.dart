@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -169,6 +171,41 @@ void main() {
         expect(tester.widget<Opacity>(small).opacity, page.maxScrollExtent == 0 ? 0 : 1, reason: '$n rows, slivers $slivers');
       }
     }
+  });
+
+  testWidgets('QA-199e a window keeps its buttons when the keyboard is up on a phone on its side', (tester) async {
+    tester.view.physicalSize = const Size(832, 384);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late BuildContext host;
+    await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark,
+        home: Builder(builder: (c) {
+          host = c;
+          return const Scaffold();
+        })));
+    for (final keyboard in [200.0, 300.0]) {
+      final name = askText(host, title: 'A title that is quite long', initial: 'old', maxLines: 3);
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(find.text(titleCase(t.save))).bottom, lessThan(384 - keyboard));
+      await tester.enterText(find.byType(TextField), 'new');
+      await tester.tap(find.text(titleCase(t.save)));
+      await tester.pumpAndSettle();
+      expect(await name, 'new');
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+    }
+    unawaited(askConfirm(host, title: 'Title', body: List.filled(120, 'long words').join(' '), confirmLabel: 'ok'));
+    await tester.pumpAndSettle();
+    final text = find.textContaining('long words');
+    expect(tester.getRect(text).height, greaterThan(384), reason: 'all of it can be reached, not cut off');
+    await tester.drag(text, const Offset(0, -150));
+    await tester.pumpAndSettle();
+    expect(find.text(titleCase('ok')).hitTestable(), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('QA-199c a number that turns into a word while it rolls in stays readable', (tester) async {

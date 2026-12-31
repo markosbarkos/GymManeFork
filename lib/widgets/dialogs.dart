@@ -17,6 +17,7 @@ AlertDialog appDialog(
   required List<Widget> actions,
 }) =>
     AlertDialog(
+      scrollable: true,
       backgroundColor: gc.bgRaised,
       insetPadding: const EdgeInsets.symmetric(horizontal: 28),
       titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 10),
