@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -132,7 +133,7 @@ class Store {
       troubled.value = !saved;
       if (saved) {
         _saved = text;
-        await _sweep();
+        unawaited(_sweep());
       }
       return saved;
     } catch (e) {

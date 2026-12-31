@@ -133,6 +133,7 @@ void main() {
       fail = false;
       await change();
       expect(await fit.persistNow(), isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
       restart();
       expect(await MediaStore.readBytes(fit.mediaFor('bench')), [11]);
       expect(fit.moments, isEmpty);
@@ -158,6 +159,7 @@ void main() {
     fail = false;
     fit.resetAllData();
     expect(await fit.persistNow(), isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(MediaStore.names(), isEmpty);
     expect(Directory('${dir.path}/alarm').listSync(), isEmpty);
     expect((fit.alarmSound, fit.alarmSoundName, fit.bgPattern), (null, null, 'dots'));

@@ -192,8 +192,6 @@ Future<bool> _restoreBackupZip(Uint8List zipBytes) async {
 
   if (!FitState.looksLikeBackup(data)) return false;
 
-  final before = localSyncState();
-  final previous = MediaStore.names();
   final added = <String>{};
   final alarmName = data['alarmSound'], alarmLabel = data['alarmSoundName'];
   String? alarmBase;
@@ -242,7 +240,8 @@ Future<bool> _restoreBackupZip(Uint8List zipBytes) async {
     return undo();
   }
 
-  if (_stateKey(localSyncState()) != _stateKey(before)) return undo();
+  final before = localSyncState();
+  final previous = MediaStore.names();
   final ok = fit.tryApplyBackup(data,
       previous: before,
       restoredMedia: restored,

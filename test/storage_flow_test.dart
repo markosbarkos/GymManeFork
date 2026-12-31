@@ -381,6 +381,30 @@ void main() {
     });
   });
 
+  test('QA-113 steps that arrive while a backup is unpacked do not stop the restore', () async {
+    fit.updateProfile(name: 'Backup');
+    await fit.addMoment(await rig.file([1, 1]));
+    final zip = await buildBackupZip();
+    fit.resetAllData();
+    fit.updateProfile(name: 'Here');
+    await fit.addMoment(await rig.file([2, 2]));
+    await fit.persistNow();
+    final running = restoreBackupZip(zip);
+    await Future<void>.delayed(Duration.zero);
+    fit.stepsByDay[key(0)] = 4321;
+    expect(await running, isTrue);
+    expect((fit.profile.name, fit.stepsOnDay(day(0))), ('Backup', 0));
+    expect([for (final f in rig.files.values) f], [[1, 1]]);
+
+    rig.refuseMain = true;
+    fit.updateProfile(name: 'Later');
+    final refused = restoreBackupZip(zip);
+    await Future<void>.delayed(Duration.zero);
+    fit.stepsByDay[key(0)] = 99;
+    expect(await refused, isFalse);
+    expect((fit.profile.name, fit.stepsOnDay(day(0))), ('Later', 99), reason: 'nothing of the last second is lost');
+  });
+
   test('QA-109b a restore takes the automatic height unit and the first day over', () async {
     fit.sessions.add(workout(40));
     final data = localSyncState()..remove('lengthUnits');
