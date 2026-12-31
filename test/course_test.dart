@@ -846,8 +846,9 @@ void main() {
     test('the muscles that got the least come first, and a favourite wins', () {
       fit.finishSetup();
       final c = fit.course!
-        ..step = 32
-        ..best = 32;
+        ..step = 22
+        ..best = 22;
+      fit.setFreeWeek(FreeWeek([for (var d = 0; d < 7; d++) d % 4 == 0 && d < 5 ? const [(from: 600, to: 720)] : const []]));
       String small() => fit
           .courseMoves(tired: const {})
           .firstWhere((m) => kCourseExtras.values.any((ids) => ids.contains(m.ex.id)))
@@ -862,6 +863,7 @@ void main() {
       fit.sessions.add(done(9, ids: ['bJYHBIN'], sets: 4));
       fit.notifyListeners();
       expect(small(), 'calves', reason: 'that was too long ago');
+      fit.setFreeWeek(const FreeWeek());
 
       Set<String> again() => {for (final m in fit.courseMoves(tired: const {})) m.ex.id};
       c
