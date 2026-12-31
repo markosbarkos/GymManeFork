@@ -140,6 +140,13 @@ void main() {
       expect(text, contains('Barbell Bench Press'));
     });
 
+    test('QA-606 the request for an AI asks for short breaks', () {
+      final text = fit.planRequestText();
+      expect(text, contains('"rest": 90'));
+      expect(text, isNot(contains('"rest": 120')));
+      expect(text, contains('Leave "rest" out unless it matters'));
+    });
+
     test('a routine cue survives storage and sharing without exporting Journal notes', () {
       const cue = 'Enter the weight of one dumbbell and reps per arm.';
       final ex = idOf('Dumbbell Hammer Curl');

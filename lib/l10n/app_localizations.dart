@@ -3019,46 +3019,52 @@ abstract class AppLocalizations {
   /// **'{n, plural, one{{n} workout added} other{{n} workouts added}}'**
   String templateAdded(int n);
 
+  /// No description provided for @templateWeekKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Your week stays as it is.'**
+  String get templateWeekKept;
+
   /// No description provided for @tplFullbody.
   ///
   /// In en, this message translates to:
-  /// **'Three full-body days a week. The one to start with.'**
+  /// **'Three days a week, the whole body, with a barbell. Let someone show you the lifts first.'**
   String get tplFullbody;
 
   /// No description provided for @tplPpl.
   ///
   /// In en, this message translates to:
-  /// **'Push, pull and legs. Three or six days a week.'**
+  /// **'Push, pull and legs, three days a week. For people who already train.'**
   String get tplPpl;
 
   /// No description provided for @tplArnold.
   ///
   /// In en, this message translates to:
-  /// **'Chest and back, shoulders and arms, legs. The classic six-day split.'**
+  /// **'Six days a week. Only for very fit people.'**
   String get tplArnold;
 
   /// No description provided for @tplUpperlower.
   ///
   /// In en, this message translates to:
-  /// **'Upper and lower body, four days a week.'**
+  /// **'Upper and lower body, four days a week. For people who already train.'**
   String get tplUpperlower;
 
   /// No description provided for @tplStronglifts.
   ///
   /// In en, this message translates to:
-  /// **'Two workouts, five sets of five, alternating.'**
+  /// **'Three days a week, five sets of five with a barbell. It gets heavier when you finish every set.'**
   String get tplStronglifts;
 
   /// No description provided for @tplStartingstrength.
   ///
   /// In en, this message translates to:
-  /// **'Squat every session, two alternating workouts.'**
+  /// **'Three short days a week with a barbell. It gets heavier when you finish every set.'**
   String get tplStartingstrength;
 
   /// No description provided for @tplHome.
   ///
   /// In en, this message translates to:
-  /// **'Nothing but a bar to hang from and the floor.'**
+  /// **'The one to start with. You need the floor and a bar to hang from.'**
   String get tplHome;
 
   /// No description provided for @dayCount.
@@ -3694,7 +3700,7 @@ abstract class AppLocalizations {
   /// No description provided for @planFormatNotes.
   ///
   /// In en, this message translates to:
-  /// **'Use the exercise names exactly as they appear in the list. \"sets\", \"reps\" (a number or a range like \"8-12\"), \"weight\" (in the unit given), \"rest\" in seconds and \"days\" are optional. For exercises marked cardio or time in the list, use \"time\" (seconds, or like \"30:00\") and \"distance\" (in km) instead of \"reps\"; to give each set its own values, list them in \"plan\", one entry per set with its own \"reps\" and \"weight\". \"type\" marks the kind of set: \"warmup\", \"drop\", \"failure\", \"restpause\" or \"cluster\"; on the exercise it applies to all its working sets, inside \"plan\" to that set only. \"superset\": true links an exercise with the next one, \"jumpset\": true does the same with a rest in between. For several weeks, group the routines inside \"weeks\" like the second example.'**
+  /// **'Use the exercise names exactly as they appear in the list. \"sets\", \"reps\" (a number or a range like \"8-12\"), \"weight\" (in the unit given), \"rest\" in seconds and \"days\" are optional. For exercises marked cardio or time in the list, use \"time\" (seconds, or like \"30:00\") and \"distance\" (in km) instead of \"reps\"; to give each set its own values, list them in \"plan\", one entry per set with its own \"reps\" and \"weight\". \"type\" marks the kind of set: \"warmup\", \"drop\", \"failure\", \"restpause\" or \"cluster\"; on the exercise it applies to all its working sets, inside \"plan\" to that set only. \"superset\": true links an exercise with the next one, \"jumpset\": true does the same with a rest in between. For several weeks, group the routines inside \"weeks\" like the second example. Leave \"rest\" out unless it matters, the app picks it. If you give it: 20 to 30 for easy moves, 45 for small lifts, 60 to 90 for big lifts, 120 or more only for heavy sets of 6 or fewer.'**
   String get planFormatNotes;
 
   /// No description provided for @planSets.
@@ -3874,13 +3880,13 @@ abstract class AppLocalizations {
   /// No description provided for @tplAbcd.
   ///
   /// In en, this message translates to:
-  /// **'Four days: chest and triceps, back and biceps, legs, shoulders and abs.'**
+  /// **'Four days: chest and triceps, back and biceps, legs, shoulders and abs. For people who already train.'**
   String get tplAbcd;
 
   /// No description provided for @tplAbcde.
   ///
   /// In en, this message translates to:
-  /// **'Five days, one muscle group each: chest, back, legs, shoulders, arms.'**
+  /// **'Five days, one muscle group each: chest, back, legs, shoulders, arms. For people who already train.'**
   String get tplAbcde;
 
   /// No description provided for @livePause.
@@ -4360,7 +4366,7 @@ abstract class AppLocalizations {
   /// No description provided for @tplRr.
   ///
   /// In en, this message translates to:
-  /// **'The r/bodyweightfitness classic: full body three days a week. Move up a step when it gets easy.'**
+  /// **'Full body, three days a week, in pairs with short breaks. You need bars and a band. Move up a step when it gets easy.'**
   String get tplRr;
 
   /// No description provided for @levelUpKicker.
@@ -12070,19 +12076,19 @@ abstract class AppLocalizations {
   /// No description provided for @tplCalisPush.
   ///
   /// In en, this message translates to:
-  /// **'5-level bodyweight push progression from negatives to one-arm push-ups'**
+  /// **'From easy push-ups to one arm. Start at Level 1, two or three days a week with a day off in between.'**
   String get tplCalisPush;
 
   /// No description provided for @tplCalisPull.
   ///
   /// In en, this message translates to:
-  /// **'Warm-up plus 5 levels from rows and hangs to strict pull-ups'**
+  /// **'From rows and hangs to pull-ups. Start at Level 1, two or three days a week with a day off in between.'**
   String get tplCalisPull;
 
   /// No description provided for @tplCalisSquat.
   ///
   /// In en, this message translates to:
-  /// **'Warm-up plus 5 levels from deep squats to unassisted pistol squats'**
+  /// **'From deep squats to one leg. Start at Level 1, two or three days a week with a day off in between.'**
   String get tplCalisSquat;
 
   /// No description provided for @holdToFinish.

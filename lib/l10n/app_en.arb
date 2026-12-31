@@ -587,13 +587,14 @@
   "templatesHint": "Classic programmes. Change anything after.",
   "templateAdded": "{n, plural, one{{n} workout added} other{{n} workouts added}}",
   "@templateAdded": { "placeholders": { "n": { "type": "int" } } },
-  "tplFullbody": "Three full-body days a week. The one to start with.",
-  "tplPpl": "Push, pull and legs. Three or six days a week.",
-  "tplArnold": "Chest and back, shoulders and arms, legs. The classic six-day split.",
-  "tplUpperlower": "Upper and lower body, four days a week.",
-  "tplStronglifts": "Two workouts, five sets of five, alternating.",
-  "tplStartingstrength": "Squat every session, two alternating workouts.",
-  "tplHome": "Nothing but a bar to hang from and the floor.",
+  "templateWeekKept": "Your week stays as it is.",
+  "tplFullbody": "Three days a week, the whole body, with a barbell. Let someone show you the lifts first.",
+  "tplPpl": "Push, pull and legs, three days a week. For people who already train.",
+  "tplArnold": "Six days a week. Only for very fit people.",
+  "tplUpperlower": "Upper and lower body, four days a week. For people who already train.",
+  "tplStronglifts": "Three days a week, five sets of five with a barbell. It gets heavier when you finish every set.",
+  "tplStartingstrength": "Three short days a week with a barbell. It gets heavier when you finish every set.",
+  "tplHome": "The one to start with. You need the floor and a bar to hang from.",
   "dayCount": "{n, plural, one{{n} day} other{{n} days}}",
   "@dayCount": { "placeholders": { "n": { "type": "int" } } },
 
@@ -720,7 +721,7 @@
   "setTypeDropInfo": "Straight after a set, lower the weight and keep going without resting.",
   "setTypeFailureInfo": "Keep going until you can’t do another clean rep.",
   "setTypeRestPauseInfo": "Rest 10 to 20 seconds after the set, then squeeze out a few more reps.",
-  "planFormatNotes": "Use the exercise names exactly as they appear in the list. \"sets\", \"reps\" (a number or a range like \"8-12\"), \"weight\" (in the unit given), \"rest\" in seconds and \"days\" are optional. For exercises marked cardio or time in the list, use \"time\" (seconds, or like \"30:00\") and \"distance\" (in km) instead of \"reps\"; to give each set its own values, list them in \"plan\", one entry per set with its own \"reps\" and \"weight\". \"type\" marks the kind of set: \"warmup\", \"drop\", \"failure\", \"restpause\" or \"cluster\"; on the exercise it applies to all its working sets, inside \"plan\" to that set only. \"superset\": true links an exercise with the next one, \"jumpset\": true does the same with a rest in between. For several weeks, group the routines inside \"weeks\" like the second example.",
+  "planFormatNotes": "Use the exercise names exactly as they appear in the list. \"sets\", \"reps\" (a number or a range like \"8-12\"), \"weight\" (in the unit given), \"rest\" in seconds and \"days\" are optional. For exercises marked cardio or time in the list, use \"time\" (seconds, or like \"30:00\") and \"distance\" (in km) instead of \"reps\"; to give each set its own values, list them in \"plan\", one entry per set with its own \"reps\" and \"weight\". \"type\" marks the kind of set: \"warmup\", \"drop\", \"failure\", \"restpause\" or \"cluster\"; on the exercise it applies to all its working sets, inside \"plan\" to that set only. \"superset\": true links an exercise with the next one, \"jumpset\": true does the same with a rest in between. For several weeks, group the routines inside \"weeks\" like the second example. Leave \"rest\" out unless it matters, the app picks it. If you give it: 20 to 30 for easy moves, 45 for small lifts, 60 to 90 for big lifts, 120 or more only for heavy sets of 6 or fewer.",
   "planSets": "Plan sets",
   "planSetsHint": "Auto starts from your last session.",
   "planHintReps": "Choose the type and reps of each set. Auto starts from your last session.",
@@ -755,8 +756,8 @@
   "shareAsFile": "Share as a file",
 
 
-  "tplAbcd": "Four days: chest and triceps, back and biceps, legs, shoulders and abs.",
-  "tplAbcde": "Five days, one muscle group each: chest, back, legs, shoulders, arms.",
+  "tplAbcd": "Four days: chest and triceps, back and biceps, legs, shoulders and abs. For people who already train.",
+  "tplAbcde": "Five days, one muscle group each: chest, back, legs, shoulders, arms. For people who already train.",
 
 
 
@@ -861,7 +862,7 @@
   "@groupDeleteTitle": {"placeholders": {"name": {"type": "String"}}},
   "groupDeleteBody": "{count} will be deleted. Your workout history is kept.",
   "@groupDeleteBody": {"placeholders": {"count": {"type": "String"}}},
-  "tplRr": "The r/bodyweightfitness classic: full body three days a week. Move up a step when it gets easy.",
+  "tplRr": "Full body, three days a week, in pairs with short breaks. You need bars and a band. Move up a step when it gets easy.",
   "levelUpKicker": "NEXT STEP",
   "levelUpBody": "3×{reps} on {name} two workouts in a row. Ready for the next step?",
   "@levelUpBody": {"placeholders": {"reps": {"type": "int"}, "name": {"type": "String"}}},
@@ -2468,9 +2469,9 @@
   "@nextTough": {"placeholders": {"cap": {"type": "String"}}},
 
 
-  "tplCalisPush": "5-level bodyweight push progression from negatives to one-arm push-ups",
-  "tplCalisPull": "Warm-up plus 5 levels from rows and hangs to strict pull-ups",
-  "tplCalisSquat": "Warm-up plus 5 levels from deep squats to unassisted pistol squats",
+  "tplCalisPush": "From easy push-ups to one arm. Start at Level 1, two or three days a week with a day off in between.",
+  "tplCalisPull": "From rows and hangs to pull-ups. Start at Level 1, two or three days a week with a day off in between.",
+  "tplCalisSquat": "From deep squats to one leg. Start at Level 1, two or three days a week with a day off in between.",
 
   "holdToFinish": "Hold to finish",
 

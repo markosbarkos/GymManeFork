@@ -15,6 +15,7 @@ import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/widgets/look_kit.dart';
 import 'package:gymmane/widgets/routine_folder.dart';
 import 'package:gymmane/widgets/ui_kit.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../tool/robot/filled.dart' show loadFonts;
@@ -247,6 +248,50 @@ void main() {
       await settle(tester);
     }
     expect(fit.route, 'routines');
+    await close(tester);
+  });
+
+  testWidgets('QA-604 a second plan says that the week stays as it is', (tester) async {
+    await open(tester, size: const Size(360, 780), text: 1.3);
+    Future<void> add(String name) async {
+      await tap(tester, more.first);
+      for (final label in [t.templates, name]) {
+        await Scrollable.ensureVisible(tester.element(find.text(label).last), alignment: 0.5);
+        await settle(tester);
+        await tap(tester, find.text(label).last);
+      }
+    }
+
+    await tap(tester, more.first);
+    await Scrollable.ensureVisible(tester.element(find.text(t.templates).last), alignment: 0.5);
+    await settle(tester);
+    await tap(tester, find.text(t.templates).last);
+    expect(find.text('6 workouts'), findsNWidgets(2));
+    Navigator.of(tester.element(find.text(t.templatesHint))).pop();
+    await settle(tester);
+    await add('Full Body');
+    expect(find.text(t.templateWeekKept), findsNothing);
+    final week = {...fit.weeklyPlan};
+    await tester.pump(const Duration(seconds: 6));
+    await add('No Kit');
+    expect(find.text('Your week stays as it is.'), findsOneWidget);
+    expect(fit.weeklyPlan, week);
+    await close(tester);
+  });
+
+  testWidgets('QA-605 the exercise page shows and steps the reps that the workout really asks for', (tester) async {
+    await open(tester);
+    fit.openExercise(pull);
+    await settle(tester);
+    await tap(tester, more.last);
+    Finder reps(String value) => find.byWidgetPredicate((w) => w is BigStepper && w.value == value);
+    expect(reps('12'), findsNothing);
+    await tap(tester, find.descendant(of: reps('6'), matching: find.byIcon(PhosphorIconsBold.plus)));
+    expect(fit.openingSets(pull).first.aim, 7);
+    for (var i = 0; i < 5; i++) {
+      await tap(tester, find.descendant(of: reps('${7 + i}'), matching: find.byIcon(PhosphorIconsBold.plus)));
+    }
+    expect((fit.ownReps[pull], fit.openingSets(pull).first.aim), (12, 12));
     await close(tester);
   });
 

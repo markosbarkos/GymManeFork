@@ -378,7 +378,7 @@ void main() {
 
       test('coloca los días solo si el plan semanal estaba vacío', () {
         fit.applyTemplate(kProgramTemplates.firstWhere((x) => x.id == 'stronglifts'));
-        expect(fit.weeklyPlan.length, 2);
+        expect(fit.weeklyPlan.length, 3);
 
         final before = Map.of(fit.weeklyPlan);
         fit.applyTemplate(kProgramTemplates.firstWhere((x) => x.id == 'ppl'));
