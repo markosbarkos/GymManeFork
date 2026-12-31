@@ -227,6 +227,8 @@ abstract class FitCore extends ChangeNotifier {
 
   bool get midWorkout => false;
 
+  LoggedSession? get openedAgain => null;
+
   bool get bandWorn => false;
 
   bool isWatchImport(LoggedSession s) => false;

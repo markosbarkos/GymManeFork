@@ -129,6 +129,9 @@ class FitState extends FitCore
     );
   }
 
+  @override
+  LoggedSession? get openedAgain => midWorkout && session!.fromHistory ? session!.reopened : null;
+
   final Map<SoundGroup, String> notifSoundNames = {};
 
   void _loadNotifSounds(Object? raw) {

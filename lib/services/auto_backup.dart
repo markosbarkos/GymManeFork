@@ -363,12 +363,12 @@ class AutoBackup extends ChangeNotifier {
       final names = await _channel.invokeListMethod<String>('list', {'uri': folderUri, 'prefix': prefix}) ?? const [];
       final newest = newestByDevice(names, self: device);
       for (final f in newest.values) {
-        final seen = _pulled[f.device] ?? 0;
+        final seen = math.max(_pulled[f.device] ?? 0, _emptiedAt);
         if (f.at.millisecondsSinceEpoch <= seen) continue;
         final tmp = File('${(await getTemporaryDirectory()).path}/pull-${f.name}');
         try {
           final ok = await _channel.invokeMethod<bool>('read', {'uri': folderUri, 'name': f.name, 'path': tmp.path}) ?? false;
-          if (!ok || f.at.millisecondsSinceEpoch <= _emptiedAt) continue;
+          if (!ok) continue;
           final last = lastAt;
           final result = await mergeBackupZip(await tmp.readAsBytes(),
               incomingNewer: last == null || f.at.isAfter(last), ledger: ledger, fromWatch: f.device.startsWith('watch'));

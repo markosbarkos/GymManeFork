@@ -314,10 +314,249 @@ void main() {
     expect(fit.healthByDay[HealthMetric.spo2], hasLength(60));
   });
 
+  group('QA-180 a health value that is switched off', () {
+    const heart = HealthMetric.heartRate, sleep = HealthMetric.sleep, stress = HealthMetric.stress;
+
+    SleepNight night(int back) {
+      final end = day(back).add(const Duration(hours: 7)), start = end.subtract(const Duration(hours: 8));
+      return SleepNight(start: start, end: end, parts: [(start: start, end: end, stage: SleepStage.light)]);
+    }
+
+    Future<void> fill() async {
+      rig.granted.addAll(['heartRate', 'sleep', 'spo2']);
+      fit.healthShown.addAll([heart, sleep, stress, HealthMetric.spo2]);
+      for (var i = 0; i < 100; i++) {
+        (fit.healthByDay[heart] ??= {})[key(i)] = [60.0 + i, 50, 120];
+        (fit.healthByDay[stress] ??= {})[key(i)] = [30, 10, 50];
+        (fit.healthByDay[sleep] ??= {})[key(i)] = [480];
+        fit.healthNights[key(i)] = night(i);
+      }
+      fit.healthByDay[HealthMetric.spo2] = {key(0): [97, 96, 98]};
+      await fit.persistNow();
+      rig.restart();
+    }
+
+    void isOff() {
+      expect(fit.healthMetrics, [HealthMetric.spo2]);
+      for (final m in [heart, sleep, stress]) {
+        expect(fit.healthOnDay(m, day(3)), isNull, reason: m.name);
+        expect(fit.healthLatest(m), isNull, reason: m.name);
+      }
+      expect((fit.nightOn(day(0)), fit.lastNight, fit.sleptOn(day(0)), fit.readyToday), (null, null, null, null));
+      expect(fit.stressLately, isNull);
+    }
+
+    Future<void> all(bool on) async {
+      for (final m in [heart, sleep, stress]) {
+        expect(await fit.setHealthMetric(m, on), isTrue);
+      }
+      await fit.persistNow();
+    }
+
+    void isWhole() {
+      expect({for (final m in [heart, sleep, stress]) fit.healthByDay[m]?.length}, {100});
+      expect(fit.healthNights, hasLength(100));
+      expect(fit.healthOnDay(heart, day(99)), [159, 50, 120]);
+      expect(fit.nightOn(day(99))?.totalMinutes, 480);
+      expect(jsonEncode(fit.healthJson()), isNot(contains('aside')));
+    }
+
+    test('is used nowhere and brings its whole history back, also over a restart, a refresh and a backup', () async {
+      await fill();
+      expect(fit.readyToday, isNotNull);
+      await all(false);
+      isOff();
+      rig.restart();
+      await fit.refreshHealth();
+      isOff();
+      expect((fit.healthJson()['days'] as Map).keys, ['spo2']);
+      expect(fit.healthJson(), isNot(contains('nights')));
+      expect(fit.healthKnown(stress), isTrue, reason: 'its switch stays in the list');
+
+      final zip = await buildBackupZip();
+      fit.resetAllData();
+      expect(fit.healthJson(), isNot(contains('aside')));
+      expect(await restoreBackupZip(zip), isTrue);
+      isOff();
+      rig.health['workoutHr'] = rig.health['heartRate'] =
+          (_) => [[day(1).add(const Duration(hours: 9)).millisecondsSinceEpoch.toDouble(), 77]];
+      await all(true);
+      expect(fit.healthOnDay(heart, day(1))?.first, 77, reason: 'read again');
+      expect(fit.healthOnDay(heart, day(2)), [62, 50, 120], reason: 'kept');
+      expect(fit.healthByDay[heart], hasLength(99), reason: 'today is not in Health Connect any more');
+      rig.health.clear();
+      expect(fit.nightOn(day(99))?.totalMinutes, 480);
+
+      await fill();
+      await all(false);
+      await all(true);
+      isWhole();
+      await all(false);
+      rig.granted.add('steps');
+      await fit.allowAllHealth();
+      await fit.persistNow();
+      isWhole();
+    });
+
+    test('goes with "Delete everything"', () async {
+      await fill();
+      await all(false);
+      fit.resetAllData();
+      await fit.persistNow();
+      expect(jsonEncode(rig.saved['health']), isNot(contains(key(50))));
+      rig.restart();
+      await all(true);
+      expect(fit.healthByDay[heart] ?? const {}, isEmpty);
+      expect(fit.healthNights, isEmpty);
+    });
+
+    test('stays off when the band brings a new night', () async {
+      await fill();
+      fit.xiaomiOn = true;
+      await all(false);
+      fit.xiaomi.nights[key(0)] = night(0);
+      fit.xiaomi.days[heart] = {key(0): [58, 50, 90]};
+      fit.xiaomiLanded();
+      isOff();
+      await all(true);
+      isWhole();
+      expect(fit.healthOnDay(heart, day(0)), [58, 50, 90]);
+    });
+
+    test('is also off on the other device of a shared folder, and comes back on both', () async {
+      final b = AutoBackup.instance;
+      b.device = 'phonea';
+      await b.pickFolder();
+      b.forgetHistory();
+      fit.completeOnboarding();
+      await fill();
+      final other = SyncLedger();
+      other.observe(localSyncState(), 1);
+      b.ledger.observe(localSyncState(), 1);
+      final before = localSyncState();
+      await all(false);
+      final off = localSyncState();
+
+      Future<void> meet(Map<String, dynamic> theirs, int minute) async {
+        final mine = localSyncState();
+        fit.applyBackup(theirs, publish: false);
+        other.observe(theirs, DateTime.now().add(Duration(minutes: minute)).millisecondsSinceEpoch);
+        final zip = await buildBackupZip(ledger: other.exportJson());
+        fit.applyBackup(mine, publish: false);
+        File('${rig.folder.path}/${syncName('tablet', DateTime.now().add(Duration(minutes: minute)))}')
+            .writeAsBytesSync(zip);
+        await b.pull();
+      }
+
+      final health = before['health'] as Map;
+      ((health['days'] as Map)['heartRate'] as Map)[key(0)] = [99, 50, 130];
+      await meet(before, 1);
+      isOff();
+      expect(jsonEncode(localSyncState()['health']), contains('aside'));
+      expect((off['health'] as Map)['aside'], isNotNull);
+      await all(true);
+      isWhole();
+    });
+  });
+
   group('Workouts in Health Connect', () {
     setUp(() {
       rig.granted.add('writeWorkouts');
       fit.hcWrite = true;
+    });
+
+    Future<LoggedSession> bandRun(DateTime at) async {
+      rig.granted.add('workouts');
+      rig.health['workouts'] = (_) => [
+            [for (final m in [0, 30]) at.add(Duration(minutes: m)).millisecondsSinceEpoch.toDouble(), 0],
+          ];
+      await fit.setHcWorkouts(true);
+      await fit.refreshHealth();
+      return fit.sessions.single;
+    }
+
+    test('QA-181 a workout of the band never gets a copy in Health Connect, however it is changed', () async {
+      final morning = day(1).add(const Duration(hours: 9, milliseconds: 137));
+      final edits = <String, void Function(LoggedSession s, LoggedExercise e)>{
+        'two taps on plus': (s, e) => fit
+          ..bumpLoggedSec(e, 0, 1)
+          ..bumpLoggedSec(e, 0, 1),
+        'two names': (s, e) => fit
+          ..renameSession(s, 'Run')
+          ..renameSession(s, 'Morning run'),
+        'length and name': (s, e) => fit
+          ..setSessionDuration(s, 1500)
+          ..renameSession(s, 'Run'),
+        'distance and a set': (s, e) => fit
+          ..setLoggedKmShown(e, 0, 5)
+          ..addLoggedSet(e)
+          ..setLoggedKmShown(e, 0, 6),
+        'opened again': (s, e) => fit
+          ..resumeLoggedSession(s)
+          ..finishSession()
+          ..saveAndExit(),
+      };
+      for (final MapEntry(key: what, value: edit) in edits.entries) {
+        final s = await bandRun(morning);
+        edit(s, s.exercises.single);
+        await rig.settle();
+        rig.restart();
+        await fit.refreshHealth();
+        expect(fit.sessions, hasLength(1), reason: what);
+        expect(rig.workouts, isEmpty, reason: what);
+        fit.sessions.clear();
+        fit.hcSeenWorkouts.clear();
+      }
+
+      final now = DateTime.now();
+      final s = await bandRun(now.subtract(const Duration(minutes: 40)));
+      fit.resumeLoggedSession(s);
+      final open = {...rig.saved, 'liveSpent': 2600};
+      fit.loadFromStore(open);
+      fit.finishSession();
+      await rig.settle();
+      expect(fit.sessions.single.durationSec, 2600);
+      expect(rig.workouts, isEmpty, reason: 'also when the start has moved');
+
+      fit.saveAndExit();
+      final own = LoggedSession(now.subtract(const Duration(minutes: 9)), 2400, [
+        LoggedExercise('outdoor-run', 'Run', 'cardio', [
+          LoggedSet(0, 0, sec: 2400, span: (from: now.subtract(const Duration(minutes: 49)), to: now)),
+        ]),
+      ]);
+      fit.sessions.add(own);
+      fit.healthSave(own);
+      await rig.settle();
+      expect(rig.workouts, hasLength(1), reason: 'a run that was led by the app is still sent');
+    });
+
+    test('QA-182 a workout that was refused is still sent after it was opened from the history and left again', () async {
+      final s = workout(1);
+      rig.refuseHealth = true;
+      fit.sessions.add(s);
+      fit.healthSave(s);
+      await rig.settle();
+      fit.resumeLoggedSession(s);
+      await fit.refreshHealth();
+      rig.refuseHealth = false;
+      await fit.refreshHealth();
+      expect(rig.workouts, isEmpty, reason: 'it is open');
+      fit.discardSession();
+      await fit.refreshHealth();
+      expect((fit.sessions.length, rig.workouts.length), (1, 1));
+
+      rig.refuseHealth = true;
+      fit.renameSession(s, 'Chest');
+      await rig.settle();
+      fit.resumeLoggedSession(s);
+      await fit.persistNow();
+      rig.restart();
+      await fit.refreshHealth();
+      rig.refuseHealth = false;
+      fit.discardSession();
+      await fit.refreshHealth();
+      expect(rig.workouts.values.single['title'], 'Chest', reason: 'also over a restart');
+      expect(rig.disk['flutter.gm_pendingWorkouts'], '');
     });
 
     test('QA-106 a workout deleted while Health Connect refused goes on the next refresh, also after a restart', () async {
@@ -541,8 +780,14 @@ void main() {
       fit.resetAllData();
       await fit.persistNow();
       b.forgetHistory();
+      var read = 0;
+      rig.slow = (method, _) async {
+        if (method == 'read') read++;
+      };
+      expect(await b.pull(), 0);
       expect(await b.pull(), 0);
       expect(fit.sessions, isEmpty);
+      expect(read, 0, reason: 'QA-185 the old file is not copied again at every look');
       fit.sessions.add(workout(2));
       fit.completeOnboarding();
       final later = await buildBackupZip();
