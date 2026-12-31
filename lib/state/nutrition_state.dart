@@ -822,10 +822,21 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     notifyListeners();
   }
 
+  static DateTime _ownMoment(DateTime at, Set<DateTime> taken) {
+    var own = at;
+    while (taken.contains(own)) {
+      own = own.add(const Duration(microseconds: 1));
+    }
+    return own;
+  }
+
   void addWater([int? ml]) {
     final amount = ml ?? activeGoals.glassMl;
     if (amount <= 0) return;
-    waterLog.add(WaterSip(_stampFor(nutritionDay), amount.clamp(1, 5000)));
+    final now = DateTime.now();
+    var at = _stampFor(nutritionDay);
+    if (_dayKey(at) != _dayKey(now)) at = at.add(Duration(milliseconds: now.millisecond, microseconds: now.microsecond));
+    waterLog.add(WaterSip(_ownMoment(at, {for (final w in waterLog) w.at}), amount.clamp(1, 5000)));
     _persist();
     notifyListeners();
   }
@@ -2280,9 +2291,13 @@ mixin NutritionState on FitCore, ToolsState, StatsState, HealthState {
     foodLog
       ..clear()
       ..addAll(list('log').map(FoodEntry.fromJson).where((e) => e.id.isNotEmpty));
-    waterLog
-      ..clear()
-      ..addAll(list('water').map(WaterSip.fromJson).where((w) => w.ml > 0));
+    waterLog.clear();
+    final sips = <DateTime>{};
+    for (final w in list('water').map(WaterSip.fromJson).where((w) => w.ml > 0)) {
+      final at = _ownMoment(w.at, sips);
+      sips.add(at);
+      waterLog.add(at == w.at ? w : WaterSip(at, w.ml));
+    }
     if (list('supps').isNotEmpty) ProgressReminder.instance.cancelSupplements();
     nutritionGoals = NutritionGoals.fromJson((j?['goals'] as Map?)?.cast<String, dynamic>());
     nutritionGoalsSet = j?['goalsSet'] as bool? ?? false;

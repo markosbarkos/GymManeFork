@@ -552,6 +552,37 @@ void main() {
     expect(fit.nutritionDay, todayDate());
   });
 
+  test('QA-179 glasses of a past day and the steps of two dishes stay when two phones share a folder', () async {
+    fit.completeOnboarding();
+    fit.setNutritionDay(day(1));
+    for (var i = 0; i < 3; i++) {
+      fit.addWater(250);
+    }
+    await fit.persistNow();
+    final mine = rig.saved;
+    final water = ((mine['nutrition'] as Map)['water'] as List).cast<Map>();
+    for (final w in water) {
+      w['at'] = water.first['at'];
+    }
+    fit.loadFromStore(mine);
+    fit.setNutritionDay(day(1));
+    expect(fit.waterOn(day(1)), 750);
+    void dish(String name, Meal meal) {
+      fit.logQuick(name, const Macros(kcal: 100), meal: meal);
+      fit.keepGuide(meal, const ['Cook.'], name: name);
+    }
+
+    dish('Theirs', Meal.dinner);
+    fit.addWater(250);
+    final zip = await buildBackupZip();
+    fit.loadFromStore(mine);
+    fit.setNutritionDay(day(1));
+    dish('Mine', Meal.lunch);
+    expect(await mergeBackupZip(zip, incomingNewer: true), isTrue);
+    expect(fit.waterOn(day(1)), 1000);
+    expect([for (final m in [Meal.lunch, Meal.dinner]) fit.guidesFor(m).single.name], ['Mine', 'Theirs']);
+  });
+
   test('QA-109l a deleted band workout does not return through the other source', () async {
     final at = day(1).add(const Duration(hours: 9));
     rig.granted.add('workouts');

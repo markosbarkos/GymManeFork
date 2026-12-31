@@ -604,6 +604,7 @@ class MealGuide {
 
   Map<String, dynamic> toJson() => {
         'd': day,
+        'k': '${meal.id} $name',
         'ml': meal.id,
         if (name.isNotEmpty) 'n': name,
         'st': steps,
