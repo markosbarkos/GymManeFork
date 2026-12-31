@@ -47,13 +47,13 @@ mixin RestState on FitCore, SettingsState, LibraryState, StatsState, RecoverySta
   }
 
   List<RestDay> _restDays(DateTime at) {
-    final today = DateTime(at.year, at.month, at.day);
+    final today = dayOf(at);
     return [
       for (var i = 1; i <= _lookBack; i++)
         if (shiftDays(today, -i) case final day)
           if ((protein: _proteinOn(day), stress: healthOnDay(HealthMetric.stress, day)?.first) case final d
               when d.protein != null || d.stress != null)
-            (over: shiftDays(day, 1), protein: d.protein, stress: d.stress),
+            (over: shiftDays(day, 1).add(Duration(hours: dayCutoffHour)), protein: d.protein, stress: d.stress),
     ];
   }
 

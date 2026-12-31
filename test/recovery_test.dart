@@ -206,6 +206,17 @@ void main() {
     });
   });
 
+  test('QA-089h with an own start of the day a sauna after midnight is in the bar of its day', () {
+    dayCutoffHour = 4;
+    addTearDown(() => dayCutoffHour = 0);
+    final start = fit.weekStartDate;
+    fit.addRecovery(kind: 'sauna', sec: 600, date: DateTime(start.year, start.month, start.day + 1, 1));
+    expect(fit.recoveryWeekDays, [600, 0, 0, 0, 0, 0, 0]);
+    fit.addRecovery(kind: 'cold', sec: 120, date: DateTime(start.year, start.month, start.day + 7, 2));
+    expect(fit.recoveryWeekDays, [600, 0, 0, 0, 0, 0, 120]);
+    expect(fit.recoveryWeek.sessions, 2);
+  });
+
   group('#565 el temporizador sobrevive a que maten la app', () {
     setUp(() => ProgressReminder.instance.enabled = false);
     tearDown(() => ProgressReminder.instance.enabled = true);
@@ -276,6 +287,35 @@ void main() {
       expect(fit.recoveryLive, isNull);
       expect(fit.recovery.single.kind, 'cold');
       expect(fit.finishRecoveryLive(), isNull);
+    });
+
+    test('QA-089g a phase that was skipped only counts for as long as it lasted', () {
+      startedAgo('sauna', recoveryPlan('sauna', heat: 900, rest: 300, rounds: 2), const Duration(seconds: 480));
+      final now = DateTime.now();
+      DateTime ago(int sec) => now.subtract(Duration(seconds: sec));
+      fit.skipRecoveryPhase(at: ago(180));
+      fit.skipRecoveryPhase(at: ago(120));
+      killAndReopen();
+      final result = fit.finishRecoveryLive(at: now)!;
+      expect(result.done.heat, closeTo(300 + 120, 2));
+      expect(result.done.rest, closeTo(60, 2));
+      expect(result.done.rounds, 2);
+      expect(result.entry!.sec, closeTo(420, 2));
+      expect(result.entry!.restSec, closeTo(60, 2));
+      killAndReopen();
+      expect(fit.recoveryWeek.heat, result.entry!.sec);
+    });
+
+    test('QA-089g a round that was skipped at once is no round', () {
+      startedAgo('contrast', recoveryPlan('contrast', heat: 600, cold: 60, rounds: 3), const Duration(seconds: 660));
+      final now = DateTime.now();
+      for (var i = 0; i < 3; i++) {
+        fit.skipRecoveryPhase(at: now);
+      }
+      final done = fit.finishRecoveryLive(at: now)!.done;
+      expect(done.heat, closeTo(600, 2));
+      expect(done.cold, closeTo(60, 2));
+      expect(done.rounds, 1);
     });
 
     test('la pantalla sigue encendida mientras corre, también tras pausar o saltar', () {
