@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
 import 'package:gymmane/l10n/l10n.dart';
@@ -8,8 +12,13 @@ import 'package:gymmane/services/local_store.dart';
 import 'package:gymmane/services/progress_reminder.dart';
 import 'package:gymmane/services/train_reminder.dart';
 import 'package:gymmane/state/fit_state.dart';
+import 'package:gymmane/theme/app_theme.dart';
+import 'package:gymmane/widgets/body_rulers.dart';
 import 'package:gymmane/widgets/ui_kit.dart' show Pressable;
+import 'package:gymmane/widgets/when_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../tool/robot/filled.dart' show loadFonts;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -101,5 +110,122 @@ void main() {
     expect(fit.latestBodyweight!.kg, 81);
     expect(fit.nutritionWeightKg, 81);
     expect(fit.calWeight, 81);
+  });
+
+  testWidgets('QA-125 a backup is made and shared once, and a failed one says so', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const paths = MethodChannel('plugins.flutter.io/path_provider'), share = MethodChannel('dev.fluttercommunity.plus/share');
+    addTearDown(() {
+      messenger
+        ..setMockMethodCallHandler(paths, null)
+        ..setMockMethodCallHandler(share, null);
+    });
+    final folder = Directory.systemTemp.createTempSync('export');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final shared = <String>[];
+    var full = false;
+    messenger.setMockMethodCallHandler(paths, (call) async => full ? '/nowhere/at/all' : folder.path);
+    messenger.setMockMethodCallHandler(share, (call) async {
+      shared.add('${(call.arguments as Map)['paths']}');
+      return 'done';
+    });
+    fit.sessions.add(LoggedSession(DateTime.now(), 1200, [
+      LoggedExercise('EIeI8Vf', 'Barbell Bench Press', 'chest', [LoggedSet(10, 60)]),
+    ]));
+    await open(tester, 'preferences/data', still: false);
+    Future<void> work() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    for (final (row, file) in [(t.exportBackup, '.zip'), (t.exportCsv, '.csv')]) {
+      shared.clear();
+      final at = tester.getCenter(find.text(row));
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(at);
+      await work();
+      expect(shared, [contains(file)]);
+      await tester.tapAt(at);
+      await work();
+      expect(shared, hasLength(2), reason: 'it can be shared again afterwards');
+    }
+
+    full = true;
+    shared.clear();
+    await tester.tap(find.text(t.exportBackup));
+    await work();
+    expect(shared, isEmpty);
+    expect(find.text(t.saveTrouble), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('QA-126 tapping Dark on Settings keeps the black theme', (tester) async {
+    await open(tester, 'preferences');
+    fit.setThemePref('amoled');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text(t.darkTheme));
+    await tester.pump(const Duration(seconds: 1));
+    expect(fit.themePref, 'amoled');
+    await tester.tap(find.text(t.lightTheme));
+    await tester.pump(const Duration(seconds: 1));
+    expect(fit.themePref, 'light');
+    await tester.tap(find.text(t.darkTheme));
+    await tester.pump(const Duration(seconds: 1));
+    expect(fit.themePref, 'dark');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('QA-126 opening the weight and pressing Set changes nothing', (tester) async {
+    late BuildContext ctx;
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: Builder(builder: (c) {
+      ctx = c;
+      return const SizedBox();
+    })));
+    for (final (units, kg) in [('kg', 75.3), ('kg', 80.0), ('lb', 57.788), ('lb', 60.1)]) {
+      fit.setUnits(units);
+      fit.updateProfile(weightDelta: kg - fit.profile.weightKg);
+      final shown = fit.weightLabel(fit.profile.weightKg);
+      unawaited(editBodyWeight(ctx));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.set));
+      await tester.pumpAndSettle();
+      expect(fit.weightLabel(fit.profile.weightKg), shown);
+      expect(fit.profile.weightKg, moreOrLessEquals(kg, epsilon: 0.03));
+    }
+  });
+
+  testWidgets('QA-127 the day and time of an entry fit on the row, also yesterday', (tester) async {
+    await tester.runAsync(loadFonts);
+    for (final width in [320.0, 360.0, 384.0]) {
+      for (final scale in [1.0, 1.3, 1.6]) {
+        for (final days in [0, 1, 40]) {
+          await tester.pumpWidget(MaterialApp(
+            theme: AppTheme.dark,
+            home: MediaQuery(
+              data: MediaQueryData(size: Size(width, 700), textScaler: TextScaler.linear(scale)),
+              child: Material(
+                child: Center(
+                  child: SizedBox(
+                    width: width - 56,
+                    child: WhenRow(
+                      label: t.recoveryWhen,
+                      at: atClock(shiftDays(todayDate(), -days), 22, 50),
+                      help: '',
+                      onChanged: (_) {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ));
+          expect(tester.takeException(), isNull, reason: '$width $scale $days');
+        }
+      }
+    }
   });
 }

@@ -43,7 +43,7 @@ Future<void> editBodyWeight(BuildContext context) async {
   final kg = fit.profile.weightKg;
   final v = await askRuler(context,
       title: t.weightLabel,
-      value: (fit.toDisplayWeight(kg) * 2).round() / 2,
+      value: (fit.toDisplayWeight(kg) * 10).round() / 10,
       min: fit.isLb ? 66 : 30,
       max: fit.isLb ? 550 : 250,
       step: fit.isLb ? 1 : 0.5,
