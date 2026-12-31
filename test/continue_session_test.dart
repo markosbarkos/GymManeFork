@@ -490,6 +490,21 @@ void main() {
     app.saveAndExit();
   });
 
+  test('QA-160d opening a workout of today only to change it keeps the numbers of the band', () {
+    final app = _Heard(), bench = app.matchExerciseByName('Barbell Bench Press')!;
+    final old = LoggedSession(DateTime.now().subtract(const Duration(seconds: 5)), 2,
+        [LoggedExercise(bench.id, bench.name, 'chest', [LoggedSet(8, 60)])],
+        hrAvg: 120, hrMax: 150, kcal: 80, oxygen: 97, split: true, band: BandHeart.all);
+    app
+      ..sessions.add(old)
+      ..resumeLoggedSession(old)
+      ..setSessionWeight(0, 0, 65)
+      ..finishSession();
+    final s = app.sessions.single;
+    expect((s.hrAvg, s.hrMax, s.kcal, s.oxygen, s.split, s.band), (120, 150, 80, 97, true, BandHeart.all));
+    app.saveAndExit();
+  });
+
   test('QA-160c a workout that Health Connect refused still gets there after "Continue" and throwing that away', () async {
     final rig = StorageRig();
     await rig.open();

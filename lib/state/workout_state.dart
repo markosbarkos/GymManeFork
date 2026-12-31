@@ -2293,7 +2293,7 @@ mixin WorkoutState on FitCore, ToolsState, LibraryState, SettingsState, PlacesSt
           level: s.level ?? (guided && !s.manual && step == null ? level : null),
           course: step);
       if (s.manual) entry.band = BandHeart.none;
-      _keepExtras(entry, was, whole: s.manual);
+      _keepExtras(entry, was, whole: s.manual || kept != null);
       _file(entry);
       final later = [for (final x in sessions) if (x.date.isAfter(entry.date)) x];
       for (final e in logged) {

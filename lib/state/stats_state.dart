@@ -564,7 +564,7 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
   bool loggedDistance(LoggedExercise e) => isCardio(e.id) || e.sets.any((s) => (s.km ?? 0) > 0);
 
   static const double _walkRunMpm = 120;
-  static const _walkRunIds = {'running', 'walking', 'treadmill-incline-walk', 'hiking'};
+  static const _walkRunIds = {'running', 'walking', 'treadmill-incline-walk', 'hiking', 'outdoor-run', 'outdoor-walk'};
   static final _walkRunName = RegExp(r'\b(walk|run|jog|treadmill|hik|camin|corr|carrer|trot|cinta|sender|marcha)');
 
   bool walksOrRuns(LoggedExercise e) =>
@@ -597,8 +597,11 @@ mixin StatsState on FitCore, ToolsState, LibraryState, SettingsState, TimelineSt
       active += (vo2 - 3.5) * kg * min / 200;
       sec += t;
     }
-    final own = e.kcal;
-    if (own != null) return (active: own, total: own + (3.5 * kg * sec / 60 / 200).round(), sec: sec, own: true);
+    if (e.kcal case final own?) {
+      final known = e.sets.fold(0, (n, st) => n + (st.sec ?? 0));
+      final whole = known > 0 || s.exercises.length > 1 ? known : s.durationSec;
+      return (active: own, total: own + (3.5 * kg * whole / 60 / 200).round(), sec: whole, own: true);
+    }
     if (sec == 0) return null;
     return (active: active.round(), total: total.round(), sec: sec, own: false);
   }
