@@ -6,6 +6,49 @@ Keep it going: add a line under **Unreleased** with every change a person can no
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.1.2 (build 30), 2026-12-31
+
+By **Claude (QA audit)**. A second, deeper hunt for faults in three rounds. About 250 entries, each with its steps, cause, fix and test in [docs/QA_FAULTS.md](docs/QA_FAULTS.md). This build also holds the changes by Codex below.
+
+### Reported by the owner
+- The profile picture stays in its place when the page is pulled down. (QA-120)
+- "Copy request" on "Meals with AI" is no longer half grey. (QA-121)
+- The shake builder and the shake recipes no longer do all their work at once when they open. (QA-080)
+
+### Fixed, workouts and course
+- Two taps on "Finish session" save one workout. (QA-060)
+- The course counts a workout once, also when the app is closed at "How was it?", when the workout is opened again, or when two phones share a folder. (QA-061, QA-062, QA-201)
+- A course workout can no longer get lost after "Keep training", pause and a folder sync. (QA-200)
+- A circuit no longer spoils records, goals and the next weight. (QA-069b, QA-161)
+- Quick taps no longer count on the next page, log sets nobody did, or delete two things at once. (QA-069e, QA-078, QA-164, QA-207, QA-208)
+- Workouts past midnight, forgotten workouts and workouts opened again keep their day, length and end. (QA-063, QA-066, QA-071, QA-160)
+- After your own workout on a rest day Home no longer says "Rest day". (QA-069q)
+
+### Fixed, food and recovery
+- Meals by AI: 3.125 g, 2.400, 1/2 x 400 g and 1,200 are read right. (QA-089k, QA-096, QA-170, QA-179c)
+- Two quick taps log a shake, a meal or a dish once. (QA-083, QA-098)
+- A saved shake is not overwritten by another mix with the same name. (QA-173)
+- Removing a meal of the day can be undone. (QA-179e)
+- "Next" in a sauna session no longer counts the skipped minutes. (QA-089g)
+
+### Fixed, data
+- Photos and alarm sounds are only deleted after the change was saved. (QA-100)
+- A restore during a band sync, on a new phone or with other data keeps all health days. (QA-103, QA-105, QA-113)
+- "Delete everything" stays deleted, and leaves no copies behind. (QA-104, QA-107, QA-110)
+- Switching a health value off keeps its history for the day it is switched on again. (QA-180)
+- The automatic backup tries again when a copy failed. (QA-215)
+- The alert at the end of a fast rings after a long time with the app closed. (QA-109g)
+- Health Connect: fewer copies, nothing left out, and a restore sends what is missing there. (QA-106, QA-109k, QA-181, QA-213)
+
+### Fixed, everyday use
+- Sharing something to the app, the NFC sticker, a notification or a tile always finds the app that is already open. (QA-109d, QA-184, QA-210)
+- Back closes one thing at a time and never leaves a black page. (QA-122, QA-143)
+- "Set" in the window for weight or height no longer changes a number nobody touched. (QA-198)
+- The heart rate sensor starts once per workout and stops with it. (QA-140)
+- Less work while nothing moves: slower screen rate on still pages, fewer rebuilds, pictures given back. (QA-144, QA-149b, QA-149e, QA-177)
+
 ### 2026-12-30 · Codex · 1.1.1+29 source · `6c03e1e` and `ff94e36`
 
 Verified at `059bf08` in [run 52840566225](https://github.com/markosbarkos/GymManeFork/actions/runs/52840566225). Debug and release builds passed. The Android 16 test app passed 71 page checks. Android Lint still reports 16 errors and 163 warnings, unchanged from T-17. See [QA_REPORT.md](docs/QA_REPORT.md) section 10.
@@ -18,7 +61,7 @@ Verified at `059bf08` in [run 52840566225](https://github.com/markosbarkos/GymMa
 - The optional week row shows a completed past day even if a second routine was left (QA-056).
 - The Home body map has room at large text sizes and announces whether it opens Recovery or a workout (QA-059).
 
-The [quality report](docs/QA_REPORT.md) records the evidence and remaining device checks. No new APK or version number.
+The [quality report](docs/QA_REPORT.md) records the evidence and remaining device checks. They are part of 1.1.2.
 
 ## 1.1.1 (build 29), 2026-12-30
 

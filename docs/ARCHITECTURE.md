@@ -1,6 +1,6 @@
 # Architecture
 
-> Updated by Codex on 2026-12-30 for `next-update`, version 1.1.1+29. Changes since the APK are in `6c03e1e` and `ff94e36`.
+> Updated by Claude (QA audit) on 2026-12-31 for `next-update`, version 1.1.2+30.
 
 How GymMane works inside. For "which file holds X" use [CODEBASE_MAP.md](CODEBASE_MAP.md), for what each screen does use [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md).
 
@@ -100,7 +100,7 @@ Rules that can be tested alone live in `lib/services/` and `lib/models/` as plai
 |---|---|
 | Everything the app knows | `SharedPreferences`, key `gymmane_v1` (one JSON object) |
 | Copy of data that could not be read | key `gymmane_v1_aside` |
-| Device settings and sync metadata | `gm_<name>` preferences. Treat them as private. `gm_pendingWorkouts` contains time-based Health Connect record IDs on this device only |
+| Device settings and sync metadata | `gm_<name>` preferences. Treat them as private. `gm_pendingWorkouts` (refused, to send again), `gm_goneWorkouts` (deleted, to take out again) and `gm_foodLeft` hold Health Connect record ids on this device only |
 | Photos, videos, GIFs | `<app documents>/exercise_media/` (`MediaStore`) |
 | Own alarm sounds | `AlarmStore` |
 | Auto backup settings and sync ledger | keys `autoBackup`, `syncLedger` |
@@ -132,6 +132,11 @@ Rules that can be tested alone live in `lib/services/` and `lib/models/` as plai
 - A workout opened again from the history carries the original inside the running workout (`WorkoutSession.reopened`, saved as `ro`; `fromHistory`, saved as `fh`). It comes back when nothing was ticked or the workout is thrown away, also after Android closed the app.
 - Removed features leave their old data alone. Tape measurements are gone from the app, but `_tapeOnce` still carries saved ones through every save and backup.
 - Exercises that were merged keep working through `packages/sync/lib/merged_exercises.dart` and `withMergedExercises`.
+
+- **Files go last.** A photo, video or sound is deleted only after the text that no longer names it was saved (QA-100). A new file gets its final name only when it is complete (QA-109c).
+- **`health.aside`** holds the days and nights of health values that are switched off. Nothing in the app reads them. They come back when the value is switched on, and go with "Delete everything" (QA-180).
+- **`course.open`** holds the finished course workout until "How was it?" is answered. It is settled once: on a second device the course's own count decides (QA-061, QA-201). Only a finished session may be treated as that summary (QA-200).
+- **A workout opened again** is in every backup, although it stands outside of `sessions` while it is open (QA-186b).
 
 ### 5.4 Fast with years of data
 
@@ -285,6 +290,7 @@ Sources are in `CREDITS.md`.
 | `GraphicsMode` | `graphics` | safe graphics after a failed start |
 | `AppIconBridge` | `app_icon` | choice of app icons (activity aliases) |
 | `WatchLinkBridge`, `WearSurfaces`, `GymTileService`, `GymComplicationService`, `WearOngoing` | `watchlink`, `wear` | watch app |
+| `IncomingActivity` | none | the door for shared text, files, the sticker, the Health Connect link and planned notifications, see section 14 |
 | `MainActivity` | `device`, `haptics`, `incoming`, `open`, `screen`, `rotary` | device facts, shared files, links, screen on |
 
 - `minSdk` 24, `targetSdk` 36. WorkManager is started by `GymManeApplication`, its automatic start is removed in the manifest.
@@ -313,6 +319,12 @@ Sources are in `CREDITS.md`.
 | Folder | The merge result is `true` for applied, `false` for already current and `null` for incomplete. Only the first two advance the device time. Do not adopt the remote ledger on a failed write. |
 | Health Connect | A refused workout leaves its stable ID on the phone. `loadFromStore` recovers the IDs. `syncHealthExtras` finds the current session and uses the same client ID. Attempts for a deleted session or a superseded request cannot repopulate the queue. Disabling export or resetting data clears it. This is foreground work, with no new background writer. A process killed before the rejection is recorded can still miss a retry. |
 | Meal prep | A log entry can be larger than the food left. `FoodEntry.totalGrams` remains the logged amount. The optional `taken` field records a smaller debit, including zero. A legacy entry defaults to its full weight. `NutritionState._takePortion` debits each copy in order. Remove and undo refund the recorded debit. |
+| Course on two devices | `mergeTracked` takes the whole course from the device with more workouts when the other one only counted missed days (`_courseAhead`, QA-216). |
+| Restore and Health Connect | `healthRestored` asks once for the permissions of the switches in the backup and sends the workouts of the last 30 days that are missing there. It deletes nothing (QA-213, QA-214). |
+
+### The ways into the app
+
+Android keeps the first intent of a task and compares it with the one of the icon. If they differ and a page of Android (camera, picker) is on top, the icon starts a second copy of the app, and both would save. So **every way in starts `MainActivity` with the same MAIN and LAUNCHER intent**: shared text, file, NFC sticker, Health Connect link and planned notifications go through `IncomingActivity`, which carries the content along as extras and clip data. `MainActivity.onCreate` drops old extras when the app comes back from the recent apps. Check with `test/on_android/ways_check.sh` after every change here (QA-184, QA-210, QA-211).
 
 ### Other data paths
 

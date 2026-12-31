@@ -198,7 +198,7 @@ The list of Kotlin files with their channels is in [ARCHITECTURE.md](ARCHITECTUR
 
 - `test/*_test.dart` holds 157 suites. `test/audit_probe.dart` runs separately to capture screens and measure synthetic loads, saves and record lookup. See [TESTING.md](TESTING.md).
 - `test/flutter_test_config.dart`: runs before every file.
-- `test/on_android/`: opens a check build on real Android systems. `open_check.dart` is the app with made-up band data, a fake Xiaomi server and answers to questions. `open_check.sh` is the driver, `helpers.sh` the shared steps, and `workout_check.sh`, `pages_check.sh`, `coach_check.sh`, `drawings_check.sh` one walk each.
+- `test/on_android/`: opens a check build on real Android systems. `open_check.dart` is the app with made-up band data, a fake Xiaomi server and answers to questions. `open_check.sh` is the driver, `helpers.sh` the shared steps, and `workout_check.sh`, `pages_check.sh`, `coach_check.sh`, `drawings_check.sh`, `ways_check.sh` one walk each.
 - `tool/robot/`: random taps and random actions with made-up data. `filled.dart` there fills the app for any test.
 - `packages/sync/test/`, `server/test/`, `mcp/test/`: their own tests.
 - More: [TESTING.md](TESTING.md).

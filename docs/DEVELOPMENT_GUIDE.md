@@ -193,7 +193,7 @@ The version stands in three places that must agree:
 
 | File | Example |
 |---|---|
-| `pubspec.yaml` | `version: 1.1.1+29` |
+| `pubspec.yaml` | `version: 1.1.2+30` |
 | `lib/screens/about_screen.dart` | `kAppVersion` |
 | `server/lib/src/server.dart` | `serverVersion` |
 
@@ -211,7 +211,7 @@ gh run watch <run id>
 - About 9 minutes. The APK is the artifact **GymMane-apk** of the run and is kept for 90 days. Downloading an artifact needs a GitHub login.
 - The job builds and uploads the APK first and then analyzes and tests, so a red run can still have an APK. **Do not hand over an APK from a red run** without saying what failed.
 - `-f lint=true` also makes a debug build and writes everything Android Lint finds into the log.
-- `-f phones=true -f only=everything|workout|pages|coach|drawings` also opens the app on Android 16, the only version the owner wants checked. `-f show=true` writes the pictures into the log for an agent that can't download them. `-f before=<commit>` first installs an older version. `-f built=<run id>` repeats a check without building.
+- `-f phones=true -f only=everything|workout|pages|coach|drawings|ways` also opens the app on Android 16, the only version the owner wants checked. `-f show=true` writes the pictures into the log for an agent that can't download them. `-f before=<commit>` first installs an older version. `-f built=<run id>` repeats a check without building.
 - **Signing:** the repository secret `APK_KEY` holds the key as base64. It must stay the same, or phones refuse to update over the installed app. Never print it, never replace it, never commit a key.
 - The version code is made from the run number, so every new build installs over the last one.
 - `build-apk.yml`, `build-ios.yml`, `selfhost.yml` and the issue workflows belong to the original project's releases. Do not use them.

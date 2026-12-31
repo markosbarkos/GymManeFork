@@ -1,6 +1,6 @@
 # Next updates
 
-> The owner's wishes from 2026-12-30, written down by Claude (QA audit). **Nothing here is built yet.** Checked against version 1.1.1+29.
+> The owner's wishes from 2026-12-30, written down by Claude (QA audit). **Nothing here is built yet.** Checked against version 1.1.1+29. The three faults that stood here (items 2 and 22, and the grey "Copy request" of item 9) are fixed in 1.1.2: QA-120, QA-080 and QA-121 in [QA_FAULTS.md](QA_FAULTS.md).
 
 **Do not start on your own.** The owner says when, for example "start update 1". When something is done, take it out here and add it to `CHANGELOG.md` and `TIMELINE.md`. New wishes are added here.
 
@@ -10,14 +10,11 @@ The order is a suggestion by Claude, the owner has not decided it.
 
 | Update | What | Items |
 |---|---|---|
-| 1. Fixes | profile bug, lists, settings, colours, food, simpler AI buttons | 2 to 13, 22 |
+| 1. Fixes | lists, settings, colours, food, simpler AI buttons | 3 to 13 |
 | 2. New coach | history first, then the course rules, then the pop-ups | 18, 20, 1, 14, 16 |
 | 3. Extras | your data in every AI button, course with AI, pain | 19, 15, 21, 17 |
 
 ## Update 1: fixes
-
-### 2. Fault: the profile picture breaks loose
-Swipe down on the profile page: the round picture comes loose, jumps around by itself and covers the page. Seen on the owner's phone on 2026-12-30, app version not confirmed, cause unknown. **Start with this one.** The owner wants agents to check it. Compare with 1.1.0 (`45a7356`) to see whether 1.1.1 brought it in. `lib/screens/settings_screen.dart` (route `settings`).
 
 ### 3. Equipment list
 Now: a few items, the rest only by searching. Wanted: scroll down and see them all. `lib/screens/setup_panes.dart`.
@@ -42,7 +39,7 @@ Names without "shake" at the end ("Peanut butter banana"), and many more than to
 *Open: which flavours?*
 
 ### 9. AI: just copy and paste
-The standard for **every** AI button: copy, the AI asks the questions, paste the answer back. The page with targets, tastes and options goes away. Also broken there: the lower half of "Copy request" turns grey.
+The standard for **every** AI button: copy, the AI asks the questions, paste the answer back. The page with targets, tastes and options goes away.
 
 ### 10. Food: one button less
 "What did you eat?" and the plus next to it do exactly the same. The plus goes, the search gets the whole width. `_SearchBar` in `lib/screens/nutrition/meals.dart`.
@@ -56,9 +53,6 @@ Both leave the three-dots menu, only the cards on the page stay. **Careful:** th
 
 ### 13. Ready to train and the muscle map don't match
 After a workout the muscles turn red, but the score stays the same. No fault in the calculation: only the lowest of five parts counts (often sleep), and muscles count as the average of the whole body, so a few very tired ones are hidden. Wanted: the card says what decides the score and fits the muscle map. `lib/services/ready_score.dart`, `overallRecovery` in `lib/state/rest_state.dart`.
-
-### 22. Fault: the shake builder and the shake recipes lag when they open
-Reported by the owner on 2026-12-31. Wanted: both open smoothly, also with many more shakes (item 8), so fix this first. `_ShakeBuilder` in `lib/screens/nutrition/kitchen.dart`. Not measured yet, only a place to look: `_recipeList` builds every row at once, each with its own values and glass. Measure before and after, also the start of the sheet.
 
 ## Update 2: the new coach
 

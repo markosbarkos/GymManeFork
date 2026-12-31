@@ -1,6 +1,6 @@
 # Known issues and open work
 
-> Updated by Codex, 2026-12-30, 1.1.1+29 source `ff94e36`. Claude's two phone reports below are still open.
+> Updated by Claude (QA audit), 2026-12-31, version 1.1.2+30.
 
 What is broken, unproven, unfinished or outdated, and what to do about it. Remove an entry when it is fixed and add the fix to `CHANGELOG.md`.
 
@@ -8,13 +8,16 @@ What is broken, unproven, unfinished or outdated, and what to do about it. Remov
 
 ## 1. Faults in the app
 
-Three, seen on the owner's phone, cause not found yet. Details in [NEXT_UPDATES.md](NEXT_UPDATES.md), items 2, 9 and 22:
+No known fault of weight. The three from the owner's phone (profile picture, grey "Copy request", lag of the shakes) are fixed in 1.1.2, which still has to be seen on that phone. All faults found so far: [QA_REPORT.md](QA_REPORT.md) and [QA_FAULTS.md](QA_FAULTS.md).
 
-- The round profile picture comes loose when you swipe down on the profile page.
-- The lower half of the button "Copy request" on "Meals with AI" turns grey.
-- The shake builder and the shake recipes lag when they open.
+Small ones that were found and left on purpose, because a fix would be risky:
 
-The earlier release fixed 49 issues. The [quality report](QA_REPORT.md) covers the next ten changes, QA-050 through QA-059. These have host tests. The updated code still needs Android verification.
+- **Continue, hours later:** pressing Continue on a workout of today hours later and adding a set moves the whole workout to the later time. Its heart rate and calories are read again for that time.
+- **One pot, two phones:** when both phones eat from the same cooked pot, "left" is the number of the phone that changed it last and can be too high. The food itself is right.
+- **After a flight:** the id of a workout in Health Connect depends on the time zone. Correcting an older workout in another zone makes a second copy there, deleting it leaves one behind.
+- **Breathing closed in the middle** saves nothing, only "Finish" does.
+- **Lamb in the food list** has 3.2 g of fat, but its own kinds of fat add up to 4.2 g. The right number has to come from the Canadian Nutrient File.
+- Rare cases that were only suspected are listed in section 11 of the quality report.
 
 Still true: body temperature, floors and elevation are in the code but cannot be switched on, because the list only offers what a Mi Band can fill (`HealthMetric.offered`).
 
@@ -22,7 +25,7 @@ Still true: body temperature, floors and elevation are in the code but cannot be
 
 | What | Detail | What to do |
 |---|---|---|
-| **1.1.1 on the owner's phone** | It runs on the Android 16 test phone without a crash, also as an update over 1.1.0. That is an emulator: no real band, no real Mi Fitness, no real camera | Listen to the owner first. If something is odd, run `apk.yml` with `phones=true` |
+| **1.1.2 on the owner's phone** | It runs on the Android 16 test phone without a crash, also as an update over 1.1.1. The list of things to try is at the end of [QA_FAULTS.md](QA_FAULTS.md). That is an emulator: no real band, no real Mi Fitness, no real camera | Listen to the owner first. If something is odd, run `apk.yml` with `phones=true` |
 | **A really full phone** | Saving and restoring were read and tested with stand-ins | Watch for "Couldn't save" |
 | **TalkBack** | Every button has a name, checked by a test. Nobody has listened to it on a phone | Try it when someone needs it |
 | **The numbers of the course** | `hardness.dart`, the step factors and the days per week are careful choices, not measured values. Long simulations stay inside the limits | Listen to how the course feels after some weeks. `course.log` in the saved data shows every decision |
@@ -58,7 +61,7 @@ In a sandbox without Android, plugins or real files these fail or are skipped, o
 
 None of this is in the app. The order is the owner's to give.
 
-**The plan for the next updates is in [NEXT_UPDATES.md](NEXT_UPDATES.md)** (22 items). Below are the older wishes.
+**The plan for the next updates is in [NEXT_UPDATES.md](NEXT_UPDATES.md)** (items 1 to 21, without the faults that are fixed). Below are the older wishes.
 
 ### 6.1 Weekly recap, month next to month, automatic journal (on hold)
 
@@ -92,9 +95,12 @@ It would replace Mi Fitness, including its band updates. Research in December 20
 
 Do not design, plan or build it until the owner asks.
 
-### 6.7 Open question
+### 6.7 Open questions
 
-Should a workout that someone picks by themselves move the course forward? The owner called it "very debatable". Built for now: the summary offers "Count for your course" when at least 60% of today's moves were done. Nothing counts without that tap.
+- **Health Connect after a restore or "Delete everything":** workouts that the app no longer has stay in Health Connect. Deleting a single workout removes it there. Should a restore or "Delete everything" do the same? Until the owner says so, nothing is deleted there.
+- Should "Delete workout history" also delete there?
+
+- Should a workout that someone picks by themselves move the course forward? The owner called it "very debatable". Built for now: the summary offers "Count for your course" when at least 60% of today's moves were done. Nothing counts without that tap.
 
 ## 7. The original project has moved on
 
@@ -115,6 +121,7 @@ New functions there that might be wishes of the owner, ask first: fill in past d
 
 ## 9. Recommended next steps
 
-1. When the owner says so: update 1 of [NEXT_UPDATES.md](NEXT_UPDATES.md), first the profile picture.
+1. The owner asked on 2026-12-31 for a long test of the coach and the course after 1.1.2: performance, battery, data, and following the course like a person. It comes before the planned updates.
+1. When the owner says so: update 1 of [NEXT_UPDATES.md](NEXT_UPDATES.md).
 2. When the owner is ready: talk about the weekly recap.
 3. In some weeks: look at `course.log` with the owner and check whether the course feels right.

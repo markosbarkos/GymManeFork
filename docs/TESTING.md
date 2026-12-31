@@ -93,6 +93,7 @@ gh workflow run apk.yml --ref next-update -f phones=true -f only=everything -f b
 | `pages` | every main page, sheets, food, settings, sideways, random taps | 9 min |
 | `coach` | introduction, course, first workout, the questions, sick, too hard | 7 min |
 | `drawings` | all drawings, twice, with speed and memory | 15 min |
+| `ways` | every way into the app: icon, share, file, sticker, reminder, tile, shortcut, Health Connect link, recent apps; also with a page of Android on top. The app must be open once and not start again | 12 min |
 | `everything` | all of them, slow graphics, and an update over `before=` | about 30 min plus building |
 
 - `OK` and `WRONG` stand in the log of each job. `show=true` writes the pictures into the log (`PICTURE name data`, base64, WebP).
