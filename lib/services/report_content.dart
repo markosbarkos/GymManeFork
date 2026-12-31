@@ -242,10 +242,9 @@ List<ReportBlock> _nutritionSummary(RangeReport r) {
 }
 
 List<BodyMeasure> _measuresIn(String key, DateTime from, DateTime to) {
-  final end = shiftDays(to, 1);
   return [
     for (final m in fit.measureHistory(key).reversed)
-      if (!m.date.isBefore(from) && m.date.isBefore(end)) m,
+      if (!dayOf(m.date).isBefore(from) && !dayOf(m.date).isAfter(to)) m,
   ];
 }
 
