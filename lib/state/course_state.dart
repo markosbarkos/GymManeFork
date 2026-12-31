@@ -768,7 +768,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   }
 
   bool _enoughReps(Exercise e) =>
-      isTimed(e.id) || repsIn(e.id, _inPairs(e, _workSeconds(e, courseSlotOf(e), course!.step)).round()) >= kRepsLeast;
+      isTimed(e.id) || repsIn(e.id, _dose(e, e.id, course!.step, plain: true).seconds) >= kRepsLeast;
 
   Exercise? _twin(CourseStep s, CourseSlot slot, Exercise? main) {
     final c = course!, other = exerciseById(kCourseTwins[main?.id] ?? '');
