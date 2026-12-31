@@ -48,13 +48,13 @@ final _written = RegExp(r'^(pull-)?gymmane[ -]', caseSensitive: false);
 Future<void> clearHanded({Duration older = Duration.zero, Duration wait = Duration.zero}) async {
   if (!onAndroid) return;
   await Future<void>.delayed(wait);
-  const minute = Duration(minutes: 1);
   try {
     final now = DateTime.now();
     for (final f in (await getTemporaryDirectory()).listSync()) {
       final name = f.uri.pathSegments.lastWhere((s) => s.isNotEmpty), own = _written.hasMatch(name);
       if (!own && !_handed.hasMatch(name)) continue;
-      if (now.difference(f.statSync().modified) < (own && older < minute ? minute : older)) continue;
+      final keep = own ? const Duration(minutes: 1) : name == 'share_plus' ? const Duration(hours: 1) : Duration.zero;
+      if (now.difference(f.statSync().modified) < (older < keep ? keep : older)) continue;
       await f.delete(recursive: true).then<void>((_) {}, onError: (_) {});
     }
   } catch (e) {

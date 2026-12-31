@@ -1083,6 +1083,34 @@ void main() {
       expect(rig.folder.listSync(), hasLength(1), reason: 'only a workout asks for a copy');
     });
 
+    test('QA-186c a workout of the history that is open while the folder is read is not deleted on the other phone', () async {
+      fit.completeOnboarding();
+      fit.sessions.addAll([workout(3), workout(2, kg: 70), workout(1)]);
+      final start = localSyncState();
+      final there = SyncLedger()..observe(start, 1);
+      b.ledger.observe(start, 1);
+      fit.resumeLoggedSession(fit.sessions[1]);
+      expect(fit.sessions, hasLength(2));
+      await b.run(force: true);
+      final file = rig.folder.listSync().whereType<File>().single.readAsBytesSync();
+      final open = localSyncState();
+      final live = fit.toJson();
+      fit.discardSession();
+      fit.applyBackup(start, publish: false);
+      await mergeBackupZip(file, incomingNewer: true, ledger: there);
+      expect(fit.sessions, hasLength(3), reason: 'the other phone keeps it');
+      fit.sessions.add(workout(0));
+      there.observe(localSyncState(), DateTime.now().millisecondsSinceEpoch);
+      put('tablet', DateTime.now().add(const Duration(minutes: 5)), await buildBackupZip(ledger: there.exportJson()));
+      fit.loadFromStore(jsonDecode(jsonEncode(live)) as Map<String, dynamic>);
+      expect(localSyncState()['sessions'], hasLength((open['sessions'] as List).length));
+      if (!fit.sessionPaused) fit.toggleSessionPause();
+      expect(await b.pull(), 1);
+      expect(fit.sessions, hasLength(3), reason: 'one is open');
+      fit.discardSession();
+      expect([for (final s in fit.sessions) s.dayKey], [day(3), day(2), day(1), day(0)]);
+    });
+
     test('QA-108 the weekly backup goes on after the clock was ahead', () {
       b.setMode(AutoBackupMode.weekly);
       b.lastAt = DateTime.now().add(const Duration(days: 300));
@@ -1442,11 +1470,16 @@ void main() {
     fill(const Duration(minutes: 2));
     fit.resetAllData();
     await rig.settle(50);
+    expect(left(), ['share_plus/gymmane-backup.zip', 'gm_tick2.wav', 'WebView/x'],
+        reason: 'QA-217 the backup that was shared just before may still be read');
+    fill(const Duration(minutes: 90));
+    fit.resetAllData();
+    await rig.settle(50);
     expect(left(), ['gm_tick2.wav', 'WebView/x'], reason: 'Delete everything takes them at once');
     fill(Duration.zero);
     fit.resetAllData();
     await rig.settle(50);
-    expect(left(), ['gymmane-backup-2026-12-01.zip', 'gm_tick2.wav', 'WebView/x'],
+    expect(left(), ['share_plus/gymmane-backup.zip', 'gymmane-backup-2026-12-01.zip', 'gm_tick2.wav', 'WebView/x'],
         reason: 'the folder sync may be writing right now');
     expect(Directory('${rig.dir.path}/exercise_media').existsSync(), isTrue);
   });
