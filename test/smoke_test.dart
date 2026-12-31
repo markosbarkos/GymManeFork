@@ -6,12 +6,14 @@ import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/gym_pass.dart';
 import 'package:gymmane/models/workout.dart';
 import 'package:gymmane/screens/share_sheet.dart';
+import 'package:gymmane/screens/trend_screen.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:gymmane/theme/app_colors.dart';
 import 'package:gymmane/theme/app_theme.dart';
 import 'package:gymmane/widgets/dialogs.dart';
 import 'package:gymmane/widgets/gym_pass_card.dart';
 import 'package:gymmane/widgets/share_cards.dart';
+import 'package:gymmane/widgets/sheet_page.dart';
 import 'package:gymmane/widgets/ui_kit.dart';
 
 void main() {
@@ -110,6 +112,58 @@ void main() {
       expect(tester.getRect(find.text(word)).width, lessThanOrEqualTo(part), reason: word);
       final text = tester.renderObject<RenderParagraph>(find.descendant(of: find.text(word), matching: find.byType(RichText)));
       expect(text.size.width, greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity)), reason: word);
+    }
+  });
+
+  testWidgets('QA-194 a change that rounds to nothing has no plus or minus', (tester) async {
+    final today = todayDate();
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.dark,
+      home: TrendScreen(title: 'Weight', series: [
+        TrendSeries(
+          name: 'Weight',
+          unit: 'kg',
+          points: [
+            for (final (i, v) in [80.64, 80.61, 80.9, 80.62].indexed) (date: shiftDays(today, i - 3), value: v),
+          ],
+          format: (v) => fmt((v * 10).round() / 10),
+        ),
+      ]),
+    ));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.scrollUntilVisible(find.text('80.9 kg').last, 200, scrollable: find.byType(Scrollable).last);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('+0.3 kg'), findsOneWidget);
+    expect(find.text('−0.3 kg'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'[+−]0 kg'), findRichText: true), findsNothing);
+  });
+
+  testWidgets('QA-195 a short page scrolled to its end has one heading, not two half ones', (tester) async {
+    tester.view.physicalSize = const Size(384, 832);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const row = SizedBox(height: 60);
+    for (final n in [1, 6, 11, 14]) {
+      for (final slivers in [false, true]) {
+        await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.dark,
+          home: Scaffold(
+            body: SheetPage(
+              key: ValueKey((n, slivers)),
+              title: 'General',
+              eyebrow: 'Settings',
+              onBack: () {},
+              slivers: slivers ? [SliverList.list(children: [for (var i = 0; i < n; i++) row])] : null,
+              children: [for (var i = 0; i < n; i++) row],
+            ),
+          ),
+        ));
+        final page = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+        page.jumpTo(page.maxScrollExtent);
+        await tester.pump();
+        final small = find.ancestor(of: find.text('General').last, matching: find.byType(Opacity)).first;
+        expect(tester.widget<Opacity>(small).opacity, page.maxScrollExtent == 0 ? 0 : 1, reason: '$n rows, slivers $slivers');
+      }
     }
   });
 

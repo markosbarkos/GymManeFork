@@ -80,6 +80,7 @@ class _SheetPageState extends State<SheetPage> {
       final titleTop = pad.top + _backTop + _backSize + (eyebrow == null ? 24 : 20);
       final header = titleTop + (eyebrow == null ? 0 : 24) + titleH + 34;
       final dockFrom = header - bar;
+      final least = box.maxHeight - bar + 18;
 
       return Stack(
         children: [
@@ -166,7 +167,11 @@ class _SheetPageState extends State<SheetPage> {
                       padding: EdgeInsets.fromLTRB(_side, 20, _side, pad.bottom + 40),
                       sliver: SliverMainAxisGroup(slivers: slivers),
                     ),
-                    const SliverFillRemaining(hasScrollBody: false, child: SizedBox.shrink()),
+                    SliverLayoutBuilder(
+                      builder: (_, at) => SliverToBoxAdapter(
+                        child: SizedBox(height: math.max(0, header + least - at.precedingScrollExtent)),
+                      ),
+                    ),
                   ]),
                 ),
               ],
@@ -185,7 +190,7 @@ class _SheetPageState extends State<SheetPage> {
                     final d = ((_y - dockFrom) / 18).clamp(0.0, 1.0);
                     final r = Radius.circular(_corner * (1 - d));
                     return ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: box.maxHeight - bar),
+                      constraints: BoxConstraints(minHeight: least),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: sheet,
