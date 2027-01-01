@@ -12,7 +12,7 @@
 | Your change | Read first |
 |---|---|
 | any | this file, `docs/PROJECT_HANDOVER.md`, `docs/CURRENT_STATE.md`, `docs/KNOWN_ISSUES.md`, `docs/NEXT_UPDATES.md` |
-| something a person can see | `docs/DESIGN_SYSTEM.md`, all of it |
+| something a person can see | `docs/DESIGN_SYSTEM.md`, all of it, above all section 1a, and the demo in `docs/demo/`. **That demo is the standard for look, icons and movement** (the owner, 2027-01-01) |
 | how a feature behaves | its section in `docs/FEATURE_REFERENCE.md` |
 | state, saving, navigation, sync, native code | `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_GUIDE.md` section 13 |
 | "why is it like this?", "shouldn't we rather …?" | `docs/DEVELOPMENT_HISTORY.md`, sections 4 and 5 |
@@ -49,7 +49,7 @@
 - Never bring back anything from `docs/FEATURE_REFERENCE.md` section 20 or repeat anything from `docs/DEVELOPMENT_HISTORY.md` section 4.
 - Never trim, crop, restyle or replace the **pictures** of the app.
 - Never show the **3D body** behind the drawings, and never use another drawing style than the white lines.
-- Never add **pop-ups**, medals, confetti, streak nagging or other things the person did not ask for.
+- Never add **pop-ups**, medals, confetti, streak nagging or other things the person did not ask for. (Asked for: the messages, the bell and the History of `docs/demo/`.)
 - Never add **accounts, ads, analytics, tracking** or any connection to the internet except Xiaomi after the sign-in.
 - Never commit, print or log **keys, tokens, passwords, signing files, backups or anyone's health data**. The repository is public. Write "the owner", never a name.
 - Never let background work **write the app's data** (`docs/ARCHITECTURE.md` 8.4).

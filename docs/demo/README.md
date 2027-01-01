@@ -1,0 +1,19 @@
+# The demo: how the app should look and move
+
+Approved by the owner on 2027-01-01: "I love this UI. Make this the standard, high priority." **Nothing of it is in the app yet.** It is built after the owner has tested 1.2.0 ([NEXT_UPDATES.md](../NEXT_UPDATES.md), items 2, 3 and 24).
+
+![Home, History, Change the day, Health](standard.webp)
+
+| File | What it is |
+|---|---|
+| [`index.html`](index.html) | the whole demo in one file, works without internet. Download it and open it in a browser. Every key works |
+| [`source.html`](source.html) | the same, readable: colours, sizes, all spring values |
+| `check-motion.js`, `check-motion.py` | the animation checker: runs the pop-up in steps of 1/120 s, reads place, size, colour and opacity at each step, takes pictures and names every jump. `node check-motion.js now` (needs Playwright), then `python3 check-motion.py now` |
+| [`standard.webp`](standard.webp) | four pages of it |
+
+**How to use it**
+- The rules made from it are in [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), section 1a. Where the two differ, the demo wins.
+- Take colours, sizes, icons and springs from `source.html`, do not guess them.
+- Fixes to the look go into the demo first. The owner looks at it, then the app follows.
+- The finished app is compared with the demo before it is handed over, page by page.
+- The numbers and names in it are examples, nobody's real data.

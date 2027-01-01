@@ -7,6 +7,14 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ---
 
+## 2027-01-01 · version 1.2.0 in work, no APK yet · Claude (QA audit)
+
+**Not released:** the number in the app is still 1.1.3+31.
+
+- **The look of the owner's demo is the new standard**, high priority: joined keys, icons, movement. The demo itself is in [`docs/demo/`](docs/demo/README.md), the rules in `docs/DESIGN_SYSTEM.md` section 1a. Nothing of it is built, it comes after the owner has tested 1.2.0.
+- **New plans:** messages that flow into the bell and take its dot's colour, a History with Undo and Redo behind the bell, messages never stand in the way of a tap, 38 new exercises with little or no equipment.
+- **In the app's code:** the course uses many more different exercises (the gym 308 instead of 116 over a long time). Two last repairs of it are still in work: too many heavy hip lifts in one workout, and new lifts that start too light.
+
 ## 2026-12-31 · version 1.2.0 in work, no APK yet · Claude (QA audit)
 
 The finished parts of 1.2.0, saved here before the version is complete. **Not released:** the number in the app is still 1.1.3+31, the new exercises of the course and the last checks are missing.

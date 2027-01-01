@@ -34,6 +34,7 @@
 | 4 | [QA_REPORT.md](QA_REPORT.md), [QA_FAULTS.md](QA_FAULTS.md), [QA_COACH.md](QA_COACH.md) | every fault that was found, how it was fixed and checked | before you look for a fault |
 | 5 | [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md) | what each part does and where it is | the parts you touch, once all of it |
 | 6 | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | exact look, components, design rules | **before any visual change** |
+| 6 | [demo/](demo/README.md) | the owner's approved demo, **the standard for look, icons and movement**. Open `demo/index.html` in a browser | **before any visual change** |
 | 7 | [ARCHITECTURE.md](ARCHITECTURE.md) | how it works inside | **before changes to state, saving, navigation, sync, native code** |
 | 8 | [CODEBASE_MAP.md](CODEBASE_MAP.md) | where everything is, what depends on what | when you look for something |
 | 9 | [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md) | how to change, test, build, use upstream | **before any functional change** |

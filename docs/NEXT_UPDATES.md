@@ -11,7 +11,7 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 | When | Items |
 |---|---|
 | Now | 1 |
-| Once the owner has tested it and says go, all in one version | 2, 3 and the easy ones, 4 to 9 |
+| Once the owner has tested it and says go, all in one version | 2, 3, **24 (the standard look)** and the easy ones, 4 to 9 |
 | Medium | 10 to 14 |
 | Hard | 15 to 21 |
 | When most of it is done | 22 |
@@ -24,15 +24,25 @@ In work, not released: no Christmas features, "Custom workouts" instead of "My w
 
 ## Once 1.2.0 is tested
 
+### 24. The standard look (high priority)
+The owner on 2027-01-01, with the demo: "I love this UI, make this the standard, high priority." The demo is in [`docs/demo/`](demo/README.md), the rules are in `docs/DESIGN_SYSTEM.md` section 1a.
+- **Joined keys** everywhere where keys belong together: list, play and calendar on Home (`Dock`, `DockKey`), Your course and Custom workouts, two keys in a sheet, the big tiles (`WayTile`). Lists become stacks of the same kind (`OptionGroup`, `ToolGroup`, `LineTile`).
+- **The icons of the demo** are the standard.
+- **Change the day** keeps its three ways: Go easy, Not today, I'm sick.
+- The bell, Settings and the streak key stay as they are, for some difference.
+- Every new thing follows the same style. Item 15 (Settings) uses it too.
+
 ### 2. New pop-ups and a bell
 Now: a black drop that grows out of the camera hole (`lib/widgets/liquid_notch.dart`, `showNotchToast`), and phone reminders without buttons. Wanted, approved as a demo:
 - pop-ups like on an iPhone: a small pill falls in fast (full size after about a quarter of a second), bounces, grows wide and swings out softly for about a second; always round, also at the widest moment, with space to the edges of the screen; a throw upwards closes it, a pull downwards opens it with buttons; a new message changes the open one instead of waiting
 - a pop-up that belongs behind the bell and was not touched **turns into the dot of the bell**: it folds into a circle, takes the colour of the message on the way (problem red, poor sleep orange, new exercise green ...) and melts into the dot like a drop of water (without a dot it becomes the dot). Writing, icon, colour and shape go together, never one after the other: the colour grows out of the icon while the writing fades and the pill folds. An old dot keeps its colour until the drop touches it, then both colours flow into each other. The dot always has the colour of the newest unread message, the dots in the list too. One value drives the whole movement, so nothing starts in the middle of it. It winds up a little before it leaves, squeezes while it folds, swings about 3 px further in the direction it came from, and the dot takes it in as a whole: it grows from 8 to 12 px, wobbles and settles. The bell is pushed a little the same way. A pop-up that was pushed away counts as seen: the dot does not move at all. One drawn shape, no swapped layers. Every other pop-up leaves upwards
-- a bell at the top right of Home between the progress key and Settings, with a green dot, and a sheet with what the person may have missed (changes in the course, the day, problems, progress photo); small confirmations never go there. A row can be swiped away, "Clear all" empties the list
+- a bell at the top right of Home between the progress key and Settings, with a green dot, and a sheet with what the person may have missed (changes in the course, sleep, problems, progress photo); small confirmations never go there. A row can be swiped away, "Clear all" empties the list
+- **History, the second side of the bell's sheet** (the owner on 2027-01-01): a small clock key joined to "Clear all" turns the sheet over. It lists what can be undone: changes of the course, a moved or easy day, food that was added, changed reps, cleared notifications. Each row has **Undo**, then **Redo**, and "Undo last" stands in the head. It keeps its entries, sorted by day. It is saved on the phone only, is in the backup, and undoing never touches anything that was changed later by hand. Item 16 (a history of everything, for reading) is something else and can use the same notes
 - the reminder on the phone gets "Start" and "Not today"
 - one switch for each kind. "Changes in your course" needs item 18, "Your day" item 13
 - **words** (the owner on 2026-12-31): the title is simple and says what it is, the line below says what matters, with the real numbers of the person: "Poor sleep" / "4 h 50 min, 2 h less than usual", "Okay sleep", "Good sleep", "New exercise" / "Push-up instead of Incline push-up", "Backup failed" / "Choose the folder again", "Workout saved" / "14 min, 2 more reps than last time". Every kind is made from what really happened, never one sentence for all. The limits of sleep follow `sleepNeed` of the age. It only tells, it never changes the course. "Sleep" takes the place of "Your day" as a pop-up
-- **short:** a pop-up leaves by itself after 3 seconds (4 with a button like Undo, 5 while it is pulled open, 2 after a touch)
+- **short:** a pop-up leaves by itself after 2.4 seconds (3.4 with a button like Undo, 4.5 while it is pulled open, 1.5 after a touch)
+- **never in the way** (the owner on 2027-01-01): a pop-up and the keys of the app are two different things. Every tap works at once, without waiting for the pop-up. As soon as the person taps anywhere else, the pop-up leaves faster (into the bell in about 0.4 s, upwards in about 0.2 s when the tap opens a page or a sheet)
 - **quiet in a workout:** no pop-up of the app while a workout, circuit or recovery timer is open. What belongs behind the bell waits there, the bell rings once after the workout; small messages are dropped, except answers to something the person just pressed (like Undo). The end of a break is shown by the workout page itself; outside the app the break timer on the phone stays, it is part of the workout. Reminders like "Time to train" do not come while a workout runs
 
 ### 3. The animation update (big)

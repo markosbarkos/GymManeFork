@@ -3,7 +3,7 @@
 > Updated by Claude (QA audit) on 2026-12-31 for the update after 1.1.3 (Custom workouts, sections 4, 5 and 10).
 > Every value below was read from the source file named next to it. If the code and this file ever disagree, the code shows what is live and this file must be corrected in the same change.
 
-Read this before you change anything that a person can see.
+Read this before you change anything that a person can see. **Section 1a is the standard for everything new.**
 
 ## 1. The rules that come first
 
@@ -20,7 +20,34 @@ These come from the owner of the fork. They are **mandatory**. The section "How 
 7. **No home screen widgets.** They were removed for good. Do not add, plan or suggest them.
 8. **Medical words are used properly** ("REM sleep", never "dreams"), and health numbers are real or the app says that they are not there. A guess that is not a health reading gets a `≈` in front (for example burned calories from an estimate).
 9. **English only**, all texts through `lib/l10n/app_en.arb`.
-10. **Demos are only a guide.** If the owner shows a demo or a picture, copy its structure and feel, not its animations or its missing features.
+10. **Demos are only a guide.** If the owner shows a demo or a picture, copy its structure and feel, not its animations or its missing features. **One exception: [`docs/demo/`](demo/README.md).** That one is the measure, its movement too.
+
+## 1a. The standard (the owner, 2027-01-01)
+
+The demo in [`docs/demo/`](demo/README.md) is the standard for the look, the icons and the movement of the whole app. High priority. It is not built yet: sections 3 to 13 describe the app as it is today. What is built from now on follows this section, and the old parts are changed to it step by step (NEXT_UPDATES items 2, 3, 15 and 24).
+
+**Joined keys.** Keys that belong together stand 4 apart and look like one piece that was cut: the two outer ends are round, every inner corner is 12.
+
+| Where | Outer corner | Height |
+|---|---|---|
+| list, **play**, calendar on the card of Home | 35 | 70 |
+| Your course, Custom workouts | 30 | 66 |
+| bottom bar, four blocks in a dark panel (`#202826`, corner 36) | 28 | 64 |
+| two keys at the end of a sheet (Undo, Keep it) | 30 | 60 |
+| two big tiles (Create custom, Generate with AI) | 34 | 128 |
+| Clear all, History in the head of the bell's sheet | 23 | 46 |
+
+Block `#38413C`, the main or picked one white with dark ink. Lists are the same thing standing up: rows 4 apart, 30 at the top and bottom of the group, 12 in between.
+
+**Left alone on purpose:** the bell, Settings and the streak key at the top right stay without a block, so that there is some difference (the owner).
+
+**Icons.** The ones of the demo are the standard: Phosphor, `Regular` in bars and on keys, `Fill` in a round spot of the same colour at 18 % in rows and messages, `Bold` for small marks. One colour for one meaning: green course and training, orange poor sleep and food, yellow okay sleep, purple good sleep, red problem and sick, blue moved and breaks, amber photo.
+
+**Change the day** has exactly three ways: Go easy, Not today, I'm sick. Keep them.
+
+**Movement.** What drops in ends softly with a small bounce. What slides glides and never squashes. Words and icons never shift when something passes over them. One value drives a movement from start to end: nothing starts in the middle of it, nothing is swapped, nothing is created at the start. An overshoot always follows the direction of the movement. Every animation has to pass the checker.
+
+**Nothing waits.** A tap always works at once, also while something moves or a message is there. A message and a tap never get in each other's way.
 
 ## 2. Where the design lives
 

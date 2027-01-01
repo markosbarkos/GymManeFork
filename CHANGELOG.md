@@ -6,7 +6,9 @@ Keep it going: add a line under **Unreleased** with every change a person can no
 
 ## Unreleased
 
-Nothing yet.
+Nothing of this is in an app yet. What is finished for 1.2.0 is in [TIMELINE.md](TIMELINE.md).
+
+**Coming after 1.2.0, the new standard look:** joined keys, one set of icons, messages that flow into the bell, a History with Undo and Redo. See the demo in [`docs/demo/`](docs/demo/README.md), the rules in [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) section 1a and the plan in [`docs/NEXT_UPDATES.md`](docs/NEXT_UPDATES.md) items 2, 3 and 24.
 
 ## 1.1.3 (build 31), 2026-12-31
 
