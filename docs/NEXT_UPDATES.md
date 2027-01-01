@@ -21,7 +21,7 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 
 1. Quick and easy: 26, 8, 11, 5, 4, 9, 7, 6
 2. Most important, more work: 24, 3, 2, 14, 25, 27, 28
-3. Later: 13, 10, 12, 15 to 21, 23, 29, and 22 at the end
+3. Later: 13, 10, 12, 15 to 20, 23, 29, and 22 at the end. On hold: 21
 
 1 and 2 come together, in the version after 1.2.0.
 
@@ -178,7 +178,11 @@ The owner has seen this look and shaped it. The changes in it are made up.
 
 The owner does not want a line about seeing a doctor.
 
-### 21. Improve the course with AI
+### 21. On hold: improve the course with AI
+**On hold since 2027-01-01, do not start:** the owner doubts that it helps. The course adjusts by itself (how hard it was, what is skipped, which day is picked). If it is dropped for good, "Improve with AI" after a Dislike (items 18 and 19) goes too. Nothing of it is built. Not to be mixed up with "Ask an AI" on "When are you free?" in the first setup (`showAskFreeTimes`, `lib/screens/setup_panes.dart`), which only fills in the free times and exists today.
+
+The old plan:
+
 An option further down in Settings, "Improve course with AI", and the button after a Dislike. Copy, the AI asks for the rest (schedule, free times, goal, likes, what hurts), paste once: the course and the timetable are updated. **Only an option:** starting a course stays as it is, nobody needs AI. It works with a course plan in JSON:
 
 The rules of a course in a short JSON, from which the app builds every workout. **One engine for all:** the coach's own course runs on the same rules, and an AI can write them.
