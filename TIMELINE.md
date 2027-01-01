@@ -11,6 +11,7 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 **Not released:** the number in the app is still 1.1.3+31.
 
+- **New order of the owner:** how the app looks, moves and sounds comes first after 1.2.0, checked by agents part by part (plan 31). New plan 30: a much better course, later.
 - **The look of the owner's demo is the new standard**, high priority: joined keys, icons, movement. The demo itself is in [`docs/demo/`](docs/demo/README.md), the rules in `docs/DESIGN_SYSTEM.md` section 1a. Nothing of it is built, it comes after the owner has tested 1.2.0.
 - **New plans:** messages that flow into the bell and take its dot's colour, a History with Undo and Redo behind the bell, messages that never stand in the way of a tap, 38 new exercises with little or no equipment.
 - **The demo is now the whole app**, after many rounds with the owner: a course with levels that never end, a profile with achievements and new poses, Go easy, Not today and I'm sick, picking exercises by holding, sleep and food days in a row, and a soft way into the profile. Plans 14, 25 and 26 (new sounds) are written down.

@@ -8,22 +8,16 @@
 
 Sorted from easy to hard. After each round the owner tests, then the easiest ones come next.
 
+**The owner's order (new on 2027-01-01, the same as at the top of the board).** How the app looks, moves and sounds comes first, everything else comes with it or after it.
+
 | When | Items |
 |---|---|
 | Now | 1 |
-| Once the owner has tested it and says go, all in one version | 2, 3, **24 (the standard look)**, 14, 25, 26 and the easy ones, 4 to 9 |
-| Medium | 10 to 14 |
-| Hard | 15 to 21, 27, 28 |
-| When most of it is done | 22 |
-| Only ideas | the last section |
-
-**The owner's order (2027-01-01), the same as at the top of the board**
-
-1. Quick and easy: 26, 8, 11, 5, 4, 9, 7, 6
-2. Most important, more work: 24, 3, 2, 14, 25, 27, 28
-3. Later: 13, 10, 12, 15 to 20, 23, 29, and 22 at the end. On hold: 21
-
-1 and 2 come together, in the version after 1.2.0.
+| First, after 1.2.0: how it looks and feels | 24, 3, 2, 26, 27, 25, 14, 15, 8. Built and checked as in item 31 |
+| In the same version, along with it | 28, 11, 5, 4, 9, 7, 6 |
+| Later | **30 (a much better course, the owner said yes)**, 13, 10, 12, 16 to 20, 23, 29, and 22 at the end |
+| On hold | 21 |
+| Only ideas | the section "Ideas from the long coach test" |
 
 ## Now
 
@@ -316,6 +310,24 @@ The owner on 2027-01-01, for a future update, no demo needed. Now `showCourseNo`
 ### 29. Maybe: another workout right after?
 An idea of the owner on 2027-01-01 for later, not decided. Somebody who has finished a workout can start the next one at once, and the app says nothing about it. Wanted one day: after a workout it says what fits now, from what was really done (which muscles are still fresh, or that a break is better). It recommends, the person decides, and it never says that someone trains too much. Hard part: workouts differ a lot, so it needs the tiredness of each muscle (`_tiredBy` in `lib/state/course_state.dart`), not a number of workouts.
 *Open: does a second workout on the same day count for the level?*
+
+### 30. A much better course
+The owner said yes on 2027-01-01, **later, after the update of the look**. From the people who tested the app: it starts too easy (gym, Hard, and still 7 wall push-ups in 3 minutes, "Too easy" answered 17 times in a row), the first month is the same five moves, dumbbells and the gym come in late, progress can stop at 15 reps, and the end of a workout shows nothing.
+
+- one question in the setup: do you already train? The course starts at that level, and a person can start from a later step
+- "Too easy" jumps several steps, not one
+- different workouts take turns from week 2, with shoulders and arms in the first month
+- it uses the weights a person has from the first day
+- it never gets stuck: more reps, another exercise or more weight always follows
+- the end shows time, sets, and what got better
+- good for every age. Finished only when test people of all ages would keep using it: beginners, teens, people over 60, people of the gym
+
+### 31. How the big update of the look gets built and checked
+The owner on 2027-01-01: with agents, the same way as 1.2.0, but for every part of the app.
+1. The app is split into parts: every page, every animation, pop-ups and bell, sounds, vibrations. Each part has its own agent.
+2. Each agent has its own judge and its own verifier.
+3. Then all of them go through the whole app together, and again, round after round, until nobody finds anything.
+4. Finished when it looks, moves and sounds exactly like the demo (`docs/demo/`) or better: compared page by page and frame by frame, without stutters, also on a slow phone.
 
 ## Ideas from the long coach test (by Claude, not asked for)
 
