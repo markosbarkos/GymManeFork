@@ -13,7 +13,7 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 | Now | 1 |
 | Once the owner has tested it and says go, all in one version | 2, 3, **24 (the standard look)**, 14, 25, 26 and the easy ones, 4 to 9 |
 | Medium | 10 to 14 |
-| Hard | 15 to 21 |
+| Hard | 15 to 21, 27, 28 |
 | When most of it is done | 22 |
 | Only ideas | the last section |
 
@@ -44,6 +44,9 @@ Now: a black drop that grows out of the camera hole (`lib/widgets/liquid_notch.d
 - **on every page the same** (the owner on 2027-01-01): the bell stands at the top right of every page, and every pop-up flows into it. A short answer like "Easy today" leaves no dot and no entry behind the bell, it is only in History
 - **a button in a pop-up (Undo) goes along into the bell.** It never disappears first: it fades together with the writing and keeps its distance to the right edge while the pill folds
 - **level up:** the title alone ("Level 31"), no second line. When an achievement comes with it, **only the achievement** shows, never both, also not behind the bell
+- **pulled open and left alone,** it folds into the bell as one thing: the keys, the height, the corners and the icon go along with the writing. Nothing disappears first, nothing jumps, no big empty box. Closed with a key it goes up in one piece and fades
+- **pulled down too far** it gives way softly and ends before its own edge (143 of 150 px in the demo). It is always round
+- a pull that is so fast that the finger leaves the pop-up at once still counts
 - each kind of message gets its own look and movement later. The owner designs them himself, do not invent them
 - **short:** a pop-up leaves by itself after 2.4 seconds (3.4 with a button like Undo, 4.5 while it is pulled open, 1.5 after a touch)
 - **never in the way, and not too strict** (the owner on 2027-01-01): every tap works at once, without waiting for the pop-up, and a tap does not send the pop-up away either (one can tap by mistake). It stays its normal time. Only starting a workout sends it away early, in about 0.4 s
@@ -86,7 +89,7 @@ Now: a few items, the rest only by searching. Wanted: scroll down and see them a
 *Open: go on with the same workout, or start a new one?*
 
 ### 8. Profile picture: more and cooler poses
-Now: six drawings (`kFaces` in `lib/widgets/profile_avatar.dart`), picked in `lib/widgets/profile_facts.dart`. Wanted: nine poses in the white line style of the app, calm, mysterious and strong, on a dark round ground. Four are in the demo and liked ("the profile looks really good"), five more are being drawn. They come from the drawing tool (`tool/figure`).
+Now: six drawings (`kFaces` in `lib/widgets/profile_avatar.dart`), picked in `lib/widgets/profile_facts.dart`. Wanted: nine poses in the white line style of the app, calm, mysterious and strong, on a dark round ground. All nine are in the demo: calm, from behind, boxer, barbell (these four liked: "the profile looks really good"), arms folded, deep focus, thinker, on the floor, wall lean. They come from the drawing tool (`tool/figure`).
 
 ### 9. Food: shake builder and water are there twice
 Both leave the three-dots menu, only the cards on the page stay. **Careful:** the full pages behind the cards open only by holding the card, because a tap can log right away. Each card needs a visible button for its page first. `lib/screens/nutrition/day.dart`.
@@ -121,7 +124,7 @@ Now: a long line of steps. The first demo with five parts (Start, Base, Build, G
 - the same three keys as on Home. The workout is always the one of the level
 - **Go easy, Not today, I'm sick** (calendar key): three words, no explanation, green when on
   - Go easy: one set less, a small green "Easy" at the title of that one workout and nowhere else, gone when it is done. It is no mode of the app
-  - Not today: a week with the planned days. The workout rolls to the next free day, another free day can be tapped, planned days stay
+  - Not today: a week with the planned days. The workout rolls to the day that is tapped, planned days stay. **How it has to work in the app: item 28**
   - I'm sick: paused, the keys become "I'm well again". The first workout after it is easier
   - each can be undone in the pop-up and in History
 - **after a workout:** "How was it?" with Too easy, Just right, Too hard. This answer, not "Go easy", shapes the next workouts
@@ -218,7 +221,35 @@ Approved as a demo on 2027-01-01. Now achievements are on the progress page, wit
 - the nights come from the Xiaomi band (or Health Connect)
 
 ### 26. New sounds
-The owner makes them himself. Needed, as WAV without silence at the start: set done (0.4 s), break over (1 s), level up, achievement (the most special one), workout done; then 3-2-1 at the end of a break, pop-up arrives, pop-up into the bell, tap, problem, undo, time to train. Today there is only `assets/audio/rest_over.wav`. One switch for sounds, and they follow the silent mode of the phone, except the end of a break as it is today.
+The owner makes them himself (MP3 or WAV, the app gets WAV). Today there is only `assets/audio/rest_over.wav`.
+- **Finished, in the demo** (`docs/demo/sounds/`): set done; break starts (the bell twice, 0.2 s apart, 0.75 s after set done); break over (the same bell once); level up (starts together with the ring of the level, its message has no second sound); achievement (with its message); pop-up (with every other pop-up)
+- **Still missing:** workout done, 3-2-1 at the end of a break, pop-up into the bell, tap, problem, undo, time to train
+- **All equally loud:** -14.7 LUFS, measured with 0.3 s of silence before the sound (short sounds read too low without it), no peak above -1.3 dBTP, no clipping. Silence at the start is cut, the ending is never cut: it rings out
+- a sound that starts again fades its own older one out in 0.15 s
+- one switch for sounds, and they follow the silent mode of the phone, except the end of a break as it is today. The end of a break comes from the alarm of the phone (`lib/services/rest_alarm.dart`), the others may play directly
+
+### 27. Achievement pop-ups, more exciting
+The owner on 2027-01-01: more refreshing, more valuable and more exciting, and the appearance exactly in time with its sound. "That is important, will take some time." Now an achievement is the same pop-up as everything else. A demo first. Its sound is about 4 s long and swells twice (at about 0.5 s and 1.8 s).
+
+### 28. Not today: the person picks the day, the course adjusts
+The owner on 2027-01-01, for a future update, no demo needed. Now `showCourseNo` (`lib/widgets/course_sheets.dart`) asks for a reason and `courseWait` (`lib/state/course_state.dart`) sets `due = courseFree`, the next free and rested day. The person cannot choose, and a day without free time is never possible, because `_planned` sends every day through `_freeFrom`.
+
+**Wanted**
+- "Not today" opens the week: a dumbbell on days with a workout, free days can be told from days that are not free (from `freeWeek`)
+- **any** day can be tapped, also one that is not free
+- a free day: the app takes the best time of that day by itself (`freeWeek.best`, as `courseMinute` does today)
+- a day that is not free: the workout is simply postponed to it, **without a time**. The person trains whenever it suits. The reminder of that day must not invent a time
+- **as little change as possible:** only this workout moves, the rest of the schedule stays. Only if the next planned day comes too close, that one may move, and never the free times themselves
+- training anyway on the old day is always possible and counts as normal
+
+**Then the course thinks along**
+- after a workout it looks at what was really done (`_tiredAt`, `_restedFrom` already do this for the muscles). Little done: the next planned day stays. Much done and the muscles still tired: it recommends a better day, or other muscles on that day
+- it **recommends**, it never forbids and never says that someone trains too much
+- the move can be undone in the pop-up and in History
+
+**Example:** free on Tuesday and Thursday. It is Tuesday and the person taps Not today. Thursday: moved there, at the best free time. Wednesday, not free: moved there, no time. If the workout is done on Tuesday after all, what was done decides whether Thursday is still recommended.
+
+**To think of while building:** a new saved field for the chosen day (old backups without it must load; never change what `due` means), a chosen day wins over `_freeFrom` and `_restedFrom`, a chosen day that has passed falls back to today's rule, the day after midnight, and the tests with many weeks of `test/` with moved days. The reasons of today (tired, no time, sick) go: "I'm sick" is a key of its own (item 14).
 
 ## Ideas from the long coach test (by Claude, not asked for)
 

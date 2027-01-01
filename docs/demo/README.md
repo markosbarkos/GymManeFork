@@ -9,6 +9,7 @@ Approved by the owner on 2027-01-01: "I love this UI. Make this the standard, hi
 | [`index.html`](index.html) | the whole demo in one file, works without internet. Download it and open it in a browser. Every key works |
 | [`source.html`](source.html) | the same, readable: colours, sizes, all spring values |
 | `check-motion.js`, `check-motion.py` | the animation checker: runs the pop-up in steps of 1/120 s, reads place, size, colour and opacity at each step, takes pictures and names every jump. `node check-motion.js now` (needs Playwright), then `python3 check-motion.py now` |
+| [`sounds/`](sounds/) | the owner's finished sounds as WAV, ready for the app |
 | [`standard.webp`](standard.webp) | four pages of it |
 
 **How to use it**
