@@ -241,7 +241,7 @@ Approved as a demo on 2027-01-01. Now achievements are on the progress page, wit
 ### 26. New sounds
 The owner makes them himself (MP3 or WAV, the app gets WAV). Today there is only `assets/audio/rest_over.wav`.
 - **Finished, in the demo** (`docs/demo/sounds/`):
-  - set done (`set_done`), also for the last set. **A finished workout has no sound of its own** (the owner: it gets repetitive)
+  - set done (`set_done`), also for the last set. Only its first chord, faded out smoothly (0.47 s): the owner had the high note after it taken out on 2027-01-01. Its first hit is as loud as before. **A finished workout has no sound of its own** (the owner: it gets repetitive)
   - break starts (`break_start`): the bell twice, 0.2 s apart, 0.75 s after set done
   - 3, 2, 1 (`count`): one small wooden tick at each of the last three seconds, softer than the bell on purpose
   - break over (`break_over`): the same bell once
