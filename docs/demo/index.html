@@ -278,7 +278,8 @@ let news = [
   { k: 'photo', fresh: false, day: 'Yesterday' },
 ];
 let dotColor = '#3DDC84'; const paintDot = (c) => { dotColor = c; dotEl.style.background = c; };
-const showDot = (jump) => { const first = news.find((n) => n.fresh), any = !!first; if (first && !owner) paintDot(K[first.k].c); if (jump && any && !dotS.to) dotS.x = .2; dotS.go(any ? 1 : 0); bell.setAttribute('aria-label', any ? 'Notifications, new' : 'Notifications'); wake(bellBody); };
+const arrived = (k) => { const i = Math.max(0, news.findIndex((n) => n.k === k)); news.forEach((n, j) => { if (j >= i) n.air = false; }); };
+const showDot = (jump) => { const first = news.find((n) => n.fresh && !n.air), any = !!first; if (first && !owner) paintDot(K[first.k].c); if (jump && any && !dotS.to) dotS.x = .2; dotS.go(any ? 1 : 0); bell.setAttribute('aria-label', any ? 'Notifications, new' : 'Notifications'); wake(bellBody); };
 
 /* what can be said */
 const K = {
@@ -564,10 +565,10 @@ class Pop {
       if (this.light) this.light.away(); this.face = this.photo(); if (this.light) this.el.style.scale = this.light.grow.x; this.veil.go(0); this.shade.style.cssText = `position:absolute;left:${this.fly.mid - this.W / 2}px;top:0;width:${this.W}px;height:68px;border-radius:34px;box-shadow:0 18px 46px #0009;will-change:transform;pointer-events:none`; sky.before(this.shade); const fast = this.hurry; if (this.melt && !fast) this.q.feel(.78, .8); if (fast) { this.q.feel(.44, .74); this.k2.feel(.2, .9); this.veil.feel(.05, 1); }
       after(() => { if (owner !== this) return; if (!fast) this.lead.go(-.045); wake(this.b); }, 70); after(() => { if (owner !== this) return; this.lead.feel(fast ? .28 : .42, 1).go(1); wake(this.b); }, fast ? 35 : 190);
       this.b.end = () => this.kill();
-    } else { if (this.light) this.light.quiet(); this.y.feel(this.hurry ? .32 : .5, .9).go(-190, Math.min(-260, v || -260)); if (this.h.x > 98 || this.light && this.light.more > 12) this.a.feel(.26, 1).go(0); else { this.w.go(150); this.o.go(0); } this.b.end = () => this.kill(); if (this.seen) { const n = news.find((n) => K[n.k] && K[n.k].t === this.k.t); if (n) n.fresh = false; showDot(); } else showDot(true); }
+    } else { if (this.light) this.light.quiet(); this.y.feel(this.hurry ? .32 : .5, .9).go(-190, Math.min(-260, v || -260)); if (this.h.x > 98 || this.light && this.light.more > 12) this.a.feel(.26, 1).go(0); else { this.w.go(150); this.o.go(0); } this.b.end = () => this.kill(); arrived(this.k.key); if (this.seen) { const n = news.find((n) => K[n.k] && K[n.k].t === this.k.t); if (n) n.fresh = false; showDot(); } else showDot(true); }
     wake(this.b);
   }
-  kill() { if (this.fly && owner === this) { owner = null; this.shade.remove(); pen.clearRect(0, 0, 2000, 400); const any = news.some((n) => n.fresh); if (!this.k.bell) { dotEl.style.transition = 'background .35s'; after(() => { dotEl.style.transition = ''; }, 400); dotS.set(1); } else dotS.set(any ? 1 : 0); bellBody.draw(); showDot(); } live.delete(this.b); this.el.remove(); const i = pops.indexOf(this); if (i >= 0) pops.splice(i, 1); }
+  kill() { if (!this.behind) arrived(this.k.key); if (this.fly && owner === this) { owner = null; this.shade.remove(); pen.clearRect(0, 0, 2000, 400); const any = news.some((n) => n.fresh && !n.air); if (!this.k.bell) { dotEl.style.transition = 'background .35s'; after(() => { dotEl.style.transition = ''; }, 400); dotS.set(1); } else dotS.set(any ? 1 : 0); bellBody.draw(); showDot(); } live.delete(this.b); this.el.remove(); const i = pops.indexOf(this); if (i >= 0) pops.splice(i, 1); }
   photo() {
     const o = phone.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1), snap = (v) => Math.round(v * dpr) / dpr, a = this.glass.getBoundingClientRect(), box = this.w.x, off = (this.W + 60 - box) / 2, z = a.width / (this.W + 60);
     const open = clamp((this.h.x - 84) / 36, 0, 1); if (open > .01) { const all = $$('.btns button', this.el), g = all.map((b) => b.getBoundingClientRect()), full = g.at(-1).right - g[0].left; this.keys = { seen: open, top: (g[0].top - a.top) / z - 34, low: this.h.x - (g[0].bottom - a.top) / z, side: (g[0].left - a.left) / z - off, gap: all.length > 1 ? (g[1].left - g[0].right) / full : 0, all: all.map((b, i) => { const c = getComputedStyle(b); return { s: b.textContent, part: g[i].width / full, h: g[i].height / z, back: c.backgroundColor, ink: c.color, font: `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`, round: [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius].map(parseFloat) }; }) }; }
@@ -585,7 +586,7 @@ class Pop {
     const cx0 = f.x + (f.X - f.x) * .34, cy0 = Math.max(f.y, f.Y) + 14, n = 1 - q, way = (a, b, c) => n * n * a + 2 * n * q * b + q * q * c, run = (a, b, c) => 2 * (n * (b - a) + q * (c - b)) * this.q.v;
     const tall = f.tall * (1 - S(0, .56)) * k, cx = way(f.x, cx0, f.X), cy = way(f.y, cy0, f.Y) + tall / 2, vx = run(f.x, cx0, f.X), vy = run(f.y, cy0, f.Y), fast = Math.hypot(vx, vy), big = f.had ? 18 : 12;
     if (q > .8 && !f.near) { f.near = true; dotS.set(0); bellBody.draw(); }
-    if (q > .985 && !f.in) { f.in = true; f.turn = Math.atan2(vy, vx); this.m.feel(.56, .4).set(big); this.m.go(0); this.ink.go(1); this.sink.go(0); this.wob.v -= 3.1; pushTo = [vx / fast, vy / fast]; push.v += fast * .08; swing.v -= fast * .2; paintDot(this.k.c); wake(bellBody); buzz('Landing'); after(() => { if (owner !== this) return; dotS.set(1); bellBody.draw(); this.end.go(0); wake(this.b); }, this.melt ? 2100 : 1250); }
+    if (q > .985 && !f.in) { f.in = true; arrived(this.k.key); f.turn = Math.atan2(vy, vx); this.m.feel(.56, .4).set(big); this.m.go(0); this.ink.go(1); this.sink.go(0); this.wob.v -= 3.1; pushTo = [vx / fast, vy / fast]; push.v += fast * .08; swing.v -= fast * .2; paintDot(this.k.c); wake(bellBody); buzz('Landing'); after(() => { if (owner !== this) return; dotS.set(1); bellBody.draw(); this.end.go(0); wake(this.b); }, this.melt ? 2100 : 1250); }
     const st = Math.min(.12, fast * .00016) * S(.45, .85), ink = clamp(this.ink.x, 0, 1);
     const s = this.shape = { x: f.mid + cx, y: cy, w: w0 * k, h: h0 * k + tall, tall, keys: this.keys, keyed: 1 - S(0, .4), k, g: S(.0, .6), r: f.had ? 4 * clamp(this.sink.x, 0, 1) : 0, m: f.in ? Math.max(-6, this.m.x) : big * S(.8, .985), e: st + this.wob.x, ring: S(.85, 1), o: clamp(this.end.x, 0, 1), turn: f.in ? f.turn : Math.atan2(vy, vx), q, vx, vy, card: typeof card === "undefined" ? CARD : card,
       body: mix(card, f.to, S(0, .5)), rim: mix(card, f.to, S(.08, .68)), even: q > .68, to: mix(f.to, f.to, 1), dot: mix(f.old, f.to, ink), mixed: f.had && ink < .995 && f.old.join() !== f.to.join(), text: 1 - S(0, .46), slide: (this.melt ? 6 : 34) * S(0, .6), icon: 1 - S(.12, .66), face: this.face, key: this.key, kind: this.k, light: this.light };
@@ -613,10 +614,37 @@ class Pop {
     this.more.style.opacity = m; this.more.style.transform = `scale(${.88 + m * .12})`; this.more.style.pointerEvents = m > .5 ? '' : 'none';
   }
 }
+/* a poor or an okay night: no pop-up. The dot of the bell opens into a moon, the moon shakes a little, and it closes into the dot again */
+class Moon {
+  constructor(n) {
+    const own = news.find((x) => x.k === 'sleep'); if (own) news = [own, ...news.filter((x) => x !== own)]; this.to = rgb(n.c); this.n = n; this.old = dotS.x > .5 ? rgb(dotColor) : null; owner = this; dotS.set(0); bellBody.draw(); sky.style.opacity = 1;
+    this.clock = clockOf(3.5); this.s = new Spring(this.old ? 1 : 0, .34, .7); this.v = new Spring(1, .62, .62); this.t = new Spring(-.5, .5, .5); this.w = new Spring(0, .34, .13); this.j = new Spring(0, .44, .24); this.c = new Spring(0, .4, 1);
+    this.b = body([this.clock, this.s, this.v, this.t, this.w, this.j, this.c], () => this.draw(), () => this.kill()); this.s.go(1); wake(this.b);
+  }
+  draw() {
+    if (this.gone) return; if (sheet || bell.closest('.page').hidden || !$('#lock').hidden) { this.kill(); return; }
+    const T = this.clock.x, at = (t, k, f) => { if (T >= t && !this[k]) { this[k] = true; f(); } };
+    at(.16, 'open', () => { this.v.go(0); this.t.go(0); this.c.go(1); }); at(.86, 'shake', () => { this.w.v = 3.5; swing.v += 90; wake(bellBody); }); at(2.15, 'shut', () => { this.v.feel(1, 1).go(1); this.t.feel(.9, 1).go(.35); });
+    const a = phone.getBoundingClientRect(), d = bell.getBoundingClientRect(), z = dotEl.offsetWidth / 2, X = d.left - a.left + dotEl.offsetLeft + z, Y = d.top - a.top + dotEl.offsetTop + z, v = clamp(this.v.x, 0, 1), more = Math.max(0, -this.v.x), s = Math.max(0, this.s.x);
+    if (this.shut && v > .66 && !this.ripe) { this.ripe = true; this.j.v = 3.4; }
+    const R = 21.5 / 2 * LOOKS.moon * (1 + more * .9), k = clamp(this.c.x, 0, 1); if (s < .05) { pen.clearRect(0, 0, 2000, 400); return; }
+    melt(pen, { icon: 'moon', x: X, y: Y, w: 24, h: 24, u: 1, v, R: (R + (4.6 - R) * gently(v * 1.02)) * s, end: 4 * (1 + this.j.x * .5) * s, turn: (this.t.x + this.w.x) * (1 - v), long: this.j.x * .55, way: Math.PI / 2, ring: 1, dot: null, to: this.old ? this.old.map((c, i) => c + (this.to[i] - c) * k) : this.to });
+  }
+  kill() { if (this.gone) return; this.gone = true; if (owner === this) { owner = null; pen.clearRect(0, 0, 2000, 400); arrived('sleep'); paintDot(this.n.c); dotS.set(news.some((n) => n.fresh && !n.air) ? 1 : 0); bellBody.draw(); showDot(); } live.delete(this.b); }
+}
+/* as the app opens and the night has come in. A good night says nothing here */
+const nightly = (i) => {
+  const n = K.sleep = NIGHT[i]; news = news.filter((x) => x.k !== 'sleep'); if (n.t === 'Good sleep' || !on.sleep) { if (!on.sleep) $('#felt').textContent = 'Switched off in Settings'; showDot(); return; }
+  news.unshift({ k: 'sleep', fresh: true, day: 'Today', air: true }); const plain = () => { arrived('sleep'); showDot(true); }; if (still.matches || sheet || bell.closest('.page').hidden) { plain(); return; }
+  const go = (n0) => { if (sheet || K.sleep !== n || bell.closest('.page').hidden) { plain(); return; } if (owner && !(owner instanceof Moon) || pops.some((p) => !p.gone)) { if (n0 < 40) setTimeout(() => go(n0 + 1), 250); return; } if (owner) owner.kill(); new Moon(n); }; go(0);
+};
+setTimeout(() => nightly(0), 1900);
 const say = (k, extra) => {
+  if (k === 'sleep') { nightly(Math.max(0, NIGHT.indexOf(K.sleep))); return; }
   const n = { ...(typeof k === 'string' ? K[k] : k), ...extra };
   if (n.sw && !on[n.sw]) { $('#felt').textContent = 'Switched off in Settings'; return; }
-  if (typeof k === 'string' && n.bell) { news = news.filter((x) => x.k !== k); news.unshift({ k, fresh: true, day: 'Today' }); n.do = () => openNews(k); }
+  const was = typeof k === 'string' && news.find((x) => x.fresh && !x.air);
+  if (typeof k === 'string' && n.bell) { news = news.filter((x) => x.k !== k); news.unshift({ k, fresh: true, day: 'Today', air: !(sheet && sheet.busy || was && was.k === k && !owner) }); n.key = k; n.do = () => openNews(k); }
   if (sheet && sheet.busy) { if (n.bell) { sheet.missed = true; $('#felt').textContent = 'Quiet: it waits behind the bell'; } return; }
   pops.filter((p) => !p.gone).forEach((p) => p.back());
   pops.push(new Pop(n)); if (k !== 'level') sound(n.feat ? 'achievement' : n.f === 'Problem' ? 'problem' : 'popup');
@@ -1159,7 +1187,7 @@ const TESTS = {
     ['cloud', '#6FB6FF', 'Backup saved', () => say('backup')],
     ['camera', '#FFB04D', 'Progress photo', () => say('photo')],
     ['bad', '#FF7B7B', 'Problem', () => say('bad')],
-    ...NIGHT.map((n, i) => ['moon', n.c, n.t, () => { K.sleep = NIGHT[i]; say('sleep'); }]),
+    ...NIGHT.slice(0, 2).map((n, i) => ['moon', n.c, n.t, () => { const was = here === 0 && !sub && !sheet; if (sheet) sheet.close(); if (here !== 0 || sub) tab('home'); setTimeout(() => nightly(i), was ? 0 : 600); }]),
     ['swap', '#FFFFFF', 'Two in a row', () => { say('course'); after(undoOne, 900); }],
     ['phone', '#6FB6FF', 'Lock screen', () => lockUp()],
   ],

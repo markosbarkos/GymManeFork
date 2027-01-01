@@ -19,6 +19,8 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 - **Stays:** "Ask an AI" for the free times in the introduction, the owner tried it and likes it.
 - **Achievements in the demo:** the pop-up is glass, its edge and a reflection light up in time with its sound, a white drawing lights up, and it flies into the bell as its own icon, which melts into the dot. New ones for sleep: 7, 30, 100 and 365 good nights.
 - **Every achievement has its own picture:** the owner made 25 of them, fitted to the pop-ups and the profile of the demo; skills use the app's own exercise pictures ([all of them](docs/demo/awards.webp)). A first set of drawings by Claude was refused and is gone.
+- **Sleep is quiet now in the demo:** no pop-up any more. A poor or an okay night turns the dot of the bell into a moon for a moment, a good night is not shown there.
+- **Bug of the demo fixed:** the dot of the bell took the colour of a new message before the message had reached it.
 - **The plans have an order now** (quick and easy, most important, later), the same on the owner's board. Decided: one bad night sets the sleep streak to 0 quietly, with achievements for 1 week and 1 month; equipment with pictures; many more shakes. New idea 29: another workout right after.
 - **New plans:** 27 (more exciting achievement pop-ups, in time with their sound) and 28 (Not today: you pick the day yourself, and the course adjusts with as little change as possible).
 - **In the app's code:** the course uses many more different exercises (the gym about 306 instead of 116 over a long time), weights in one workout fit together, and no workout has three heavy hip lifts. All 2,880 tests pass. Now agents use the app like real people, and what they find gets fixed.
