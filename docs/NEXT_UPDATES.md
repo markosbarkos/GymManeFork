@@ -11,7 +11,7 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 | When | Items |
 |---|---|
 | Now | 1 |
-| Right after it, all in one version (the owner) | 2, 3 and the easy ones, 4 to 9 |
+| Once the owner has tested it and says go, all in one version | 2, 3 and the easy ones, 4 to 9 |
 | Medium | 10 to 14 |
 | Hard | 15 to 21 |
 | When most of it is done | 22 |
@@ -22,7 +22,7 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 ### 1. Version 1.2.0
 In work, not released: no Christmas features, "Custom workouts" instead of "My workouts", several exercises at once by holding, quieter recovery pages, breaks that fit the exercise, more different exercises in the course, better ready-made plans. "Ready to train" loses its score and its advice, only facts about the muscles stay. Sleep, heart rate and stress never change the course, and the full workout can always be started.
 
-## Right after it
+## Once 1.2.0 is tested
 
 ### 2. New pop-ups and a bell
 Now: a black drop that grows out of the camera hole (`lib/widgets/liquid_notch.dart`, `showNotchToast`), and phone reminders without buttons. Wanted, approved as a demo:
