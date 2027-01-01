@@ -1,0 +1,2 @@
+/* each line of a pop-up is as wide as its own words: otherwise a long second line makes the base cut a short title (Worko…) */
+.pop .tx>b,.pop .tx>span{width:max-content}

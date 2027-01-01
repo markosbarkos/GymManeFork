@@ -1,0 +1,12 @@
+/* ---- kit: the body of the app, front and back, every muscle on its own. heat: {chest: 0 to 1, ...} (or paint: {chest: '#FF7B7B'}), tap(muscle), side: 'front' or 'back' for one of them.
+   It lights up as it comes; put(heat) lets the colours flow to the new ones */
+const EMBER = ['#3A4340', '#7A4028', '#B4632C', '#E38B3A', '#FFC168'], heatOf = (v, ramp = EMBER) => { if (!v) return ramp[0]; const x = clamp(v, 0, 1) * (ramp.length - 2) + 1, i = Math.min(ramp.length - 2, Math.floor(x)); return mix(rgb(ramp[i]), rgb(ramp[i + 1]), x - i); };
+const bodyMap = ({ heat = {}, paint, tap, side, high = 250, ramp = EMBER, picked }) => {
+  const view = side === 'front' ? '0 0 232 462' : side === 'back' ? '300 0 235 462' : '0 0 535 462', e = make(`<div class="bmap" style="height:${high}px"><svg viewBox="${view}" role="img" aria-label="Muscles, front and back">${BODY.base.map((d) => `<path d="${d}" fill="#59625E"/>`).join('')}${BODY.lite.map((d) => `<path d="${d}" fill="#6B7570"/>`).join('')}${Object.entries(BODY.fills).map(([k, ds]) => `<g data-m="${k}"${tap ? ` role="button" tabindex="0" aria-label="${MUSCLE[k]}"` : ''}>${ds.map((d) => `<path d="${d}"/>`).join('')}</g>`).join('')}</svg></div>`), G = {}; let now = paint || heat, mine = new Set(picked || []);
+  const col = (k) => (paint ? now[k] || ramp[0] : heatOf(now[k], ramp));
+  $$('[data-m]', e).forEach((g, i) => {
+    const k = g.dataset.m, s = new Spring(0, .5, 1), b = body([s], () => { g.style.fill = mix(g.a, g.z, clamp(s.x, 0, 1)); }), to = () => { const c = col(k), q = c.startsWith('#') ? rgb(c) : c.match(/\d+/g).map(Number); g.a = g.z ? g.a.map((v, j) => v + (g.z[j] - v) * clamp(s.x, 0, 1)) : rgb(ramp[0]); g.z = q; s.set(0); s.go(1); }; to(); b.draw(); after(() => wake(b), 120 + i * 24); G[k] = { g, put: () => { to(); wake(b); } };
+    if (tap) { g.style.cursor = 'pointer'; g.addEventListener('click', () => { buzz('Tick'); const d = new Spring(1, .34, .36); d.v = -2.6; g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center'; wake(body([d], () => { g.style.transform = `scale(${d.x})`; }, () => { g.style.transform = ''; })); tap(k); }); }
+  });
+  const line = () => Object.entries(G).forEach(([k, { g }]) => { g.style.stroke = mine.has(k) ? '#fff' : ''; g.style.strokeWidth = mine.has(k) ? 2 : ''; }); line(); e.put = (h) => { now = h; Object.values(G).forEach((x) => x.put()); }; e.pick = (ks) => { mine = new Set(ks); line(); }; return e;
+};

@@ -1,0 +1,59 @@
+/* ---- what the introduction asks. It lives in me.fit, and everything that hangs on it (me.days, me.age, me.feet, the places of Settings) follows by itself */
+const DAY3 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], DAYL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const wdOf = (d = D) => (dateOf(d).getDay() + 6) % 7, safe = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), kg1 = (lb) => +(lb / 2.2046).toFixed(1);
+/* the order of the days follows "Week starts" in Settings */
+const week7 = () => [[0, 1, 2, 3, 4, 5, 6], [5, 6, 0, 1, 2, 3, 4], [6, 0, 1, 2, 3, 4, 5]][me.weekStart || 0];
+const t12 = (m, short) => { const h = Math.floor(m / 60) % 24, n = m % 60, x = `${(h + 11) % 12 + 1}${n || !short ? ':' + String(n).padStart(2, '0') : ''}`; return `${x} ${h < 12 ? 'AM' : 'PM'}`; };
+/* 6 – 7 PM, or 11:30 AM – 1 PM */
+const span2 = ([a, b]) => { const x = t12(a, 1), y = t12(b, 1); return `${x.slice(-2) === y.slice(-2) ? x.slice(0, -3) : x} – ${y}`; };
+const tall1 = (h) => (me.tall === 'cm' ? `${Math.round(h * 2.54)} cm` : `${Math.floor(Math.round(h) / 12)}′${Math.round(h) % 12}″`), heavy1 = (lb) => (me.unit === 'kg' ? `${kg1(lb)} kg` : `${+lb.toFixed(1)} lb`);
+const ageOf = (b) => { const t = new Date(); return t.getFullYear() - b.y - (t < new Date(t.getFullYear(), b.m, b.d) ? 1 : 0); }, bornText = (b) => `${MON[b.m].slice(0, 3)} ${b.d}, ${b.y}`, yearFor = (age, m, d) => { const t = new Date(); return t.getFullYear() - age - (t < new Date(t.getFullYear(), m, d) ? 1 : 0); };
+
+/* the things of the app, with the kind of equipment they stand for in My places */
+const TNAME = Object.fromEntries(THINGS.map((k, i) => [k, 'Mat|Chair|Backpack|Resistance band|Dumbbells|Pull-up bar|Heavy table|Park bench|Dip bars|Bench|Barbell|Cable machine|Lat pulldown|Leg press|Kettlebell|Jump rope|Rings|Box or step|Exercise ball|Weight vest|Weight plates|Smith machine|Leg curl|Leg extension|Rowing machine|EZ bar|Treadmill|Exercise bike|Elliptical|Stair machine|Ski machine|Air bike|Vertical climber|Swim bench|Chest press|Shoulder press|Pec deck|Hip machine|Calf raise|Hack squat|Belt squat|Glute kickback|Back extension|Preacher bench|Assisted pull-up|Row machine|Lateral raise|Biceps curl|Triceps machine|Reverse hyper|Captain’s chair|T-bar row|Trap bar|Battle ropes|Hand gripper|Bicycle|Pool'.split('|')[i]]));
+const BARE = new Set(['mat', 'chair', 'bar', 'bigtable', 'pbench', 'dip', 'bench', 'box', 'preacher']), GEARK = { dumb: 'Dumbbell', barbell: 'Barbell', ez: 'Barbell', trapbar: 'Barbell', kettle: 'Kettlebell', band: 'Band', rings: 'Rings', cable: 'Cable', pulldown: 'Cable', pack: 'Weighted', vest: 'Weighted', plate: 'Weighted', rope: 'Other', ball: 'Other', ropes: 'Other', gripper: 'Other', bicycle: 'Other', pool: 'Other' };
+const SPOTS = { home: ['Home', 'house'], outdoors: ['Outdoors', 'pine'], gym: ['Gym', 'barbell'] }, FIRST4 = { home: 'mat chair pack band dumb bar bigtable'.split(' '), outdoors: 'mat pack band bar pbench dip'.split(' '), gym: 'mat dumb bar dip bench barbell cable pulldown legpress kettle'.split(' ') };
+const START4 = { home: ['mat', 'chair'], outdoors: [], gym: 'mat dumb bar dip bench barbell cable pulldown legpress kettle rope box ball plate smith legcurl legext rower ez treadmill bike elliptical stairs chestpress shoulderpress pecdeck hipmachine calf hack kickback backext preacher assist rowmachine lateral curlmachine trimachine kneechair tbar'.split(' ') };
+const thingsAt = (s) => [...FIRST4[s], ...THINGS.filter((k) => !FIRST4[s].includes(k) && (k !== 'bigtable' || s === 'home'))];
+
+const noDays = () => [[], [], [], [], [], [], []], keepItems = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, new Set(v)]));
+const copyFit = (f) => ({ ...f, born: f.born && { ...f.born }, free: f.free.map((d) => d.map((t) => [...t])), spots: [...f.spots], items: keepItems(f.items), had: keepItems(f.had || {}) });
+const blankFit = () => ({ born: null, sex: null, h: 69, w: 165.3, free: noDays(), spots: [], items: {}, had: {}, hard: 1, mode: 0, course: true, lv: 1 });
+const fit1 = me.fit = { born: { y: yearFor(me.age, 2, 14), m: 2, d: 14 }, sex: 'm', h: 70, w: me.w, free: [0, 1, 2, 3, 4, 5, 6].map((i) => ([0, 2, 4].includes(i) ? [[1080, 1140]] : [])), spots: ['home', 'gym'], items: keepItems({ home: ['mat', 'bar', 'bench', 'dumb'], gym: START4.gym }), had: {}, hard: 1, mode: me.bySets ? 0 : 1, course: true };
+
+/* free time of a day: times that touch become one */
+const joinTimes = (xs) => xs.sort((a, b) => a[0] - b[0]).reduce((o, t) => { const z = o.at(-1); if (z && t[0] <= z[1]) z[1] = Math.max(z[1], t[1]); else o.push([...t]); return o; }, []);
+/* the days to train: as many as the level asks for, as far apart as the free days allow */
+const perWeek = (lv = level) => (lv < 21 ? 2 : lv < 81 ? 3 : 4);
+const trainDays = (f = fit1) => {
+  const free = f.free.map((t, i) => (t.length ? i : -1)).filter((i) => i >= 0), n = Math.min(free.length, perWeek(f.lv)); if (free.length <= n) return free; let best = free.slice(0, n), top = -1;
+  const pick = (xs, from) => { if (xs.length === n) { const gaps = xs.map((d, i) => (xs[(i + 1) % n] - d + 7) % 7 || 7), q = Math.min(...gaps) * 10 - xs[0] * .1; if (q > top) { top = q; best = xs; } return; } for (let i = from; i < free.length; i++) pick([...xs, free[i]], i + 1); }; pick([], 0); return best;
+};
+/* of several times of a day the one in the evening, else the longest */
+const bestTime = (f, d) => f.free[d].reduce((a, t) => (!a || (t[1] - t[0] >= 30 && t[0] >= 1020 && a[0] < 1020) ? t : a), null);
+const trainLine = (f) => { const xs = trainDays(f).map((d) => [DAY3[d], t12(bestTime(f, d)[0], 1)]), same = new Set(xs.map(([, t]) => t.slice(-2))).size < 2; if (xs.length > 1 && new Set(xs.map(([, t]) => t)).size === 1) return `${xs.map(([d]) => d).join(', ')}, ${xs[0][1]}`; return xs.map(([d, t], i) => `${d} ${same && xs.length > 2 && i < xs.length - 1 ? t.slice(0, -3) : t}`).join(', '); };
+const nextTrain = (from = D + 1) => { const xs = trainDays(); for (let d = from; d < from + 8; d++) if (xs.includes(wdOf(d))) { const t = bestTime(fit1, wdOf(d)); return { d, at: t[0] }; } return null; };
+const nextText = () => { const n = nextTrain(); return n ? `${dayName(n.d)}, ${t12(n.at)}` : ''; };
+
+/* My places of Settings get the same things, and new ones when a spot is new there */
+const LIKE = { home: /home|house/i, outdoors: /out|park|garden|beach/i, gym: /gym|studio|club/i };
+let lost = null; /* the spot of today while it is taken off in "Where": when it comes back at once, today is there again */
+const shelf = {}, spotFor = (p) => p.spot || Object.keys(LIKE).find((k) => LIKE[k].test(p.n));
+const toPlaces = (f) => {
+  if (!me.places) return; me.places.forEach((p) => { p.spot = spotFor(p); }); for (const s of f.spots) if (shelf[s]) { me.places.push(...shelf[s]); delete shelf[s]; } for (const s of f.spots) { const g = new Set(['Bodyweight', ...[...f.items[s]].filter((k) => !BARE.has(k)).map((k) => GEARK[k] || 'Machine')]), p = me.places.find((x) => x.spot === s); if (p) p.gear = g; else me.places.push({ id: Math.random(), n: SPOTS[s][0], spot: s, gear: g, bar: { lb: 45, kg: 20 }, plates: { lb: {}, kg: {} }, bells: [] }); }
+  /* a spot that is taken off waits with its plates and dumbbells until it comes back */
+  me.places = me.places.filter((x) => { const on1 = !x.spot || f.spots.includes(x.spot); if (!on1) (shelf[x.spot] = shelf[x.spot] || []).push(x); return on1; }); const nth = (x) => (Object.keys(SPOTS).indexOf(x.spot) + 4) % 4; me.places.sort((a, b) => nth(a) - nth(b)); const back0 = lost && me.places.find((x) => x.spot === lost); if (back0) { me.here = back0.id; lost = null; } if (!me.places.some((x) => x.id === me.here)) { if (!lost) lost = Object.keys(shelf).find((k) => shelf[k].some((x) => x.id === me.here)) || null; me.here = (me.places[0] || {}).id; } me.place = (me.places.find((x) => x.id === me.here) || { n: 'Anywhere' }).n; news1('place', me.places.find((x) => x.id === me.here));
+};
+/* the planned days of the base: the sheet "Move it to" shows them */
+const toWeek = () => { const xs = trainDays(); me.days = xs.map((d) => DAY3[d]); TRAIN.splice(0, 99, 0, ...Array.from({ length: 13 }, (_, i) => i + 1).filter((d) => xs.includes((wdOf(0) + d) % 7))); };
+/* one part was changed: k says which */
+const fitted = (k) => {
+  const f = fit1; if (k === 'born') me.age = ageOf(f.born); if (k === 'height') me.feet = tall1(f.h); if (k === 'weight') me.w = f.w; if (k === 'sex') me.sex = f.sex; if (k === 'free') toWeek(); if (k === 'items') toPlaces(f); if (k === 'mode') { me.bySets = !f.mode; news1('bySets', me.bySets); }
+  news1(k, k === 'weight' ? me.w : undefined); news1('fit', k);
+};
+me.sex = 'm'; toWeek(); hear1('bySets', () => { fit1.mode = me.bySets ? 0 : 1; }); hear1('weight', () => { if (typeof me.w === 'number') fit1.w = me.w; });
+/* the pictures of this folder, each unpacked once */
+const PICS = Object.fromEntries(Object.entries(HI).map(([k, v]) => { const b = atob(v.split(',')[1]), q = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) q[i] = b.charCodeAt(i); return [k, URL.createObjectURL(new Blob([q], { type: 'image/webp' }))]; }));
+document.head.append(make(`<style>.hi-th{background-image:url(${PICS.things})}</style>`));
+/* a picture of one thing, s wide */
+const thing = (k, s = 84) => { const i = THINGS.indexOf(k); return `<i class="hi-th" style="width:${s}px;height:${s}px;background-size:${s * 8}px auto;background-position:${-(i % 8) * s}px ${-Math.floor(i / 8) * s}px"></i>`; };

@@ -1,0 +1,12 @@
+.pop.feat .tx b{font-size:18.5px;line-height:1.22}
+.pop .room{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.pop .lamp{position:absolute;left:-110px;top:-110px;width:220px;height:220px;pointer-events:none;opacity:0;will-change:transform,opacity}
+.pop .dot canvas{position:absolute;left:-8px;top:-8px;width:64px;height:64px}
+.pop .art{position:absolute;top:0;width:0;height:0;pointer-events:none;will-change:transform,opacity}
+.pop .art>span{position:absolute}.pop .art span>*{position:absolute;left:0;top:0;max-width:none}.pop .art span>span{display:block;width:100%;height:100%}
+.pop .lit{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);will-change:transform}
+.dawn{position:absolute;top:0;pointer-events:none;opacity:0;transform-origin:50% 0;will-change:transform,opacity}
+.pop .tone,.pop .band,.pop .glint,.pop .edge,.pop .halo{position:absolute;pointer-events:none;will-change:transform,opacity;opacity:0}
+.pop .tone{inset:0}.pop .band{left:0;top:-10px;width:210px;height:180px}.pop .glint{left:0;top:-10px;width:110px;height:180px;background:linear-gradient(90deg,#fff0 0,#ffffff12 34%,#ffffff42 49%,#ffffffb8 53%,#ffffff42 56%,#ffffff10 62%,#ffffff30 70%,#fff0 76%)}
+.pop .halo{left:30px;top:0;right:30px;height:68px;border-radius:34px;transform-origin:50% 0}.pop .edge{opacity:1}
+.pop .rise{left:0;right:0}

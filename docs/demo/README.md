@@ -6,8 +6,9 @@ Approved by the owner on 2027-01-01: "I love this UI. Make this the standard, hi
 
 | File | What it is |
 |---|---|
-| [`index.html`](index.html) | the whole demo in one file, works without internet. Download it and open it in a browser. Every key works |
-| [`source.html`](source.html) | the same, readable: colours, sizes, all spring values |
+| [`source.html`](source.html) with [`img/`](img/) | **the demo of the whole app** (since 2027-01-01, 23:00 UTC): all pages, sheets and questions, 306 of them. Download the folder and open `source.html` in a browser. `index.html` only leads there |
+| [`build/`](build/) | the same in parts: `src/base` (bell, pop-ups, Home, course, profile, bar), `src/kit` (the parts every page is made of), `src/areas` (one folder for each part of the app). `python3 build.py out` puts it together |
+| [`KIT.md`](KIT.md) | the rules: colours, parts, movement, pop-ups, bell |
 | `check-motion.js`, `check-motion.py` | the animation checker: runs the pop-up in steps of 1/120 s, reads place, size, colour and opacity at each step, takes pictures and names every jump. `node check-motion.js now` (needs Playwright), then `python3 check-motion.py now` |
 | [`sounds/`](sounds/) | the owner's finished sounds as WAV, ready for the app |
 | [`awards/`](awards/) | the 38 pictures of the achievements, ready for the app: 25 made by the owner, 13 from the app's own exercises ([all in one picture](awards.webp)) |

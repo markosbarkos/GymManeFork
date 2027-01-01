@@ -11,6 +11,7 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 **Not released:** the number in the app is still 1.1.3+31.
 
+- **The demo is the whole app now:** every page, sheet and question of the app in the new look, 306 in all, also Settings, Progress, Custom workouts, the workout, Health, Food and the first introduction. Dark only. Each part had its own builder, judge, fixer and checker. Opened one by one and tapped at random without a script error, not tried on a real phone yet. Known: Photo with AI shows loose foods instead of finished plates. Parts and rules: `docs/demo/build`, `docs/demo/KIT.md`.
 - **New order of the owner:** how the app looks, moves and sounds comes first after 1.2.0, checked by agents part by part (plan 31). New plan 30: a much better course, later.
 - **The look of the owner's demo is the new standard**, high priority: joined keys, icons, movement. The demo itself is in [`docs/demo/`](docs/demo/README.md), the rules in `docs/DESIGN_SYSTEM.md` section 1a. Nothing of it is built, it comes after the owner has tested 1.2.0.
 - **New plans:** messages that flow into the bell and take its dot's colour, a History with Undo and Redo behind the bell, messages that never stand in the way of a tap, 38 new exercises with little or no equipment.

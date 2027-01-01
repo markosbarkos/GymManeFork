@@ -14,7 +14,7 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 
 **The owner's order (new on 2027-01-01, the same as at the top of the board).** First the finished demo goes into the real app (no new redesign: the demo is the design), everything else comes with it or after it.
 
-**Not in the demo yet, to be designed there first:** Settings (15), Progress, Custom workouts, the introduction. The workout page keeps its look, the owner likes it.
+**The demo is the whole app now** (2027-01-01): Settings (15), Progress, Custom workouts, the workout itself, Exercises, Health, Food and the introduction are in it. The owner tries it, their wishes go into it first, then it goes into the app. The workout page keeps its look, the owner likes it.
 
 | When | Items |
 |---|---|
