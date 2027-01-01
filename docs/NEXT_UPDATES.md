@@ -55,7 +55,9 @@ Now: a black drop that grows out of the camera hole (`lib/widgets/liquid_notch.d
 - **poor, okay and good have nothing to do with the sleep goal** of the person. They follow the age. Proposal, not decided: good = at least `sleepNeed` of the age (14 to 17: 8 h, from 18: 7 h), okay = up to 1 h less, poor = more than 1 h less
 - **on every page the same** (the owner on 2027-01-01): the bell stands at the top right of every page, and every pop-up flows into it. A short answer like "Easy today" leaves no dot and no entry behind the bell, it is only in History
 - **a button in a pop-up (Undo) goes along into the bell.** It never disappears first: it fades together with the writing and keeps its distance to the right edge while the pill folds
-- **level up:** the title alone ("Level 31"), no second line. When an achievement comes with it, **only the achievement** shows, never both, also not behind the bell
+- **level up** (`Rise`, `RISE`, `rise.js` part of `docs/demo/source.html`): "New level" and a ring of four parts (four workouts are a level) with the number in it. Without a sound the ring runs full from 0.15 s, faster and faster, with a small tick at each part, and **closes at 0.62 s: that moment the chord strikes**, the gaps close, the number rolls from the old to the new level and a soft green light goes through the glass, gone at 1.9 s. At 2.8 s it flies to the bell. **It stays a ring all the way** (the card closes round it and fades, it is never filled on the way), then the rubber band pulls it back and its hole closes into the dot. Calmer than an achievement on purpose: no picture, no light on the edge
+- on the page of the course the big ring there rolls its number in the same moment as the pop-up
+- when an achievement comes with a level, **only the achievement** shows and sounds, never both, also not behind the bell
 - **pulled open and left alone,** it folds into the bell as one thing: the keys, the height, the corners and the icon go along with the writing. Nothing disappears first, nothing jumps, no big empty box. Closed with a key it goes up in one piece and fades
 - **pulled down too far** it gives way softly and ends before its own edge (143 of 150 px in the demo). It is always round
 - a pull that is so fast that the finger leaves the pop-up at once still counts
@@ -245,7 +247,7 @@ The owner makes them himself (MP3 or WAV, the app gets WAV). Today there is only
   - break starts (`break_start`): the bell twice, 0.2 s apart, 0.75 s after set done
   - 3, 2, 1 (`count`): one small wooden tick at each of the last three seconds, softer than the bell on purpose
   - break over (`break_over`): the same bell once
-  - level up (`level_up`): starts together with the ring of the level, its message has no second sound when it arrives. **Reminder (the owner): its quality is low.** The file it was made from was recorded at only 22 kHz, all the others at 44 or 48 kHz, so its bright part is missing. An enhancer cannot bring back what is missing, a better export of the same sound would
+  - level up (`level_up`): the owner's new one of 2027-01-01, one bright chord that rings out (1.2 s). The hiss between its notes is taken out. It strikes at the moment the ring of its pop-up closes, 0.62 s after the pop-up starts
   - achievement (`achievement`): with its message. Since 2027-01-01 the owner's enhanced version: same length (3.97 s), same start, same loudness, no clipping, its ending rings out
   - pop-up arrives (`popup`): with every other message
   - problem (`problem`): with a message about something that did not work, in place of the pop-up sound. The owner's second enhanced version since 2027-01-01, rebuilt from its five clean notes only, because the owner heard a hiss in it: no noise between the notes, a longer, even fade (1.5 s)
