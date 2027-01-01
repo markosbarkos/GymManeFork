@@ -348,19 +348,31 @@ const meltArt = make('<canvas></canvas>'), meltPen = meltArt.getContext('2d'); l
 /* the dot that is there: what the outline of the newcomer has passed over is gone for good */
 class OldDot {
   constructor(x, y, color) { const d = this.d = Math.min(3, devicePixelRatio || 1) * 2, c = this.c = make(`<canvas width="${14 * d}" height="${14 * d}"></canvas>`).getContext('2d'); this.x = x; this.y = y; c.scale(d, d); for (const [r, f] of [[6, '#0A0A0A'], [4, `rgb(${color})`]]) { c.fillStyle = f; c.beginPath(); c.arc(7, 7, r, 0, 2 * Math.PI); c.fill(); } c.globalCompositeOperation = 'destination-out'; }
-  show(c, x, y, w, h, hole) { this.c.drawImage(meltArt, x - this.x + 7, y - this.y + 7, w, h); if (hole) { this.c.beginPath(); this.c.arc(x + w / 2 - this.x + 7, y + h / 2 - this.y + 7, hole, 0, 2 * Math.PI); this.c.fill(); } c.drawImage(this.c.canvas, this.x - 7, this.y - 7, 14, 14); }
+  show(c, x, y, w, h, hole, ox, oy) { if (hole) { this.c.beginPath(); this.c.arc(ox - this.x + 7, oy - this.y + 7, hole, 0, 2 * Math.PI); this.c.fill(); } c.drawImage(this.c.canvas, this.x - 7, this.y - 7, 14, 14); this.c.drawImage(meltArt, x - this.x + 7, y - this.y + 7, w, h); }
 }
+/* the moon is a disc with a second disc in front of it, in parts of half its size: [x, y, radius]. It fills like a real one: the shadow slides away, and back in again */
+const DISC = [.0191, -.0209, 1.0193], DARK = [.6475, -.6487, .8641];
 const gently = (a) => { const c = clamp(a, 0, 1); return c * c * (3 - 2 * c); };
+/* dumbbell and calendar are built of parts, in half their size. s 0 is the sign, 1 one closed block. The outer weights slide in under the big ones and these close on the bar; the rings of the calendar draw in and its page slides up until the window is shut */
+const slab = (x, y, w, h, r) => { const a = Math.abs(x) - w + r, b = Math.abs(y) - h + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r; };
+const glue = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k / 4; };
+const PARTS = {
+  lift: (x, y, s) => { const a = Math.abs(x), e = gently(s / .5), f = gently(s), c = .378 - .2 * f, w = .1875 + .14 * f, h = .625 - .05 * f, q = .125 + .2 * f, o = .783 - .4 * e; return Math.min(glue(glue(slab(x - c, y, w, h, q), slab(x + c, y, w, h, q), .01 + .5 * f), slab(a - o, y, .094, .4375 - .16 * e, .07), .01 + .1 * e), slab(x, y, .4 - .2 * f, .0625, .06), slab(a - o - .12 * (1 - e), y, .1, .0625, .06)); },
+  cal: (x, y, s) => { const e = gently(s / .5), f = gently(s / .9), a = Math.abs(x) - .4615, t = .19 * (1 - f), post = slab(a, y + .77 + .02 * e, .077, .23 - .18 * e, .05); let d = slab(x, y - .077 * (1 - f), .923, .923, .154 + .4 * f); if (t > .02) d = Math.max(d, -slab(x, y + .692 - t, .77 * Math.min(1, t / .09), t, Math.min(.03, t))); return Math.min(d, post); },
+};
+const SHUT = { star: .9, lift: 1.1, cal: 1, moon: .6 }, TURN = { star: .5, lift: .4, cal: .4, moon: .32 };
 /* x, y middle; w, h the pill; u pill to icon, v icon to dot (both 0 to 1); R half the icon; turn; old dot: dx, dy from the middle, r, stain */
 const melt = (c, o) => {
-  const dpr = Math.min(3, devicePixelRatio || 1), B = Math.ceil(Math.max(o.w / 2 * (1 - o.u) + o.R * 1.35 * o.u + 7, 14)), q = B > 50 ? Math.min(1.5, dpr) : B > 36 ? Math.min(2, dpr) : dpr, n = Math.ceil(B * 2 * q), V = Math.min(B, Math.ceil(Math.max(o.h / 2 * (1 - o.u) + o.R * 1.35 * o.u + 7 + B * .12 * (1 - o.u), 14))), m2 = Math.ceil(V * 2 * q), [F, G] = fieldOf(o.icon), N = FIELD, shut = Math.max(gently(o.v / (o.icon === 'lift' ? .3 : .6)), 1 - gently((o.u - .4) / .6));
+  const phase = o.icon === 'moon' && o.v > 0 ? clamp(o.v, 0, 1) : 0; if (phase) o = { ...o, R: o.end / DISC[2], v: 0 };
+  const dpr = Math.min(3, devicePixelRatio || 1), B = Math.ceil(Math.max(o.w / 2 * (1 - o.u) + o.R * 1.35 * o.u + 7, 14)), q = B > 50 ? Math.min(1.5, dpr) : B > 36 ? Math.min(2, dpr) : dpr, n = Math.ceil(B * 2 * q), V = Math.min(B, Math.ceil(Math.max(o.h / 2 * (1 - o.u) + o.R * 1.35 * o.u + 7 + B * .12 * (1 - o.u), 14))), m2 = Math.ceil(V * 2 * q), [F, G] = fieldOf(o.icon), N = FIELD, part = PARTS[o.icon], open = part ? .65 : .4, shut = Math.max(o.v / SHUT[o.icon], 1 - gently((o.u - open) / (1 - open))), own = part ? gently(shut / .1) : 0, shut2 = part ? Math.min(1, shut) : gently(shut);
   if (meltArt.width !== n || meltArt.height !== m2) { meltArt.width = n; meltArt.height = m2; meltI = meltPen.createImageData(n, m2); } if (meltD.length < n * m2) meltD = new Float32Array(n * m2);
-  const D = meltD, ca = Math.cos(-o.turn), sa = Math.sin(-o.turn), hw = o.w / 2, hh = o.h / 2, rr = Math.min(hw, hh), toF = N / 2 / REACH / o.R, cu = 1 - o.u, cv = gently((o.v - .32) / .68), la = Math.cos(o.way), lb = Math.sin(o.way), lo = 1 / (1 + o.long), sh = 1 + o.long;
-  for (let j = 0, i = 0; j < m2; j++) { const py = (j + .5) / q - V; for (let k = 0; k < n; k++, i++) {
-    const px = (k + .5) / q - B, e = (px * la + py * lb) * lo, t = (-px * lb + py * la) * sh, x = e * la - t * lb, y = e * lb + t * la; let d;
+  const X0 = Math.round((o.x - B) * dpr) / dpr, Y0 = Math.round((o.y - V) * dpr) / dpr, ex = o.x - B - X0, ey = o.y - V - Y0, D = meltD, ca = Math.cos(-o.turn), sa = Math.sin(-o.turn), hw = o.w / 2, hh = o.h / 2, rr = Math.min(hw, hh), toF = N / 2 / REACH / o.R, cu = 1 - o.u, cv = gently((o.v - TURN[o.icon]) / (1 - TURN[o.icon])), la = Math.cos(o.way), lb = Math.sin(o.way), lo = 1 / (1 + o.long), sh = 1 + o.long;
+  for (let j = 0, i = 0; j < m2; j++) { const py = (j + .5) / q - V - ey; for (let k = 0; k < n; k++, i++) {
+    const px = (k + .5) / q - B - ex, e = (px * la + py * lb) * lo, t = (-px * lb + py * la) * sh, x = e * la - t * lb, y = e * lb + t * la; let d;
     const xr = x * ca - y * sa, yr = x * sa + y * ca; let fx = xr * toF + N / 2 - .5, fy = yr * toF + N / 2 - .5; const over = Math.max(0, -fx, fx - N + 1.001, -fy, fy - N + 1.001); fx = clamp(fx, 0, N - 1.001); fy = clamp(fy, 0, N - 1.001); const ix = fx | 0, iy = fy | 0, gx = fx - ix, gy = fy - iy, m = iy * N + ix;
-    const at = (T) => (T[m] * (1 - gx) + T[m + 1] * gx) * (1 - gy) + (T[m + N] * (1 - gx) + T[m + N + 1] * gx) * gy; d = (shut < .001 ? at(F) : at(F) * (1 - shut) + at(G) * shut) * o.R + over / toF;
+    const at = (T) => (T[m] * (1 - gx) + T[m + 1] * gx) * (1 - gy) + (T[m + N] * (1 - gx) + T[m + N + 1] * gx) * gy; d = own ? (part(xr / o.R, yr / o.R, shut2) * own + (own < 1 ? at(F) * (1 - own) : 0)) * o.R : (shut2 < .001 ? at(F) : at(F) * (1 - shut2) + at(G) * shut2) * o.R + over / toF;
     if (cu > .001) { const ax = Math.abs(x) - hw + rr, ay = Math.abs(y) - hh + rr, dp = Math.hypot(Math.max(ax, 0), Math.max(ay, 0)) + Math.min(Math.max(ax, ay), 0) - rr; d = d * o.u + dp * cu; }
+    if (phase) { const gx2 = xr / o.R + DISC[0] * phase, gy2 = yr / o.R + DISC[1] * phase, far = .745 * phase, a = Math.hypot(gx2 - DISC[0], gy2 - DISC[1]) - DISC[2], b = DARK[2] - Math.hypot(gx2 - DARK[0] - far, gy2 - DARK[1] + far), k = .07 + (1 - phase) * (.1 + .4 * phase), h = Math.max(0, k - Math.abs(a - b)) / (k || 1); d = Math.min(d + phase * 1.6 * o.R, (Math.max(a, b) + h * h * k / 4) * o.R); }
     if (cv > .001) d = d * (1 - cv) + (Math.hypot(x, y) - o.end) * cv;
     D[i] = d;
   } }
@@ -369,30 +381,51 @@ const melt = (c, o) => {
     const d = D[i], a = i * 4; if (d > 4) { P[a + 3] = 0; continue; } const gx = (D[i + (k < n - 1 ? 1 : 0)] - D[i - (k > 0 ? 1 : 0)]) * q / 2, gy = (D[j < m2 - 1 ? i + n : i] - D[j > 0 ? i - n : i]) * q / 2, e = d / Math.max(.35, Math.hypot(gx, gy)), f = clamp(.5 - e * q, 0, 1), ring = o.ring > .01 ? clamp(.5 - (e - 2 * o.ring) * q, 0, 1) : 0, al = f + ring * (1 - f); if (al <= 0) { P[a + 3] = 0; continue; } const w = f / al; if (o.body) { const g = Math.min(1, Math.hypot((k + .5) / q - B - sx, (j + .5) / q - V) * sl); r1 = S0[0] + (S1[0] - S0[0]) * g; g1 = S0[1] + (S1[1] - S0[1]) * g; b1 = S0[2] + (S1[2] - S0[2]) * g; } P[a] = r1 * w + rb * (1 - w); P[a + 1] = g1 * w + gb * (1 - w); P[a + 2] = b1 * w + bb * (1 - w); P[a + 3] = al * 255;
   }
   meltPen.putImageData(meltI, 0, 0); c.clearRect(0, 0, 2000, 400);
-  if (o.dot) o.dot.show(c, o.x - B, o.y - V, n / q, m2 / q, o.icon === 'moon' ? o.R * .96 : 0); c.drawImage(meltArt, o.x - B, o.y - V, n / q, m2 / q);
+  if (o.dot) o.dot.show(c, X0, Y0, n / q, m2 / q, ({ moon: .96, cal: 1.02, lift: .82 }[o.icon] || 0) * o.R, o.x, o.y); c.drawImage(meltArt, X0, Y0, n / q, m2 / q);
 };
 /* how big each sign has to be to look as big as the others next to the bell */
-/* the ball each sign fills up to: about the same amount of colour, so that nothing seems to shrink or swell */
-const BALL = { star: .78, lift: .8, cal: .98, moon: .88 };
 const LOOKS = { star: 1, lift: 1, cal: .78, moon: .86 };
-/* one flight: the pop-up closes round its own sign, the sign takes the place of the dot, its speed carries it on, and on the way back it melts */
+/* each sign hangs on its own rubber band. beat: seconds of a whole swing, slack: how fast it dies out, speed: how fast it passes the dot (px a second), from: where on the way out it begins to change (0 the dot, .5 the farthest point, 1 the dot again),
+   spin: how far it turns on the way out and back, always on and on, long and flat: how much it is drawn out by its speed and pressed by the pull, ball: the round shape of about the same amount of colour */
+const BAND = {
+  star: { beat: .46, slack: .16, speed: 224, from: .29, spin: 1.1, long: .15, flat: .05, ball: .78 },
+  lift: { beat: .52, slack: .2, speed: 206, from: .2, spin: .5, long: .1, flat: .1, ball: .68 },
+  cal: { beat: .47, slack: .18, speed: 218, from: .29, spin: .44, long: .12, flat: .06, ball: .98 },
+  moon: { beat: .48, slack: .17, speed: 216, from: .28, spin: -.6, long: .13, flat: .05, ball: 1.0193 },
+};
+/* one movement from the card to the dot: p is the way along the band (0 is the dot), g its speed. Nothing else runs by a clock, shape and size hang on it */
+class Band {
+  constructor(k, x, y, vx, vy) {
+    Object.assign(this, { k, p: -Math.hypot(x, y), c: 0, turn: 0, w: 0, calm: false }); this.nx = x / this.p; this.ny = y / this.p; this.g = vx * this.nx + vy * this.ny; this.s = vy * this.nx - vx * this.ny; this.p0 = this.p; this.g0 = this.g; this.om = 6.2832 / k.beat; this.od = this.om * Math.sqrt(1 - k.slack ** 2); this.brake = (this.g ** 2 - k.speed ** 2) / (2 * -this.p);
+  }
+  step(h) {
+    this.s += (-196 * this.c - 28 * this.s) * h; this.c += this.s * h;
+    if (!this.out) { this.g = Math.max(this.k.speed * .8, this.g - this.brake * h); this.p += this.g * h; if (this.p >= 0) { this.out = true; this.top = this.g; } return; }
+    const z = this.home ? .62 : this.k.slack, om = this.om * (this.home ? 1.35 : 1); this.g += (-om * om * this.p - 2 * z * om * this.g) * h; this.p += this.g * h;
+    if (!this.home) { this.at = Math.atan2(this.p * this.od, this.g + z * this.om * this.p) / Math.PI; if (this.g < 0 && this.p <= 0) { this.home = true; this.back = -this.g; this.at = 1; } const t = clamp((this.at - this.k.from) / (1 - this.k.from), 0, 1); this.w = Math.max(this.w, t * t * (2.1 - 1.1 * t)); } else this.w = 1;
+    if (this.home && Math.abs(this.p) < .03 && Math.abs(this.g) < 1) { this.calm = true; }
+  }
+  set() {} get x() { return this.nx * this.p - this.ny * this.c; } get y() { return this.ny * this.p + this.nx * this.c; } get to() { return 0; }
+  get rush() { return this.g / (this.top || this.k.speed); }
+}
+/* one flight: the pop-up closes round its own sign, the sign shoots past the dot, the band catches it, and on the way back it becomes the dot, as fast as it is pulled */
 class Melt {
-  constructor(pop) { this.pop = pop; this.x = new Spring(0, .82, .58); this.y = new Spring(0, .82, .58); this.v = new Spring(0, .5, 1); this.z = 0; this.far = 0; this.t = new Spring(-.24, .74, .5); this.j = new Spring(0, .44, .24); this.looks = LOOKS[pop.k.i] || .9; }
+  constructor(pop) { this.pop = pop; this.t = new Spring(-.24, .6, .6); this.j = new Spring(0, .3, .26); this.r = new Spring(0, .3, .3); this.looks = LOOKS[pop.k.i] || .9; this.k = BAND[pop.k.i] || BAND.star; }
   /* from here on the sign flies by itself, exactly as fast as it was */
-  free(x, y, vx, vy) { this.on = true; this.x.x = x; this.y.x = y; this.x.v = vx; this.y.v = vy; this.way = Math.atan2(vy, vx); this.t.go(0); this.pop.b.s.push(this.x, this.y, this.v, this.t, this.j); }
+  free(s, x, y) { this.on = new Band(this.k, x, y, s.vx, s.vy); this.w0 = s.w; this.h0 = s.h; const n = this.was ? (this.was - s.h) / Math.max(.004, (performance.now() - this.wasAt) / 1000) * -this.on.p0 / (this.on.g0 * Math.max(1, s.h - 24)) : 1.6; this.n = clamp(n, 1.1, 2.6); this.t.go(0); this.pop.b.s.push(this.on, this.t, this.j, this.r); }
   draw(c, s, f) {
-    const X = f.mid + f.X, Y = f.Y, base = { icon: this.pop.k.i, to: f.to, end: 4 }, u = gently((108 - s.w) / 74), R = s.h / 2 * (1.06 + (this.looks - 1.06) * u);
-    if (f.had && f.near && !this.dot) this.dot = new OldDot(X, Y, f.old);
-    if (!this.on && s.q > .7) this.free(s.x - X, s.y - Y, s.vx, s.vy);
+    const X = f.mid + f.X, Y = f.Y, k = this.k; if (!this.on && s.q > .7) this.free(s, s.x - X, s.y - Y); const B = this.on; if (!B) { this.was = s.h; this.wasAt = performance.now(); }
+    if (B) { const left = clamp(B.p / B.p0, 0, 1) ** this.n; s.w = 24 + (this.w0 - 24) * left; s.h = 24 + (this.h0 - 24) * left; }
+    const u = gently((108 - s.w) / 74), R = s.h / 2 * (1.06 + (this.looks - 1.06) * u); if (f.had && f.near && !this.dot) this.dot = new OldDot(X, Y, f.old); if (this.dot) { this.dot.x = f.tx ? f.mid + f.X0 : X; this.dot.y = f.tx ? f.Y0 : Y; }
     /* the card stays dark while it is big and takes the colour only as it becomes the sign: never a big bright field, that would be a flash */
     const near = gently((132 - s.w) / 84), edge = gently((112 - s.w) / 76); s.body = mix(s.card, f.to, near); s.rim = mix(s.card, f.to, edge); s.even = false; s.icon *= 1 - gently((318 - s.w) / 96);
-    if (!this.on && s.w >= 108) { s.sign = true; blob(c, s, X, Y); this.sign(c, s, s.x, s.y, 0); return; }
-    const px = this.on ? X + this.x.x : s.x, py = this.on ? Y + this.y.x : s.y, go = this.on ? this.x.v * Math.cos(this.way) + this.y.v * Math.sin(this.way) : 1, past = this.on ? this.x.x * Math.cos(this.way) + this.y.x * Math.sin(this.way) : -1;
-    if (past > 0 && !this.hit) { this.hit = true; pushTo = [Math.cos(this.way), Math.sin(this.way)]; push.v += go * .045; swing.v -= go * .12; wake(bellBody); }
-    /* where it is about to turn round, the sign fills up to a ball as big as it was. Only then the ball gets smaller, exactly as far as it has come back to the place of the dot */
-    if (past > 0) { this.top = Math.max(this.top || 0, go); this.far = Math.max(this.far, past); } if (this.hit && !this.back && go < this.top * .3) { this.back = true; this.v.go(1); }
-    if (this.back && go < 0) this.z = Math.max(this.z, 1 - clamp(past / this.far, 0, 1)); const v = clamp(this.v.x, 0, 1), z = gently(this.z * .5) * 2; if (z > .97 && !this.ripe) { this.ripe = true; this.j.v = 5.2; } const j = this.j.x, fast = Math.hypot(this.x.v, this.y.v), ball = R * BALL[this.pop.k.i];
-    melt(c, { ...base, x: px, y: py, w: s.w, h: s.h, u, v, R: R + (4.6 - R) * z, end: (ball + (4 - ball) * z) * (1 + j * .5), turn: this.t.x * u * (1 - v), long: (this.on ? clamp(fast * .0005, 0, .11) * (1 - z) : s.e * .7) + j * .55, way: this.on ? this.way : s.turn, ring: gently((v - .1) / .5), dot: v > .02 ? null : this.dot, ...(edge < 1 ? { body: s.body.match(/\d+/g).map(Number), rim: s.rim.match(/\d+/g).map(Number) } : {}) });
+    if (!B && s.w >= 108) { s.sign = true; blob(c, s, X, Y); this.sign(c, s, s.x, s.y, 0); return; }
+    const px = B ? X + B.x : s.x, py = B ? Y + B.y : s.y, rush = B ? B.rush : 0, w = B ? B.w : 0, pull = B && B.out && !B.home ? clamp(B.p / (B.top / B.om), 0, 1) : 0;
+    if (B && B.out && !this.hit) { this.hit = true; pushTo = [B.nx, B.ny]; push.v += B.g * .032; swing.v -= B.g * .09; wake(bellBody); }
+    if (B && B.home && !this.ripe) { this.ripe = true; this.j.x = k.long * B.back / B.top * .65; this.j.v = -B.back * .012; this.r.v = -B.back * .036; push.v -= B.back * .02; wake(bellBody); }
+    if (sheet && B && B.home && !this.left && Math.abs(B.p) < .3 && Math.abs(B.g) < 12) { this.left = true; dotS.set(1); bellBody.draw(); this.pop.end.go(0); }
+    const ball = R * k.ball, turn = this.t.x * u + k.spin * (B && B.at || 0) ** 1.4, long = (B ? k.long * Math.abs(rush) * (1 - w * .35) - k.flat * pull * (1 - Math.abs(rush)) : s.e * .7) * (B && B.home ? 0 : 1) + this.j.x;
+    melt(c, { icon: this.pop.k.i, to: f.to, x: px, y: py, w: s.w, h: s.h, u, v: w, R: R + (4.6 - R) * w, end: Math.max(2, (ball + (4 - ball) * w) * (1 + this.r.x)), turn, long, way: B ? Math.atan2(B.ny, B.nx) : s.turn, ring: gently((w - .1) / .5), dot: w > .02 ? null : this.dot, body: edge < 1 ? s.body.match(/\d+/g).map(Number) : null, rim: edge < 1 ? s.rim.match(/\d+/g).map(Number) : null });
     this.sign(c, s, px, py, u);
   }
   /* the sign of the pop-up stays to be seen: it turns light while the card takes its colour, and grows until the card is as big as it is */
@@ -402,7 +435,7 @@ class Melt {
   }
 }
 /* made ready while nothing moves, so that the first landing is as smooth as the tenth */
-const meltReady = () => { const c = make('<canvas width="8" height="8"></canvas>').getContext('2d'); ['star', 'lift', 'cal', 'moon'].forEach((icon, i) => after(() => { fieldOf(icon); for (const u of [.2, .6, 1]) melt(c, { icon, x: 0, y: 0, w: 120, h: 40, u, v: u < 1 ? 0 : .5, R: 14, turn: .1, long: .02, way: 0, end: 4, ring: 1, to: [255, 176, 77] }); }, 900 + i * 140)); };
+const meltReady = () => { const c = make('<canvas width="8" height="8"></canvas>').getContext('2d'); ['star', 'lift', 'cal', 'moon'].forEach((icon, i) => after(() => { fieldOf(icon); for (const u of [.02, .1, .3, .5, .7, .9, .95, 1, 1, 1]) melt(c, { icon, to: [255, 176, 77], x: 20.5, y: 20.5, w: 24 + 90.5 * (1 - u), h: 24 + 30.5 * (1 - u), u, v: u < 1 ? 0 : .5, R: 14.5, end: 4.5, turn: .1, long: .02, way: .1, ring: u, dot: u < 1 ? new OldDot(20.5, 20.5, [255, 123, 123]) : null, body: u < 1 ? [54, 61, 58] : null, rim: u < 1 ? [90, 80, 60] : null }); }, 900 + i * 140)); };
 after(meltReady, 0);
 /* an achievement: one light in its own colour wakes at the icon, runs through the pop-up, draws its picture and fills everything at the big chord */
 const BEAT = { wake: .5, across: 1.62, meet: 1.7, full: 1.8, rest: 2, calm: 2.95, close: 2.6, home: 3.2 }, INK = {"award-work50": [351, 624, 335, 608, 8, 8], "award-work750": [491, 624, 467, 608, 12, 8], "award-work25": [496, 624, 474, 608, 8, 8], "award-level100": [563, 624, 543, 606, 8, 8], "award-skilllBDjFxJ": [440, 624, 424, 608, 8, 8], "award-skillbar-muscle-up": [238, 624, 222, 608, 8, 8], "award-work200": [580, 624, 564, 608, 8, 8], "award-time7": [686, 624, 660, 608, 13, 8], "award-night100": [817, 624, 801, 608, 8, 8], "award-time1825": [649, 624, 628, 608, 13, 8], "award-work100": [649, 624, 633, 608, 8, 8], "award-night365": [586, 624, 570, 608, 8, 8], "award-level300": [526, 624, 510, 605, 8, 8], "award-skillfreestanding-handstand": [131, 624, 115, 608, 8, 8], "award-level750": [578, 624, 558, 605, 12, 8], "award-time30": [580, 624, 555, 608, 12, 8], "award-level50": [638, 624, 615, 606, 11, 8], "award-skillpistol-squat": [761, 624, 745, 608, 8, 8], "award-skillfull-planche": [912, 396, 896, 380, 8, 8], "award-time182": [444, 624, 424, 608, 12, 8], "award-work300": [812, 624, 786, 608, 13, 8], "award-time365": [721, 624, 698, 608, 11, 8], "award-work500": [418, 624, 402, 608, 8, 8], "award-night7": [557, 624, 541, 608, 8, 8], "award-work10": [730, 624, 706, 608, 12, 8], "award-time91": [486, 624, 466, 608, 12, 8], "award-skillfull-front-lever": [912, 474, 896, 458, 8, 8], "award-work1000": [435, 624, 411, 608, 12, 8], "award-skillchest-dip": [423, 624, 407, 608, 8, 8], "award-skillhuman-flag-hold": [677, 624, 661, 608, 8, 8], "award-skillI4hDWkc": [912, 375, 896, 359, 8, 8], "award-level500": [633, 624, 611, 603, 10, 8], "award-level1000": [593, 624, 569, 604, 12, 8], "award-night30": [632, 624, 608, 608, 12, 8], "award-skilll-sit-hold": [673, 624, 657, 608, 8, 8], "award-level200": [639, 624, 613, 603, 13, 8], "award-time1095": [629, 624, 610, 599, 9, 8], "award-time730": [536, 624, 516, 608, 12, 8]};
@@ -615,21 +648,22 @@ class Pop {
     this.more.style.opacity = m; this.more.style.transform = `scale(${.88 + m * .12})`; this.more.style.pointerEvents = m > .5 ? '' : 'none';
   }
 }
-/* a poor or an okay night: no pop-up. The dot of the bell opens into a moon, the moon shakes a little, and it closes into the dot again */
+/* a poor or an okay night: no pop-up. The dot of the bell is pulled out on a rubber band and opens into a moon, the moon quivers on the stretched band, then the band lets go: it snaps back and is the dot again.
+   o is the way along the band (0 the dot, 1 stretched). Place, size and the shadow of the moon hang on it alone, so nothing waits for anything */
 class Moon {
-  constructor(n) {
-    const own = news.find((x) => x.k === 'sleep'); if (own) news = [own, ...news.filter((x) => x !== own)]; this.to = rgb(n.c); this.n = n; this.old = dotS.x > .5 ? rgb(dotColor) : null; owner = this; dotS.set(0); bellBody.draw(); sky.style.opacity = 1;
-    this.clock = clockOf(3.5); this.s = new Spring(this.old ? 1 : 0, .34, .7); this.v = new Spring(1, .62, .62); this.t = new Spring(-.5, .5, .5); this.w = new Spring(0, .34, .13); this.j = new Spring(0, .44, .24); this.c = new Spring(0, .4, 1);
-    this.b = body([this.clock, this.s, this.v, this.t, this.w, this.j, this.c], () => this.draw(), () => this.kill()); this.s.go(1); wake(this.b);
+  constructor(n, was) {
+    const own = news.find((x) => x.k === 'sleep'); if (own) news = [own, ...news.filter((x) => x !== own)]; this.to = rgb(n.c); this.n = n; this.old = was ? was.ink : dotS.x > .5 ? rgb(dotColor) : null; owner = this; dotS.set(0); bellBody.draw(); sky.style.opacity = 1;
+    this.clock = clockOf(3.1); this.s = new Spring(this.old ? 1 : 0, .26, .7); this.o = new Spring(0, .62, .5); this.w = new Spring(0, .3, .12); this.j = new Spring(0, .3, .26); this.r = new Spring(0, .3, .3); this.c = new Spring(0, .34, 1); if (was) { for (const k of ['s', 'o', 'w', 'j', 'r']) this[k] = was[k]; this.o.feel(.62, .5).go(1); }
+    this.b = body([this.clock, this.s, this.o, this.w, this.j, this.r, this.c], () => this.draw(), () => this.kill()); this.s.go(1); wake(this.b);
   }
   draw() {
-    if (this.gone) return; if (sheet || bell.closest('.page').hidden || !$('#lock').hidden) { this.kill(); return; }
+    if (this.gone) return; if (sheet && this.o.x <= 0 || bell.closest('.page').hidden || !$('#lock').hidden) { this.kill(); return; } if (sheet && !this.quick) { this.quick = this.open = this.shake = this.shut = true; this.o.feel(.3, .6).go(0); }
     const T = this.clock.x, at = (t, k, f) => { if (T >= t && !this[k]) { this[k] = true; f(); } };
-    at(.16, 'open', () => { this.v.go(0); this.t.go(0); this.c.go(1); }); at(.86, 'shake', () => { this.w.v = 3.5; swing.v += 90; wake(bellBody); }); at(2.15, 'shut', () => { this.v.feel(1, 1).go(1); this.t.feel(.9, 1).go(.35); });
-    const a = phone.getBoundingClientRect(), d = bell.getBoundingClientRect(), z = dotEl.offsetWidth / 2, X = d.left - a.left + dotEl.offsetLeft + z, Y = d.top - a.top + dotEl.offsetTop + z, v = clamp(this.v.x, 0, 1), more = Math.max(0, -this.v.x), s = Math.max(0, this.s.x);
-    if (this.shut && v > .93 && !this.ripe) { this.ripe = true; this.j.v = 3.4; }
-    const R = 21.5 / 2 * LOOKS.moon * (1 + more * .9), ball = R * BALL.moon, r = gently(v / .62), small = gently((v - .3) / .7), k = clamp(this.c.x, 0, 1); if (s < .05) { pen.clearRect(0, 0, 2000, 400); return; }
-    melt(pen, { icon: 'moon', x: X, y: Y, w: 24, h: 24, u: 1, v: r, R: (R + (4.6 - R) * small) * s, end: (ball + (4 - ball) * small) * (1 + this.j.x * .5) * s, turn: (this.t.x + this.w.x) * (1 - r), long: this.j.x * .55, way: Math.PI / 2, ring: 1, dot: null, to: this.old ? this.old.map((c, i) => c + (this.to[i] - c) * k) : this.to });
+    at(.1, 'open', () => { this.o.go(1, this.o.x > .3 ? undefined : 2.4); this.c.go(1); push.v += 26; pushTo = [.7, -.7]; wake(bellBody); }); at(.78, 'shake', () => { this.w.v = 4.2; swing.v += 80; wake(bellBody); }); at(1.85, 'shut', () => { this.o.feel(.56, .42).go(0); });
+    const a = phone.getBoundingClientRect(), d = bell.getBoundingClientRect(), half = dotEl.offsetWidth / 2, X = d.left - a.left + dotEl.offsetLeft + half, Y = d.top - a.top + dotEl.offsetTop + half, o = this.o.x, out = Math.max(0, o), s = Math.max(0, this.s.x);
+    if (this.shut && o <= 0 && !this.ripe) { this.ripe = true; this.j.x = clamp(-this.o.v * .014, 0, .16); this.j.v = this.o.v * .12; this.r.v = this.o.v * .45; push.v += this.o.v * 3; wake(bellBody); }
+    const v = this.ripe ? 1 : 1 - clamp(o, 0, 1), R = 21.5 / 2 * LOOKS.moon * (1 + Math.max(0, o - 1) * .8), ball = R * BAND.moon.ball, k = clamp(this.c.x, 0, 1); if (s < .05) { pen.clearRect(0, 0, 2000, 400); return; }
+    melt(pen, { icon: 'moon', x: X + o * 3.4, y: Y - o * 3.4, w: 24, h: 24, u: 1, v, R: R * s, end: Math.max(2, (ball + (4 - ball) * v) * (1 + this.r.x) * s), turn: (this.w.x - .5 * (1 - out)) * (v < 1 ? 1 : 0), long: clamp(Math.abs(this.o.v) * .014, 0, .16) * (this.ripe ? 0 : 1) + this.j.x, way: -Math.PI / 4, ring: 1, dot: null, to: this.ink = this.old ? this.old.map((c, i) => c + (this.to[i] - c) * k) : this.to });
   }
   kill() { if (this.gone) return; this.gone = true; if (owner === this) { owner = null; pen.clearRect(0, 0, 2000, 400); arrived('sleep'); paintDot(this.n.c); dotS.set(news.some((n) => n.fresh && !n.air) ? 1 : 0); bellBody.draw(); showDot(); } live.delete(this.b); }
 }
@@ -637,7 +671,7 @@ class Moon {
 const nightly = (i) => {
   const n = K.sleep = NIGHT[i]; news = news.filter((x) => x.k !== 'sleep'); if (n.t === 'Good sleep' || !on.sleep) { if (!on.sleep) $('#felt').textContent = 'Switched off in Settings'; showDot(); return; }
   news.unshift({ k: 'sleep', fresh: true, day: 'Today', air: true }); const plain = () => { arrived('sleep'); showDot(true); }; if (still.matches || sheet || bell.closest('.page').hidden) { plain(); return; }
-  const go = (n0) => { if (sheet || K.sleep !== n || bell.closest('.page').hidden) { plain(); return; } if (owner && !(owner instanceof Moon) || pops.some((p) => !p.gone)) { if (n0 < 40) setTimeout(() => go(n0 + 1), 250); return; } if (owner) owner.kill(); new Moon(n); }; go(0);
+  const go = (n0) => { if (sheet || K.sleep !== n || bell.closest('.page').hidden) { plain(); return; } if (owner && !(owner instanceof Moon) || pops.some((p) => !p.gone)) { if (n0 < 40) setTimeout(() => go(n0 + 1), 250); return; } const was = owner && owner.ink ? owner : null; if (owner) owner.kill(); new Moon(n, was); }; go(0);
 };
 setTimeout(() => nightly(0), 1900);
 const say = (k, extra) => {
