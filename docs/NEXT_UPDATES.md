@@ -312,7 +312,7 @@ An idea of the owner on 2027-01-01 for later, not decided. Somebody who has fini
 *Open: does a second workout on the same day count for the level?*
 
 ### 30. A much better course
-The owner said yes on 2027-01-01, **later, after the update of the look**. From the people who tested the app: it starts too easy (gym, Hard, and still 7 wall push-ups in 3 minutes, "Too easy" answered 17 times in a row), the first month is the same five moves, dumbbells and the gym come in late, progress can stop at 15 reps, and the end of a workout shows nothing.
+The owner said yes on 2027-01-01, **later, after the update of the look**. Everything they said about the course is kept in [`COURSE_FEEDBACK.md`](COURSE_FEEDBACK.md), add the later rounds there. In short: it starts too easy (gym, Hard, and still 7 wall push-ups in 3 minutes, "Too easy" answered 17 times in a row), the first month is the same five moves, dumbbells and the gym come in late, progress can stop at 15 reps, and the end of a workout shows nothing.
 
 - one question in the setup: do you already train? The course starts at that level, and a person can start from a later step
 - "Too easy" jumps several steps, not one
