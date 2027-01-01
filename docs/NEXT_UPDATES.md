@@ -6,6 +6,8 @@
 
 **The rule for everything** (the owner on 2026-12-31): the app is a guide next to the person's own training. It shows, the person decides. It never limits, never says that someone trains too much, and does not do things nobody needs. Simple, modern, short words. Text that does not help goes away.
 
+**Dark only** (the owner on 2027-01-01): the light look goes away, with its choice in Settings. Who uses light today gets dark. Comes with the demo (24).
+
 **For one person only** (the owner on 2027-01-01): everything is for the one person who uses the app. No training with a friend, no taking turns, nothing with others. Refused: "Train with a friend".
 
 Sorted from easy to hard. After each round the owner tests, then the easiest ones come next.
