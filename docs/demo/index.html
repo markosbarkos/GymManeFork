@@ -53,7 +53,7 @@ nav button{position:relative;z-index:1}nav .ink{position:absolute;left:7px;right
 .big{height:60px;background:#fff;color:#0A0A0A;font-size:18px;font-weight:800;text-align:center;flex:1}.big.alt{background:var(--block);color:#fff}
 .btns{margin-top:14px}.pair{--r:23px}.pair button{height:46px;padding:0 16px;font-weight:800;display:grid;place-items:center;transition:background .2s,color .2s,border-radius .25s}.pair button:last-child{padding:0 14px}.pair [aria-pressed=true]{background:#fff;color:#0A0A0A}.pair button:disabled{color:#8b948f;cursor:default}.un{display:flex;align-items:center;gap:7px}.off>.dot,.off>span:not(.dot){opacity:.5}
 .sm{height:44px;padding:0 17px;border-radius:22px;background:var(--key);font-weight:800;flex:none}
-.ink2{position:absolute;left:0;top:0;pointer-events:none}
+#pops{isolation:isolate}.ink2{position:absolute;left:0;top:0;pointer-events:none;z-index:2}.pop{z-index:3}.pop.old{z-index:1}.pop.old>div{pointer-events:none}
 .pop{position:absolute;left:-8px;top:12px;height:150px;pointer-events:none;will-change:transform}
 .pop>i{position:absolute;left:30px;right:30px;top:0;height:68px;border-radius:34px;box-shadow:0 18px 46px #0009;transform-origin:50% 0;will-change:transform}
 .pop>div{position:absolute;inset:0;background:#363d3a;touch-action:none;cursor:grab;pointer-events:auto;will-change:clip-path}
@@ -261,13 +261,13 @@ const fitSky = () => { const dpr = Math.min(3, devicePixelRatio || 1), w = phone
 $('#pops').append(sky); fitSky(); addEventListener('resize', fitSky);
 class Pop {
   constructor(k) {
-    this.k = k; const W = this.W = phone.clientWidth - 44;
+    this.soft = pops.some((p) => p.behind); this.k = k; const W = this.W = phone.clientWidth - 44;
     this.el = make(`<div class="pop" role="status"><i></i><div>${dot(k, 24)}<div class="tx"><b>${k.t}</b>${k.l ? `<span>${k.l}</span>` : ''}</div>${k.act ? `<button class="sm">${k.act}</button>` : ''}<div class="btns join"><button class="big">${k.act || 'Open'}</button><button class="big alt">Close</button></div></div></div>`);
     this.glass = $(':scope>div', this.el); this.shade = $(':scope>i', this.el); this.el.style.width = W + 60 + 'px';
     $('#pops').append(this.el); $('.btns', this.el).style.width = W - 24 + 'px';
     this.y = new Spring(-112, .46, .5); this.j = new Spring(0, .6, .26); this.x = new Spring(0, .42, .6); this.w = new Spring(100, .46, .68); this.h = new Spring(48, .44, .66);
-    this.o = new Spring(0, .22, 1); this.p = new Spring(1, .34, .6); this.a = new Spring(1, .3, 1); this.ds = new Spring(.35, .44, .42); this.q = new Spring(0, .62, .735); this.lead = new Spring(0, .26, 1); this.k2 = new Spring(1, .3, .9); this.ink = new Spring(0, .62, 1); this.veil = new Spring(1, .09, 1); this.sink = new Spring(1, .3, 1); this.end = new Spring(1, .3, 1); this.m = new Spring(0, .2, 1); this.wob = new Spring(0, .4, .24);
-    this.b = body([this.y, this.x, this.w, this.h, this.o, this.p, this.a, this.ds, this.j, this.lead, this.q, this.k2, this.ink, this.sink, this.veil, this.end, this.m, this.wob], () => this.draw());
+    this.o = new Spring(0, .22, 1); this.p = new Spring(1, .34, .6); this.a = new Spring(1, .3, 1); this.ds = new Spring(.35, .44, .42); this.q = new Spring(0, .62, .735); this.lead = new Spring(0, .26, 1); this.k2 = new Spring(1, .3, .9); this.ink = new Spring(0, .62, 1); this.veil = new Spring(1, .09, 1); this.sink = new Spring(1, .3, 1); this.end = new Spring(1, .3, 1); this.tuck = new Spring(0, .52, .6); this.hide = new Spring(0, .15, 1); this.m = new Spring(0, .2, 1); this.wob = new Spring(0, .4, .24);
+    this.b = body([this.y, this.x, this.w, this.h, this.o, this.p, this.a, this.ds, this.j, this.lead, this.q, this.k2, this.ink, this.sink, this.veil, this.tuck, this.hide, this.end, this.m, this.wob], () => this.draw());
     this.dot = $('.dot', this.el); this.tx = $('.tx', this.el); this.sm = $('.sm', this.el); this.more = $('.btns', this.el);
     let at;
     finger(this.glass, {
@@ -294,11 +294,17 @@ class Pop {
   act(tap) { if (tap && this.k.act) return; this.seen = true; this.leave(); if (this.k.do) this.k.do(); }
   hold() { clearTimeout(this.t); }
   time(ms) { this.hold(); this.t = setTimeout(() => this.leave(), ms); }
-  back() { this.hold(); this.gone = true; this.behind = true; this.p.go(.9); this.y.feel(.4, .8).go(14); this.o.go(0); wake(this.b); setTimeout(() => { this.a.go(0); this.b.end = () => this.kill(); wake(this.b); }, 420); }
+  back() {
+    this.hold(); const n = this.tuck.to + 1; if (n > 2) return this.under();
+    this.gone = this.behind = true; this.el.classList.add('old'); this.w.go(this.W); this.h.go(68); this.x.go(0); this.p.go(1); this.y.feel(.4, .8).go(0); this.o.feel(.34, 1).go(0); this.tuck.go(n); wake(this.b);
+  }
+  under() { this.b.end = () => this.kill(); this.hide.go(1); wake(this.b); }
+  get olds() { return pops.filter((p) => p.behind); }
   leave(v) {
-    if (this.gone) return; this.gone = true; this.hold();
+    if (this.gone) return; this.gone = true; this.hold(); const olds = this.olds;
     const home = !$('#p-home').hidden && !sheet && $('#lock').hidden;
     if (this.k.bell && !this.seen && home && !still.matches) {
+      olds.forEach((p) => p.under());
       const a = phone.getBoundingClientRect(), r = bell.getBoundingClientRect();
       const d = dotEl.getBoundingClientRect();
       this.fly = { x: this.x.x, y: 12 + this.y.x + this.h.x / 2, X: d.left + d.width / 2 - a.left - a.width / 2, Y: d.top + d.height / 2 - a.top, mid: phone.clientWidth / 2 };
@@ -307,7 +313,7 @@ class Pop {
       this.face = this.photo(); this.veil.go(0); this.shade.style.cssText = `position:absolute;left:${this.fly.mid - this.W / 2}px;top:0;width:${this.W}px;height:68px;border-radius:34px;box-shadow:0 18px 46px #0009;will-change:transform;pointer-events:none`; sky.before(this.shade); const fast = this.hurry; if (fast) { this.q.feel(.44, .74); this.k2.feel(.2, .9); this.veil.feel(.05, 1); }
       after(() => { if (owner !== this) return; if (!fast) this.lead.go(-.045); wake(this.b); }, 70); after(() => { if (owner !== this) return; this.lead.feel(fast ? .28 : .42, 1).go(1); wake(this.b); }, fast ? 35 : 190);
       this.b.end = () => this.kill();
-    } else { this.y.feel(this.hurry ? .32 : .5, .9).go(-190, Math.min(-260, v || -260)); this.w.go(150); this.o.go(0); this.b.end = () => this.kill(); if (this.seen) { const n = news.find((n) => K[n.k] && K[n.k].t === this.k.t); if (n) n.fresh = false; showDot(); } else showDot(true); }
+    } else { olds.forEach((p) => p.under()); this.y.feel(this.hurry ? .32 : .5, .9).go(-190, Math.min(-260, v || -260)); this.w.go(150); this.o.go(0); this.b.end = () => this.kill(); if (this.seen) { const n = news.find((n) => K[n.k] && K[n.k].t === this.k.t); if (n) n.fresh = false; showDot(); } else showDot(true); }
     wake(this.b);
   }
   kill() { if (this.fly && owner === this) { owner = null; this.shade.remove(); pen.clearRect(0, 0, 2000, 400); const any = news.some((n) => n.fresh); dotS.set(any ? 1 : 0); bellBody.draw(); showDot(); } live.delete(this.b); this.el.remove(); const i = pops.indexOf(this); if (i >= 0) pops.splice(i, 1); }
@@ -319,7 +325,8 @@ class Pop {
     });
   }
   glide() {
-    const f = this.fly; if ((sheet || $('#p-home').hidden) && !f.cut) { f.cut = true; this.ink.feel(.1, 1); this.end.feel(.13, 1).go(0); this.veil.set(0); paintDot(this.k.c); dotS.set(1); bellBody.draw(); } this.q.to = this.lead.x; const q = this.q.x, S = (a, b) => { const c = clamp((q - a) / (b - a), 0, 1); return c * c * c * (c * (6 * c - 15) + 10); };
+    const f = this.fly; if ($('#p-home').hidden && !f.cut) { f.cut = true; this.ink.feel(.2, 1); this.end.feel(.3, 1).go(0); paintDot(this.k.c); dotS.set(1); bellBody.draw(); }
+    if (app.style.transform && !f.cut) { const a = phone.getBoundingClientRect(), d = dotEl.getBoundingClientRect(); f.X = d.left + d.width / 2 - a.left - a.width / 2; f.Y = d.top + d.height / 2 - a.top; } this.q.to = this.lead.x; const q = this.q.x, S = (a, b) => { const c = clamp((q - a) / (b - a), 0, 1); return c * c * c * (c * (6 * c - 15) + 10); };
     this.k2.to = 1 + (8 / 44 - 1) * S(.1, 1); const fold = S(0, 1), back = Math.min(0, q) ** 2, k = this.k2.x;
     const w0 = f.w + (44 - f.w) * fold + back * 3000, h0 = f.h + (44 - f.h) * fold - back * 1700 + 30 * fold * (1 - fold);
     const cx0 = f.x + (f.X - f.x) * .34, cy0 = Math.max(f.y, f.Y) + 14, n = 1 - q, way = (a, b, c) => n * n * a + 2 * n * q * b + q * q * c, run = (a, b, c) => 2 * (n * (b - a) + q * (c - b)) * this.q.v;
@@ -336,14 +343,21 @@ class Pop {
   draw() {
     if (this.fly) return this.glide();
     if (this.gone && !this.behind && this.y.x < -125) { this.kill(); return; }
+    const top = this.behind ? pops.findLast((p) => !p.behind) : null, back = this.tuck.x, hide = this.hide.x;
+    if (!this.behind) this.olds.forEach((p) => live.has(p.b) || p.draw());
     const e = this.el, y = this.y.x, s = this.fly ? 0 : clamp(this.y.v / 16000, -.06, .06), sx = this.fly ? 1 + this.st : 1, sy = this.fly ? 1 - this.st * .6 : 1, w = Math.max(40, this.w.x), h = Math.max(40, this.h.x);
-    if (!this.hit && y >= 0) { this.hit = true; this.j.v = .62; buzz(this.k.f); }
+    if (!this.hit && y >= 0) { this.hit = true; this.j.v = .62; buzz(this.k.f); this.olds.forEach((p) => { p.tuck.v += 2.6; wake(p.b); }); }
     const W = this.W, in2 = Math.max(0, (W + 60 - w) / 2), round = Math.min(34, h / 2);
     this.glass.style.clipPath = `inset(0 ${in2}px ${150 - h}px ${in2}px round ${round}px)`;
     this.shade.style.transform = `translate3d(0,0,0) scale(${w / W},${h / 68})`;
     e.style.transformOrigin = `50% ${h / 2}px`;
+    if (this.behind) {
+      const z = (1 - .075 * back) * (1 - .1 * hide), lift = top && top.hit ? Math.min(0, top.y.x) * .7 + Math.max(0, top.h.x - 68) * (1 - hide) : 0;
+      this.glass.style.backgroundColor = `rgb(${CARD.map((v) => Math.round(v * (1 - .17 * back)))})`; this.shade.style.opacity = .5 * (1 - hide); this.tx.style.opacity = this.dot.style.opacity = clamp(this.o.x, 0, 1); if (this.sm) this.sm.style.opacity = 0;
+      this.glass.style.clipPath = `inset(0 ${in2}px ${150 - h}px ${in2}px round ${round}px)`; e.style.transform = `translate3d(${top ? top.x.x * .6 : 0}px,${y + lift + (34 * (1 - z) + 10 * back) * (1 - hide)}px,0) scale(${z})`; return;
+    }
     e.style.transform = `translate3d(${this.x.x}px,${y}px,0) scale(${sx * this.p.x * (1 - Math.abs(s) * .5) * (1 + this.j.x * .55)},${sy * this.p.x * (1 + Math.abs(s)) * (1 - this.j.x * 1.3)})`;
-    this.glass.style.opacity = clamp(this.a.x, 0, 1) * clamp((y + 112) / 60, 0, 1); this.shade.style.opacity = this.glass.style.opacity * (this.fly ? this.dark : 1);
+    this.glass.style.opacity = clamp(this.a.x, 0, 1) * clamp((y + 112) / 60, 0, 1); this.shade.style.opacity = this.glass.style.opacity * (this.soft ? .3 : 1);
     const o = clamp(this.o.x, 0, 1), m = clamp((h - 84) / 36, 0, 1), left = this.fly ? 10 - (1 - clamp((h - 44) / 24, 0, 1)) * 12 : 10;
     this.dot.style.transform = `translate3d(${in2 + left - 10}px,${left - 10}px,0) scale(${this.ds.x})`;
     this.tx.style.opacity = o; this.tx.style.transform = `translate3d(${in2 + (1 - o) * 16}px,0,0)`;
@@ -351,14 +365,12 @@ class Pop {
     this.more.style.opacity = m; this.more.style.transform = `scale(${.88 + m * .12})`; this.more.style.pointerEvents = m > .5 ? '' : 'none';
   }
 }
-phone.addEventListener('pointerdown', (e) => { if (e.target.closest('.pop')) return; pops.forEach((p) => { if (p.gone) return; p.hurry = true; p.time(170); }); }, true);
-phone.addEventListener('click', (e) => { if (e.target.closest('.pop')) return; pops.forEach((p) => { if (!p.gone && p.hurry) p.leave(); }); });
 const say = (k, extra) => {
   const n = { ...(typeof k === 'string' ? K[k] : k), ...extra };
   if (n.sw && !on[n.sw]) { $('#felt').textContent = 'Switched off in Settings'; return; }
   if (typeof k === 'string' && n.bell) { news = news.filter((x) => x.k !== k); news.unshift({ k, fresh: true, day: 'Today' }); n.do = () => openNews(k); }
   if (sheet && sheet.busy) { if (n.bell) { sheet.missed = true; $('#felt').textContent = 'Quiet: it waits behind the bell'; } return; }
-  pops.filter((p) => !p.gone).forEach((p) => p.back());
+  pops.filter((p) => !p.gone || p.behind).forEach((p) => p.back());
   pops.push(new Pop(n));
 };
 
@@ -460,7 +472,7 @@ const EX = [['Incline push-up', '2 sets of 12', 'push'], ['Incline row', '2 sets
 const title = (t, s) => { const a = [$('#ht').textContent, $('#hs').textContent]; $('#ht').textContent = t; $('#hs').textContent = s; arrive([$('#ht'), $('#hs')], { from: 14 }); return a; };
 let doneSet = EX.map(() => false);
 const workout = () => open(head('Full body', '<span id="brk" class="sub"></span>') + `<div class="body"><div class="stack">${EX.map((e, i) => `<button class="row" data-in data-s=".97" aria-pressed="${doneSet[i]}"><img src="${PIC[e[2]]}" alt=""><span><b>${e[0]}</b><span>${e[1]}</span></span><span class="ck" style="flex:none"><i>${ic('done', 24)}</i></span></button>`).join('')}</div></div>`, (el, s) => {
-  s.busy = true; pops.slice().forEach((p) => { p.gone || p.leave(); });
+  s.busy = true; pops.slice().forEach((p) => { if (!p.gone) { p.hurry = true; p.leave(); } });
   s.left = () => { clearInterval(s.clock); s.busy = false; if (s.missed) after(() => { ring(1.25); showDot(true); buzz('Tick'); }, 260); };
   $$('.row', el).forEach((r, i) => {
     const d = $('.ck i', r), z = new Spring(doneSet[i] ? 1 : 0, .4, .4), b = body([z], () => { d.style.transform = `scale(${Math.max(0, z.x)})`; }); b.draw();

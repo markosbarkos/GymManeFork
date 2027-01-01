@@ -47,7 +47,7 @@ Block `#38413C`, the main or picked one white with dark ink. Lists are the same 
 
 **Movement.** What drops in ends softly with a small bounce. What slides glides and never squashes. Words and icons never shift when something passes over them. One value drives a movement from start to end: nothing starts in the middle of it, nothing is swapped, nothing is created at the start. An overshoot always follows the direction of the movement. Every animation has to pass the checker.
 
-**Nothing waits.** A tap always works at once, also while something moves or a message is there. A message and a tap never get in each other's way.
+**Nothing waits.** A tap always works at once, also while something moves or a message is there. A message and a tap never get in each other's way. Nothing vanishes in view: what goes away flows into something, moves out of the page, or slides behind something else.
 
 ## 2. Where the design lives
 
