@@ -169,6 +169,21 @@ The owner on 2026-12-31. Two rounds of agents, mostly on the course and the coac
 1. **Find and fix,** like the coach loop: auditors test every feature (does it work, is it complete), strategists plan, reviewers challenge the plan, implementers build, a verifier tests again. Repeat until it is nearly perfect.
 2. **About ten agents use the app like real people** and work together: what they do not like, what to add, what to remove. Two final agents check their whole report. The owner gets it in plain words and decides what is built.
 
+### 23. 38 new exercises with little or no equipment
+The owner had two other AIs research them (97 proposals, 2026-12-31). Compared with the real steps of all 606, these are new:
+
+**Nothing or things of a home (28)**
+Strength: Hamstring Slide (towel), Single-Leg Hamstring Slide (towel), Rainbow Leg Tap (glutes, not hamstrings), Half Get-Up (no weight), Wall Plank Reach, Rock-Back Push-up, Forward-to-Reverse Lunge, Towel Curl Hold (towel), Backpack Curl, Towel-Grip Backpack Curl, Bent-Arm Side Raise (bottles)
+Quiet cardio: Step-Back Squat Thrust (the ones we have jump), Knee Lift and Reach, Side Step with Heel Tap 
+Mobility: Active Hamstring Stretch, Side Walk, Grapevine, Standing Hip Flexor Stretch, Neck Turn, Arm Circles (we only have them with weights)
+Chair: Seated March, Seated Twist, Seated Chest Stretch, Ankle Pumps 
+Boxing: Slip and Roll, Step and Pivot, Boxing Step, High Punch-Outs (empty hands)
+
+**Needs a band (10)**
+Bent-Over Band Row, One-Arm Bent-Over Band Row, Band Straight-Arm Pulldown (door like our other 8), Band Good Morning, Band Shrug, Band Side Raise, Band Front Raise, Band Overhead Triceps Extension, Band Wrist Curl, Band Reverse Wrist Curl
+
+Before one goes in: a real source, the safety rules of `docs/ARCHITECTURE.md` section 7, a hardness and a first amount, plain steps and its own drawing (key poses). No names of boxers in the app, and nothing is called proven that is not. Still missing: back without any equipment, more for the biceps.
+
 ## Ideas from the long coach test (by Claude, not asked for)
 
 They came up while testing the course and were left out, because they are new functions or need a decision.
