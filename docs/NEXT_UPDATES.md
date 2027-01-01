@@ -234,8 +234,8 @@ Approved as a demo on 2027-01-01. Now achievements are on the progress page, wit
 
 ### 26. New sounds
 The owner makes them himself (MP3 or WAV, the app gets WAV). Today there is only `assets/audio/rest_over.wav`.
-- **Finished, in the demo** (`docs/demo/sounds/`): set done; break starts (the bell twice, 0.2 s apart, 0.75 s after set done); break over (the same bell once); level up (starts together with the ring of the level, its message has no second sound); achievement (with its message); pop-up (with every other pop-up)
-- **Still missing:** workout done, 3-2-1 at the end of a break, pop-up into the bell, tap, problem, and **maybe later, not needed now:** undo, time to train
+- **Finished, in the demo** (`docs/demo/sounds/`): set done; workout done (at the last set, in place of set done; if a level up starts while it still rings, it fades out in 0.3 s); break starts (the bell twice, 0.2 s apart, 0.75 s after set done); break over (the same bell once); level up (starts together with the ring of the level, its message has no second sound); achievement (with its message); pop-up (with every other pop-up)
+- **Still missing:** 3-2-1 at the end of a break, pop-up into the bell, tap, problem, and **maybe later, not needed now:** undo, time to train
 - **All equally loud:** -14.7 LUFS, measured with 0.3 s of silence before the sound (short sounds read too low without it), no peak above -1.3 dBTP, no clipping. Silence at the start is cut, the ending is never cut: it rings out
 - a sound that starts again fades its own older one out in 0.15 s
 - one switch for sounds, and they follow the silent mode of the phone, except the end of a break as it is today. The end of a break comes from the alarm of the phone (`lib/services/rest_alarm.dart`), the others may play directly
@@ -256,7 +256,7 @@ The owner on 2027-01-01: more refreshing, more valuable, more exciting, and the 
 
 ![All 38 pictures](demo/awards.webp)
 
-- **All 38 are finished**, ready for the app: `docs/demo/awards/`, named after the key of the achievement (`level50`, `work10`, `skillfull-planche`, `night7`, `time365`). White on transparent, up to 912 x 624
+- **All 38 are finished and approved by the owner**, ready for the app: `docs/demo/awards/`, named after the key of the achievement (`level50`, `work10`, `skillfull-planche`, `night7`, `time365`). White on transparent, up to 912 x 624
 - **25 are the owner's own pictures** (made with ChatGPT after the figure of the app): all levels, workouts 10, 25, 50, 300, 750 and 1,000, all nights, the whole time with GymMane. Never redraw them. Fitted only: black taken away, outlines equally strong in the pop-up (about 1 point), the gaps between fingers kept open
 - **13 are the app's own exercise pictures**, because an exercise that has a picture needs no second one: the 10 skills, and curl, deadlift and overhead press for 100, 200 and 500 workouts. In the app they come straight from the drawing engine (`@still`)
 - each row tells a story. Levels: from the first steps on a mountain to the top of the world. Workouts: tying the shoe, then heavier and heavier, up to carrying the globe. Sleep: a sheep, a morning stretch, deep sleep, a bed on the moon. Time: a sprout that grows into a giant tree
