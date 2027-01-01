@@ -272,7 +272,7 @@ The owner on 2027-01-01: more refreshing, more valuable, more exciting, and the 
 ![All 38 pictures](demo/awards.webp)
 
 - **All 38 are finished and approved by the owner**, ready for the app: `docs/demo/awards/`, named after the key of the achievement (`level50`, `work10`, `skillfull-planche`, `night7`, `time365`). White on transparent, up to 912 x 624
-- **25 are the owner's own pictures** (made with ChatGPT after the figure of the app): all levels, workouts 10, 25, 50, 300, 750 and 1,000, all nights, the whole time with GymMane. Never redraw them. Fitted only: black taken away, outlines equally strong in the pop-up (about 1 point), the gaps between fingers kept open
+- **25 are the owner's own pictures** (made with ChatGPT after the figure of the app): all levels, workouts 10, 25, 50, 300, 750 and 1,000, all nights, the whole time with GymMane. Never redraw them. Fitted only: black taken away, outlines equally strong in the pop-up (about 1 point), the gaps between fingers kept open, and **every open line of a tree, rock or floor dissolves softly along its own length** (the owner: nothing may look cut off); the man himself never fades
 - **13 are the app's own exercise pictures**, because an exercise that has a picture needs no second one: the 10 skills, and curl, deadlift and overhead press for 100, 200 and 500 workouts. In the app they come straight from the drawing engine (`@still`)
 - each row tells a story. Levels: from the first steps on a mountain to the top of the world. Workouts: tying the shoe, then heavier and heavier, up to carrying the globe. Sleep: a sheep, a morning stretch, deep sleep, a bed on the moon. Time: a sprout that grows into a giant tree
 - **the same picture everywhere:** in the pop-up (at most 152 x 104), on the tiles of the profile (at 42 % while it is not earned) and large when the tile is opened, there with the ring of the way so far
@@ -282,7 +282,7 @@ The owner on 2027-01-01: more refreshing, more valuable, more exciting, and the 
 - **no flash:** the card stays dark while it is big; only the sign carries the colour. Measured: the amount of colour on the screen stays level (before, it rose to three times as much for 0.2 s)
 - **one even speed:** the sign is let go at 70 % of the way with exactly the speed it has, on a spring (0.82 s, damping 0.58); no kick, no stop
 - its outline wipes the old dot away like an eraser, no old colour on the sign
-- about 8 px too far; on the way back it melts into the round dot: first its gaps close, then it becomes round, slowly. At the end a small jelly rebound
+- about 8 px too far. **The change into the dot begins exactly where it turns round** (the owner on 2027-01-01; before, the sign got small first and round only after that): at full size its gaps close and it fills up to a round ball of about the same amount of colour. Then the ball gets smaller, exactly as far as it has come back, and it has the size of the dot when it is at its place. There a small jelly rebound. The same for star, dumbbell, calendar and moon, and for the moon of a short night (item 2)
 - the signs are sized to look equally big next to the bell (calendar 78 %, moon 86 %), 24 px
 - the shapes are fields of distances to the edge (192 x 192 for each icon), mixed and drawn with a sharp edge: in Flutter a fragment shader or the same mixing on a small image
 
