@@ -10,7 +10,9 @@
 
 Sorted from easy to hard. After each round the owner tests, then the easiest ones come next.
 
-**The owner's order (new on 2027-01-01, the same as at the top of the board).** How the app looks, moves and sounds comes first, everything else comes with it or after it.
+**The owner's order (new on 2027-01-01, the same as at the top of the board).** First the finished demo goes into the real app (no new redesign: the demo is the design), everything else comes with it or after it.
+
+**Not in the demo yet, to be designed there first:** Settings (15), Progress, Custom workouts, the introduction. The workout page keeps its look, the owner likes it.
 
 | When | Items |
 |---|---|
@@ -314,7 +316,7 @@ An idea of the owner on 2027-01-01 for later, not decided. Somebody who has fini
 *Open: does a second workout on the same day count for the level?*
 
 ### 30. A much better course
-The owner said yes on 2027-01-01, **later, after the update of the look, when every button, Settings and the profile have the new design**. Everything they said about the course is kept in [`COURSE_FEEDBACK.md`](COURSE_FEEDBACK.md), add the later rounds there. In short: it starts too easy (gym, Hard, and still 7 wall push-ups in 3 minutes, "Too easy" answered 17 times in a row), the first month is the same five moves, dumbbells and the gym come in late, progress can stop at 15 reps, and the end of a workout shows nothing.
+The owner said yes on 2027-01-01, **later, once the demo is in the app on every page**. Everything they said about the course is kept in [`COURSE_FEEDBACK.md`](COURSE_FEEDBACK.md), add the later rounds there. In short: it starts too easy (gym, Hard, and still 7 wall push-ups in 3 minutes, "Too easy" answered 17 times in a row), the first month is the same five moves, dumbbells and the gym come in late, progress can stop at 15 reps, and the end of a workout shows nothing.
 
 - one question in the setup: do you already train? The course starts at that level, and a person can start from a later step
 - "Too easy" jumps several steps, not one
@@ -325,12 +327,12 @@ The owner said yes on 2027-01-01, **later, after the update of the look, when ev
 - the end shows time, sets, and what got better
 - good for every age. Finished only when test people of all ages would keep using it: beginners, teens, people over 60, people of the gym
 
-### 31. How the big update of the look gets built and checked
+### 31. How the demo gets into the real app, and how it is checked
 The owner on 2027-01-01: with agents, the same way as 1.2.0, but for every part of the app.
 1. The app is split into parts: every page, every animation, pop-ups and bell, sounds, vibrations. Each part has its own agent.
 2. Each agent has its own judge and its own verifier.
 3. Then all of them go through the whole app together, and again, round after round, until nobody finds anything.
-4. Finished when it looks, moves and sounds exactly like the demo (`docs/demo/`) or better: compared page by page and frame by frame, without stutters, also on a slow phone.
+4. Finished when it looks, moves and sounds exactly like the demo (`docs/demo/`) or better: compared page by page and frame by frame, without stutters, also on a slow phone. Every button really works, and the pages that are not in the demo match it too.
 
 ## Ideas from the long coach test (by Claude, not asked for)
 
