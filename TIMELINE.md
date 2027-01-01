@@ -13,7 +13,8 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 - **The look of the owner's demo is the new standard**, high priority: joined keys, icons, movement. The demo itself is in [`docs/demo/`](docs/demo/README.md), the rules in `docs/DESIGN_SYSTEM.md` section 1a. Nothing of it is built, it comes after the owner has tested 1.2.0.
 - **New plans:** messages that flow into the bell and take its dot's colour, a History with Undo and Redo behind the bell, messages that never stand in the way of a tap, 38 new exercises with little or no equipment.
-- **In the app's code:** the course uses many more different exercises (the gym 308 instead of 116 over a long time). Two last repairs of it are still in work: too many heavy hip lifts in one workout, and new lifts that start too light.
+- **The demo is now the whole app**, after many rounds with the owner: a course with levels that never end, a profile with achievements and new poses, Go easy, Not today and I'm sick, picking exercises by holding, sleep and food days in a row, and a soft way into the profile. Plans 14, 25 and 26 (new sounds) are written down.
+- **In the app's code:** the course uses many more different exercises (the gym about 306 instead of 116 over a long time), weights in one workout fit together, and no workout has three heavy hip lifts. All 2,880 tests pass. Now agents use the app like real people, and what they find gets fixed.
 
 ## 2026-12-31 · version 1.2.0 in work, no APK yet · Claude (QA audit)
 

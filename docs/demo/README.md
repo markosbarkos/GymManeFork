@@ -2,7 +2,7 @@
 
 Approved by the owner on 2027-01-01: "I love this UI. Make this the standard, high priority." **Nothing of it is in the app yet.** It is built after the owner has tested 1.2.0 ([NEXT_UPDATES.md](../NEXT_UPDATES.md), items 2, 3 and 24).
 
-![Home, History, Change the day, Health](standard.webp)
+![Home, Your course, Profile, nights in a row](standard.webp)
 
 | File | What it is |
 |---|---|
@@ -15,5 +15,5 @@ Approved by the owner on 2027-01-01: "I love this UI. Make this the standard, hi
 - The rules made from it are in [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), section 1a. Where the two differ, the demo wins.
 - Take colours, sizes, icons and springs from `source.html`, do not guess them.
 - Fixes to the look go into the demo first. The owner looks at it, then the app follows.
-- **The app has to be exactly the same as this demo** (the owner on 2027-01-01, about the version of commit `e7f93a7`). Before it is handed over, both are compared page by page, and the movements step by step with the checker.
+- **The app has to be exactly the same as this demo** (the owner on 2027-01-01, then about the version of commit `e7f93a7`; since then it has grown to the whole app and every wish of the owner goes into it first). Before it is handed over, both are compared page by page, and the movements step by step with the checker.
 - The numbers and names in it are examples, nobody's real data.

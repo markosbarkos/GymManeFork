@@ -11,7 +11,7 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 | When | Items |
 |---|---|
 | Now | 1 |
-| Once the owner has tested it and says go, all in one version | 2, 3, **24 (the standard look)** and the easy ones, 4 to 9 |
+| Once the owner has tested it and says go, all in one version | 2, 3, **24 (the standard look)**, 14, 25, 26 and the easy ones, 4 to 9 |
 | Medium | 10 to 14 |
 | Hard | 15 to 21 |
 | When most of it is done | 22 |
@@ -41,6 +41,10 @@ Now: a black drop that grows out of the camera hole (`lib/widgets/liquid_notch.d
 - the reminder on the phone gets "Start" and "Not today"
 - one switch for each kind. "Changes in your course" needs item 18, "Your day" item 13
 - **words** (the owner on 2026-12-31): the title is simple and says what it is, the line below says what matters, with the real numbers of the person: "Poor sleep" / "4 h 50 min, 2 h less than usual", "Okay sleep", "Good sleep", "New exercise" / "Push-up instead of Incline push-up", "Backup failed" / "Choose the folder again", "Workout saved" / "14 min, 2 more reps than last time". Every kind is made from what really happened, never one sentence for all. The limits of sleep follow `sleepNeed` of the age. It only tells, it never changes the course. "Sleep" takes the place of "Your day" as a pop-up
+- **on every page the same** (the owner on 2027-01-01): the bell stands at the top right of every page, and every pop-up flows into it. A short answer like "Easy today" leaves no dot and no entry behind the bell, it is only in History
+- **a button in a pop-up (Undo) goes along into the bell.** It never disappears first: it fades together with the writing and keeps its distance to the right edge while the pill folds
+- **level up:** the title alone ("Level 31"), no second line. When an achievement comes with it, **only the achievement** shows, never both, also not behind the bell
+- each kind of message gets its own look and movement later. The owner designs them himself, do not invent them
 - **short:** a pop-up leaves by itself after 2.4 seconds (3.4 with a button like Undo, 4.5 while it is pulled open, 1.5 after a touch)
 - **never in the way, and not too strict** (the owner on 2027-01-01): every tap works at once, without waiting for the pop-up, and a tap does not send the pop-up away either (one can tap by mistake). It stays its normal time. Only starting a workout sends it away early, in about 0.4 s
 - **a new message while one is there:** the new pill drops in as always and lands on the old one. The old one steps back a little (to 92 %) and stays solid until it is covered, then it fades softly underneath in about 0.2 s and is gone. Nothing of it may be left when the new one is pushed away. (Tried and refused by the owner: a stack of cards, and one pill whose message rolls over)
@@ -58,6 +62,9 @@ Everything moves with real physics, together with item 2 (the owner on 2026-12-3
 - **An animation checker** (the owner): a test runs every animation in steps of 1/120 s, reads place, size, colour and opacity at each step and compares pictures. No jump, no missing frame, and an overshoot always follows the direction of the movement.
 - **Smooth until the very end** (the owner saw it in the demo): a moving thing never changes its layout while it moves, else words jump by whole pixels when it slows down. Only transforms, opacity and a clip. Measured with pictures of the last 6 pixels: every step moves, none jumps.
 - **Fixes go into the demo first,** and the finished app is compared with the demo before it is handed over.
+- **Opening the profile** (approved on 2027-01-01, `fly.js` part of `docs/demo/source.html`): the small round picture next to "Today" glides to its big place while a soft circle around it opens the page and the card of the profile grows with it. One value drives all of it, both ways, and can be turned in the middle. About 0.3 s, goes about 2 px too far and swings back, a stretch of 2 % along the way, no ring around the picture. Refused before: too fast, too much jelly, too stiff.
+- **Level up** (approved, "particularly well executed"): the fourth part of the ring fills, the number rolls, the next level slides under the big card and becomes it, the finished one comes out above.
+- **The fade at the edge of a sheet** follows the real length of its list, not the rows that are still sliding in. Otherwise a fade shows for a second and vanishes.
 - No frames while nothing moves. No movement when the phone reduces motion. Measure on the test phone before and after.
 *Vibrations did not work in the demo in the browser. They must be proven on the test phone (`dumpsys vibrator_manager`) and then felt by the owner. They must also come when the touch vibration of the phone is off, because `HapticFeedback` is silent then.*
 
@@ -79,7 +86,7 @@ Now: a few items, the rest only by searching. Wanted: scroll down and see them a
 *Open: go on with the same workout, or start a new one?*
 
 ### 8. Profile picture: more and cooler poses
-Now: six drawings (`kFaces` in `lib/widgets/profile_avatar.dart`), picked in `lib/widgets/profile_facts.dart`. Wanted: many more, with cool and strong poses. Only in the white line style of the app. A demo first.
+Now: six drawings (`kFaces` in `lib/widgets/profile_avatar.dart`), picked in `lib/widgets/profile_facts.dart`. Wanted: nine poses in the white line style of the app, calm, mysterious and strong, on a dark round ground. Four are in the demo and liked ("the profile looks really good"), five more are being drawn. They come from the drawing tool (`tool/figure`).
 
 ### 9. Food: shake builder and water are there twice
 Both leave the three-dots menu, only the cards on the page stay. **Careful:** the full pages behind the cards open only by holding the card, because a tap can log right away. Each card needs a visible button for its page first. `lib/screens/nutrition/day.dart`.
@@ -107,14 +114,20 @@ Now: "Ready to train" judges with a number and conditions. Wanted, approved as a
 `readyFace` in `lib/screens/health_screen.dart`, `lib/services/ready_score.dart`, `lib/widgets/ready_card.dart`.
 
 ### 14. A new course page
-Now: a long line of steps, boring and not structured well. Wanted, approved as a demo:
-- the level at the top right ("Level 29"): the step of the course, which exists already; it goes up when a step is done
-- on top today's workout: swipe through the exercises, the drawings move, dots below, "Start workout" opens the normal workout screen
-- one path with the five parts (Start, Base, Build, Grow, Advanced) and their levels ("Level 21 to 40", 20 each): Done, Now with a bar, Later; a tap opens the exercises of that level with their reps or seconds, from the real plan of that part
-- in the opened part also a short list of its levels with the real names of the steps: "Longer sets", "Shorter breaks", "One more set", "New: Push-up" (every 4th level brings a new exercise). After level 100 come "Advanced 2", "Advanced 3" and so on
-- short modern words, nothing twice
+Now: a long line of steps. The first demo with five parts (Start, Base, Build, Grow, Advanced) was refused: "useless list". **Wanted, approved as a demo on 2027-01-01:**
+- **levels without an end.** Four course workouts are one level (a step of the course is one workout), a ring of four parts fills, the number in it is the level
+- one endless list, the person is in the middle: done levels above with their day, coming ones below. A white key leads back when one has scrolled away. Only rows near the screen may cost anything (level 812 must be as fast as level 29)
+- each level shows the one thing it is about: a new exercise, or "8 reps, 1 more". A tap opens its four exercises. The big card shows it for the level of now, a tap on it shows before and now
+- the same three keys as on Home. The workout is always the one of the level
+- **Go easy, Not today, I'm sick** (calendar key): three words, no explanation, green when on
+  - Go easy: one set less, a small green "Easy" at the title of that one workout and nowhere else, gone when it is done. It is no mode of the app
+  - Not today: a week with the planned days. The workout rolls to the next free day, another free day can be tapped, planned days stay
+  - I'm sick: paused, the keys become "I'm well again". The first workout after it is easier
+  - each can be undone in the pop-up and in History
+- **after a workout:** "How was it?" with Too easy, Just right, Too hard. This answer, not "Go easy", shapes the next workouts
+- almost no explaining sentences anywhere. The app must be understood by looking at it
 
-`lib/screens/course_screen.dart`, `lib/widgets/course_sheets.dart`.
+`lib/screens/course_screen.dart`, `lib/widgets/course_sheets.dart`. Hold an exercise to pick several (built in 1.2.0) stays.
 
 ## Hard
 
@@ -195,6 +208,17 @@ Boxing: Slip and Roll, Step and Pivot, Boxing Step, High Punch-Outs (empty hands
 Bent-Over Band Row, One-Arm Bent-Over Band Row, Band Straight-Arm Pulldown (door like our other 8), Band Good Morning, Band Shrug, Band Side Raise, Band Front Raise, Band Overhead Triceps Extension, Band Wrist Curl, Band Reverse Wrist Curl
 
 Before one goes in: a real source, the safety rules of `docs/ARCHITECTURE.md` section 7, a hardness and a first amount, plain steps and its own drawing (key poses). No names of boxers in the app, and nothing is called proven that is not. Still missing: back without any equipment, more for the biceps.
+
+### 25. Profile and achievements (high priority, with 24)
+Approved as a demo on 2027-01-01. Now achievements are on the progress page, with counters for nights of 7 hours, steps and protein (`lib/services/feats.dart`, `lib/state/feats_state.dart`).
+- the small round picture next to "Today" opens the profile, also the first row of Settings: big picture, name, level, workouts, months
+- **achievements only here:** Done, Next, All. For levels (50, 100, 200 and on), workouts, skills (first push-up to first planche) and time (1 week to 5 years)
+- **real, not by accident:** a skill counts when the course gets there, or when it was finished in workouts on two different days. Adding it to an own workout gives nothing. What somebody has already earned stays
+- **sleep and calories are counters, not achievements.** Health: nights in a row on the own sleep goal (6 to 14 hours, the keys simply stop there, no message). Up to 15 minutes less still counts, because a band is not exact. Food: days in a row close to the own calories, up to 10 % more or less. One entry a day, a later one takes its place; a new goal counts from tonight, each night keeps the goal it had; a day that is still open does not break the row
+- the nights come from the Xiaomi band (or Health Connect)
+
+### 26. New sounds
+The owner makes them himself. Needed, as WAV without silence at the start: set done (0.4 s), break over (1 s), level up, achievement (the most special one), workout done; then 3-2-1 at the end of a break, pop-up arrives, pop-up into the bell, tap, problem, undo, time to train. Today there is only `assets/audio/rest_over.wav`. One switch for sounds, and they follow the silent mode of the phone, except the end of a break as it is today.
 
 ## Ideas from the long coach test (by Claude, not asked for)
 
