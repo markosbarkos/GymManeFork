@@ -252,7 +252,14 @@ The owner on 2027-01-01: more refreshing, more valuable, more exciting, and the 
 
 **Glass, not a lamp:** the light comes from the edges, the middle stays darker. Refused: a round glow in the middle ("mediocre"), flat bright filling, hard cuts in the edge.
 
-**What it shows:** always a white drawing at the right, tailored to the achievement (38 of them, being drawn). Refused: growing bars and rows of dots. Colours: levels amber, workouts and skills green, sleep purple, time blue.
+**What it shows:** always a white drawing at the right, made for exactly this achievement. Refused: growing bars, rows of dots, and one pose used for several. Colours: levels amber, workouts and skills green, sleep purple, time blue.
+
+![All 38 drawings](demo/awards.webp)
+
+- **All 38 are finished**, ready for the app: `docs/demo/awards/`, named after the key of the achievement (`level50`, `work10`, `skillfull-planche`, `night7`, `time365`). White on transparent, up to 400 high. They are own drawings, not the ones of the exercises
+- each row tells a story. Levels: from the first steps on a mountain to the top of the world. Workouts: tying the shoe, then heavier and heavier, up to carrying the globe. Skills: the skill itself. Sleep: a sheep, a morning stretch, deep sleep, a bed on the moon. Time: a sprout that grows into a giant tree
+- **the same drawing everywhere:** in the pop-up (at most 152 x 104), on the tiles of the profile (at 42 % while it is not earned) and large when the tile is opened, there with the ring of the way so far
+- a strict judge looked at every one twice; the last repairs after that were only checked by eye
 
 **Into the bell as its icon** (only achievements, the other messages keep their flight)
 - the sign of the pop-up (star, dumbbell, calendar, moon) is the **same sign all the way**: the card closes round it, then the card becomes the sign

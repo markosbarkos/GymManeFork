@@ -401,7 +401,7 @@ class Melt {
 const meltReady = () => { const c = make('<canvas width="8" height="8"></canvas>').getContext('2d'); ['star', 'lift', 'cal', 'moon'].forEach((icon, i) => after(() => { fieldOf(icon); for (const u of [.2, .6, 1]) melt(c, { icon, x: 0, y: 0, w: 120, h: 40, u, v: u < 1 ? 0 : .5, R: 14, turn: .1, long: .02, way: 0, end: 4, ring: 1, to: [255, 176, 77] }); }, 900 + i * 140)); };
 after(meltReady, 0);
 /* an achievement: one light in its own colour wakes at the icon, runs through the pop-up, draws its picture and fills everything at the big chord */
-const BEAT = { wake: .5, across: 1.62, meet: 1.7, full: 1.8, rest: 2, calm: 2.95, close: 2.6, home: 3.2 }, INK = {"I4hDWkc": [400, 300, 292, 117, 54, 91], "chest-dip": [300, 300, 176, 262, 62, 19], "lBDjFxJ": [400, 300, 182, 262, 109, 19], "pistol-squat": [400, 300, 207, 170, 97, 65], "l-sit-hold": [400, 300, 225, 209, 88, 46], "freestanding-handstand": [300, 300, 49, 261, 126, 19], "bar-muscle-up": [300, 300, 96, 262, 102, 19], "full-front-lever": [300, 300, 262, 134, 19, 82], "human-flag-hold": [300, 300, 261, 240, 20, 30], "full-planche": [300, 300, 262, 111, 19, 94], "pose-walk-s": [300, 300, 300, 211, 0, 64], "pose-calm-s": [300, 300, 193, 229, 62, 46], "pose-folded-s": [300, 300, 187, 253, 54, 27], "pose-back-s": [300, 300, 203, 222, 51, 53], "pose-chin-s": [300, 300, 179, 254, 60, 22], "pose-seated-s": [300, 300, 267, 223, 16, 56], "pose-guard-s": [300, 300, 198, 223, 45, 52], "pose-lean-s": [300, 300, 210, 247, 29, 29], "pose-floor-s": [300, 300, 245, 222, 15, 37]};
+const BEAT = { wake: .5, across: 1.62, meet: 1.7, full: 1.8, rest: 2, calm: 2.95, close: 2.6, home: 3.2 }, INK = {"award-work50": [257, 416, 223, 407, 26, 1], "award-work750": [307, 416, 288, 400, 9, 8], "award-work25": [301, 416, 288, 400, 8, 8], "award-level100": [392, 417, 376, 401, 8, 8], "award-skilllBDjFxJ": [345, 416, 331, 400, 7, 8], "award-skillbar-muscle-up": [357, 416, 341, 400, 8, 8], "award-work200": [485, 416, 469, 400, 8, 8], "award-time7": [526, 416, 510, 402, 8, 7], "award-night100": [609, 408, 593, 392, 8, 8], "award-time1825": [608, 398, 592, 383, 8, 8], "award-work100": [469, 416, 452, 400, 8, 8], "award-night365": [461, 417, 445, 401, 8, 8], "award-level300": [386, 417, 370, 401, 8, 8], "award-skillfreestanding-handstand": [364, 416, 348, 400, 8, 8], "award-level750": [374, 417, 358, 401, 8, 8], "award-time30": [424, 416, 408, 400, 8, 8], "award-level50": [478, 417, 462, 401, 8, 8], "award-skillpistol-squat": [485, 416, 465, 400, 9, 8], "award-skillfull-planche": [608, 299, 592, 283, 8, 8], "award-time182": [399, 416, 383, 401, 8, 8], "award-work300": [502, 416, 486, 400, 8, 8], "award-time365": [608, 404, 592, 388, 8, 8], "award-work500": [374, 416, 360, 400, 7, 8], "award-night7": [417, 417, 401, 401, 8, 8], "award-work10": [521, 416, 502, 400, 8, 8], "award-time91": [353, 416, 338, 401, 7, 8], "award-skillfull-front-lever": [549, 416, 533, 400, 8, 8], "award-work1000": [284, 416, 264, 400, 10, 8], "award-skillchest-dip": [297, 416, 279, 400, 8, 8], "award-skillhuman-flag-hold": [608, 377, 592, 361, 8, 8], "award-skillI4hDWkc": [537, 417, 520, 400, 9, 8], "award-level500": [471, 417, 455, 401, 8, 8], "award-level1000": [333, 417, 317, 401, 8, 8], "award-night30": [462, 417, 446, 401, 8, 8], "award-skilll-sit-hold": [356, 416, 338, 400, 8, 8], "award-level200": [408, 417, 392, 401, 8, 8], "award-time1095": [534, 416, 519, 400, 8, 8], "award-time730": [510, 416, 494, 400, 8, 8]};
 const soft = (t, a, b) => { const q = clamp((t - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
 const clear = (c, a) => `rgba(${rgb(c).join()},${a})`, pale = (c, g) => mix(rgb(c), [255, 255, 255], g);
 /* the colour a little deeper, so that it shines on the grey of the card instead of turning dull */
@@ -421,12 +421,11 @@ const ringInk = (c, t, col) => {
   c.save(); c.globalAlpha *= soft(p, 0, .05); c.strokeStyle = col; c.beginPath(); c.arc(0, 0, 22.25, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * p); c.stroke(); c.restore();
 };
 
-/* the picture of an achievement is always a white drawing: a skill shows itself, the others one of the poses, each step its own */
-const WHO = { Course: ['folded', 'guard', 'back', 'lean', 'calm', 'chin', 'walk'], Workouts: ['seated', 'walk', 'guard', 'folded', 'lean', 'back', 'walk', 'calm', 'folded'], 'With GymMane': ['calm', 'lean', 'back', 'seated', 'chin', 'guard', 'walk', 'folded'], Sleep: ['floor', 'calm', 'chin', 'back'] };
-const artOf = (a) => a.m || `pose-${(WHO[a.g] || WHO.Course)[Math.max(0, ALL.filter((x) => x.g === a.g).findIndex((x) => x.key === a.key)) % (WHO[a.g] || WHO.Course).length]}-s`;
+/* every achievement has a white drawing of its own */
+setTimeout(() => ALL.forEach((a) => { new Image().src = `img/${a.pic}.webp`; }), 2500);
 const PAD = 4;
 const picture = (a, room) => {
-  const id = artOf(a), q = INK[id]; if (!q) return null; const z = Math.min(Math.min(a.m ? 152 : 128, room) / q[2], 104 / q[3]), at = `left:${PAD - q[4] * z}px;top:${PAD - q[5] * z}px;width:${q[0] * z}px;height:${q[1] * z}px`;
+  const id = a.pic, q = INK[id]; if (!q) return null; const z = Math.min(Math.min(152, room) / q[2], 104 / q[3]), at = `left:${PAD - q[4] * z}px;top:${PAD - q[5] * z}px;width:${q[0] * z}px;height:${q[1] * z}px`;
   return { w: q[2] * z, h: q[3] * z, els: [0, 1].map(() => make(`<span><img src="img/${id}.webp" alt="" decoding="sync" style="${at}"></span>`)), put: (c, e) => e.firstChild.naturalWidth && c.drawImage(e.firstChild, PAD - q[4] * z, PAD - q[5] * z, q[0] * z, q[1] * z) };
 };
 
@@ -987,23 +986,23 @@ const ALL = [
   ...SLEPT.map((n) => ({ key: 'night' + n, g: 'Sleep', i: 'moon', c: VIO, t: `${n} good nights`, of: n, have: () => run(LINES.sleep), from: SLEPT[SLEPT.indexOf(n) - 1] || 0 })),
   ...TIME.map((n, j) => ({ key: 'time' + n, g: 'With GymMane', i: 'cal', c: BLU, t: TNAME[j], of: n, have: since, from: TIME[j - 1] || 0, time: true })),
 ];
-ALL.forEach((a) => { if (a.of && a.have() >= a.of) a.d = a.time ? a.of - START : a.key.startsWith('work') ? -Math.round((115 - a.of) * 2.25) - 1 : -((base - a.of) * 9 + 4); });
+ALL.forEach((a) => { a.pic = 'award-' + a.key; if (a.of && a.have() >= a.of) a.d = a.time ? a.of - START : a.key.startsWith('work') ? -Math.round((115 - a.of) * 2.25) - 1 : -((base - a.of) * 9 + 4); });
 const isDone = (a) => a.d !== null && a.d !== undefined, doneList = () => ALL.filter(isDone).sort((x, y) => y.d - x.d);
 const shareOf = (a) => a.of ? clamp((a.have() - a.from) / (a.of - a.from), 0, 1) : a.at ? clamp((level - 1) / a.at, 0, 1) : 0;
 const nextList = () => [...['Course', 'Workouts', 'Sleep', 'With GymMane'].map((g) => ALL.find((a) => a.g === g && !isDone(a))), ...SKILL.filter((a) => !isDone(a) && a.at).slice(0, 2)].filter(Boolean);
 const ringOf = (q, c, i, s = 50, w = 5, z = 21) => { const r = s / 2 - w / 2, L = 2 * Math.PI * r, d = q >= 1 ? L : Math.max(.01, L * q - w); return `<span class="pr" style="width:${s}px;height:${s}px"><svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true"><g fill="none" stroke-width="${w}" stroke-linecap="round" transform="rotate(-90 ${s / 2} ${s / 2})"><circle cx="${s / 2}" cy="${s / 2}" r="${r}" stroke="#343A38"/><circle cx="${s / 2}" cy="${s / 2}" r="${r}" stroke="${c}" stroke-dasharray="${d} ${L * 2}" stroke-dashoffset="${q >= 1 ? 0 : -w / 2}" style="opacity:${q > .02 ? 1 : 0}"/></g></svg><span style="color:${c};display:grid">${ic(i, z)}</span></span>`; };
-const tile = (a) => `<button data-s=".95" data-w="${a.key}" class="${isDone(a) ? '' : 'lock'}">${a.m ? `<img src="img/${a.m}.webp" alt="">` : dot(isDone(a) ? a : { i: a.i, c: '#8D9390' }, 23)}<span>${a.t}</span></button>`;
+const tile = (a) => `<button data-s=".95" data-w="${a.key}" class="${isDone(a) ? '' : 'lock'}"><img src="img/${a.pic}.webp" alt=""><span>${a.t}</span></button>`;
 const leftText = (a) => a.of ? (a.time ? `${Math.max(1, Math.round((a.of - a.have()) / (a.of - a.have() > 60 ? 30.4 : 1)))} ${a.of - a.have() > 60 ? 'months' : 'days'} to go` : `${big(a.have())} of ${big(a.of)}`) : a.at ? (a.at > level ? `At level ${a.at}` : 'In this level') : 'Not yet';
 let tab3 = 0; const feats = $('#feats');
 const paintFeats = (move) => {
   const d = doneList(), fill = (g) => `<div class="won">${g.map(tile).join('')}</div>`;
-  feats.innerHTML = tab3 === 0 ? fill(d) : tab3 === 1 ? `<div class="stack">${nextList().map((a) => `<button class="row" data-w="${a.key}" data-s=".98">${a.m ? `<img src="img/${a.m}.webp" alt="" style="width:50px;height:50px">` : ringOf(shareOf(a), a.c, a.i)}<span><b>${a.t}</b><span>${leftText(a)}</span></span></button>`).join('')}</div>` : ['Course', 'Workouts', 'Skills', 'Sleep', 'With GymMane'].map((g) => `<div class="lab">${g}</div>${fill(ALL.filter((a) => a.g === g))}`).join('');
+  feats.innerHTML = tab3 === 0 ? fill(d) : tab3 === 1 ? `<div class="stack">${nextList().map((a) => `<button class="row" data-w="${a.key}" data-s=".98">${a.m ? `<img src="img/${a.pic}.webp" alt="" style="width:50px;height:50px;object-fit:contain">` : ringOf(shareOf(a), a.c, a.i)}<span><b>${a.t}</b><span>${leftText(a)}</span></span></button>`).join('')}</div>` : ['Course', 'Workouts', 'Skills', 'Sleep', 'With GymMane'].map((g) => `<div class="lab">${g}</div>${fill(ALL.filter((a) => a.g === g))}`).join('');
   $('#featn').textContent = `${d.length} of ${ALL.length}`; $('#pl').textContent = big(level); $('#pw').textContent = big(workAll()); const m = Math.floor(since() / 30.4); $('#pm').textContent = m < 12 ? m : Math.floor(m / 12); $('#pmw').textContent = m < 12 ? 'months' : Math.floor(m / 12) === 1 ? 'year' : 'years';
   if (move) arrive([...feats.children], { from: 22, gap: 26 });
 };
 feats.addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (!b) return; const a = ALL.find((x) => x.key === b.dataset.w), ok = isDone(a), pic = `<img src="img/${a.m}.webp" alt="" style="height:170px;object-fit:contain">`;
-  open(head(a.t) + `<div class="bigp" data-in>${a.m ? pic : ringOf(ok ? 1 : shareOf(a), a.c, a.i, 132, 12, 50)}<b style="color:${ok ? a.c : '#fff'}">${ok ? `Done ${dayText(D - a.d)}` : leftText(a)}</b></div>`);
+  const b = e.target.closest('button'); if (!b) return; const a = ALL.find((x) => x.key === b.dataset.w), ok = isDone(a), pic = `<img src="img/${a.pic}.webp" alt="" style="width:280px;max-width:100%;height:190px;object-fit:contain${ok ? '' : ';opacity:.42'}">`;
+  open(head(a.t) + `<div class="bigp" data-in>${pic}${ok || a.m ? '' : ringOf(shareOf(a), a.c, a.i)}<b style="color:${ok ? a.c : '#fff'}">${ok ? `Done ${dayText(D - a.d)}` : leftText(a)}</b></div>`);
 });
 /* a message of its own, next to the one for the level */
 let wins = 880; /* when the number has rolled */
