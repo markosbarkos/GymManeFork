@@ -17,6 +17,14 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 | When most of it is done | 22 |
 | Only ideas | the last section |
 
+**The owner's order (2027-01-01), the same as at the top of the board**
+
+1. Quick and easy: 26, 8, 11, 5, 4, 9, 7, 6
+2. Most important, more work: 24, 3, 2, 14, 25, 27, 28
+3. Later: 13, 10, 12, 15 to 21, 23, 29, and 22 at the end
+
+1 and 2 come together, in the version after 1.2.0.
+
 ## Now
 
 ### 1. Version 1.2.0
@@ -78,15 +86,14 @@ Everything moves with real physics, together with item 2 (the owner on 2026-12-3
 
 ### 5. Muscle map: how much you trained
 Now: yellow is the most trained, brown the least. Wanted: reversed, red is the most, light the least. `heatRamp` in `lib/widgets/body_map.dart`.
-*Open: also on the page of an exercise (Most, Some, A little)?*
+*The page of an exercise (Most, Some, A little) has a map too: show the owner both versions as a picture, then he decides.*
 
 ### 6. Equipment list
-Now: a few items, the rest only by searching. Wanted: scroll down and see them all. `lib/screens/setup_panes.dart`.
-*Open: probably the list with Mat, Chair, Backpack.*
+In the first setup (`_items` in `lib/screens/setup_panes.dart`, `fit.itemsToShow`). Now: a few items as plain words, the rest only by searching, "a bit bland". Wanted (the owner on 2027-01-01): scroll down and see **every** item, and each one with its own picture, in the white line style of the app. The pictures come from the drawing tool and take the longest.
 
 ### 7. After a workout: a clear button to go on
 "Done for today" has only a small dumbbell without words (it means "Train again"). Wanted: a button that says so in words.
-*Open: go on with the same workout, or start a new one?*
+*What happens when somebody trains again right away: item 29.*
 
 ### 8. Profile picture: more and cooler poses
 Now: six drawings (`kFaces` in `lib/widgets/profile_avatar.dart`), picked in `lib/widgets/profile_facts.dart`. Wanted: nine poses in the white line style of the app, calm, mysterious and strong, on a dark round ground. All nine are in the demo: calm, from behind, boxer, barbell (these four liked: "the profile looks really good"), arms folded, deep focus, thinker, on the floor, wall lean. They come from the drawing tool (`tool/figure`).
@@ -101,7 +108,7 @@ Shake builder, New batch (meal prep) and New plan (meal plans) get the same AI b
 
 ### 11. Shakes
 Names without "shake" at the end ("Peanut butter banana"), and many more than today's 16. `assets/data/dishes.tsv`. Whole foods only, no protein powder. Never change an id.
-*Open: which flavours?*
+The owner on 2027-01-01: as many as can be found online, the cheapest, healthiest and easiest first, without needing a strong blender; a few others may be there too. No word "shake" behind every name, it gets repetitive. Check names in other places too (search, history, shake builder).
 
 ### 12. AI: just copy and paste
 The standard for **every** AI button: copy, the AI asks the questions, paste the answer back. The page with targets, tastes and options goes away.
@@ -217,13 +224,14 @@ Approved as a demo on 2027-01-01. Now achievements are on the progress page, wit
 - the small round picture next to "Today" opens the profile, also the first row of Settings: big picture, name, level, workouts, months
 - **achievements only here:** Done, Next, All. For levels (50, 100, 200 and on), workouts, skills (first push-up to first planche) and time (1 week to 5 years)
 - **real, not by accident:** a skill counts when the course gets there, or when it was finished in workouts on two different days. Adding it to an own workout gives nothing. What somebody has already earned stays
-- **sleep and calories are counters, not achievements.** Health: nights in a row on the own sleep goal (6 to 14 hours, the keys simply stop there, no message). Up to 15 minutes less still counts, because a band is not exact. Food: days in a row close to the own calories, up to 10 % more or less. One entry a day, a later one takes its place; a new goal counts from tonight, each night keeps the goal it had; a day that is still open does not break the row
+- **sleep streak** (the owner on 2027-01-01, newer than the demo): one night below the goal and the counter starts at 0 again, quietly, without any message. **There are achievements for it:** 1 week, 1 month and more. Not in the demo yet
+- **counters in Health and Food.** Health: nights in a row on the own sleep goal (6 to 14 hours, the keys simply stop there, no message). Up to 15 minutes less still counts, because a band is not exact. Food: days in a row close to the own calories, up to 10 % more or less. One entry a day, a later one takes its place; a new goal counts from tonight, each night keeps the goal it had; a day that is still open does not break the row
 - the nights come from the Xiaomi band (or Health Connect)
 
 ### 26. New sounds
 The owner makes them himself (MP3 or WAV, the app gets WAV). Today there is only `assets/audio/rest_over.wav`.
 - **Finished, in the demo** (`docs/demo/sounds/`): set done; break starts (the bell twice, 0.2 s apart, 0.75 s after set done); break over (the same bell once); level up (starts together with the ring of the level, its message has no second sound); achievement (with its message); pop-up (with every other pop-up)
-- **Still missing:** workout done, 3-2-1 at the end of a break, pop-up into the bell, tap, problem, undo, time to train
+- **Still missing:** workout done, 3-2-1 at the end of a break, pop-up into the bell, tap, problem, and **maybe later, not needed now:** undo, time to train
 - **All equally loud:** -14.7 LUFS, measured with 0.3 s of silence before the sound (short sounds read too low without it), no peak above -1.3 dBTP, no clipping. Silence at the start is cut, the ending is never cut: it rings out
 - a sound that starts again fades its own older one out in 0.15 s
 - one switch for sounds, and they follow the silent mode of the phone, except the end of a break as it is today. The end of a break comes from the alarm of the phone (`lib/services/rest_alarm.dart`), the others may play directly
@@ -250,6 +258,10 @@ The owner on 2027-01-01, for a future update, no demo needed. Now `showCourseNo`
 **Example:** free on Tuesday and Thursday. It is Tuesday and the person taps Not today. Thursday: moved there, at the best free time. Wednesday, not free: moved there, no time. If the workout is done on Tuesday after all, what was done decides whether Thursday is still recommended.
 
 **To think of while building:** a new saved field for the chosen day (old backups without it must load; never change what `due` means), a chosen day wins over `_freeFrom` and `_restedFrom`, a chosen day that has passed falls back to today's rule, the day after midnight, and the tests with many weeks of `test/` with moved days. The reasons of today (tired, no time, sick) go: "I'm sick" is a key of its own (item 14).
+
+### 29. Maybe: another workout right after?
+An idea of the owner on 2027-01-01 for later, not decided. Somebody who has finished a workout can start the next one at once, and the app says nothing about it. Wanted one day: after a workout it says what fits now, from what was really done (which muscles are still fresh, or that a break is better). It recommends, the person decides, and it never says that someone trains too much. Hard part: workouts differ a lot, so it needs the tiredness of each muscle (`_tiredBy` in `lib/state/course_state.dart`), not a number of workouts.
+*Open: does a second workout on the same day count for the level?*
 
 ## Ideas from the long coach test (by Claude, not asked for)
 
