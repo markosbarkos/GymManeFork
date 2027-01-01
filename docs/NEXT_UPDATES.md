@@ -245,7 +245,7 @@ The owner makes them himself (MP3 or WAV, the app gets WAV). Today there is only
   - break starts (`break_start`): the bell twice, 0.2 s apart, 0.75 s after set done
   - 3, 2, 1 (`count`): one small wooden tick at each of the last three seconds, softer than the bell on purpose
   - break over (`break_over`): the same bell once
-  - level up (`level_up`): starts together with the ring of the level, its message has no second sound when it arrives. **Reminder (the owner): its quality is low.** The file it was made from has only 22 kHz and one channel, the other sounds have 44 kHz and two. An enhancer cannot bring back what is missing, a better export of the same sound would
+  - level up (`level_up`): starts together with the ring of the level, its message has no second sound when it arrives. **Reminder (the owner): its quality is low.** The file it was made from was recorded at only 22 kHz, all the others at 44 or 48 kHz, so its bright part is missing. An enhancer cannot bring back what is missing, a better export of the same sound would
   - achievement (`achievement`): with its message. Since 2027-01-01 the owner's enhanced version: same length (3.97 s), same start, same loudness, no clipping, its ending rings out
   - pop-up arrives (`popup`): with every other message
   - problem (`problem`): with a message about something that did not work, in place of the pop-up sound
