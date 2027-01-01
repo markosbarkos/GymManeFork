@@ -1116,7 +1116,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
         for (final extra in _extrasNow(s, courseSplit, const []).take(many))
           if (_small(extra, s, whole: whole, taken: taken, beside: beside) case final e?)
             _dose(e, e.id, n, sets: math.min(2, s.sets), seconds: _extraSeconds, as: s),
-      if (steady != null) _balance(steady, s, null),
+      if (steady != null) _balance(steady, s, taken, null),
     ];
   }
 
