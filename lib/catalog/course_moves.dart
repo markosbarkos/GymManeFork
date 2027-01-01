@@ -189,6 +189,15 @@ const kCompound = {
 
 const kHeavyFirst = {'squat', 'deadlift', 'hinge', 'lunge'};
 
+const kHipLifts = {'deadlift', 'hinge'};
+
+const kSameKind = {'lunge': 'squat', 'leg press': 'squat', 'deadlift': 'hinge'};
+
+const kStartSame = 0.7;
+const kStartNear = 0.55;
+const kStartOne = 0.4;
+const kStartDays = 84;
+
 const kRearRaises = {'v1qBec9', 'lying-rear-lateral-raise', 'cable-bent-over-rear-delt-raise'};
 
 const kCourseTwins = {

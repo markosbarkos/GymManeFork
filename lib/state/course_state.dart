@@ -46,6 +46,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   static const _firstSeconds = 20.0;
   static const _firstReps = 8;
   static const _leastReps = 5;
+  static const _leastPairs = 6;
+  static const _lightMove = 5.0;
   static const _less = 0.75;
   static const _moreShare = 0.15;
   static const _moreHold = 5.0;
@@ -149,9 +151,10 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final rest = <Enum, Map<String, List<Exercise>>>{};
     for (final e in kExercises) {
       if (_leftOut(e)) continue;
-      final family = _familyOf(e), slot = _slots[e.primary];
+      final family = _familyOf(e), slot = _slots[_worksOn(e)];
       if (e.equipment == 'Barbell' && kHeavyFirst.contains(family) && heavy.containsKey(slot)) {
         heavy[slot]!.add(e.id);
+        if (!all[slot]!.contains(e.id)) from[e.id] = kCourseRungs;
         continue;
       }
       for (final to in _placesOf(e, family)) {
@@ -190,7 +193,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       kCardioExtras.contains(e.id) ||
       const [kJumps, kSkillMoves, kNeedsHelper, kSameMove, kOddMoves].any((ids) => ids.contains(e.id));
 
-  static List<Enum> _placesOf(Exercise e, String family) => switch (e.primary) {
+  static List<Enum> _placesOf(Exercise e, String family) => switch (_worksOn(e)) {
         'biceps' when family == 'pull-up' => const [CourseSlot.pull],
         'biceps' || 'forearm' => const [CourseExtra.biceps],
         'triceps' => const [CourseExtra.triceps],
@@ -205,7 +208,6 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
         'chest' => const [CourseSlot.push],
         'glutes' when !kCompound.contains(family) => const [CourseExtra.hips],
         'glutes' || 'hamstrings' => const [CourseSlot.hips],
-        'quads' when family == 'deadlift' => const [CourseSlot.hips],
         'quads' when family == 'hip' => const [CourseExtra.hips],
         'quads' => const [CourseSlot.legs],
         _ when family == 'twist' && e.equipment == 'Cable' => const [CourseExtra.sides],
@@ -216,11 +218,16 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
 
   static String _familyOf(Exercise e) => _families[e.name] ??= moveFamily(e.name);
 
+  static bool _sameKind(Exercise a, Exercise b) {
+    final family = _familyOf(a), other = _familyOf(b);
+    return family.isNotEmpty && family == other || kHipLifts.contains(family) && kHipLifts.contains(other);
+  }
+
   static bool _alike(Exercise a, Exercise b) {
-    final family = _familyOf(a), both = {a.primary, b.primary};
+    final family = _familyOf(a), both = {_worksOn(a), _worksOn(b)};
     return family.isNotEmpty &&
         family == _familyOf(b) &&
-        (both.length == 1 || !both.contains('shoulders') && _slots[a.primary] == _slots[b.primary]);
+        (both.length == 1 || !both.contains('shoulders') && _slots[both.first] == _slots[both.last]);
   }
 
   static int _prime(int n) {
@@ -301,7 +308,9 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final here = _poolHere(pool, s), ring = _ringOf(pool);
     bool open(Exercise e) => here.contains(e.id) && !not.contains(e.id);
     bool fits(Exercise e) => open(e) && (takesWeight(e.id) || _enoughReps(e));
-    bool other(Exercise e) => open(e) && !beside.any((x) => _alike(x, e)) && fits(e);
+    bool unlike(Exercise e) => open(e) && !beside.any((x) => _alike(x, e)) && fits(e);
+    bool third(Exercise e) => beside.where((x) => _sameKind(x, e)).length > 1;
+    bool other(Exercise e) => unlike(e) && !third(e);
     bool opens(Exercise e) => _pools.from[e.id] == s.part && other(e);
     if (turn.isEven) {
       final loved = [for (final e in ring) if (favorites[e.id] == true) e];
@@ -318,7 +327,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final lists = at < heavy
         ? [(weights, round * heavy + at), (plain, turn)]
         : [(plain, round * light + at - heavy), (weights, turn)];
-    for (final rule in [if (turn % 3 != 2) (Exercise e) => other(e) && !_onBareGround(e), other, fits]) {
+    bool onFeet(Exercise e) => other(e) && !_onBareGround(e);
+    for (final rule in [if (turn % 3 != 2) onFeet, other, unlike, fits]) {
       for (final (list, n) in lists) {
         if (_ringAt(list, n, rule) case final e?) return e;
       }
@@ -556,7 +566,12 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return switch (e.difficulty) { 'Beginner' => 3, 'Advanced' => 7.5, _ => 5 };
   }
 
-  CourseSlot courseSlotOf(Exercise e) => _slots[e.primary] ?? CourseSlot.core;
+  CourseSlot courseSlotOf(Exercise e) => _slots[_worksOn(e)] ?? CourseSlot.core;
+
+  static String _worksOn(Exercise e) =>
+      e.primary == 'quads' && kHipLifts.contains(_familyOf(e)) ? 'glutes' : e.primary;
+
+  static String _moveOf(Exercise e) => kSameKind[_familyOf(e)] ?? _familyOf(e);
 
   double _mainOwn(CourseStep s, CourseSlot slot) => ownHardness(_rungIds(s, slot).first)!;
 
@@ -866,7 +881,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final c = course!, s = as ?? c.stepAt(n), slot = courseSlotOf(e), known = done || _knownAt(e, slot, n, s);
     final most = known ? _mostSets(e) : _newSets, many = math.min(sets ?? s.setsOf(slot, _courseMost), most);
     final share = plain ? 1.0 : _shareNow(many, say: say);
-    final length = math.max(_workSeconds(e, slot, n, s, known: known, base: seconds) * share, _leastFor(e, slot));
+    final want = _workSeconds(e, slot, n, s, known: known, base: seconds) * share;
+    final length = math.max(want, _leastFor(e, slot, s));
     return CourseMove(e, base, slot,
         sets: plain ? many : _setsNow(many, say: say, most: most),
         seconds: _inPairs(e, length).round(),
@@ -893,11 +909,12 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return math.min(long, known && n != c.step ? want : math.min(want, first));
   }
 
-  double _leastFor(Exercise e, CourseSlot slot) {
+  double _leastFor(Exercise e, CourseSlot slot, CourseStep s) {
     final own = hardnessOf(e);
     if (own == null) return 0;
     final easy = own <= ownHardness(kCourseLadder[slot]!.first.first)! * 1.1;
-    final reps = easy ? _leastReps : (kSlowReps.contains(e.id) ? _slowLeast : _hardLeast);
+    final pairs = kInTurns.contains(e.id) && own <= math.min(_lightMove, _mainOwn(s, slot));
+    final reps = pairs ? _leastPairs : easy ? _leastReps : (kSlowReps.contains(e.id) ? _slowLeast : _hardLeast);
     final least = easy ? kCourseEasySet : kCourseShortSet;
     return math.min(_longest(e).toDouble(), math.max(least.toDouble(), isTimed(e.id) ? 0 : reps * paceOf(e.id)));
   }
@@ -1204,7 +1221,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     if (main == null || s.at < kTwinsFrom || s.fresh == slot || s.down.contains(slot)) return null;
     final c = course!, core = slot == CourseSlot.core, start = s.part == 0;
     final day = _daysOf(core || courseSplit == CourseSplit.whole);
-    if ((day + slot.index).isEven || !c.learned.contains(main.id)) return null;
+    final turns = core && courseSplit != CourseSplit.whole ? c.count + c.count ~/ 2 : day;
+    if ((turns + slot.index).isEven || !c.learned.contains(main.id)) return null;
     if (_wanted(main, s, const {}).id != main.id) return null;
     final begins = !start || s.kind == CourseKind.longer || s.kind == CourseKind.shorter;
     final here = _twinsOf(s, slot, main), ring = _twinRing(slot);
@@ -1327,15 +1345,16 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       {required bool main}) {
     final slot = courseSlotOf(e);
     final had = {for (final s in sessions.reversed.take(2)) for (final x in s.exercises) x.id};
-    final near = _spare(s, not, tired, muscle: e.primary, had: had) ??
+    final near = _spare(s, not, tired, muscle: _worksOn(e), had: had) ??
         _spare(s, not, tired, planned: planned, slots: _near[slot] ?? {slot}, had: had);
     if (near != null || !main) return near;
     return _spare(s, not, tired, planned: planned, slots: {...CourseSlot.values}..remove(CourseSlot.core), had: had) ??
         _spare(s, not, tired, planned: planned, had: had);
   }
 
-  CourseMove _balance(Exercise base, CourseStep s, CourseSay? say) {
-    final e = _wanted(base, s, const {}), known = course!.learned.contains(e.id);
+  CourseMove _balance(Exercise base, CourseStep s, Set<String> taken, CourseSay? say) {
+    final wish = _wanted(base, s, taken), e = taken.contains(wish.id) ? base : wish;
+    final known = course!.learned.contains(e.id);
     return CourseMove(e, base.id, courseSlotOf(base),
         sets: _setsNow(known && s.part > 0 ? 2 : 1, say: say),
         seconds: known ? math.min(30, 20 + 5 * s.part) : 20,
@@ -1406,12 +1425,13 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       addMain(slot, large);
     }
     addMain(CourseSlot.core, core);
+    bool trains(CourseSlot slot, Exercise ex) => _bigMuscles[slot]!.contains(_worksOn(ex));
     final again = switch ((split, s.part)) {
       (CourseSplit.whole, 0) => const <CourseSlot>[],
       (CourseSplit.whole, _) =>
-        _leastFirst(big, c.count, (slot, ex) => _bigMuscles[slot]!.contains(ex.primary)).take(1).toList(),
+        _leastFirst(big, c.count, trains).take(1).toList(),
       _ when _splitsSoftly(s) =>
-        _leastFirst(slots, c.count ~/ 2, (slot, ex) => _bigMuscles[slot]!.contains(ex.primary)).take(1).toList(),
+        _leastFirst(slots, c.count ~/ 2, trains).take(1).toList(),
       _ => slots,
     };
     final whole = split == CourseSplit.whole, day = _daysOf(whole);
@@ -1432,8 +1452,8 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
       if (more > 0 && late()) more--;
     }
     if (profile.age >= kCourseOld) {
-      final steady = _here(kCourseBalance, s);
-      if (steady.isNotEmpty) small.add(_balance(steady[c.count % steady.length], s, say));
+      final steady = [for (final e in _here(kCourseBalance, s)) if (!taken.contains(e.id)) e];
+      if (steady.isNotEmpty) small.add(_balance(steady[c.count % steady.length], s, taken, say));
     }
     final out = [...large, ...small, ...core];
     if (c.left.isNotEmpty) {
@@ -1496,6 +1516,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   static const _repsFew = 6;
   static const _moreReps = 2;
   static const _spareReps = 4;
+  static const _startReps = 12;
   static const _helpReps = 12;
   static const _smallStep = 1.21;
   static const _midStep = 1.36;
@@ -1524,13 +1545,53 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     return math.max(own, _leastKg(e));
   }
 
+  static int _freeness(Exercise e) => switch (e.equipment) {
+        'Barbell' => 2,
+        'Dumbbell' || 'Kettlebell' => 1,
+        _ => 0,
+      };
+
+  bool _oneSided(Exercise e) => isEachSide(e.id) || isSidedReps(e.id) || kInTurns.contains(e.id);
+
+  double _startKg(Exercise e) => _remember(('startKg', e.id), () => _findStart(e), _courseStamp(e.id));
+
+  List<Exercise> get _recentLifts => _remember('recentLifts', () {
+        final since = shiftDays(todayDate(), -kStartDays);
+        final all = [
+          for (final MapEntry(key: id, value: had) in _remember('history', _historyIndex).entries)
+            if (!dayOf(had.first.date).isBefore(since) && takesWeight(id) && !isAssisted(id)) ?exerciseById(id),
+        ];
+        return all.where((e) => e.equipment != 'Weighted').toList();
+      }, todayDate());
+
+  double _findStart(Exercise e) {
+    final first = _firstKg(e), move = _moveOf(e), muscle = _worksOn(e), one = _oneSided(e), today = todayDate();
+    if (isAssisted(e.id) || move.isEmpty || e.equipment == 'Weighted') return first;
+    var most = 0.0;
+    for (final x in _recentLifts) {
+      final near = _worksOn(x) == muscle;
+      if (_moveOf(x) != move || !near && move != 'squat') continue;
+      final last = _lifted(x.id).firstOrNull, usual = firstWeightKg(x);
+      if (last == null || usual <= 0 || daysBetween(dayOf(last.at), today) > kStartDays) continue;
+      final shown = last.kg * (1 + math.min(last.reps, _startReps) / 30) * _afterBreak(last.at);
+      final able = shown / (1 + _firstReps / 30);
+      final same = _familyOf(x) == _familyOf(e) && _freeness(e) <= _freeness(x);
+      final part = one && !_oneSided(x) ? kStartOne : (same && near ? kStartSame : kStartNear);
+      most = math.max(most, able / usual * part * (last.felt < 0 ? _afterHard : 1));
+    }
+    final kg = math.min(firstWeightKg(e) * most, courseMostKg(e));
+    if (kg <= first) return first;
+    final on = stackFor(e.id) != null ? floorToStack(e.id, kg) : steppedKg(e.id, steppedKg(e.id, kg, 1), -1);
+    return math.max(first, on);
+  }
+
   (double, int) _courseKg(Exercise e, int asked) {
     final id = e.id, last = _lifted(id);
     if (nextKg[id] case final kg? when kg > 0) {
       final fits = last.isEmpty ? asked : _repsAt(kg, last.first.kg * (1 + last.first.reps / 30));
       return (kg, math.min(asked, math.max(_leastReps, fits)));
     }
-    if (last.isEmpty) return (_firstKg(e), math.min(asked, _firstReps));
+    if (last.isEmpty) return (_startKg(e), math.min(asked, _firstReps));
     final now = last.first, top = now.kg, left = _afterBreak(now.at);
     final most = math.min(_repsMost, kCourseLongSet ~/ paceOf(id));
     final rests = daysBetween(dayOf(now.at), todayDate()) > _longBreak;
@@ -1542,6 +1603,11 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     bool may(double kg) => asks || kg <= owned.kg + 0.01;
     final again = owned != null && now.felt >= 0 && (now.kg - owned.kg).abs() < 0.01 && !now.at.isAfter(owned.at);
     final did = again ? math.max(now.reps, math.min(long, owned.reps)) : now.reps;
+    if (rests && left == 1 && !short && now.felt >= 0 && !_stays && !_meetsNew && !isAssisted(id)) {
+      final fell = exerciseHistory(id).any((h) => h.ex.workingSets.any((x) => x.weight > top + 0.01));
+      final kg = fell ? top : _startKg(e);
+      if (kg > top + 0.01 && may(kg)) return (kg, math.min(asked, _firstReps));
+    }
     if (rises && !rare && !isAssisted(id)) {
       if (_sunkFrom(e, last) case final kg? when may(kg)) return (kg, math.min(_repsLeast, long));
     }
@@ -2033,7 +2099,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     final known = kCourseWeights[courseSlotOf(from)] ?? const [];
     final near = <({Exercise ex, double far})>[];
     for (final e in allExercises) {
-      if (e.id == from.id || e.primary != from.primary || not.contains(e.id) || !suggests(e.id)) continue;
+      if (e.id == from.id || _worksOn(e) != _worksOn(from) || not.contains(e.id) || !suggests(e.id)) continue;
       if (kNoStandIn.contains(e.id) || _noStrength.contains(kindOf(e))) continue;
       final other = ownHardness(e.id);
       if (other == null && !takesWeight(e.id) && !isCustom(e.id) || !_mayLike(e, base, s, again: false)) continue;
@@ -2470,7 +2536,7 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
   bool _standsFor(Exercise ex, Exercise want) {
     if (ex.id == want.id) return true;
     final own = hardnessOf(want) ?? 0;
-    return ex.primary == want.primary && (hardnessOf(ex) ?? own) >= own * 0.7;
+    return _worksOn(ex) == _worksOn(want) && (hardnessOf(ex) ?? own) >= own * 0.7;
   }
 
   List<Exercise> get _mainsToday => [for (final slot in _mainSlots) ?_leadOf(course!.now, slot)];
