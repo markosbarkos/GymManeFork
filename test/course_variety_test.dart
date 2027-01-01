@@ -545,4 +545,142 @@ void main() {
       }
     });
   });
+
+  group('what a trainer would not do', () {
+    const hips = {'deadlift', 'hinge'}, rack = 'dG5Smob';
+
+    test('QA-517 a rack pull is a hip lift, and no workout has three heavy deadlifts and hinges', () {
+      _person('gym');
+      final pull = fit.exerciseById(rack)!;
+      expect(fit.courseSlotOf(pull), CourseSlot.hips);
+      var seen = 0;
+      for (var n = 1; n <= 1000; n += n < 400 ? 1 : 5) {
+        for (var k = 0; k < 4; k++) {
+          _at(n, n * 4 + k);
+          final list = _list(), why = 'step $n, day $k: ${[for (final m in list) m.ex.name]}';
+          bool bends(CourseMove m) => fit.takesWeight(m.ex.id) && hips.contains(moveFamily(m.ex.name));
+          expect(list.where(bends).length, lessThan(3), reason: why);
+          expect(list.where((m) => m.slot == CourseSlot.legs).where(bends), isEmpty, reason: why);
+          if (list.any((m) => m.ex.id == rack)) seen++;
+        }
+      }
+      expect(seen, greaterThan(0));
+      _at(130, 520);
+      final swaps = fit.courseSwaps(pull);
+      expect(swaps, isNotEmpty);
+      expect({for (final e in swaps) e.primary}, {'glutes'});
+      expect(fit.courseSwaps(fit.exerciseById('7zdxRTl')!), isNot(contains(pull)));
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('QA-517 another hip move stands in for a rack pull when a muscle of it is tired', () {
+      _person('gym');
+      final pull = fit.exerciseById(rack)!;
+      final helps = [for (final m in muscleShares(pull).keys) if (m != 'quads' && m != 'glutes') m];
+      var seen = 0;
+      for (var n = 101; n <= 700 && seen < 12; n++) {
+        for (var k = 0; k < 4; k++) {
+          _at(n, n * 4 + k);
+          final was = _list();
+          if (was.every((m) => m.ex.id != rack)) continue;
+          int legs(List<CourseMove> all) => all.where((m) => m.ex.primary == 'quads' && m.ex.id != rack).length;
+          for (final tired in helps) {
+            final now = fit.courseMoves(tired: {tired: 2});
+            final why = 'step $n, day $k, $tired: ${[for (final m in now) m.ex.name]}';
+            expect([for (final m in now) m.ex.id], isNot(contains(rack)), reason: why);
+            expect(legs(now), lessThanOrEqualTo(legs(was)), reason: why);
+            seen++;
+          }
+        }
+      }
+      expect(seen, greaterThan(5));
+    });
+
+    test('QA-518 barbell squats, deadlifts, hinges and lunges wait until step 101', () {
+      const early = 'wQ2c4XD';
+      for (final age in [30, 45]) {
+        _person('gym', age: age);
+        final late = <String>{}, before = <int>{};
+        for (var n = 1; n <= 400; n += n < 100 ? 3 : 10) {
+          for (var k = 0; k < 4; k++) {
+            _at(n, n * 4 + k);
+            for (final e in [for (final m in _list()) m.ex]) {
+              if (e.equipment != 'Barbell' || !kHeavyFirst.contains(moveFamily(e.name))) continue;
+              if (e.id == early) {
+                before.add(n);
+                continue;
+              }
+              late.add(e.id);
+              expect(n, greaterThan(100), reason: '$age years, day $k: ${e.name}');
+            }
+          }
+        }
+        expect(late, isNotEmpty, reason: '$age');
+        expect(before.reduce((a, b) => a < b ? a : b), inInclusiveRange(41, 100), reason: '$age');
+      }
+    });
+
+    test('QA-524 the core move changes on upper days too', () {
+      final days = _live('gym', 260), last = <CourseSplit, Set<String>>{};
+      String? was;
+      var row = 0, most = 0, upper = 0;
+      for (final day in days) {
+        final now = {for (final m in day.moves) m.ex.id};
+        if (day.step > 20) expect(now, isNot(last[day.split]), reason: 'step ${day.step}');
+        last[day.split] = now;
+        if (day.split != CourseSplit.upper) continue;
+        final id = _lead(CourseSlot.core, day.moves).ex.id;
+        row = id == was ? row + 1 : 1;
+        was = id;
+        upper++;
+        if (row > most) most = row;
+      }
+      expect(upper, greaterThan(40));
+      expect(most, lessThanOrEqualTo(4));
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('QA-526 no move comes twice from 65 on, whatever is left out', () {
+      for (final place in ['gym', 'home, nothing', 'home, bands and bar']) {
+        _person(place, age: 67, bmi: place == 'gym' ? 44 : 24);
+        for (var n = 5; n <= 800; n += n < 100 ? 9 : 53) {
+          for (var k = 0; k < 2; k++) {
+            _at(n, n * 4 + k);
+            fit.course!.skips.clear();
+            fit.notifyListeners();
+            final bases = [for (final m in fit.courseMoves(tired: const {})) m.base];
+            for (final out in [...bases.map((id) => {id}), {...kCourseBalance}, {...bases, ...kCourseBalance}]) {
+              fit.course!.skips
+                ..clear()
+                ..addAll({for (final id in out) id: 2});
+              fit.notifyListeners();
+              final ids = [for (final m in fit.courseMoves(tired: const {})) m.ex.id];
+              expect(ids.toSet().length, ids.length, reason: '$place, step $n, day $k, without $out: $ids');
+            }
+            fit.course!.skips.clear();
+            for (final base in bases) {
+              for (final [steady, other] in [kCourseBalance, kCourseBalance.reversed.toList()]) {
+                fit.course!.liked
+                  ..clear()
+                  ..addAll({base: steady, other: steady});
+                fit.notifyListeners();
+                final ids = [for (final m in fit.courseMoves(tired: const {})) m.ex.id];
+                expect(ids.toSet().length, ids.length, reason: '$place, step $n, day $k, $steady for $base: $ids');
+              }
+            }
+            fit.course!.liked.clear();
+          }
+        }
+      }
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('QA-527 no three kinds of push-up with a kettlebell', () {
+      _person('kettlebell');
+      for (var n = 5; n <= 1000; n += n < 300 ? 1 : 7) {
+        for (var k = 0; k < 4; k++) {
+          _at(n, n * 4 + k);
+          final all = [for (final m in _list()) if (moveFamily(m.ex.name) == 'push-up') m.ex.name];
+          expect(all.length, lessThan(3), reason: 'step $n, day $k: $all');
+        }
+      }
+    });
+  });
 }

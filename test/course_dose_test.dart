@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/course_moves.dart';
+import 'package:gymmane/catalog/hardness.dart';
 import 'package:gymmane/catalog/items.dart';
 import 'package:gymmane/catalog/short_steps.dart';
 import 'package:gymmane/catalog/turns.dart';
@@ -1872,5 +1873,229 @@ void main() {
         expect((next.ex.id, next.sets, next.seconds), (other.id, 1, 20), reason: '$reason, the other one is new');
       }
     }
+  });
+
+  group('the first weight of a new lift', () {
+    const squat = 'dumbbell-squat', goblet = 'yn8yg1r', hack = 'hack-squat-machine', legPress = '7zdxRTl';
+    const lunge = 'reverse-lunge', stepUp = 'gFyFj9z', row = 'fUBheHs';
+
+    DateTime ago(int days) {
+      final now = DateTime.now().subtract(const Duration(minutes: 5));
+      return DateTime(now.year, now.month, now.day - days, now.hour, now.minute);
+    }
+
+    void did(List<(String, int, double, int, int)> lifts, {bool steady = true}) {
+      fit.sessions.clear();
+      for (final (id, days, kg, reps, felt) in lifts) {
+        _trained(id, [LoggedSet(reps, kg), LoggedSet(reps, kg)], ago(days), felt: felt);
+      }
+      for (var n = 4; steady && n < 120; n += 7) {
+        _trained(row, [LoggedSet(10, 40)], ago(n), felt: 0);
+      }
+      fit.sessions.sort((a, b) => a.date.compareTo(b.date));
+      fit.notifyListeners();
+    }
+
+    double first(String id) => _next(id).$1;
+
+    test('QA-519 is a safe part of what similar lifts have shown, and as before without them', () {
+      for (final (from, kg, reps, felt, to, want, why) in [
+        (goblet, 24.0, 8, 0, squat, 16.0, '24 x 0.7 = 16.8'),
+        (goblet, 24.0, 12, 0, squat, 18.0, '24 x 1.4 / 1.267 x 0.7 = 18.6'),
+        (goblet, 24.0, 20, 0, squat, 18.0, 'no more than twelve reps count'),
+        (goblet, 24.0, 8, -1, squat, 14.0, '16.8 x 0.95 = 15.96'),
+        (goblet, 12.0, 8, 0, squat, 10.0, '8.4 is under the usual 10'),
+        (goblet, 60.0, 8, 0, squat, 25.0, '42 is over the top of this part, 2.5 x 10'),
+        (hack, 60.0, 8, 0, 'NNoHCEA', 40.0, '60 x 0.7 = 42'),
+        (hack, 60.0, 8, 0, squat, 16.0, '3 x 0.55 x 10 = 16.5, a freer tool'),
+        (legPress, 100.0, 8, 0, squat, 12.0, '2.5 x 0.55 x 10 = 13.75, another family'),
+        (hack, 60.0, 8, 0, lunge, 9.0, '3 x 0.4 x 8 = 9.6, one leg at a time'),
+        (lunge, 16.0, 8, 0, stepUp, 10.0, '2 x 0.7 x 8 = 11.2'),
+        ('dG5Smob', 90.0, 8, 0, 'dumbbell-sumo-deadlift', 25.0, '3 x 0.7 x 12 = 25.2, a rack pull is a hip lift'),
+        ('dG5Smob', 90.0, 8, 0, squat, 10.0, 'and no squat'),
+      ]) {
+        _begin();
+        did([(from, 3, kg, reps, felt)]);
+        final (now, asked) = _next(to);
+        expect(now, closeTo(want, 0.01), reason: '$from $kg x $reps, $to: $why');
+        expect(asked, lessThanOrEqualTo(8), reason: to);
+        fit.sessions.clear();
+        fit.notifyListeners();
+        expect(first(to), fit.firstWeight(to), reason: 'without a history: $to');
+      }
+    });
+
+    test('QA-519 goes by weights the person has, in pounds too, and by the age', () {
+      _begin();
+      did([(goblet, 3, 24, 8, 0)]);
+      final place = fit.addPlace('Home', equipment: {'Dumbbell'});
+      fit.setActivePlace(place);
+      for (final kg in [5.0, 10.0, 15.0, 20.0, 30.0]) {
+        fit.toggleDumbbell(place, kg);
+      }
+      expect(first(squat), 15);
+      _begin(units: 'lb');
+      did([(goblet, 3, fit.fromDisplayWeight(55), 8, 0)]);
+      expect(fit.toDisplayWeight(first(squat)), closeTo(35, 0.01), reason: '55 x 0.7 = 38.5');
+      for (final age in [14, 68]) {
+        _begin(age: age);
+        expect(first(squat), 5);
+        did([(goblet, 3, 16, 8, 0)]);
+        expect(first(squat), 10, reason: '16 x 0.7 = 11.2 at $age');
+        did([(goblet, 3, 40, 8, 0)]);
+        expect(first(squat), lessThanOrEqualTo(12.5), reason: '2.5 times its own first weight is the top at $age');
+      }
+    });
+
+    test('QA-519 leaves out what is old, and what says nothing about strength', () {
+      for (final (days, steady, want) in [(84, true, 16.0), (85, true, 10.0), (40, false, 12.0), (100, false, 10.0)]) {
+        _begin();
+        did([(goblet, days, 24, 8, 0)], steady: steady);
+        expect(first(squat), want, reason: '$days days, $steady');
+      }
+      _begin();
+      did([(goblet, 3, 24, 8, 0), ('BJ0Hz5L', 3, 90, 8, 0), ('0lQnxMZ', 3, 20, 8, 0)]);
+      expect(first(squat), 16);
+      expect(first('GWoKnIm'), fit.firstWeight('GWoKnIm'), reason: 'a belt with a plate');
+      final help = first('7OeHptV');
+      fit.sessions.clear();
+      fit.notifyListeners();
+      expect(first('7OeHptV'), help, reason: 'a machine that helps');
+      for (final id in ['0lQnxMZ', 'deep-squat']) {
+        _begin();
+        did([(id, 3, 40, 8, 0)]);
+        expect(first(squat), 10, reason: id);
+      }
+    });
+
+    test('QA-520 an own exercise helps when its name says what it is, and never harms', () {
+      for (final (name, equipment, mode, want) in [
+        ('Own Box Squat', 'Dumbbell', '', 16.0),
+        ('Own Box Squat', 'Machine', '', 10.0),
+        ('Own Box Squat', 'Bodyweight', '', 10.0),
+        ('Own Box Squat', 'Weighted', '', 10.0),
+        ('Own Box Squat', 'Dumbbell', 'cardio', 10.0),
+        ('Leg Day Thing', 'Dumbbell', '', 10.0),
+        ('Own Row', 'Dumbbell', '', 10.0),
+      ]) {
+        _begin();
+        final id = fit.addCustomExercise(name: name, primary: 'quads', equipment: equipment, mode: mode);
+        did([(id, 3, 24, 8, 0)]);
+        final why = '$name, $equipment, $mode';
+        expect(first(squat), want, reason: why);
+        expect(fit.courseMoves(tired: const {}), isNotEmpty, reason: why);
+        fit.deleteCustomExercise(id);
+        expect(first(squat), 10, reason: '$why, deleted');
+      }
+      _begin();
+      did([(goblet, 3, 24, 8, 0)]);
+      for (final (name, equipment, want) in [
+        ('Own Box Squat', 'Dumbbell', 16.0),
+        ('Own Box Squat', 'Machine', 32.5),
+        ('Own Box Squat', 'Weighted', 5.0),
+        ('Own Box Squat', 'Bodyweight', 0.0),
+        ('Leg Day Thing', 'Dumbbell', 6.0),
+      ]) {
+        final id = fit.addCustomExercise(name: name, primary: 'quads', equipment: equipment);
+        expect(first(id), want, reason: '$name, $equipment is the new one');
+      }
+    });
+
+    test('QA-523 follows at once when the similar lift changes', () {
+      _begin();
+      expect(first(squat), 10);
+      _owner(goblet, 1, (_) => 24);
+      expect(fit.sessions.single.exercises.single.sets.first.reps, 8);
+      expect(first(squat), 16, reason: 'a workout was finished');
+      final done = fit.sessions.single, lift = done.exercises.single;
+      for (var i = 0; i < lift.sets.length; i++) {
+        fit.setLoggedWeight(lift, i, 18);
+      }
+      expect(first(squat), 12, reason: 'its weight was changed: 18 x 0.7 = 12.6');
+      fit.deleteSession(done);
+      expect(first(squat), 10, reason: 'it was deleted');
+    });
+
+    test('QA-521 a lift that comes back after more than 28 days follows the similar ones, with eight reps', () {
+      void before({int days = 30, int felt = 0, int reps = 10, bool steady = true}) {
+        _begin();
+        did([(squat, days, 10, reps, felt), (goblet, 3, 24, 8, 0)], steady: steady);
+      }
+
+      before();
+      expect(_next(squat), (16, 8));
+      for (final (why, change) in <(String, void Function())>[
+        ('too hard the last time', () => before(felt: -1)),
+        ('a short set the last time', () => before(reps: 4)),
+        ('28 days', () => before(days: 28)),
+        ('light week', () => fit.course!.lightUntil = DateTime.now().add(const Duration(days: 3))),
+        ('the workout after a light week', () => fit.course!.lightUntil = ago(2)),
+        ('after sickness', () => fit.course!.back = 4),
+        ('the last workout was too hard', () => fit.sessions.last.felt = -1),
+        ('a new move today', () => fit.course!.step = 28),
+        ('one pair that is owned', () => fit.course!.owned[squat] = (kg: 10, reps: 10, at: ago(30), spot: 'gym')),
+      ]) {
+        before();
+        change();
+        fit.notifyListeners();
+        expect(first(squat), lessThanOrEqualTo(12), reason: why);
+        if (!const {'28 days', 'a short set the last time'}.contains(why)) expect(first(squat), 10, reason: why);
+      }
+      before();
+      fit.sessions.removeWhere((s) => s.date.isAfter(ago(29)));
+      fit.notifyListeners();
+      expect(first(squat), lessThanOrEqualTo(10), reason: 'nothing was trained since');
+    });
+
+    test('QA-522 a lift that fell back from a heavier weight does not jump up to it again', () {
+      for (final (heavier, want) in [(0.0, 16.0), (16.0, 10.0), (12.0, 10.0)]) {
+        _begin();
+        did([
+          if (heavier > 0) (squat, 50, heavier, 1, 0),
+          (squat, 30, 10, 10, 0),
+          (goblet, 3, 24, 8, 0),
+        ]);
+        expect(first(squat), want, reason: 'once done with $heavier kg');
+      }
+    });
+  });
+
+  test('QA-525 small moves in turns have at least six reps, hard ones keep their own lower limit', () {
+    const small = {'bicycle-crunch', 'plank-hip-dips', 'squat-side-leg-lift'};
+    final seen = <String>{}, hard = <String>{}, at = DateTime.now().subtract(const Duration(days: 2));
+    for (final items in [<String>{}, {'mat', 'chair', 'band', 'bar'}]) {
+      for (final says in [0, -1]) {
+        for (var n = 21; n < 260; n += 7) {
+          for (var k = 0; k < 4; k++) {
+            _begin(spot: 'home', items: items);
+            final c = fit.course!
+              ..step = n
+              ..count = n * 4 + k
+              ..learned.addAll(fit.allExercises.map((e) => e.id));
+            fit.notifyListeners();
+            final list = fit.courseMoves(tired: const {});
+            for (final m in list) {
+              _trained(m.ex.id, [LoggedSet(4, 0), LoggedSet(4, 0)], at, felt: says);
+            }
+            c.count = n * 4 + k;
+            fit.notifyListeners();
+            for (final m in fit.courseMoves(tired: const {})) {
+              if (!kInTurns.contains(m.ex.id) || fit.isTimed(m.ex.id)) continue;
+              final reps = fit.repsIn(m.ex.id, m.seconds), why = 'step $n, day $k, $says: ${m.ex.name}';
+              expect(reps, greaterThanOrEqualTo(4), reason: why);
+              final above = ownHardness(m.ex.id)! > ownHardness(fit.courseMoveOf(c.now, m.slot)!.id)!;
+              if (small.contains(m.ex.id) && !above) {
+                seen.add(m.ex.id);
+                expect(reps, greaterThanOrEqualTo(6), reason: why);
+              } else if (reps < 6) {
+                hard.add(m.ex.id);
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(seen, small);
+    expect(hard, isNotEmpty);
   });
 }
