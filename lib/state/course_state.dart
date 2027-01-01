@@ -1463,13 +1463,14 @@ mixin CourseState on RestState, LevelState, WorkoutState, GuideState, CoachState
     if (isAssisted(e.id) || move.isEmpty || e.equipment == 'Weighted') return first;
     var most = 0.0;
     for (final x in _recentLifts) {
-      if (_worksOn(x) != muscle || _moveOf(x) != move) continue;
+      final near = _worksOn(x) == muscle;
+      if (_moveOf(x) != move || !near && move != 'squat') continue;
       final last = _lifted(x.id).firstOrNull, usual = firstWeightKg(x);
       if (last == null || usual <= 0 || daysBetween(dayOf(last.at), today) > kStartDays) continue;
       final shown = last.kg * (1 + math.min(last.reps, _startReps) / 30) * _afterBreak(last.at);
       final able = shown / (1 + _firstReps / 30);
       final same = _familyOf(x) == _familyOf(e) && _freeness(e) <= _freeness(x);
-      final part = one && !_oneSided(x) ? kStartOne : (same ? kStartSame : kStartNear);
+      final part = one && !_oneSided(x) ? kStartOne : (same && near ? kStartSame : kStartNear);
       most = math.max(most, able / usual * part * (last.felt < 0 ? _afterHard : 1));
     }
     final kg = math.min(firstWeightKg(e) * most, courseMostKg(e));

@@ -2001,6 +2001,15 @@ void main() {
       }
     });
 
+    test('QA-528 the curtsy lunge, filed under hips, follows squats and lunges too, with the smaller part', () {
+      const curtsy = 'dumbbell-curtsy-lunge';
+      _begin();
+      final plain = first(curtsy);
+      did([(goblet, 3, 40, 8, 0)]);
+      expect(first(curtsy), greaterThan(plain));
+      expect(first(curtsy), lessThan(40 * 0.56));
+    });
+
     test('QA-523 follows at once when the similar lift changes', () {
       _begin();
       expect(first(squat), 10);
