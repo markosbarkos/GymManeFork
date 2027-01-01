@@ -113,6 +113,8 @@ The owner on 2027-01-01: as many as can be found online, the cheapest, healthies
 ### 12. AI: just copy and paste
 The standard for **every** AI button: copy, the AI asks the questions, paste the answer back. The page with targets, tastes and options goes away.
 
+**Stays:** "Ask an AI" for the free times in the introduction. The owner tried it and likes it (2027-01-01).
+
 ### 13. Overall: your day, instead of Ready to train
 Now: "Ready to train" judges with a number and conditions. Wanted, approved as a demo:
 - in the place of Ready to train one card with the day in one word (Great, Good, Okay, Poor, Terrible) and a ring, from sleep, stress, resting heart rate and HRV
