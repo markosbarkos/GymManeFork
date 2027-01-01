@@ -249,7 +249,7 @@ The owner makes them himself (MP3 or WAV, the app gets WAV). Today there is only
   - break over (`break_over`): the same bell once
   - level up (`level_up`): the owner's new one of 2027-01-01, one bright chord that rings out (1.2 s). The hiss between its notes is taken out. It strikes at the moment the ring of its pop-up closes, 0.62 s after the pop-up starts
   - achievement (`achievement`): with its message. Since 2027-01-01 the owner's enhanced version: same length (3.97 s), same start, same loudness, no clipping, its ending rings out
-  - pop-up arrives (`popup`): with every other message
+  - pop-up arrives (`popup`): with every other message. The owner's enhanced version since 2027-01-01, same length and loudness
   - problem (`problem`): with a message about something that did not work, in place of the pop-up sound. The owner's second enhanced version since 2027-01-01, rebuilt from its five clean notes only, because the owner heard a hiss in it: no noise between the notes, a longer, even fade (1.5 s)
   - **No sound into the bell:** it was tried in the demo and taken out again by the owner
 - **The list is complete; the owner may enhance more of them, not all need it.** Each one gets the same treatment as below. No sound for a button tap (the owner). **Maybe later, not needed now:** undo, time to train
