@@ -228,7 +228,7 @@ Approved as a demo on 2027-01-01. Now achievements are on the progress page, wit
 - the small round picture next to "Today" opens the profile, also the first row of Settings: big picture, name, level, workouts, months
 - **achievements only here:** Done, Next, All. For levels (50, 100, 200 and on), workouts, skills (first push-up to first planche) and time (1 week to 5 years)
 - **real, not by accident:** a skill counts when the course gets there, or when it was finished in workouts on two different days. Adding it to an own workout gives nothing. What somebody has already earned stays
-- **sleep streak** (the owner on 2027-01-01, newer than the demo): one night below the goal and the counter starts at 0 again, quietly, without any message. **There are achievements for it:** 1 week, 1 month and more. Not in the demo yet
+- **sleep streak** (the owner on 2027-01-01, newer than the demo): one night below the goal and the counter starts at 0 again, quietly, without any message. **There are achievements for it:** 7, 30, 100 and 365 good nights, in the demo
 - **counters in Health and Food.** Health: nights in a row on the own sleep goal (6 to 14 hours, the keys simply stop there, no message). Up to 15 minutes less still counts, because a band is not exact. Food: days in a row close to the own calories, up to 10 % more or less. One entry a day, a later one takes its place; a new goal counts from tonight, each night keeps the goal it had; a day that is still open does not break the row
 - the nights come from the Xiaomi band (or Health Connect)
 
@@ -241,7 +241,25 @@ The owner makes them himself (MP3 or WAV, the app gets WAV). Today there is only
 - one switch for sounds, and they follow the silent mode of the phone, except the end of a break as it is today. The end of a break comes from the alarm of the phone (`lib/services/rest_alarm.dart`), the others may play directly
 
 ### 27. Achievement pop-ups, more exciting
-The owner on 2027-01-01: more refreshing, more valuable and more exciting, and the appearance exactly in time with its sound. "That is important, will take some time." Now an achievement is the same pop-up as everything else. A demo first. Its sound is about 4 s long and swells twice (at about 0.5 s and 1.8 s).
+The owner on 2027-01-01: more refreshing, more valuable, more exciting, and the appearance exactly in time with its sound. **Designed with the owner over several rounds, in the demo** (`Light`, `Dawn`, `Melt`, `OldDot` in `docs/demo/source.html`). Three ideas were built; he chose "Light".
+
+**In time with the sound** (`achievement.wav`, seconds)
+- 0.00 to 0.45: the slim pill falls in like every other one, its icon still grey, its drawing only a shadow
+- 0.50 (the bright sparkle): the icon gets its colour, the pill opens softly, a light starts at the icon
+- 0.50 to 1.62: the light runs once through the pill from left to right and the drawing lights up behind it; the ring round the icon fills
+- 1.70 to 1.85 (the fullest chord): the whole pill shines in its colour and grows by 3 %, a soft glow rises once at the top of the page
+- 2.0 to 3.2: calm, the pill becomes slim again. 3.2: it flies into the bell
+
+**What it shows:** always a white drawing at the right. A skill shows itself, the others one of the nine poses, each step its own (`WHO`). Refused by the owner: growing bars and rows of dots ("I don't know what those icons are all about"). Colours: levels amber, workouts and skills green, sleep purple, time blue.
+
+**Into the bell as its icon** (only achievements)
+- while flying the pill becomes its own icon (star, dumbbell, calendar, moon), not a circle. The icons are sized to look equally big next to the bell (calendar 78 %, moon 86 %)
+- its outline wipes the old dot away like an eraser. **No old colour on the icon, no fading out**
+- its speed carries it about 7 px too far; on the way back it melts into the round dot: first the gaps of the icon close, then it becomes round, slowly (about 0.6 s). "Instantly" was refused
+- at the end the dot has a small jelly rebound (two swings, about 10 %), so that the speed does not just stop
+- the shapes are fields of distances to the edge (192 x 192 for each icon), mixed and drawn with a sharp edge: in Flutter a fragment shader or the same mixing on a small image
+
+**Sleep achievements** are new: 7, 30, 100 and 365 good nights in a row on the own goal.
 
 ### 28. Not today: the person picks the day, the course adjusts
 The owner on 2027-01-01, for a future update, no demo needed. Now `showCourseNo` (`lib/widgets/course_sheets.dart`) asks for a reason and `courseWait` (`lib/state/course_state.dart`) sets `due = courseFree`, the next free and rested day. The person cannot choose, and a day without free time is never possible, because `_planned` sends every day through `_freeFrom`.
