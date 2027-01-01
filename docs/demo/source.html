@@ -126,6 +126,7 @@ button.nowm{width:100%;text-align:left}
 .try{width:400px}.try #cats{margin-bottom:12px}.try .seg u{background:#0F3221}.try .seg button,.try .seg span{font-size:15px}.try .chips{display:grid;grid-template-columns:1fr 1fr}.try .chips[hidden]{display:none}.try .chips button{font-size:15px;gap:9px;padding-right:10px;min-width:0}.try .chips button>span:last-child{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:819px){.phone{height:calc(100dvh - 116px)!important}.try{width:100%;height:116px;padding-top:8px}.try #cats{height:40px;margin:0 12px}.try .chips{display:flex;padding:8px 12px 10px}.try .chips button{padding-right:16px}}
 @media(min-width:820px){.try #chips{min-height:412px}}
+@media(min-width:820px){.try{width:440px}.try [data-g=Awards]{max-height:430px;overflow-y:auto;scrollbar-width:none;padding:2px 0 26px;margin-bottom:-18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 44px),transparent);mask-image:linear-gradient(#000 calc(100% - 44px),transparent);overscroll-behavior:contain}}
 .pop.feat .tx b{font-size:18.5px;line-height:1.22}
 .pop .room{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .pop .lamp{position:absolute;left:-110px;top:-110px;width:220px;height:220px;pointer-events:none;opacity:0;will-change:transform,opacity}
@@ -134,6 +135,9 @@ button.nowm{width:100%;text-align:left}
 .pop .art>span{position:absolute}.pop .art span>*{position:absolute;left:0;top:0;max-width:none}.pop .art span>span{display:block;width:100%;height:100%}
 .pop .lit{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);will-change:transform}
 .dawn{position:absolute;top:0;pointer-events:none;opacity:0;transform-origin:50% 0;will-change:transform,opacity}
+.pop .tone,.pop .band,.pop .glint,.pop .edge,.pop .halo{position:absolute;pointer-events:none;will-change:transform,opacity;opacity:0}
+.pop .tone{inset:0}.pop .band{left:0;top:-10px;width:210px;height:180px}.pop .glint{left:0;top:-10px;width:110px;height:180px;background:linear-gradient(90deg,#fff0 0,#ffffff12 34%,#ffffff42 49%,#ffffffb8 53%,#ffffff42 56%,#ffffff10 62%,#ffffff30 70%,#fff0 76%)}
+.pop .halo{left:30px;top:0;right:30px;height:68px;border-radius:34px;transform-origin:50% 0}.pop .edge{opacity:1}
 </style>
 </head>
 <body>
@@ -310,7 +314,7 @@ const blob = (c, s, X, Y) => {
   if (s.text > .004 || s.icon > .004) {
     c.save(); c.beginPath(); c.roundRect(s.x - w / 2, s.y - h / 2, w, h, rr); c.clip(); c.textBaseline = 'alphabetic';
     if (s.keys && s.keyed > .004) { const q = s.keys, top = iy + q.top * s.k, high = s.y + h / 2 - q.low * s.k - top, full = w - q.side * 2 * s.k; if (high > 3) { c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; let x = s.x - full / 2; q.all.forEach((y) => { const wide = full * y.part, z = Math.min(1, high / (y.h * s.k)); c.globalAlpha = s.keyed * q.seen; c.fillStyle = y.back; c.beginPath(); c.roundRect(x, top, wide, high, y.round.map((v) => Math.min(v * s.k, high / 2, wide / 2))); c.fill(); c.save(); c.translate(x + wide / 2, top + high / 2); c.scale(s.k * (.7 + .3 * z), s.k * (.7 + .3 * z)); c.globalAlpha = s.keyed * q.seen * z * z; c.fillStyle = y.ink; c.font = y.font; c.fillText(y.s, 0, 1); c.restore(); x += wide + full * q.gap; }); c.restore(); } }
-    c.save(); c.translate(ix, iy); c.scale(s.k, s.k); c.globalAlpha = s.icon; c.fillStyle = s.kind.c + '2E'; c.beginPath(); c.arc(0, 0, 24, 0, 2 * P); c.fill(); c.fillStyle = s.kind.c; c.scale(24 / 256, 24 / 256); c.translate(-128, -128); c.fill(new Path2D(IC[s.kind.i])); c.restore(); if (s.light) s.light.ink(c, s, ix, iy, w);
+    c.save(); c.translate(ix, iy); c.scale(s.k, s.k); c.globalAlpha = s.icon; c.fillStyle = s.kind.c + '2E'; c.beginPath(); c.arc(0, 0, 24, 0, 2 * P); c.fill(); c.fillStyle = s.kind.c; c.scale(24 / 256, 24 / 256); c.translate(-128, -128); if (!s.sign) c.fill(new Path2D(IC[s.kind.i])); c.restore(); if (s.light) s.light.ink(c, s, ix, iy, w);
     c.translate(s.x - w / 2 - s.slide * s.k, iy); c.scale(s.k, s.k); c.globalAlpha = s.text; for (const l of s.face) { c.font = l.font; c.fillStyle = l.color; c.fillText(l.s, l.x, l.y); } c.restore();
     if (s.key && s.text * s.key.seen > .004) { const q = s.key, z = s.k * (.82 + .18 * s.text); c.save(); c.beginPath(); c.roundRect(s.x - w / 2, s.y - h / 2, w, h, rr); c.clip(); c.globalAlpha = s.text * q.seen; c.translate(s.x + w / 2 - (q.right + q.w / 2) * s.k, iy); c.scale(z, z); c.fillStyle = '#ffffff2d'; c.beginPath(); c.roundRect(-q.w / 2, -q.h / 2, q.w, q.h, q.h / 2); c.fill(); c.fillStyle = '#fff'; c.font = q.font; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(q.s, 0, 1); c.restore(); }
   }
@@ -368,16 +372,29 @@ const melt = (c, o) => {
 };
 /* how big each sign has to be to look as big as the others next to the bell */
 const LOOKS = { star: 1, lift: 1, cal: .78, moon: .86 };
-/* one landing: where it is, how far it has melted */
+/* one flight: the pop-up closes round its own sign, the sign takes the place of the dot, its speed carries it on, and on the way back it melts */
 class Melt {
-  constructor(pop) { this.pop = pop; this.x = new Spring(0, .64, .36); this.y = new Spring(0, .64, .36); this.j = new Spring(0, .44, .24); this.looks = LOOKS[pop.k.i] || .9; this.v = new Spring(0, 1.16, 1); this.t = new Spring(-.26, .8, .66); }
-  land(x, y, vx, vy, R) { const f = Math.hypot(vx, vy) || 1, k = Math.min(1, 235 / f) * Math.max(1, 150 / f); this.x.x = x; this.y.x = y; this.x.v = vx * k; this.y.v = vy * k; this.t.go(0, 1.7); this.R = R * this.looks / 1.06; this.way = Math.atan2(vy, vx); this.on = true; this.pop.b.s.push(this.x, this.y, this.v, this.t, this.j); }
+  constructor(pop) { this.pop = pop; this.x = new Spring(0, .82, .58); this.y = new Spring(0, .82, .58); this.v = new Spring(0, 1.16, 1); this.t = new Spring(-.24, .74, .5); this.j = new Spring(0, .44, .24); this.looks = LOOKS[pop.k.i] || .9; }
+  /* from here on the sign flies by itself, exactly as fast as it was */
+  free(x, y, vx, vy) { this.on = true; this.x.x = x; this.y.x = y; this.x.v = vx; this.y.v = vy; this.way = Math.atan2(vy, vx); this.t.go(0); this.pop.b.s.push(this.x, this.y, this.v, this.t, this.j); }
   draw(c, s, f) {
-    const X = f.mid + f.X, Y = f.Y, base = { icon: this.pop.k.i, to: f.to, end: 4 };
-    if (!this.on) { if (f.had && f.near && !this.dot) this.dot = new OldDot(X, Y, f.old); const u = gently((210 - s.w) / 172); melt(c, { ...base, x: s.x, y: s.y, w: s.w, h: s.h, u, v: 0, R: s.h / 2 * (1.06 + (this.looks - 1.06) * u), turn: this.t.x * u, long: s.e * .7, way: s.turn, ring: 0, dot: this.dot, ...(s.q < .7 ? { body: s.body.match(/\d+/g).map(Number), rim: s.rim.match(/\d+/g).map(Number) } : {}) });
-      if (s.icon > .004) { const ix = s.x - s.w / 2 + 34 * s.k, iy = s.y - s.tall / 2; c.save(); c.translate(ix, iy); c.scale(s.k, s.k); c.globalAlpha = s.icon; c.fillStyle = s.kind.c + '2E'; c.beginPath(); c.arc(0, 0, 24, 0, 2 * Math.PI); c.fill(); c.fillStyle = s.kind.c; c.scale(24 / 256, 24 / 256); c.translate(-128, -128); const sign = new Path2D(IC[s.kind.i]); c.fill(sign); c.restore(); if (s.light) s.light.ink(c, s, ix, iy, s.w); } return; }
-    const go = this.x.v * Math.cos(this.way) + this.y.v * Math.sin(this.way); if (!this.back && go < 0) { this.back = true; this.v.go(1); } const v = clamp(this.v.x, 0, 1); if (v > .66 && !this.ripe) { this.ripe = true; this.j.v = 4.4; } const j = this.j.x;
-    melt(c, { ...base, x: X + this.x.x, y: Y + this.y.x, w: 1, h: 1, u: 1, v, R: this.R + (4.6 - this.R) * gently(v * 1.02), end: 4 * (1 + j * .5), turn: this.t.x * (1 - v), long: clamp(Math.hypot(this.x.v, this.y.v) * .0004, 0, .08) * (1 - v) + j * .55, way: this.way, ring: gently((v - .35) / .5), dot: v > 0 ? null : this.dot });
+    const X = f.mid + f.X, Y = f.Y, base = { icon: this.pop.k.i, to: f.to, end: 4 }, u = gently((108 - s.w) / 74), R = s.h / 2 * (1.06 + (this.looks - 1.06) * u);
+    if (f.had && f.near && !this.dot) this.dot = new OldDot(X, Y, f.old);
+    if (!this.on && s.q > .7) this.free(s.x - X, s.y - Y, s.vx, s.vy);
+    /* the card stays dark while it is big and takes the colour only as it becomes the sign: never a big bright field, that would be a flash */
+    const near = gently((132 - s.w) / 84), edge = gently((112 - s.w) / 76); s.body = mix(s.card, f.to, near); s.rim = mix(s.card, f.to, edge); s.even = false; s.icon *= 1 - gently((318 - s.w) / 96);
+    if (!this.on && s.w >= 108) { s.sign = true; blob(c, s, X, Y); this.sign(c, s, s.x, s.y, 0); return; }
+    const px = this.on ? X + this.x.x : s.x, py = this.on ? Y + this.y.x : s.y, go = this.on ? this.x.v * Math.cos(this.way) + this.y.v * Math.sin(this.way) : 1, past = this.on ? this.x.x * Math.cos(this.way) + this.y.x * Math.sin(this.way) : -1;
+    if (past > 0 && !this.hit) { this.hit = true; pushTo = [Math.cos(this.way), Math.sin(this.way)]; push.v += go * .045; swing.v -= go * .12; wake(bellBody); }
+    if (this.hit && !this.back && go < 0) { this.back = true; this.v.go(1); }
+    const v = clamp(this.v.x, 0, 1); if (v > .66 && !this.ripe) { this.ripe = true; this.j.v = 4.4; } const j = this.j.x, fast = Math.hypot(this.x.v, this.y.v);
+    melt(c, { ...base, x: px, y: py, w: s.w, h: s.h, u, v, R: R + (4.6 - R) * gently(v * 1.02), end: 4 * (1 + j * .5), turn: this.t.x * u * (1 - v), long: (this.on ? clamp(fast * .00022, 0, .07) * (1 - v) : s.e * .7) + j * .55, way: this.on ? this.way : s.turn, ring: gently((v - .35) / .5), dot: v > 0 ? null : this.dot, ...(edge < 1 ? { body: s.body.match(/\d+/g).map(Number), rim: s.rim.match(/\d+/g).map(Number) } : {}) });
+    this.sign(c, s, px, py, u);
+  }
+  /* the sign of the pop-up stays to be seen: it turns light while the card takes its colour, and grows until the card is as big as it is */
+  sign(c, s, px, py, u) {
+    const a = 1 - gently((u - .5) / .5); if (a < .004) return; const mid = gently((230 - s.w) / 150), ix = (-s.w / 2 + 34 * s.k) * (1 - mid), iy = -s.tall / 2 * (1 - mid), k = (24 * s.k * (1 - u) + s.h * .8 * this.looks * u) / 256 * (1 + .25 * mid * (1 - u));
+    c.save(); c.translate(px + ix, py + iy); c.rotate(this.t.x * u); c.globalAlpha = a; c.fillStyle = s.kind.c; c.scale(k, k); c.translate(-128, -128); const sign = new Path2D(IC[s.kind.i]); c.fill(sign); c.restore();
   }
 }
 /* made ready while nothing moves, so that the first landing is as smooth as the tenth */
@@ -410,14 +427,14 @@ const artOf = (a) => a.m || `pose-${(WHO[a.g] || WHO.Course)[Math.max(0, ALL.fil
 const PAD = 4;
 const picture = (a, room) => {
   const id = artOf(a), q = INK[id]; if (!q) return null; const z = Math.min(Math.min(a.m ? 152 : 128, room) / q[2], 104 / q[3]), at = `left:${PAD - q[4] * z}px;top:${PAD - q[5] * z}px;width:${q[0] * z}px;height:${q[1] * z}px`;
-  return { w: q[2] * z, h: q[3] * z, els: [0, 1].map(() => make(`<span><img src="img/${id}.webp" alt="" decoding="sync" style="${at}"></span>`)), put: (c, e) => c.drawImage(e.firstChild, PAD - q[4] * z, PAD - q[5] * z, q[0] * z, q[1] * z) };
+  return { w: q[2] * z, h: q[3] * z, els: [0, 1].map(() => make(`<span><img src="img/${id}.webp" alt="" decoding="sync" style="${at}"></span>`)), put: (c, e) => e.firstChild.naturalWidth && c.drawImage(e.firstChild, PAD - q[4] * z, PAD - q[5] * z, q[0] * z, q[1] * z) };
 };
 
 /* the glow of the page: it has its own time to go, whatever happens to the pop-up */
 class Dawn {
   constructor(c) {
     c = deep(c); const wide = phone.clientWidth * 1.4, mk = (most, high) => { const e = mist(c, most, wide, high, true); e.className = 'dawn'; e.style.left = (phone.clientWidth - wide) / 2 + 'px'; return e; };
-    this.back = mk(.5, 620); this.front = mk(.16, 520); app.prepend(this.back); app.append(this.front);
+    this.back = mk(.34, 620); this.front = mk(.09, 520); app.prepend(this.back); app.append(this.front);
     this.clock = clockOf(3.3); this.dim = new Spring(1, .5, 1); this.b = body([this.clock, this.dim], () => this.draw(), () => { this.back.remove(); this.front.remove(); }); wake(this.b);
   }
   go() { if (this.left) return; this.left = true; this.dim.go(0); Object.defineProperty(this.clock, 'calm', { value: true }); wake(this.b); }
@@ -426,12 +443,14 @@ class Dawn {
     for (const e of [this.back, this.front]) { e.style.opacity = o; e.style.transform = `scale(${z})`; }
   }
 }
-const SOFT = 34;
+const SOFT = 34, RIM = 6;
 class Light {
   constructor(pop) {
     const k = pop.k, a = k.a || {}, W = pop.W; this.pop = pop; this.c = k.c; this.clock = clockOf(BEAT.home); this.grow = new Spring(1, .46, .66); this.up = new Spring(0, .5, .74); this.dim = new Spring(1, .32, 1); pop.b.s.push(this.clock, this.grow, this.up, this.dim); pop.el.classList.add('feat');
     this.tx = $('.tx', pop.el); this.under = $('.tx span', pop.el); const cut = a.time && k.t.indexOf(' with '); if (cut > 0) { $('b', this.tx).textContent = k.t.slice(0, cut); this.under.textContent = k.t.slice(cut + 1); }
-    this.lamp = mist(deep(k.c), .7, 220, 220); this.lamp.className = 'lamp'; this.room = make('<em class="room"></em>'); this.room.append(this.lamp); pop.glass.prepend(this.room);
+    const dp = deep(k.c), hi = `rgb(${rgb(k.c).map((v) => Math.round(v + (255 - v) * .34)).join()})`; this.room = make('<em class="room"></em>'); this.tone = make(`<em class="tone" style="background:linear-gradient(180deg,${clear(k.c, .5)} 0,${clear(dp, .3)} 34%,${clear(dp, .26)} 60%,${clear(dp, .44)} 100%)"></em>`);
+    this.band = make(`<em class="band" style="background:linear-gradient(90deg,${clear(k.c, 0)} 0,${clear(k.c, .05)} 20%,${clear(k.c, .2)} 42%,${clear(k.c, .46)} 56%,${hi.replace('rgb', 'rgba').replace(')', ',.72)')} 62.5%,rgba(255,255,255,.82) 64.5%,${hi.replace('rgb', 'rgba').replace(')', ',.6)')} 66%,${clear(k.c, .2)} 69%,${clear(k.c, .07)} 74%,${clear(k.c, .22)} 79%,${clear(k.c, .05)} 82%,${clear(k.c, 0)} 100%)"></em>`); this.glint = make('<em class="glint"></em>'); this.room.append(this.tone, this.band, this.glint); pop.glass.prepend(this.room);
+    this.halo = make(`<em class="halo" style="box-shadow:0 0 14px ${clear(k.c, .5)},0 0 44px 2px ${clear(k.c, .34)}"></em>`); pop.glass.before(this.halo); [this.edge, this.pen] = canvas(W + 2 * RIM, 150 + 2 * RIM); this.edge.className = 'edge'; this.edge.style.left = 30 - RIM + 'px'; this.edge.style.top = -RIM + 'px'; pop.el.append(this.edge);
     const d = $('.dot', pop.el); [this.rim, this.rimPen] = canvas(64, 64); d.append(this.rim); this.d = d; this.tall = 32;
     const q = this.pic = picture(a, Math.min(152, W - 70 - this.tx.offsetWidth - 16 - 24)); if (q) {
       this.tall = clamp(q.h + 28 - 68, 32, 62); this.mid = Math.max(24, 46 - q.w / 2) + q.w / 2; this.small = Math.min(1, 50 / q.h); const box = `left:${-q.w / 2 - PAD}px;top:${-q.h / 2 - PAD}px;width:${q.w + 2 * PAD}px;height:${q.h + 2 * PAD}px`, full = q.w + 2 * PAD;
@@ -461,19 +480,35 @@ class Light {
     const on = still.matches ? 1 : soft(t, .44, .51), ink = mix([158, 166, 162], rgb(this.c), on), top = [...(g > 0 ? pale(this.c, .92 * g) : ink).matchAll(/\d+/g)].map(Number); this.d.style.color = `rgb(${top})`; this.d.style.background = ink.replace('rgb', 'rgba').replace(')', `,${.18 * (1 - g)})`);
     if (this.under) this.under.style.color = mix([211, 216, 213], [255, 255, 255], g);
     const c = this.rimPen; c.clearRect(0, 0, 64, 64); c.save(); c.translate(32, 32); ringInk(c, t, pale(this.c, .92 * g)); c.restore();
-    const x = this.front(), fill = soft(t, 1.5, BEAT.full), z = .55 + .45 * soft(t, .46, .8) + .15 * soft(t, 1.1, 1.5), lit = soft(t, .44, .53) * (1 - soft(t, BEAT.rest, BEAT.calm));
-    this.lamp.style.opacity = t < .44 || t > BEAT.calm ? 0 : lit * calm * (.8 + .2 * fill) * o; this.lamp.style.transform = `translate3d(${30 + x + (W * .56 - x) * fill}px,${h / 2}px,0) scale(${z + (4 - z) * fill},${z + (3 - z) * fill})`;
+    const x = this.front(), on2 = soft(t, .44, .54) * calm * o, run = on2 * (1 - soft(t, 1.66, 1.84)), peak = soft(t, 1.58, 1.76) * (1 - soft(t, 2, BEAT.calm)) * calm * o, wide = 210;
+    this.tone.style.opacity = peak; this.band.style.opacity = run; this.band.style.transform = `translate3d(${30 + x - wide * .6}px,0,0) skewX(-20deg)`;
+    const q = soft(t, 1.66, 2.16); this.glint.style.opacity = q > 0 && q < 1 ? calm * o * Math.sin(Math.PI * q) ** .6 : 0; this.glint.style.transform = `translate3d(${30 - 130 + (W + 200) * q}px,0,0) skewX(-20deg)`;
+    this.halo.style.transform = `scale(${w / W},${h / 68})`; this.halo.style.opacity = Math.max(peak, soft(t, .44, .56) * (1 - soft(t, .66, 1.2)) * .42 * calm * o); this.shineOn(w, h, x, run, peak, q, calm * o);
     const back = P.behind ? .35 + .65 * calm : 1; this.d.style.opacity = back; this.tx.style.opacity = o * back;
     if (this.pic) {
       const u = this.inPic(), full = this.pic.w + 2 * PAD, s = Math.min(0, u + PAD + SOFT / 2 - full - SOFT); this.art.style.transform = `translate3d(${-in2}px,${34 + mid}px,0) scale(${this.size})`; this.art.style.opacity = o * back * soft(w, W * .84, W); this.faint.style.opacity = 1 - soft(t, 1.6, 1.85);
       this.lit.style.transform = `translate3d(${s}px,0,0)`; this.lit.firstChild.style.transform = `translate3d(${-s}px,0,0)`; this.lit.style.visibility = u > -SOFT ? '' : 'hidden';
     }
   }
+  /* the edge of the glass: it flashes as the pop-up opens, catches the light where the light passes, and at the sparkle all of it shines */
+  shineOn(w, h, x, run, peak, q, seen) {
+    const c = this.pen, W = this.pop.W, t = this.clock.x, wake = soft(t, .44, .55) * (1 - soft(t, .66, 1.15)) * .8 * seen, full = Math.max(peak, wake); if (run < .003 && full < .003 && !(q > 0 && q < 1)) { if (!this.bare) { this.bare = true; c.clearRect(0, 0, W + 2 * RIM, 150 + 2 * RIM); } return; } this.bare = false; c.clearRect(0, 0, W + 2 * RIM, 150 + 2 * RIM);
+    const l = RIM + (W - w) / 2, top = RIM, r = Math.min(34, h / 2), ink = rgb(this.c), col = ink.join(), bright = ink.map((v) => Math.round(v + (255 - v) * .5)).join(), my = top + h / 2, way = (k) => { c.beginPath(); c.roundRect(l + k, top + k, w - 2 * k, h - 2 * k, Math.max(4, r - k)); }, line = (s, width) => { c.strokeStyle = s; c.lineWidth = width; way(width / 2); c.stroke(); };
+    /* a light that lies across the glass at the slant of the reflection, so that it meets the edge above and below at its own places */
+    const across = (mid, half, list) => { const g = c.createLinearGradient(mid - half * .94, my - half * .34, mid + half * .94, my + half * .34); list.forEach(([a, k, v]) => g.addColorStop(a, `rgba(${k},${v})`)); return g; }, flare = (v) => [[0, col, 0], [.26, col, .34 * v], [.44, bright, .8 * v], [.5, '255,255,255', v], [.56, bright, .8 * v], [.74, col, .34 * v], [1, col, 0]];
+    if (full > .003) {
+      c.globalAlpha = full; const g = c.createLinearGradient(l, top, l + w * .96, top + h * 1.3); [[0, '255,255,255', 1], [.16, bright, .8], [.36, col, .5], [.62, col, .42], [.84, bright, .74], [1, '255,255,255', .95]].forEach(([a, k, v]) => g.addColorStop(a, `rgba(${k},${v})`)); line(g, 1.5);
+      const down = c.createLinearGradient(0, top, 0, top + h); [[0, bright, 1], [.32, col, .45], [.62, col, .3], [1, col, .85]].forEach(([a, k, v]) => down.addColorStop(a, `rgba(${k},${v})`)); for (let i = 1; i <= 11; i++) { c.globalAlpha = full * .062 * (1 - i / 14); line(down, 1.5 + i * 2.6); }
+    }
+    if (run > .003) { const mid = RIM + x + 9; c.globalAlpha = run; line(across(mid, 120, flare(1)), 1.6); for (let i = 1; i <= 5; i++) { c.globalAlpha = run * .1 * (1 - i / 7); line(across(mid, 104, flare(1)), 1.6 + i * 2); } }
+    if (q > 0 && q < 1) { const mid = (W + 200) * q - 62; c.globalAlpha = seen * Math.sin(Math.PI * q); line(across(mid, 84, flare(1)), 2.2); for (let i = 1; i <= 4; i++) { c.globalAlpha = seen * Math.sin(Math.PI * q) * .13 * (1 - i / 6); line(across(mid, 70, flare(1)), 2 + i * 2.2); } }
+    c.globalAlpha = 1;
+  }
   /* on the way into the bell the ring and the picture are part of the drop */
   ink(c, s, ix, iy, w) {
     const P = this.pop, at = this.at, g = .92 * this.shine * clamp(this.dim.x, 0, 1);
     if (P.veil.x > .01) { const cut = (at.more - this.more) / 2; P.el.style.translate = `${s.x - at.x}px ${s.y - at.y}px`; P.el.style.scale = this.grow.x; P.glass.style.clipPath = `inset(${cut}px ${at.side}px ${Math.max(0, 150 - at.high + cut)}px ${at.side}px round ${Math.min(34, at.high / 2 - cut)}px)`; if (this.art) this.art.style.transform = `translate3d(${-at.side}px,${34 + at.more / 2}px,0) scale(${this.size})`; }
-    c.save(); c.translate(ix, iy); c.scale(s.k, s.k); c.globalAlpha = s.icon; ringInk(c, this.clock.x, pale(this.c, g)); if (g > .01) { c.fillStyle = pale(this.c, g); c.scale(24 / 256, 24 / 256); c.translate(-128, -128); c.fill(new Path2D(IC[s.kind.i])); } c.restore();
+    c.save(); c.translate(ix, iy); c.scale(s.k, s.k); c.globalAlpha = s.icon; ringInk(c, this.clock.x, pale(this.c, g)); if (g > .01 && !s.sign) { c.fillStyle = pale(this.c, g); c.scale(24 / 256, 24 / 256); c.translate(-128, -128); c.fill(new Path2D(IC[s.kind.i])); } c.restore();
     const q = this.pic; if (!q || s.text < .004) return; const z = s.k * this.size * (.82 + .18 * s.text), u = this.inPic(); c.save(); c.translate(s.x + w / 2 - this.mid * s.k, iy); c.scale(z, z); c.translate(-q.w / 2 - PAD, -q.h / 2 - PAD);
     if (u < q.w + SOFT / 2) { c.globalAlpha = s.text * .2; q.put(c, q.els[0]); c.beginPath(); c.rect(0, 0, u + PAD, q.h + 2 * PAD); c.clip(); } c.globalAlpha = s.text; q.put(c, q.els[1]); c.restore();
   }
@@ -544,18 +579,18 @@ class Pop {
   glide() {
     const f = this.fly; if (this.light) this.light.fold(f); if (f.tx) { f.X = f.X0 + f.tx.x; f.Y = f.Y0 + f.ty.x; } if (bell.closest('.page').hidden && !f.cut) { f.cut = true; this.ink.feel(.2, 1); this.end.feel(.3, 1).go(0); paintDot(this.k.c); dotS.set(1); bellBody.draw(); }
     if (app.style.transform && !f.cut) { const a = phone.getBoundingClientRect(), d = dotEl.getBoundingClientRect(); f.X = d.left + d.width / 2 - a.left - a.width / 2; f.Y = d.top + d.height / 2 - a.top; } this.q.to = this.lead.x; const q = this.q.x, S = (a, b) => { const c = clamp((q - a) / (b - a), 0, 1); return c * c * c * (c * (6 * c - 15) + 10); };
-    this.k2.to = 1 + ((this.melt ? 27 : 8) / 44 - 1) * S(.1, 1); const fold = S(0, 1), back = Math.min(0, q) ** 2, k = this.k2.x * (this.light ? this.light.grow.x : 1), card = this.light ? this.light.tint(CARD, f.to) : CARD;
+    this.k2.to = 1 + ((this.melt ? 24 : 8) / 44 - 1) * S(.1, 1); const fold = S(0, 1), back = Math.min(0, q) ** 2, k = this.k2.x * (this.light ? this.light.grow.x : 1), card = this.light ? this.light.tint(CARD, f.to) : CARD;
     const w0 = f.w + (44 - f.w) * fold + back * 3000, h0 = f.h + (44 - f.h) * fold - back * 1700 + 30 * fold * (1 - fold);
     const cx0 = f.x + (f.X - f.x) * .34, cy0 = Math.max(f.y, f.Y) + 14, n = 1 - q, way = (a, b, c) => n * n * a + 2 * n * q * b + q * q * c, run = (a, b, c) => 2 * (n * (b - a) + q * (c - b)) * this.q.v;
     const tall = f.tall * (1 - S(0, .56)) * k, cx = way(f.x, cx0, f.X), cy = way(f.y, cy0, f.Y) + tall / 2, vx = run(f.x, cx0, f.X), vy = run(f.y, cy0, f.Y), fast = Math.hypot(vx, vy), big = f.had ? 18 : 12;
     if (q > .8 && !f.near) { f.near = true; dotS.set(0); bellBody.draw(); }
-    if (q > .985 && !f.in) { f.in = true; if (this.melt) this.melt.land(f.mid + cx - f.mid - f.X, cy - f.Y, vx, vy, h0 * k / 2 * 1.06); f.turn = Math.atan2(vy, vx); this.m.feel(.56, .4).set(big); this.m.go(0); this.ink.go(1); this.sink.go(0); this.wob.v -= 3.1; pushTo = [vx / fast, vy / fast]; push.v += fast * .08; swing.v -= fast * .2; paintDot(this.k.c); wake(bellBody); buzz('Landing'); after(() => { if (owner !== this) return; dotS.set(1); bellBody.draw(); this.end.go(0); wake(this.b); }, this.melt ? 2100 : 1250); }
+    if (q > .985 && !f.in) { f.in = true; f.turn = Math.atan2(vy, vx); this.m.feel(.56, .4).set(big); this.m.go(0); this.ink.go(1); this.sink.go(0); this.wob.v -= 3.1; pushTo = [vx / fast, vy / fast]; push.v += fast * .08; swing.v -= fast * .2; paintDot(this.k.c); wake(bellBody); buzz('Landing'); after(() => { if (owner !== this) return; dotS.set(1); bellBody.draw(); this.end.go(0); wake(this.b); }, this.melt ? 2100 : 1250); }
     const st = Math.min(.12, fast * .00016) * S(.45, .85), ink = clamp(this.ink.x, 0, 1);
-    const s = this.shape = { x: f.mid + cx, y: cy, w: w0 * k, h: h0 * k + tall, tall, keys: this.keys, keyed: 1 - S(0, .4), k, g: S(.0, .6), r: f.had ? 4 * clamp(this.sink.x, 0, 1) : 0, m: f.in ? Math.max(-6, this.m.x) : big * S(.8, .985), e: st + this.wob.x, ring: S(.85, 1), o: clamp(this.end.x, 0, 1), turn: f.in ? f.turn : Math.atan2(vy, vx), q,
-      body: mix(card, f.to, S(0, .5)), rim: mix(card, f.to, S(.08, .68)), even: q > .68, to: mix(f.to, f.to, 1), dot: mix(f.old, f.to, ink), mixed: f.had && ink < .995 && f.old.join() !== f.to.join(), text: 1 - S(0, .46), slide: 34 * S(0, .6), icon: 1 - S(.12, .66), face: this.face, key: this.key, kind: this.k, light: this.light };
+    const s = this.shape = { x: f.mid + cx, y: cy, w: w0 * k, h: h0 * k + tall, tall, keys: this.keys, keyed: 1 - S(0, .4), k, g: S(.0, .6), r: f.had ? 4 * clamp(this.sink.x, 0, 1) : 0, m: f.in ? Math.max(-6, this.m.x) : big * S(.8, .985), e: st + this.wob.x, ring: S(.85, 1), o: clamp(this.end.x, 0, 1), turn: f.in ? f.turn : Math.atan2(vy, vx), q, vx, vy, card: typeof card === "undefined" ? CARD : card,
+      body: mix(card, f.to, S(0, .5)), rim: mix(card, f.to, S(.08, .68)), even: q > .68, to: mix(f.to, f.to, 1), dot: mix(f.old, f.to, ink), mixed: f.had && ink < .995 && f.old.join() !== f.to.join(), text: 1 - S(0, .46), slide: (this.melt ? 6 : 34) * S(0, .6), icon: 1 - S(.12, .66), face: this.face, key: this.key, kind: this.k, light: this.light };
     this.shade.style.transform = `translate3d(${cx}px,${cy - 34}px,0) scale(${w0 * k / this.W},${(h0 * k + tall) / 68})`; this.shade.style.opacity = 1 - S(0, .5);
     this.el.style.opacity = clamp(this.veil.x, 0, 1); if (this.veil.x < .01) this.el.style.visibility = 'hidden';
-    if (this.melt && (this.melt.on || s.w < 210)) this.melt.draw(pen, s, f); else blob(pen, s, f.mid + f.X, f.Y); sky.style.opacity = s.o; if (f.cut) { this.shade.style.opacity = 0; if (s.o < .01) { this.kill(); return; } }
+    if (this.melt && (this.melt.on || s.q > .02)) this.melt.draw(pen, s, f); else blob(pen, s, f.mid + f.X, f.Y); sky.style.opacity = s.o; if (f.cut) { this.shade.style.opacity = 0; if (s.o < .01) { this.kill(); return; } }
   }
   draw() {
     if (this.fly) return this.glide();
@@ -1117,10 +1152,6 @@ const TESTS = {
   ],
   'Pop-ups': [
     ['up', '#3DDC84', 'New level', () => { K.level = { i: 'up', c: '#3DDC84', t: `Level ${big(level)}`, l: '', f: 'Landing', bell: 1, sw: 'course' }; sound('level_up'); say('level'); }],
-    ['star', '#FFB04D', '50 levels', winTest('level50')],
-    ['lift', '#3DDC84', 'First planche', winTest('skillfull-planche')],
-    ['cal', '#6FB6FF', '1 year', winTest('time365')],
-    ['moon', '#B79CFF', '7 good nights', winTest('night7')],
     ['swap', '#3DDC84', 'New exercise', () => say('course')],
     ['cal', '#6FB6FF', 'With Undo', undoOne],
     ['lift', '#3DDC84', 'Workout saved', () => say('saved')],
@@ -1131,6 +1162,7 @@ const TESTS = {
     ['swap', '#FFFFFF', 'Two in a row', () => { say('course'); after(undoOne, 900); }],
     ['phone', '#6FB6FF', 'Lock screen', () => lockUp()],
   ],
+  Awards: ALL.map((a) => [a.i, a.c, a.t, winTest(a.key)]),
   Days: [
     ['cal', '#6FB6FF', 'Next day', (b) => { nextDay(); b.lastChild.textContent = `Now ${dateOf(D).toLocaleDateString('en-US', { weekday: 'long' })}`; }],
     ['moon', '#B79CFF', 'Slept 7 h 57', slept(477)],

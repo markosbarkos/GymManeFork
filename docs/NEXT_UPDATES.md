@@ -241,22 +241,26 @@ The owner makes them himself (MP3 or WAV, the app gets WAV). Today there is only
 - one switch for sounds, and they follow the silent mode of the phone, except the end of a break as it is today. The end of a break comes from the alarm of the phone (`lib/services/rest_alarm.dart`), the others may play directly
 
 ### 27. Achievement pop-ups, more exciting
-The owner on 2027-01-01: more refreshing, more valuable, more exciting, and the appearance exactly in time with its sound. **Designed with the owner over several rounds, in the demo** (`Light`, `Dawn`, `Melt`, `OldDot` in `docs/demo/source.html`). Three ideas were built; he chose "Light".
+The owner on 2027-01-01: more refreshing, more valuable, more exciting, and the appearance exactly in time with its sound. **Designed with the owner over many rounds, approved ("awesome, perfect"), in the demo** (`Light`, `Dawn`, `Melt`, `OldDot` in `docs/demo/source.html`). The finished app has to look and move like it, frame by frame.
 
 **In time with the sound** (`achievement.wav`, seconds)
 - 0.00 to 0.45: the slim pill falls in like every other one, its icon still grey, its drawing only a shadow
-- 0.50 (the bright sparkle): the icon gets its colour, the pill opens softly, a light starts at the icon
-- 0.50 to 1.62: the light runs once through the pill from left to right and the drawing lights up behind it; the ring round the icon fills
-- 1.70 to 1.85 (the fullest chord): the whole pill shines in its colour and grows by 3 %, a soft glow rises once at the top of the page
+- 0.50 (the bright sparkle): the icon gets its colour, the pill opens softly and its **whole outline lights up**
+- 0.50 to 1.62: a slanted reflection (20 degrees, a sharp white core in the colour of the achievement, a second faint streak behind it) glides over the pill; the drawing lights up behind it, the ring round the icon fills, and the edge flashes exactly where the reflection meets it
+- 1.70 to 1.85 (the fullest chord): all of the edge shines, a second, faster glint runs across, the pill grows by 3 %, a soft halo outside, a faint glow at the top of the page
 - 2.0 to 3.2: calm, the pill becomes slim again. 3.2: it flies into the bell
 
-**What it shows:** always a white drawing at the right. A skill shows itself, the others one of the nine poses, each step its own (`WHO`). Refused by the owner: growing bars and rows of dots ("I don't know what those icons are all about"). Colours: levels amber, workouts and skills green, sleep purple, time blue.
+**Glass, not a lamp:** the light comes from the edges, the middle stays darker. Refused: a round glow in the middle ("mediocre"), flat bright filling, hard cuts in the edge.
 
-**Into the bell as its icon** (only achievements)
-- while flying the pill becomes its own icon (star, dumbbell, calendar, moon), not a circle. The icons are sized to look equally big next to the bell (calendar 78 %, moon 86 %)
-- its outline wipes the old dot away like an eraser. **No old colour on the icon, no fading out**
-- its speed carries it about 7 px too far; on the way back it melts into the round dot: first the gaps of the icon close, then it becomes round, slowly (about 0.6 s). "Instantly" was refused
-- at the end the dot has a small jelly rebound (two swings, about 10 %), so that the speed does not just stop
+**What it shows:** always a white drawing at the right, tailored to the achievement (38 of them, being drawn). Refused: growing bars and rows of dots. Colours: levels amber, workouts and skills green, sleep purple, time blue.
+
+**Into the bell as its icon** (only achievements, the other messages keep their flight)
+- the sign of the pop-up (star, dumbbell, calendar, moon) is the **same sign all the way**: the card closes round it, then the card becomes the sign
+- **no flash:** the card stays dark while it is big; only the sign carries the colour. Measured: the amount of colour on the screen stays level (before, it rose to three times as much for 0.2 s)
+- **one even speed:** the sign is let go at 70 % of the way with exactly the speed it has, on a spring (0.82 s, damping 0.58); no kick, no stop
+- its outline wipes the old dot away like an eraser, no old colour on the sign
+- about 8 px too far; on the way back it melts into the round dot: first its gaps close, then it becomes round, slowly. At the end a small jelly rebound
+- the signs are sized to look equally big next to the bell (calendar 78 %, moon 86 %), 24 px
 - the shapes are fields of distances to the edge (192 x 192 for each icon), mixed and drawn with a sharp edge: in Flutter a fragment shader or the same mixing on a small image
 
 **Sleep achievements** are new: 7, 30, 100 and 365 good nights in a row on the own goal.
