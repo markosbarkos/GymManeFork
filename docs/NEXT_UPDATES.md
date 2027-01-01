@@ -6,6 +6,8 @@
 
 **The rule for everything** (the owner on 2026-12-31): the app is a guide next to the person's own training. It shows, the person decides. It never limits, never says that someone trains too much, and does not do things nobody needs. Simple, modern, short words. Text that does not help goes away.
 
+**For one person only** (the owner on 2027-01-01): everything is for the one person who uses the app. No training with a friend, no taking turns, nothing with others. Refused: "Train with a friend".
+
 Sorted from easy to hard. After each round the owner tests, then the easiest ones come next.
 
 **The owner's order (new on 2027-01-01, the same as at the top of the board).** How the app looks, moves and sounds comes first, everything else comes with it or after it.
@@ -312,12 +314,13 @@ An idea of the owner on 2027-01-01 for later, not decided. Somebody who has fini
 *Open: does a second workout on the same day count for the level?*
 
 ### 30. A much better course
-The owner said yes on 2027-01-01, **later, after the update of the look**. Everything they said about the course is kept in [`COURSE_FEEDBACK.md`](COURSE_FEEDBACK.md), add the later rounds there. In short: it starts too easy (gym, Hard, and still 7 wall push-ups in 3 minutes, "Too easy" answered 17 times in a row), the first month is the same five moves, dumbbells and the gym come in late, progress can stop at 15 reps, and the end of a workout shows nothing.
+The owner said yes on 2027-01-01, **later, after the update of the look, when every button, Settings and the profile have the new design**. Everything they said about the course is kept in [`COURSE_FEEDBACK.md`](COURSE_FEEDBACK.md), add the later rounds there. In short: it starts too easy (gym, Hard, and still 7 wall push-ups in 3 minutes, "Too easy" answered 17 times in a row), the first month is the same five moves, dumbbells and the gym come in late, progress can stop at 15 reps, and the end of a workout shows nothing.
 
 - one question in the setup: do you already train? The course starts at that level, and a person can start from a later step
 - "Too easy" jumps several steps, not one
 - different workouts take turns from week 2, with shoulders and arms in the first month
 - it uses the weights a person has from the first day
+- **pick your favourite muscles** (the owner likes it): the course gives a bit more of them
 - it never gets stuck: more reps, another exercise or more weight always follows
 - the end shows time, sets, and what got better
 - good for every age. Finished only when test people of all ages would keep using it: beginners, teens, people over 60, people of the gym
