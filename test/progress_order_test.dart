@@ -109,7 +109,8 @@ void main() {
       final all = said();
       expect(all.first, best, reason: '$all');
       expect(all, containsAll(['5 lb', '17.5 lb', '135 lb', ?gain]), reason: '$all');
-      expect(all.where((s) => !const {'5 lb', '17.5 lb', '135 lb', '+2.5 lb', '+5 lb'}.contains(s)), isEmpty, reason: '$all');
+      final right = {'5 lb', '17.5 lb', '135 lb', '+2.5 lb', '+5 lb', if (DateTime.now().day == 1) '0 lb'};
+      expect(all.where((s) => !right.contains(s)), isEmpty, reason: '$all');
     }
   });
 

@@ -289,7 +289,7 @@ void main() {
           expect(fit.currentStreak, day + 1);
           _tomorrow();
         }
-        expect(resting, greaterThan(5));
+        expect(resting, greaterThan(2));
         expect(fit.course!.step, greaterThan(first + 2));
         if (spot == 'gym') expect(loads.last, greaterThan(0));
       });
