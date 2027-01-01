@@ -250,10 +250,10 @@ The owner makes them himself (MP3 or WAV, the app gets WAV). Today there is only
   - level up (`level_up`): the owner's new one of 2027-01-01, one bright chord that rings out (1.2 s). The hiss between its notes is taken out. It strikes at the moment the ring of its pop-up closes, 0.62 s after the pop-up starts
   - achievement (`achievement`): with its message. Since 2027-01-01 the owner's enhanced version: same length (3.97 s), same start, same loudness, no clipping, its ending rings out
   - pop-up arrives (`popup`): with every other message. The owner's enhanced version since 2027-01-01, same length and loudness
-  - problem (`problem`): with a message about something that did not work, in place of the pop-up sound. The owner's second enhanced version since 2027-01-01, rebuilt from its five clean notes only, because the owner heard a hiss in it: no noise between the notes, a longer, even fade (1.5 s)
+  - problem (`problem`): with a message about something that did not work, in place of the pop-up sound. The owner's second enhanced version since 2027-01-01, rebuilt from its five clean notes only, because the owner heard a hiss in it: no noise between the notes, a longer, even fade (1.5 s). Its low note is turned down by 27 dB (the owner: annoying bass), the ding is as loud as before, so this sound measures -19.1 LUFS on purpose
   - **No sound into the bell:** it was tried in the demo and taken out again by the owner
 - **The list is complete; the owner may enhance more of them, not all need it.** Each one gets the same treatment as below. No sound for a button tap (the owner). **Maybe later, not needed now:** undo, time to train
-- **All equally loud** (only 3, 2, 1 is softer): -14.7 LUFS, measured with 0.3 s of silence before the sound (short sounds read too low without it), no peak above -1.3 dBTP, no clipping. Silence at the start is cut, the ending is never cut: it rings out
+- **All equally loud** (only 3, 2, 1 and problem are softer): -14.7 LUFS, measured with 0.3 s of silence before the sound (short sounds read too low without it), no peak above -1.3 dBTP, no clipping. Silence at the start is cut, the ending is never cut: it rings out
 - a sound that starts again fades its own older one out in 0.15 s
 - one switch for sounds, and they follow the silent mode of the phone, except the end of a break as it is today. The end of a break comes from the alarm of the phone (`lib/services/rest_alarm.dart`), the others may play directly
 
