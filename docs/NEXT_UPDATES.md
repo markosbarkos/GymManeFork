@@ -244,7 +244,7 @@ The owner makes them himself (MP3 or WAV, the app gets WAV). Today there is only
   - pop-up arrives (`popup`): with every other message
   - problem (`problem`): with a message about something that did not work, in place of the pop-up sound
   - **No sound into the bell:** it was tried in the demo and taken out again by the owner
-- **Still open:** a button tap, if it is needed at all, and **maybe later, not needed now:** undo, time to train
+- **The list is complete.** No sound for a button tap (the owner). **Maybe later, not needed now:** undo, time to train
 - **All equally loud** (only 3, 2, 1 is softer): -14.7 LUFS, measured with 0.3 s of silence before the sound (short sounds read too low without it), no peak above -1.3 dBTP, no clipping. Silence at the start is cut, the ending is never cut: it rings out
 - a sound that starts again fades its own older one out in 0.15 s
 - one switch for sounds, and they follow the silent mode of the phone, except the end of a break as it is today. The end of a break comes from the alarm of the phone (`lib/services/rest_alarm.dart`), the others may play directly
