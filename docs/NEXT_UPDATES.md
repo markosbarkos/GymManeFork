@@ -241,14 +241,14 @@ Approved as a demo on 2027-01-01. Now achievements are on the progress page, wit
 ### 26. New sounds
 The owner makes them himself (MP3 or WAV, the app gets WAV). Today there is only `assets/audio/rest_over.wav`.
 - **Finished, in the demo** (`docs/demo/sounds/`):
-  - set done (`set_done`), also for the last set. Only its first chord, faded out smoothly (0.47 s): the owner had the high note after it taken out on 2027-01-01. Its first hit is as loud as before. **A finished workout has no sound of its own** (the owner: it gets repetitive)
+  - set done (`set_done`), also for the last set. Only its first chord, which rings on in its own notes and fades out evenly (1.7 s, soft after 0.4 s; a first try that ended at 0.47 s was cut off too fast for the owner): the owner had the high note after it taken out on 2027-01-01. Its first hit is as loud as before. **A finished workout has no sound of its own** (the owner: it gets repetitive)
   - break starts (`break_start`): the bell twice, 0.2 s apart, 0.75 s after set done
   - 3, 2, 1 (`count`): one small wooden tick at each of the last three seconds, softer than the bell on purpose
   - break over (`break_over`): the same bell once
   - level up (`level_up`): starts together with the ring of the level, its message has no second sound when it arrives. **Reminder (the owner): its quality is low.** The file it was made from was recorded at only 22 kHz, all the others at 44 or 48 kHz, so its bright part is missing. An enhancer cannot bring back what is missing, a better export of the same sound would
   - achievement (`achievement`): with its message. Since 2027-01-01 the owner's enhanced version: same length (3.97 s), same start, same loudness, no clipping, its ending rings out
   - pop-up arrives (`popup`): with every other message
-  - problem (`problem`): with a message about something that did not work, in place of the pop-up sound. The owner's second enhanced version since 2027-01-01, same length and loudness
+  - problem (`problem`): with a message about something that did not work, in place of the pop-up sound. The owner's second enhanced version since 2027-01-01, with a longer, even fade (1.5 s), also in the part that a phone speaker can play
   - **No sound into the bell:** it was tried in the demo and taken out again by the owner
 - **The list is complete; the owner may enhance more of them, not all need it.** Each one gets the same treatment as below. No sound for a button tap (the owner). **Maybe later, not needed now:** undo, time to train
 - **All equally loud** (only 3, 2, 1 is softer): -14.7 LUFS, measured with 0.3 s of silence before the sound (short sounds read too low without it), no peak above -1.3 dBTP, no clipping. Silence at the start is cut, the ending is never cut: it rings out
