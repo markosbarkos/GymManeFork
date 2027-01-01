@@ -10,7 +10,7 @@ Approved by the owner on 2027-01-01: "I love this UI. Make this the standard, hi
 | [`source.html`](source.html) | the same, readable: colours, sizes, all spring values |
 | `check-motion.js`, `check-motion.py` | the animation checker: runs the pop-up in steps of 1/120 s, reads place, size, colour and opacity at each step, takes pictures and names every jump. `node check-motion.js now` (needs Playwright), then `python3 check-motion.py now` |
 | [`sounds/`](sounds/) | the owner's finished sounds as WAV, ready for the app |
-| [`awards/`](awards/) | the 38 drawings of the achievements, ready for the app ([all in one picture](awards.webp)) |
+| [`awards/`](awards/) | the 38 pictures of the achievements, ready for the app: 25 made by the owner, 13 from the app's own exercises ([all in one picture](awards.webp)) |
 | [`standard.webp`](standard.webp) | four pages of it |
 
 **How to use it**

@@ -252,14 +252,15 @@ The owner on 2027-01-01: more refreshing, more valuable, more exciting, and the 
 
 **Glass, not a lamp:** the light comes from the edges, the middle stays darker. Refused: a round glow in the middle ("mediocre"), flat bright filling, hard cuts in the edge.
 
-**What it shows:** always a white drawing at the right, made for exactly this achievement. Refused: growing bars, rows of dots, and one pose used for several. Colours: levels amber, workouts and skills green, sleep purple, time blue.
+**What it shows:** always a white drawing at the right, made for exactly this achievement. Refused: growing bars, rows of dots, one pose used for several, and a first set of 38 own drawings ("really, really bad": thick simple lines, stiff bodies, poor hands). Colours: levels amber, workouts and skills green, sleep purple, time blue.
 
-![All 38 drawings](demo/awards.webp)
+![All 38 pictures](demo/awards.webp)
 
-- **All 38 are finished**, ready for the app: `docs/demo/awards/`, named after the key of the achievement (`level50`, `work10`, `skillfull-planche`, `night7`, `time365`). White on transparent, up to 400 high. They are own drawings, not the ones of the exercises
-- each row tells a story. Levels: from the first steps on a mountain to the top of the world. Workouts: tying the shoe, then heavier and heavier, up to carrying the globe. Skills: the skill itself. Sleep: a sheep, a morning stretch, deep sleep, a bed on the moon. Time: a sprout that grows into a giant tree
-- **the same drawing everywhere:** in the pop-up (at most 152 x 104), on the tiles of the profile (at 42 % while it is not earned) and large when the tile is opened, there with the ring of the way so far
-- a strict judge looked at every one twice; the last repairs after that were only checked by eye
+- **All 38 are finished**, ready for the app: `docs/demo/awards/`, named after the key of the achievement (`level50`, `work10`, `skillfull-planche`, `night7`, `time365`). White on transparent, up to 912 x 624
+- **25 are the owner's own pictures** (made with ChatGPT after the figure of the app): all levels, workouts 10, 25, 50, 300, 750 and 1,000, all nights, the whole time with GymMane. Never redraw them. Fitted only: black taken away, outlines equally strong in the pop-up (about 1 point), the gaps between fingers kept open
+- **13 are the app's own exercise pictures**, because an exercise that has a picture needs no second one: the 10 skills, and curl, deadlift and overhead press for 100, 200 and 500 workouts. In the app they come straight from the drawing engine (`@still`)
+- each row tells a story. Levels: from the first steps on a mountain to the top of the world. Workouts: tying the shoe, then heavier and heavier, up to carrying the globe. Sleep: a sheep, a morning stretch, deep sleep, a bed on the moon. Time: a sprout that grows into a giant tree
+- **the same picture everywhere:** in the pop-up (at most 152 x 104), on the tiles of the profile (at 42 % while it is not earned) and large when the tile is opened, there with the ring of the way so far
 
 **Into the bell as its icon** (only achievements, the other messages keep their flight)
 - the sign of the pop-up (star, dumbbell, calendar, moon) is the **same sign all the way**: the card closes round it, then the card becomes the sign

@@ -22,6 +22,13 @@ screen shows. The body itself is never shown.
 movements. Every exercise in the catalogue names its movement in its `art:`
 field, so several exercises can share one.
 
+## Achievement pictures
+
+25 pictures of the achievements were made by the owner of this version with
+ChatGPT, after the figure of the exercise drawings. They are in
+`docs/demo/awards/` and not in the app yet. The other 13 are exercise drawings
+of the app.
+
 ## No-equipment exercises
 
 The home exercises without equipment were picked and described from the public
