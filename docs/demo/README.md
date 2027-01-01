@@ -15,5 +15,5 @@ Approved by the owner on 2027-01-01: "I love this UI. Make this the standard, hi
 - The rules made from it are in [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), section 1a. Where the two differ, the demo wins.
 - Take colours, sizes, icons and springs from `source.html`, do not guess them.
 - Fixes to the look go into the demo first. The owner looks at it, then the app follows.
-- The finished app is compared with the demo before it is handed over, page by page.
+- **The app has to be exactly the same as this demo** (the owner on 2027-01-01, about the version of commit `e7f93a7`). Before it is handed over, both are compared page by page, and the movements step by step with the checker.
 - The numbers and names in it are examples, nobody's real data.
