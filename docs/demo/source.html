@@ -627,13 +627,12 @@ const dot = (k, s = 23) => `<span class="dot" style="background:${k.c}2E;color:$
 const pops = window.__pops = [];
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, g) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * g))})`, CARD = [54, 61, 58];
 const blob = (c, s, X, Y) => {
-  const P = Math.PI, r0 = Math.min(s.w, s.h) / 2, r1 = Math.sqrt(Math.max(4, r0 * r0 + s.m)), grow = r1 - r0, w = s.w + grow * 2, h = s.h + grow * 2, long = 1 + s.e, thin = 1 / long;
+  const P = Math.PI, r0 = Math.min(s.w, s.h) / 2, r1 = Math.sqrt(Math.max(r0 < 4 ? r0 * r0 : 4, r0 * r0 + (r0 < 4 ? 0 : s.m))), grow = r1 - r0, w = s.w + grow * 2, h = s.h + grow * 2, long = 1 + s.e, thin = 1 / long;
   const rr = Math.min(r1, 34 * s.k + grow); const a = Math.atan2(Y - s.y, X - s.x), far0 = r1 + s.r + 9, d0 = Math.hypot(X - s.x, Y - s.y), lean = s.r ? 2.4 * clamp((far0 + 4 - d0) / 13, 0, 1) ** 2 : 0, r2 = s.r;
   X -= Math.cos(a) * Math.min(lean, d0); Y -= Math.sin(a) * Math.min(lean, d0);
   const ex = s.x + Math.cos(a) * Math.max(0, w / 2 - r1), ey = s.y, d = Math.hypot(X - ex, Y - ey), far = r1 + r2 + 9;
   const oval = (more) => { c.save(); c.translate(s.x, s.y); c.rotate(s.turn); c.scale(long, thin); c.rotate(-s.turn); c.beginPath(); c.roundRect(-w / 2 - more, -h / 2 - more, w + more * 2, h + more * 2, rr + more); c.restore(); c.fill(); };
-  c.clearRect(0, 0, 2000, 400); const bell = s.q > .8;
-  if (bell) { c.fillStyle = '#0A0A0A'; if (r2 > .2) { c.beginPath(); c.arc(X, Y, r2 + 2, 0, 2 * P); c.fill(); } if (s.ring > 0) { c.globalAlpha = s.ring; oval(2); c.globalAlpha = 1; } }
+  c.clearRect(0, 0, 2000, 400);
   const touch = clamp((r1 + r2 + 6 - d) / (r2 * 2 + 6), 0, 1), on = touch * touch * (3 - 2 * touch); if (d > 9) blob.dir = a; const ux = Math.cos(blob.dir || 0), uy = Math.sin(blob.dir || 0);
   let all = s.to;
   if (s.mixed && w < 110) { const p = r1 * (1 - on * 1.1), q2 = 4 * (on * 1.7 - 1); all = c.createLinearGradient(ex + ux * p, ey + uy * p, X + ux * q2, Y + uy * q2); all.addColorStop(0, s.to); all.addColorStop(1, s.dot); }
@@ -657,7 +656,7 @@ const blob = (c, s, X, Y) => {
   const p1 = at(ex, ey, A, r1), p2 = at(X, Y, C, r2), p3 = at(X, Y, D, r2), p4 = at(ex, ey, B, r1), m = Math.min(v * 2.4, Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) / (r1 + r2)) * Math.min(1, d * 2 / (r1 + r2));
   c.fillStyle = all; c.beginPath(); c.moveTo(...p1); c.bezierCurveTo(...at(...p1, A - P / 2, r1 * m), ...at(...p2, C + P / 2, r2 * m), ...p2); c.lineTo(...p3); c.bezierCurveTo(...at(...p3, D - P / 2, r2 * m), ...at(...p4, B + P / 2, r1 * m), ...p4); c.lineTo(ex, ey); c.closePath(); c.fill();
 };
-/* whatever flies over the bell cuts the same small gap into it as the dot does: what stands on the canvas, two points wider, in the colour of the page, lies under it. g is how wide */
+/* whatever flies over the bell cuts the same small gap into it as the dot does: what stands on the canvas, two points wider, in the colour of the page, lies under it. g is how wide. This is the only place that draws the gap of a pop-up: drawn twice it is too wide, and shrinks in view as the dot takes over */
 let gapArt = null; const gap = (g) => {
   if (g < .05) return; const [el, c] = gapArt = gapArt || canvas(48, 48), o = phone.getBoundingClientRect(), b = $('svg', bell).getBoundingClientRect(), x = b.left - o.left + b.width / 2 - 24, y = b.top - o.top + b.height / 2 - 24, d = sky.width / phone.clientWidth, sx = Math.round(x * d), sy = Math.round(y * d); if (!b.width || sx < 0) return;
   c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, 48, 48); const top = Math.max(0, -sy); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c.drawImage(sky, sx, sy + top, 48 * d, 48 * d - top, Math.cos(a) * g, top / d + Math.sin(a) * g, 48, 48 - top / d); }
@@ -683,7 +682,7 @@ const fieldOf = (id) => {
 const meltArt = make('<canvas></canvas>'), meltPen = meltArt.getContext('2d'); let meltD = new Float32Array(0), meltI = null;
 /* the dot that is there: what the outline of the newcomer has passed over is gone for good */
 class OldDot {
-  constructor(x, y, color) { const d = this.d = Math.min(3, devicePixelRatio || 1) * 2, c = this.c = make(`<canvas width="${14 * d}" height="${14 * d}"></canvas>`).getContext('2d'); this.x = x; this.y = y; c.scale(d, d); for (const [r, f] of [[6, '#0A0A0A'], [4, `rgb(${color})`]]) { c.fillStyle = f; c.beginPath(); c.arc(7, 7, r, 0, 2 * Math.PI); c.fill(); } c.globalCompositeOperation = 'destination-out'; }
+  constructor(x, y, color) { const d = this.d = Math.min(3, devicePixelRatio || 1) * 2, c = this.c = make(`<canvas width="${14 * d}" height="${14 * d}"></canvas>`).getContext('2d'); this.x = x; this.y = y; c.scale(d, d); for (const [r, f] of [[4, `rgb(${color})`]]) { c.fillStyle = f; c.beginPath(); c.arc(7, 7, r, 0, 2 * Math.PI); c.fill(); } c.globalCompositeOperation = 'destination-out'; }
   show(c, x, y, w, h, hole, ox, oy) { if (hole) { this.c.beginPath(); this.c.arc(ox - this.x + 7, oy - this.y + 7, hole, 0, 2 * Math.PI); this.c.fill(); } c.drawImage(this.c.canvas, this.x - 7, this.y - 7, 14, 14); this.c.drawImage(meltArt, x - this.x + 7, y - this.y + 7, w, h); }
 }
 /* the moon is a disc with a second disc in front of it, in parts of half its size: [x, y, radius]. It fills like a real one: the shadow slides away, and back in again */
@@ -764,7 +763,7 @@ class Melt {
     if (B.home && !this.ripe) { this.ripe = true; this.j.x = k.long * B.back / B.top * .65; const b = B.back * B.far; this.j.v = -b * .012; this.r.v = -b * .036; push.v -= b * .02; wake(bellBody); }
     if (sheet && B.home && !this.left && Math.abs(B.p) < .3 && Math.abs(B.g) < 12) { this.left = true; dotS.set(1); bellBody.draw(); this.pop.end.go(0); }
     const ball = R * k.ball, turn = this.t.x * u + k.spin * B.at ** 1.4, long = (B.home ? 0 : k.long * (rush > 1 ? 1.3 - .3 / rush : rush) * u * (1 - w * .35) - k.flat * pull * (1 - Math.min(1, rush))) + this.j.x;
-    melt(c, { icon: this.pop.k.i, to: f.to, x: px, y: py, w: s.w, h: s.h, u, v: w, R: R + (4.6 - R) * w, end: Math.max(2, (ball + (4 - ball) * w) * (1 + this.r.x)), turn, long, way: Math.atan2(B.ny, B.nx), ring: gently((w - .1) / .5), dot: w > .02 ? null : this.dot, body: edge < 1 ? s.body.match(/\d+/g).map(Number) : null, rim: edge < 1 ? s.rim.match(/\d+/g).map(Number) : null });
+    melt(c, { icon: this.pop.k.i, to: f.to, x: px, y: py, w: s.w, h: s.h, u, v: w, R: R + (4.6 - R) * w, end: Math.max(2, (ball + (4 - ball) * w) * (1 + this.r.x)), turn, long, way: Math.atan2(B.ny, B.nx), ring: 0, dot: w > .02 ? null : this.dot, body: edge < 1 ? s.body.match(/\d+/g).map(Number) : null, rim: edge < 1 ? s.rim.match(/\d+/g).map(Number) : null });
     this.sign(c, s, px, py, u);
   }
   /* the sign of the pop-up stays to be seen: it turns light while the card takes its colour, and grows until the card is as big as it is */
@@ -955,6 +954,7 @@ class Pop {
     this.o = new Spring(0, .22, 1); this.p = new Spring(1, .34, .6); this.a = new Spring(1, .3, 1); this.ds = new Spring(.35, .44, .42); this.q = new Spring(0, .62, .735); this.lead = new Spring(0, .26, 1); this.k2 = new Spring(1, .3, .9); this.ink = new Spring(0, .62, 1); this.veil = new Spring(1, .09, 1); this.sink = new Spring(1, .3, 1); this.end = new Spring(1, .3, 1); this.fade = new Spring(1, .3, 1); this.m = new Spring(0, .2, 1); this.wob = new Spring(0, .4, .24);
     this.b = body([this.y, this.x, this.w, this.h, this.o, this.p, this.a, this.ds, this.j, this.lead, this.q, this.k2, this.ink, this.sink, this.veil, this.fade, this.end, this.m, this.wob], () => this.draw());
     this.dot = $('.dot', this.el); this.tx = $('.tx', this.el); this.sm = $('.sm', this.el); this.more = $('.btns', this.el);
+    const room = W - 70 - (this.sm ? this.sm.offsetWidth + 28 : 28); $$('.tx b,.tx span', this.el).forEach((n) => { const all = n.textContent; for (let i = all.length - 1; n.offsetWidth > room && i > 4; i--) n.textContent = all.slice(0, i).trim() + '…'; });
     /* only as wide as what stands in it, in the middle. Pulled open it gets room for two keys */
     const F = this.fit = k.feat ? W : clamp(Math.ceil(70 + this.tx.offsetWidth + (this.sm ? 16 + this.sm.offsetWidth + 12 : 28)), 150, W), O = this.room2 = clamp(F, Math.min(W, 276), W); this.more.style.width = O - 24 + 'px'; this.more.style.left = (W + 60 - O) / 2 + 12 + 'px';
     let at;
@@ -997,14 +997,15 @@ class Pop {
       const d = dotEl.getBoundingClientRect();
       this.fly = { x: this.x.x, y: 12 + this.y.x + Math.min(68, this.h.x) / 2, tall: Math.max(0, this.h.x - 68), X: d.left + d.width / 2 - a.left - a.width / 2, Y: d.top + d.height / 2 - a.top, mid: phone.clientWidth / 2 };
       if (owner) owner.kill(); owner = this;
-      Object.assign(this.fly, { had: dotS.x > .5, w: this.w.x, h: Math.min(68, this.h.x), old: rgb(dotColor), to: rgb(this.k.c) });
+      /* small: nothing waits behind the bell. Then the dot keeps its colour, and the drop takes that colour as it goes in */
+      Object.assign(this.fly, { small: !this.k.bell, had: dotS.x > .5, w: this.w.x, h: Math.min(68, this.h.x), old: rgb(dotColor), to: rgb(this.k.c) });
       if (this.light) this.light.away(); this.face = this.photo(); if (this.light) this.el.style.scale = this.light.grow.x; this.veil.go(0); this.shade.style.cssText = `position:absolute;left:0;top:0;box-shadow:0 18px 46px #0009;will-change:transform;pointer-events:none`; this.size = ''; sky.before(this.shade); const fast = this.hurry; if (this.melt && !fast) this.q.feel(.78, .8); if (fast) { this.q.feel(.44, .74); this.k2.feel(.2, .9); this.veil.feel(.05, 1); }
       after(() => { if (owner !== this) return; if (!fast) this.lead.go(-.045); wake(this.b); }, 70); after(() => { if (owner !== this) return; this.lead.feel(fast ? .28 : .42, 1).go(1); wake(this.b); }, fast ? 35 : 190);
       this.b.end = () => this.kill();
     } else { if (this.light) this.light.quiet(); this.y.feel(this.hurry ? .36 : .62, 1).go(-142, Math.min(-90, v || -90)); this.p.feel(.5, 1).go(.95); if (this.h.x > 98 || this.light && this.light.more > 12) this.a.feel(.26, 1).go(0); this.b.end = () => this.kill(); arrived(this.k.key); if (this.seen) { const n = news.find((n) => K[n.k] && K[n.k].t === this.k.t); if (n) n.fresh = false; showDot(); } else showDot(true); }
     wake(this.b);
   }
-  kill() { if (!this.behind) arrived(this.k.key); if (this.fly && owner === this) { owner = null; this.shade.remove(); pen.clearRect(0, 0, 2000, 400); const any = news.some((n) => n.fresh && !n.air); if (!this.k.bell) { dotEl.style.transition = 'background .35s'; after(() => { dotEl.style.transition = ''; }, 400); dotS.set(1); } else dotS.set(any ? 1 : 0); bellBody.draw(); showDot(); } live.delete(this.b); this.el.remove(); const i = pops.indexOf(this); if (i >= 0) pops.splice(i, 1); }
+  kill() { if (!this.behind) arrived(this.k.key); if (this.fly && owner === this) { owner = null; this.shade.remove(); pen.clearRect(0, 0, 2000, 400); const any = news.some((n) => n.fresh && !n.air); if (!this.k.bell) { dotEl.style.transition = 'background .35s'; after(() => { dotEl.style.transition = ''; }, 400); dotS.set(this.fly.had ? 1 : 0); } else dotS.set(any ? 1 : 0); bellBody.draw(); showDot(); } live.delete(this.b); this.el.remove(); const i = pops.indexOf(this); if (i >= 0) pops.splice(i, 1); }
   photo() {
     const o = phone.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1), snap = (v) => Math.round(v * dpr) / dpr, a = this.glass.getBoundingClientRect(), box = this.w.x, off = (this.W + 60 - box) / 2, z = a.width / (this.W + 60);
     const open = clamp((this.h.x - 84) / 36, 0, 1); if (open > .01) { const all = $$('.btns button', this.el), g = all.map((b) => b.getBoundingClientRect()), full = g.at(-1).right - g[0].left; this.keys = { seen: open, top: (g[0].top - a.top) / z - 34, low: this.h.x - (g[0].bottom - a.top) / z, side: (g[0].left - a.left) / z - off, gap: all.length > 1 ? (g[1].left - g[0].right) / full : 0, all: all.map((b, i) => { const c = getComputedStyle(b); return { s: b.textContent, part: g[i].width / full, h: g[i].height / z, back: c.backgroundColor, ink: c.color, font: `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`, round: [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius].map(parseFloat) }; }) }; }
@@ -1015,17 +1016,19 @@ class Pop {
     });
   }
   glide() {
-    const f = this.fly; if (this.light) this.light.fold(f); if (f.tx) { f.X = f.X0 + f.tx.x; f.Y = f.Y0 + f.ty.x; } if (bell.closest('.page').hidden && !f.cut) { f.cut = true; this.ink.feel(.2, 1); this.end.feel(.3, 1).go(0); paintDot(this.k.c); dotS.set(1); bellBody.draw(); }
+    const f = this.fly; if (this.light) this.light.fold(f); if (f.tx) { f.X = f.X0 + f.tx.x; f.Y = f.Y0 + f.ty.x; } if (bell.closest('.page').hidden && !f.cut) { f.cut = true; this.ink.feel(.2, 1); this.end.feel(.3, 1).go(0); if (!f.small || !f.had) paintDot(this.k.c); dotS.set(1); bellBody.draw(); }
     if (app.style.transform && !f.cut) { const a = phone.getBoundingClientRect(), d = dotEl.getBoundingClientRect(); f.X = d.left + d.width / 2 - a.left - a.width / 2; f.Y = d.top + d.height / 2 - a.top; } this.q.to = this.lead.x; const q = this.q.x, S = (a, b) => { const c = clamp((q - a) / (b - a), 0, 1); return c * c * c * (c * (6 * c - 15) + 10); };
     this.k2.to = 1 + ((this.melt ? 24 : 8) / 44 - 1) * S(.1, 1); const fold = S(0, 1), back = Math.min(0, q) ** 2, k = this.k2.x * (this.light ? this.light.grow.x : 1), card = this.light ? this.light.tint(CARD, f.to) : CARD;
     const w0 = f.w + (44 - f.w) * fold + back * 3000, h0 = f.h + (44 - f.h) * fold - back * 1700 + 30 * fold * (1 - fold);
     const cx0 = f.x + (f.X - f.x) * .34, cy0 = Math.max(f.y, f.Y) + 14, n = 1 - q, way = (a, b, c) => n * n * a + 2 * n * q * b + q * q * c, run = (a, b, c) => 2 * (n * (b - a) + q * (c - b)) * this.q.v;
     const tall = f.tall * (1 - S(0, .56)) * k, cx = way(f.x, cx0, f.X), cy = way(f.y, cy0, f.Y) + tall / 2, vx = run(f.x, cx0, f.X), vy = run(f.y, cy0, f.Y), fast = Math.hypot(vx, vy), big = f.had ? 18 : 12;
     if (q > .8 && !f.near) { f.near = true; dotS.set(0); bellBody.draw(); }
-    if (q > .985 && !f.in) { f.in = true; arrived(this.k.key); f.turn = Math.atan2(vy, vx); this.m.feel(.56, .4).set(big); this.m.go(0); this.ink.go(1); this.sink.go(0); this.wob.v -= 3.1; pushTo = [vx / fast, vy / fast]; push.v += fast * .08; swing.v -= fast * .2; paintDot(this.k.c); wake(bellBody); buzz('Landing'); after(() => { if (owner !== this) return; dotS.set(1); bellBody.draw(); this.end.go(0); wake(this.b); }, this.melt ? 2100 : 1250); }
+    if (q > .985 && !f.in) { f.in = true; arrived(this.k.key); f.turn = Math.atan2(vy, vx); this.m.feel(.56, .4).set(big); this.m.go(0); this.ink.go(1); this.sink.go(0); this.wob.v -= 3.1; pushTo = [vx / fast, vy / fast]; push.v += fast * .08; swing.v -= fast * .2; if (!f.small || !f.had) paintDot(this.k.c); wake(bellBody); buzz('Landing'); after(() => { if (owner !== this) return; if (f.small && !f.had) this.end.feel(.34, 1); else dotS.set(1); bellBody.draw(); this.end.go(0); wake(this.b); }, this.melt ? 2100 : f.small && !f.had ? 260 : 1250); }
     const st = Math.min(.12, fast * .00016) * S(.45, .85), ink = clamp(this.ink.x, 0, 1);
-    const s = this.shape = { x: f.mid + cx, y: cy, w: w0 * k, h: h0 * k + tall, tall, keys: this.keys, keyed: 1 - S(0, .4), k, g: S(.0, .6), r: f.had && f.near ? 4 * clamp(this.sink.x, 0, 1) : 0, m: f.in ? Math.max(-6, this.m.x) : big * S(.8, .985), e: st + this.wob.x, ring: S(.85, 1), o: clamp(this.end.x, 0, 1), turn: f.in ? f.turn : Math.atan2(vy, vx), q, vx, vy, card: typeof card === "undefined" ? CARD : card,
-      body: mix(card, f.to, S(0, .5)), rim: mix(card, f.to, S(.08, .68)), even: q > .68, to: mix(f.to, f.to, 1), dot: mix(f.old, f.to, ink), mixed: f.had && ink < .995 && f.old.join() !== f.to.join(), text: 1 - S(0, .46), slide: (this.melt ? 6 : 34) * S(0, .6), icon: 1 - S(.12, .66), face: this.face, key: this.key, kind: this.k, light: this.light };
+    /* with nothing behind the bell the drop of a small message goes in and grows away to nothing: no dot for a moment */
+    const less = f.in && f.small && !f.had && !f.cut ? clamp(this.end.x, 0, 1) : 1;
+    const s = this.shape = { x: f.mid + cx, y: cy, w: w0 * k * less, h: (h0 * k + tall) * less, tall, keys: this.keys, keyed: 1 - S(0, .4), k, g: S(.0, .6), r: f.had && f.near ? 4 * clamp(this.sink.x, 0, 1) : 0, m: f.in ? Math.max(-6, this.m.x) : big * S(.8, .985), e: st + this.wob.x, ring: S(.85, 1), o: f.in && f.small && !f.had && !f.cut ? 1 : clamp(this.end.x, 0, 1), turn: f.in ? f.turn : Math.atan2(vy, vx), q, vx, vy, card: typeof card === "undefined" ? CARD : card,
+      body: mix(card, f.to, S(0, .5)), rim: mix(card, f.to, S(.08, .68)), even: q > .68, to: mix(f.to, f.had && f.small ? f.old : f.to, ink), dot: f.small ? mix(f.old, f.old, 1) : mix(f.old, f.to, ink), mixed: f.had && ink < .995 && f.old.join() !== f.to.join(), text: 1 - S(0, .46), slide: (this.melt ? 6 : 34) * S(0, .6), icon: 1 - S(.12, .66), face: this.face, key: this.key, kind: this.k, light: this.light };
     this.cast(s.x - s.w / 2, s.y - s.h / 2, s.w, s.h); this.shade.style.opacity = 1 - S(0, .5);
     this.el.style.opacity = clamp(this.veil.x, 0, 1); if (this.veil.x < .01) this.el.style.visibility = 'hidden';
     if (this.melt && this.melt.pull) this.melt.draw(pen, s, f); else blob(pen, s, f.mid + f.X, f.Y); gap(2 * clamp((150 - s.w) / 60, 0, 1)); sky.style.opacity = s.o; if (f.cut) { this.shade.style.opacity = 0; if (s.o < .01) { this.kill(); return; } }
@@ -1077,6 +1080,8 @@ const nightly = (i) => {
 };
 setTimeout(() => nightly(0), 1900);
 const say = (k, extra) => {
+  /* something that did not work stays behind the bell until it was seen. With bell: 0 it is only said once */
+  if (typeof k === 'object' && k.f === 'Problem' && k.bell !== 0) { const id = 'p:' + k.t; K[id] = { ...k, bell: 1, sw: 'bad' }; k = id; }
   if (k === 'sleep') { nightly(Math.max(0, NIGHT.indexOf(K.sleep))); return; }
   const n = { ...(typeof k === 'string' ? K[k] : k), ...extra };
   if (n.sw && !on[n.sw]) { $('#felt').textContent = 'Switched off in Settings'; return; }
@@ -1123,7 +1128,7 @@ class Sheet {
     this.born = performance.now(); this.from = document.activeElement; this.el.addEventListener('click', (e) => { if (performance.now() - this.born < 320) { e.stopPropagation(); e.preventDefault(); } }, true);
     this.fill(html, ready); this.H = this.el.offsetHeight + 14;
     this.y = new Spring(this.H, .48, .68); this.b = body([this.y], () => this.draw()); this.draw(); this.y.go(0); wake(this.b); buzz('Tap');
-    arrive($$('[data-in]', this.el), { wait: 90 }); this.el.focus({ preventScroll: true });
+    arrive($$('[data-in]', this.el).slice(0, 10), { wait: 90 }); this.el.focus({ preventScroll: true });
     let at; this.el.canMove = (dx, dy, on) => { const s = $('.body', this.el); return !(s && s.contains(on) && s.scrollHeight > s.clientHeight + 2 && (dy < 0 || s.scrollTop > 0)); };
     finger(this.el, {
       axis: 'y', can: (e) => !e.target.closest('.sw') || true, start: () => { at = this.y.x; },
@@ -1133,10 +1138,12 @@ class Sheet {
   }
   fill(html, ready) {
     this.el.innerHTML = `<div class="gr"></div>${html}`; const s = $('.body', this.el);
-    if (s) { s.style.maxHeight = phone.clientHeight - 190 + 'px'; const long = () => { const a = s.firstElementChild, z = s.lastElementChild; return a ? z.offsetTop + z.offsetHeight - a.offsetTop - s.clientHeight : 0; }, fade = () => { const more = long(), a = clamp(s.scrollTop, 0, 54), b = clamp(more - s.scrollTop, 0, 54); s.style.maskImage = s.style.webkitMaskImage = more > 4 ? `linear-gradient(transparent,#000 ${a}px,#000 calc(100% - ${b}px),transparent)` : ''; }; s.onscroll = fade; requestAnimationFrame(() => { s.style.touchAction = long() > 2 ? 'pan-y' : 'none'; fade(); }); setTimeout(() => { fade(); s.style.touchAction = long() > 2 ? 'pan-y' : 'none'; }, 900); }
+    if (s) { s.style.maxHeight = phone.clientHeight - 190 + 'px'; const long = () => { const a = s.firstElementChild, z = [...s.children].reverse().find((n) => n.offsetHeight); return a && z ? z.offsetTop + z.offsetHeight - a.offsetTop - s.clientHeight : 0; }, fade = () => { const more = long(), a = clamp(s.scrollTop, 0, 54), b = clamp(more - s.scrollTop, 0, 54); s.style.maskImage = s.style.webkitMaskImage = more > 4 ? `linear-gradient(transparent,#000 ${a}px,#000 calc(100% - ${b}px),transparent)` : ''; }; s.onscroll = fade; requestAnimationFrame(() => { s.style.touchAction = long() > 2 ? 'pan-y' : 'none'; fade(); }); setTimeout(() => { fade(); s.style.touchAction = long() > 2 ? 'pan-y' : 'none'; }, 900); }
     this.ready = ready; ready && ready(this.el, this);
+    /* what stands over and under the list keeps its room, also on a low phone */
+    if (s) s.style.maxHeight = Math.max(160, Math.min(phone.clientHeight - 190, phone.clientHeight - 44 - (this.el.offsetHeight - s.offsetHeight))) + 'px';
   }
-  turn(html, ready) { const was = this.el.offsetHeight; this.fill(html, ready); const now = this.el.offsetHeight; this.H = now + 14; this.y.x += now - was; this.y.go(0); wake(this.b); buzz('Tick'); arrive($$('[data-in]', this.el)); }
+  turn(html, ready) { const was = this.el.offsetHeight; this.fill(html, ready); const now = this.el.offsetHeight; this.H = now + 14; this.y.x += now - was; this.y.go(0); wake(this.b); buzz('Tick'); arrive($$('[data-in]', this.el).slice(0, 10)); }
   size(was) { const now = this.el.offsetHeight; this.H = now + 14; this.y.x += now - was; this.y.go(0); wake(this.b); }
   close(v, then) {
     if (this.gone) return; this.gone = true; sheet = null; clearInterval(this.clock); if (this.from && this.from.isConnected && this.from !== document.body) this.from.focus({ preventScroll: true });
@@ -1151,7 +1158,7 @@ class Sheet {
 }
 const open = (html, ready) => { if (sheet) sheet.close(); return sheet = new Sheet(html, ready); };
 dim.addEventListener('click', () => sheet && performance.now() - sheet.born > 380 && sheet.close());
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet) sheet.close(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet) { e.preventDefault(); sheet.close(); } });
 const head = (t, right = '') => `<div class="sh"><h2>${t}</h2>${right}</div>`;
 
 /* history */
@@ -1161,9 +1168,9 @@ const flip = (h) => { h.off = !h.off; (h.off ? h.undo : h.redo)(); };
 const word = (h) => `<span class="un">${ic(h.off ? 'redo' : 'undo', 18)}${h.off ? 'Redo' : 'Undo'}</span>`;
 const pair = (left, id, on, can = true) => `<div class="join pair"><button id="${id}"${can ? '' : ' disabled'}>${left}</button><button id="hist" aria-label="History" aria-pressed="${on}">${ic('hist', 22)}</button></div>`;
 const history = () => [head('History', pair('Undo last', 'last', true, past.some((h) => !h.off))) + `<div class="body">${['Today', 'Yesterday'].filter((d) => past.some((h) => h.day === d)).map((d) => `<div class="lab" data-in>${d}</div><div class="stack">${past.filter((h) => h.day === d).map((h) => `<div class="row${h.off ? ' off' : ''}" data-h="${h.id}" data-in>${dot(h)}<span><b>${h.t}</b><span>${h.l}</span></span><button class="sm" aria-label="${h.off ? 'Redo' : 'Undo'}: ${h.t}">${word(h)}</button></div>`).join('')}</div>`).join('')}</div>`, (el, s) => {
-  const show = (h) => { const r = $(`[data-h="${h.id}"]`, el), b = $('.sm', r); r.classList.toggle('off', h.off); b.innerHTML = word(h); b.setAttribute('aria-label', (h.off ? 'Redo: ' : 'Undo: ') + h.t); bump($('.dot', r), .55); bump($('.un svg', r), .5); $('#last', el).disabled = !past.some((x) => !x.off); buzz('Set done'); };
+  const show = (h) => { const r = $(`[data-h="${h.id}"]`, el); if (!r) return; const b = $('.sm', r); r.classList.toggle('off', h.off); b.innerHTML = word(h); b.setAttribute('aria-label', (h.off ? 'Redo: ' : 'Undo: ') + h.t); bump($('.dot', r), .55); bump($('.un svg', r), .5); $('#last', el).disabled = !past.some((x) => !x.off); buzz('Set done'); };
   past.forEach((h) => { const b = $(`[data-h="${h.id}"] .sm`, el); if (b) b.onclick = () => { flip(h); show(h); }; });
-  $('#last', el).onclick = () => { const h = past.find((x) => !x.off); if (h) { flip(h); show(h); const q = $('.body', el), g = $(`[data-h="${h.id}"]`, el).getBoundingClientRect(), a = q.getBoundingClientRect(); if (g.top < a.top || g.bottom > a.bottom) q.scrollBy({ top: g.top - a.top - 60, behavior: 'smooth' }); } };
+  $('#last', el).onclick = () => { const h = past.find((x) => !x.off); if (h) { flip(h); show(h); const at = $(`[data-h="${h.id}"]`, el); if (!at) return; const q = $('.body', el), g = at.getBoundingClientRect(), a = q.getBoundingClientRect(); if (g.top < a.top || g.bottom > a.bottom) q.scrollBy({ top: g.top - a.top - 60, behavior: 'smooth' }); } };
   $('#hist', el).onclick = () => s.turn(...inbox());
 }];
 
@@ -1176,7 +1183,7 @@ const openNews = (k) => {
     if (k === 'level') return openSub('course');
     if (k.startsWith('feat:')) return seeFeat(k.slice(5));
     if (k === 'sleep') { tab('health'); return sheet ? sheet.close(0, overall) : overall(); }
-    news = news.filter((n) => n.k !== k); showDot();
+    news = news.filter((n) => n.k !== k); showDot(); if (k.startsWith('p:')) return sheet && sheet.close();
     const done = () => k === 'bad' ? say('backup') : say({ i: 'camera', c: '#FFB04D', t: 'Reminder moved', l: 'It comes back tomorrow', f: 'Landing' });
     return sheet ? sheet.close(0, done) : done();
   };
@@ -1226,18 +1233,18 @@ const workout = (list, name = 'Full body') => {
         ticks[i] = !ticks[i]; r.setAttribute('aria-pressed', ticks[i]); z.go(ticks[i] ? 1 : 0, ticks[i] ? 8 : 0); wake(b); clearInterval(s.clock); clearTimeout(s.soon); $('#brk', el).textContent = '';
         if (!ticks[i]) { buzz('Tick'); return; }
         sound('set_done');
-        if (ticks.every(Boolean)) { buzz('Finish'); setTimeout(() => { if (sheet === s) sheet.close(0, () => { if (own) { extra++; ownDone(rows.map((x) => x[2])); skills(0); paintAll(); check(); say({ ...K.saved, l: `${rows.length} ${rows.length === 1 ? 'exercise' : 'exercises'}` }); return; } review(); }); }, 650); return; }
+        if (ticks.every(Boolean)) { buzz('Finish'); setTimeout(() => { if (sheet === s) sheet?.close(0, () => { if (own) { extra++; ownDone(rows.map((x) => x[2])); skills(0); paintAll(); check(); say({ ...K.saved, l: `${rows.length} ${rows.length === 1 ? 'exercise' : 'exercises'}` }); return; } review(); }); }, 650); return; }
         buzz('Set done'); s.soon = setTimeout(() => sound('break_start'), 750); let left = 5; const next = rows[ticks.indexOf(false)][0], tell = () => { const q = $('#brk', el); q.textContent = `Break ${left} s`; q.style.color = ''; bump(q, 1.14, .6); }; tell();
         s.clock = setInterval(() => { left--; if (left > 0) { tell(); if (left < 4) sound('count'); return; } clearInterval(s.clock); const q = $('#brk', el); q.textContent = `Next: ${next}`; q.style.color = '#3DDC84'; bump(q, 1.14, .6); buzz('Set done'); sound('break_over'); }, 1000);
       };
     });
   });
 };
-const review = () => { let said = false; const end = () => { if (said) return; said = true; clearPlan(); title('Done for today', 'Full body · 12 min'); oneDone() || say('saved'); }; open(head('How was it?') + `<div class="tiles join">${[['feather', 'Too easy', '#3DDC84'], ['done', 'Just right', '#FFFFFF'], ['flame', 'Too hard', '#FF9E6B']].map(([i, t, c]) => `<button data-in data-s=".94"><span style="color:${c}">${ic(i, 30)}</span>${t}</button>`).join('')}</div>`, (el, s) => { s.left = () => after(end, 200); $$('.tiles button', el).forEach((b) => { b.onclick = () => { buzz('Tap'); sheet.close(); }; }); }); };
+const review = () => { let said = false; const end = () => { if (said) return; said = true; clearPlan(); title('Done for today', 'Full body · 12 min'); oneDone() || say('saved'); }; open(head('How was it?') + `<div class="tiles join">${[['feather', 'Too easy', '#3DDC84'], ['done', 'Just right', '#FFFFFF'], ['flame', 'Too hard', '#FF9E6B']].map(([i, t, c]) => `<button data-in data-s=".94"><span style="color:${c}">${ic(i, 30)}</span>${t}</button>`).join('')}</div>`, (el, s) => { s.left = () => after(end, 200); $$('.tiles button', el).forEach((b) => { b.onclick = () => { buzz('Tap'); sheet?.close(); }; }); }); };
 const stack = (xs) => { const d = make('<div class="stack"></div>'); d.append(...xs); return d; };
 const pick = (rows, f) => (el) => $$('.row', el).forEach((r, i) => { r.onclick = () => f(rows[i], i); });
 
-const custom = () => open(head('Custom workouts') + `<div class="tiles join"><button data-in>${ic('plus', 30)}Create custom</button><button data-in>${ic('spark', 30)}Generate with AI</button></div>`, (el) => { const [a, b] = $$('.tiles button', el); a.onclick = () => sheet.close(0, () => tab('exercises')); b.onclick = () => sheet.close(0, () => say({ i: 'spark', c: '#B79CFF', t: 'Request copied', l: 'Paste it into your AI', f: 'Landing' })); });
+const custom = () => open(head('Custom workouts') + `<div class="tiles join"><button data-in>${ic('plus', 30)}Create custom</button><button data-in>${ic('spark', 30)}Generate with AI</button></div>`, (el) => { const [a, b] = $$('.tiles button', el); a.onclick = () => sheet?.close(0, () => tab('exercises')); b.onclick = () => sheet?.close(0, () => say({ i: 'spark', c: '#B79CFF', t: 'Request copied', l: 'Paste it into your AI', f: 'Landing' })); });
 const WK = [42, 55, 38, 61, 58, 72, 66, 80];
 const progress = () => open(head('Progress') + `<div class="lab">Minutes a week</div><div class="bars">${WK.map((m) => `<div><i style="height:${m * 1.9}px"></i>${m}</div>`).join('')}</div>`, (el) => $$('.bars i', el).forEach((b, i) => { const s = new Spring(0, .5, .5), w = body([s], () => { b.style.transform = `scaleY(${Math.max(0, s.x)})`; }); w.draw(); after(() => { s.go(1); wake(w); }, 140 + i * 45); }));
 const SET = [['On your phone', [['train', 'lift', '#3DDC84', 'Time to train'], ['rest', 'timer', '#6FB6FF', 'Break over'], ['photo', 'camera', '#FFB04D', 'Progress photo']]], ['Behind the bell', [['course', 'swap', '#3DDC84', 'Changes in your course'], ['sleep', 'moon', '#B79CFF', 'Sleep'], ['bad', 'bad', '#FF7B7B', 'Problems']]], ['In the app', [['small', 'done', '#3DDC84', 'Short messages'], ['snd', 'speaker', '#B79CFF', 'Sounds'], ['vib', 'phone', '#FFB04D', 'Vibrations']]]];
@@ -1370,11 +1377,14 @@ const arcs = $$('#ring .a').map((a, i) => { const s = new Spring(i < did ? 1 : 0
 const arcTo = (n, soft) => arcs.forEach((a, i) => { const q = i < n ? 1 : 0; if (a.s.to === q) return; q ? a.s.feel(.62, .6).go(1, soft ? 0 : 2) : a.s.feel(.5, 1).go(0); wake(a.b); });
 
 /* a number that rolls: the old one leaves at the top, the new one comes from below */
+/* a number that rolls. Changed quickly (a held plus, a pulled ruler) the one that has hardly come in takes the new text, and the old ones really leave: never a pile */
 const roller = (host, high, html) => {
-  let now; return (t, still) => {
-    t = String(t); if (t === now) return; now = t; const old = [...host.children], neu = make(`<b>${t}</b>`); html && html(neu, t); if (still || !old.length) { host.replaceChildren(neu); return; }
-    old.forEach((o) => { o.style.position = 'absolute'; if (o.rb) live.delete(o.rb); }); const from = old.map((o) => o.ry || 0), s = new Spring(0, .55, .64); neu.ry = high; neu.style.transform = `translateY(${high}px)`; host.append(neu);
-    const b = body([s], () => { old.forEach((o, i) => { o.ry = from[i] - s.x * high; o.style.transform = `translateY(${o.ry}px)`; }); neu.ry = (1 - s.x) * high; neu.style.transform = `translateY(${neu.ry}px)`; }, () => { old.forEach((o) => o.remove()); neu.style.transform = ''; }); neu.rb = b; s.go(1); wake(b);
+  let now, neu, b = null; const put = (e, y) => { e.ry = y; e.style.transform = `translateY(${y}px)`; };
+  return (t, still) => {
+    t = String(t); if (t === now) return; now = t; if (still || !neu) { if (b) live.delete(b); b = null; neu = make(`<b>${t}</b>`); html && html(neu, t); host.replaceChildren(neu); return; }
+    if (b && neu.ry > high * .5) { neu.innerHTML = t; html && html(neu, t); return; } if (b) live.delete(b);
+    const old = [...host.children].filter((o) => (o.ry || 0) > -high * .6 || o.remove()).map((o) => { o.style.position = 'absolute'; return [o, o.ry || 0]; }), n = neu = make(`<b>${t}</b>`), s = new Spring(0, .55, .64); html && html(n, t); put(n, high); host.append(n);
+    b = body([s], () => { old.forEach(([o, y]) => put(o, y - (y + high) * s.x)); put(n, (1 - s.x) * high); }, () => { old.forEach(([o]) => o.remove()); n.ry = 0; n.style.transform = ''; b = null; }); s.go(1); wake(b);
   };
 };
 const size = (t) => [60, 60, 60, 48, 48, 34, 30][t.length] || 28;
@@ -1423,17 +1433,17 @@ const TRAIN = [0, 2, 4, 7, 9, 11];
 const day = () => {
   const now = plan && plan.kind; open(head('Today') + '<div class="stack">' + [['easy', 'Go easy'], ['moved', 'Not today'], ['sick', 'I’m sick']].map(([k, t]) => `<button class="row pick1" data-in data-k="${k}" aria-pressed="${now === k}">${dot({ i: PLAN[k][0], c: PLAN[k][1] })}<span><b>${t}</b></span></button>`).join('') + '</div>', (el) => $$('.row', el).forEach((r) => { r.onclick = () => {
     const k = r.dataset.k; if (k === 'moved' && now !== k) return later(); const on = now !== k; $$('.row', el).forEach((x) => x.setAttribute('aria-pressed', on && x === r)); bump($('.dot', r), .6); buzz('Tap');
-    after(() => { if (sheet) sheet.close(0, () => { if (!on) { setPlan(null, 'Back to normal', 'Full body'); return; } k === 'easy' ? told('easy', 'Easy today', '', setPlan({ kind: 'easy' }, 'Easy today', 'Full body')) : told('sick', 'Course paused', '', setPlan({ kind: 'sick' }, 'Course paused', 'Full body')); }); }, 360);
+    after(() => { if (sheet) sheet?.close(0, () => { if (!on) { setPlan(null, 'Back to normal', 'Full body'); return; } k === 'easy' ? told('easy', 'Easy today', '', setPlan({ kind: 'easy' }, 'Easy today', 'Full body')) : told('sick', 'Course paused', '', setPlan({ kind: 'sick' }, 'Course paused', 'Full body')); }); }, 360);
   }; }));
 };
 /* another day: the workouts that are already planned stay where they are */
 const later = () => {
   let to = [1, 2, 3, 4, 5, 6].find((d) => !TRAIN.includes(d)); const undo = { f: null }, days = [0, 1, 2, 3, 4, 5, 6];
-  sheet.turn(head('Move it to') + `<div class="wkd" data-in><i>${ic('lift', 22)}</i>${days.map((d) => `<button data-s=".92" data-d="${d}" aria-label="${dayName(D + d)}${TRAIN.includes(d) && d ? ', already a workout' : ''}"><span>${dateOf(D + d).toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2)}</span><em>${TRAIN.includes(d) && d ? ic('lift', 20) : ''}</em></button>`).join('')}</div><div class="btns join" data-in><button class="big">Move it</button></div>`, (el) => {
+  sheet?.turn(head('Move it to') + `<div class="wkd" data-in><i>${ic('lift', 22)}</i>${days.map((d) => `<button data-s=".92" data-d="${d}" aria-label="${dayName(D + d)}${TRAIN.includes(d) && d ? ', already a workout' : ''}"><span>${dateOf(D + d).toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2)}</span><em>${TRAIN.includes(d) && d ? ic('lift', 20) : ''}</em></button>`).join('')}</div><div class="btns join" data-in><button class="big">Move it</button></div>`, (el) => {
     const w = $('.wkd', el), ball = $('i', w), cell = (d) => { const c = $(`[data-d="${d}"] em`, w); return c.getBoundingClientRect().left - w.getBoundingClientRect().left; }, x = new Spring(cell(0), .5, .62), b = body([x], () => { ball.style.transform = `translateX(${x.x}px)`; }); b.draw();
     const go = (d) => { to = d; x.go(cell(d)); wake(b); $('.big', el).textContent = `Move to ${dayName(D + d).replace('Tomorrow', 'tomorrow')}`; }; after(() => go(to), 380);
     $$('button[data-d]', w).forEach((c) => { const d = +c.dataset.d; if (TRAIN.includes(d)) { c.setAttribute('aria-disabled', true); return; } c.onclick = () => { buzz('Tick'); go(d); }; });
-    $('.big', el).onclick = () => sheet.close(0, () => { undo.f = setPlan({ kind: 'moved', to: D + to }, 'Workout moved', `To ${dayName(D + to)}`); told('moved', `Moved to ${dayName(D + to).replace('Tomorrow', 'tomorrow')}`, '', undo.f); });
+    $('.big', el).onclick = () => sheet?.close(0, () => { undo.f = setPlan({ kind: 'moved', to: D + to }, 'Workout moved', `To ${dayName(D + to)}`); told('moved', `Moved to ${dayName(D + to).replace('Tomorrow', 'tomorrow')}`, '', undo.f); });
   });
 };
 const better = () => { buzz('Set done'); const u = setPlan({ kind: 'easy', back: true }, 'Well again', 'Full body'); told('easy', 'Good to have you back', '', u); };
@@ -1531,13 +1541,13 @@ exBox.addEventListener('pointerdown', (e) => { const r = e.target.closest('.row'
 exBox.addEventListener('pointermove', (e) => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 9) noHold(); }); for (const q of ['pointerup', 'pointercancel', 'pointerleave']) exBox.addEventListener(q, noHold); exBox.addEventListener('contextmenu', (e) => e.preventDefault());
 exBox.addEventListener('click', (e) => {
   const r = e.target.closest('.row'); if (!r) return; if (exBox.dataset.held) { delete exBox.dataset.held; return; } if (picking) return toggle(r.dataset.x); const x = LIST.find((q) => q.id === r.dataset.x);
-  open(head(x.n) + `<img data-in src="img/${x.id}.webp" alt="" style="width:100%;height:210px;object-fit:contain"><div class="btns join" data-in><button class="big">Start with this</button></div>`, (el) => { $('.big', el).onclick = () => sheet.close(0, () => workout([[x.n, x.d, x.id]], x.n)); });
+  open(head(x.n) + `<img data-in src="img/${x.id}.webp" alt="" style="width:100%;height:210px;object-fit:contain"><div class="btns join" data-in><button class="big">Start with this</button></div>`, (el) => { $('.big', el).onclick = () => sheet?.close(0, () => workout([[x.n, x.d, x.id]], x.n)); });
 });
 $('#pno').onclick = endPick; $('#pgo').onclick = () => { if (!picked.size) return; const l = LIST.filter((x) => picked.has(x.id)).map((x) => [x.n, x.d, x.id]); endPick(); workout(l, 'Your pick'); };
 
 /* pages inside Home, and the bell that goes along everywhere */
 const pc = $('#p-course'), atHome = $('#p-home .top').lastElementChild;
-const carry = (id) => { const t = $(`#p-${id} .top`); id === 'home' ? t.insertBefore(bell, atHome) : t.append(bell); };
+const carry = (id) => { const t = $(`#p-${id} .top`); bell.style.translate = ''; id === 'home' ? t.insertBefore(bell, atHome) : t.append(bell); };
 const moveBell = (put) => {
   const o = owner && owner.fly && !owner.fly.cut ? owner : null; put(); if (!o) return; const f = o.fly, a = phone.getBoundingClientRect(), d = dotEl.getBoundingClientRect(), X = d.left + d.width / 2 - a.left - a.width / 2, Y = d.top + d.height / 2 - a.top;
   f.tx = new Spring(f.X - X, f.in ? .18 : .34, 1).go(0); f.ty = new Spring(f.Y - Y, f.in ? .18 : .34, 1).go(0); f.X0 = X; f.Y0 = Y; o.b.s.push(f.tx, f.ty); wake(o.b);
