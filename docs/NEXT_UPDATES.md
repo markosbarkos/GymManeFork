@@ -345,6 +345,7 @@ The owner on 2027-01-01: with agents, the same way as 1.2.0, but for every part 
 3. Then all of them go through the whole app together, and again, round after round, until nobody finds anything.
 4. Finished when it looks, moves and sounds exactly like the demo (`docs/demo/`) or better: compared page by page and frame by frame, without stutters, also on a slow phone. Every button really works, and the pages that are not in the demo match it too.
 5. **No old fault comes back** (the owner on 2027-01-01). The new look is built on top of the finished 1.2.0, never on an older state. What the app calculates and saves is not rewritten, only the pages change. Every test that came with a fix stays and must pass after each part. At the end test people use the whole app again, and every fault of `docs/QA_PEOPLE.md` is tried once more on the new pages.
+6. **The app decides, not the demo** (the owner on 2027-01-02): nothing of the real app gets lost because the demo does not show it. Before building, both are compared page by page, setting by setting. Only what the owner said to remove goes away.
 
 ### 32. The owner's picks from the ideas of the test people
 The owner on 2027-01-02, after the slides with ten ideas. **Yes, but not yet:** first comes their long report about the demo. Each one goes into the demo first.
