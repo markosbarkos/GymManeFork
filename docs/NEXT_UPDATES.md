@@ -27,14 +27,21 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 
 | When | Items |
 |---|---|
-| Now | 1 |
-| First, after 1.2.0: how it looks and feels | 24, 3, 2, 26, 27, 25, 14, 15, 8. Built and checked as in item 31 |
-| In the same version, along with it | 28, 11, 5, 4, 9, 7, 6 |
-| Later | **30 (a much better course, the owner said yes)**, 13, 10, 12, 16 to 20, 23, 29, and 22 at the end |
-| After the owner's report about the demo | **32, 33** (the owner said yes) |
-| Later, in the new app | 34 |
+| Now | the demo, until the owner says it is right. Link: https://claude.ai/artifact/Ay8jMtdExXGSzfyD4DTqJC (the newest version is always there) |
+| 1.2.1, in the demo already | 24, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 25, 26, 27, 32, 33 |
+| 1.2.1, still open | 28 (days that already have a workout can't be picked, and no better day is suggested when muscles are tired), the vibrations of 3 (only a real phone shows them), the calories of the everyday dishes in 32 |
+| Later, in this order | **30** (the owner said yes), 16, 18 and 19, 17, 20, 23 |
+| Maybe | 29, 34, more pop-up sounds (the owner makes them) |
+| Together with the owner | 35 |
+| At the very end | 22 |
 | On hold | 21 |
 | Only ideas | the section "Ideas from the long coach test" |
+
+**The owner's board has the same numbers** (made new on 2027-01-02, 15 short cards). The details of every number stay here.
+
+**Small questions for the owner:** pop-ups lie over the title of a page for a moment; the keys of the workout page change places between reps and seconds; names for the parts of the course or only levels (Claude's advice: only levels); the small muscle map of an exercise is red for the most now, too.
+
+**Refused or taken out by the owner, never suggest again:** import from other apps, Strava, everything of Wear OS, workout voice, AirPods heart rate, the NFC sticker, the glow at the end of a break, the Resting view with its times, light mode, widgets, accounts, ads, anything with other people.
 
 ## Now
 
@@ -173,6 +180,7 @@ Now: plain long lists; Workout voice, kg or lb, and sets or time are there twice
 The app writes down everything that happens: workouts with time and length, every pause and how long it was, skips, retries, extra rest; food, sleep, band, pain, and what the coach changed. A plain page to look through it, for developers. It stays on the phone. Items 17, 18 and 20 need it. Background work still never writes the app's data.
 
 ### 17. Every AI button brings your data along
+*The AI company can see the health data one pastes. Nothing leaves the phone before that. Name and birthday stay out, the age is enough.* In the demo the food buttons already send calories and protein of 30 days, last night's sleep, steps and the level. Still missing: single meals, the course, the rest of the band.
 The copied text holds as much as fits, for the last 30 days: where you stand (course, milestones, timeline), food and calories, everything from the band. Marked for the AI as side information, to use only if needed. Nothing leaves the phone until the person pastes it. Suggested by Claude: leave out name and birthday, the age is enough.
 
 ### 18. The coach shows what it changed
@@ -351,7 +359,7 @@ The owner said yes on 2027-01-01, **later, once the demo is in the app on every 
 The owner on 2027-01-01: with agents, the same way as 1.2.0, but for every part of the app.
 1. The app is split into parts: every page, every animation, pop-ups and bell, sounds, vibrations. Each part has its own agent.
 2. Each agent has its own judge and its own verifier.
-3. Then all of them go through the whole app together, and again, round after round, until nobody finds anything.
+3. Then all of them go through the whole app together. At most three rounds for each part, see [`plans/1.2.1-workflow.md`](plans/1.2.1-workflow.md).
 4. Finished when it looks, moves and sounds exactly like the demo (`docs/demo/`) or better: compared page by page and frame by frame, without stutters, also on a slow phone. Every button really works, and the pages that are not in the demo match it too.
 5. **No old fault comes back** (the owner on 2027-01-01). The new look is built on top of the finished 1.2.0, never on an older state. What the app calculates and saves is not rewritten, only the pages change. Every test that came with a fix stays and must pass after each part. At the end test people use the whole app again, and every fault of `docs/QA_PEOPLE.md` is tried once more on the new pages.
 6. **The app decides, not the demo** (the owner on 2027-01-02): nothing of the real app gets lost because the demo does not show it. Before building, both are compared page by page, setting by setting. Only what the owner said to remove goes away.
@@ -376,7 +384,7 @@ Both are the owner's own ideas of 2027-01-02, for after the report about the dem
 - **Endless mode:** as much as you can, at a proper pace, without an end. Stop whenever you are tired and pick why. It goes into the History, with the time, and the longest time is a record to beat.
 
 ### 34. Later
-- **Your plan and your course together on Home** (slide 5): the owner finds it worth thinking about, but it changes the look a lot.
+- **Your plan and your course together on Home** (slide 5): both stand on Home and the person picks. The owner finds it worth thinking about, but it changes the look a lot.
 - **A shopping list with the code scanner** (the owner's idea on 2027-01-02).
 
 ### 35. Weights: look at all of it again, together with the owner
