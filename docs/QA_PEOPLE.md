@@ -307,7 +307,15 @@ Before changing one of these four, read its code as a whole: a small patch in on
 - [ ] 6.3, Strength: the head shows the last weight, 'Best 92.5 kg' under it when that differs, and the real change since the first workout, up or down with its colour. I looked at one picture of it (dark).
 - [ ] Left over 4.2.1, copied runs: a run keeps the distance that belongs to its time, also when a run was left out or skipped, the order changed, or a measured distance was saved. When the plan was changed later and nothing fits, it gets no distance instead of a wrong one.
 - [ ] CHANGELOG.md and docs/FEATURE_REFERENCE.md (section 6 and the ready-made plans) say these rules.
-- The check of this repair is still running.
+- [ ] Found while checking: CRASH from the first repair (9c532d59): with a hold step on, a hold that had only ever been done in a light week made the workout fail to open ('Bad state: No element' in nextHoldSeconds). Repaired.
+- [ ] Found while checking: A quick workout without a plan in between pulled a plan down: a plank that had reached 70 s went back to 60 s, and with 'Add reps' push-ups written as 15 and grown to 16 became 13, pull-ups written as 15 became 7, under what the plan says. Repaired.
+- [ ] Found while checking: New from the first repair: after 15 pull-ups in a plan, a workout without a plan asked for 6 again, as if they had never been done, while the exercise sheet said 12. With a hold step the sheet said 70 s and the workout asked 30 s. Repaired.
+- [ ] Found while checking: Top set and pyramid: a second plan took over the reps of the first plan for good, not only the first time as reported (a plan with 6 written reps asked 3, one with 13 asked 9). Repaired.
+- [ ] Found while checking: With 'Add reps' or an open last set, a workout without a plan, or a plan with nearly the same reps, could take away a heavier weight this plan had reached itself (5 x 40 kg became 5 x 37.5, 9 x 65 became 11 x 52.5). Repaired.
+- [ ] Found while checking: 'Next time' said 13 reps while the workout asked 12, for moves without a weight that go by time. Repaired.
+- [ ] Found while checking: Assisted machine: a warm-up set got half the help (20 kg instead of 40), so it was harder than the real sets. Older fault. Repaired.
+- [ ] Found while checking: Two workouts on one day with the same time (both entered by hand, or both after midnight with a later day change): the older one counted as the last. Older fault. Repaired.
+- [ ] Found while checking: The line in Strength with more than 24 workouts ended at the highest of the last few weights, not at the last one. Repaired, seen only in the code.
 
 ### Search and steps of the course
 
