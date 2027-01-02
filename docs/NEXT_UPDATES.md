@@ -22,6 +22,8 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 | First, after 1.2.0: how it looks and feels | 24, 3, 2, 26, 27, 25, 14, 15, 8. Built and checked as in item 31 |
 | In the same version, along with it | 28, 11, 5, 4, 9, 7, 6 |
 | Later | **30 (a much better course, the owner said yes)**, 13, 10, 12, 16 to 20, 23, 29, and 22 at the end |
+| After the owner's report about the demo | **32, 33** (the owner said yes) |
+| Later, in the new app | 34 |
 | On hold | 21 |
 | Only ideas | the section "Ideas from the long coach test" |
 
@@ -343,6 +345,29 @@ The owner on 2027-01-01: with agents, the same way as 1.2.0, but for every part 
 3. Then all of them go through the whole app together, and again, round after round, until nobody finds anything.
 4. Finished when it looks, moves and sounds exactly like the demo (`docs/demo/`) or better: compared page by page and frame by frame, without stutters, also on a slow phone. Every button really works, and the pages that are not in the demo match it too.
 5. **No old fault comes back** (the owner on 2027-01-01). The new look is built on top of the finished 1.2.0, never on an older state. What the app calculates and saves is not rewritten, only the pages change. Every test that came with a fix stays and must pass after each part. At the end test people use the whole app again, and every fault of `docs/QA_PEOPLE.md` is tried once more on the new pages.
+
+### 32. The owner's picks from the ideas of the test people
+The owner on 2027-01-02, after the slides with ten ideas. **Yes, but not yet:** first comes their long report about the demo. Each one goes into the demo first.
+
+- **Start at your own level** (slide 1): in the introduction. New, Sometimes or Often, and the first workout fits.
+- **Favourite muscles** (2): the course gives them a bit more. Belongs to 30.
+- **How much time today** (4): 5, 10, 15 or 30 minutes. "You have to account for time to body workout: how much strength can we really get going within that much time?" So it does not just cut the list: it picks what gives the most strength in those minutes.
+- **Go easy on** knees, back, shoulders ... (6): "actually really good". The course swaps the hard moves.
+- **What got better** (7): one page that shows it.
+- **Welcome back** (9): lighter after a long break.
+- **Everyday food** (10): burrito, burger, pizza, and an own dish stays one line. Only as long as it stays simple.
+
+Not answered yet: "Beat last time" (3: last time's numbers on the set, pull the weight) and "Pick a plan in one look" (8). The smaller wishes: the owner is not sure.
+
+### 33. A timer for one exercise, and Endless mode
+Both are the owner's own ideas of 2027-01-02, for after the report about the demo.
+
+- **A timer for one exercise:** pick an exercise, for example Plank, and its own timer runs. It keeps the record of each exercise, so one can beat it. Belongs to "What got better" (32).
+- **Endless mode:** as much as you can, at a proper pace, without an end. Stop whenever you are tired and pick why. It goes into the History, with the time, and the longest time is a record to beat.
+
+### 34. Later
+- **Your plan and your course together on Home** (slide 5): the owner finds it worth thinking about, but it changes the look a lot.
+- **A shopping list with the code scanner** (the owner's idea on 2027-01-02).
 
 ## Ideas from the long coach test (by Claude, not asked for)
 
