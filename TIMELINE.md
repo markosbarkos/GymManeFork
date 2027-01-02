@@ -7,6 +7,14 @@ More detail: [`CHANGELOG.md`](CHANGELOG.md). Faults and how they were checked: [
 
 ---
 
+## 2027-01-02 · version 1.2.1 in work, no APK yet · Claude (QA audit)
+
+**Not released:** the number in the app is still 1.1.3+31.
+
+- **1.2.1 is the next big update:** the look of the demo, all repairs, and the features the owner said yes to. 1.2.0 gets no APK of its own.
+- **Every fault the test people found is in one list now,** with its repair: [`docs/QA_PEOPLE.md`](docs/QA_PEOPLE.md), 213 faults of six rounds and the four big repairs. It is the checklist for 1.2.1.
+- **The owner's long review of the demo** is being worked in, part by part. First result: a tap with a hand that moves a little was lost, now it counts.
+
 ## 2027-01-01 · version 1.2.0 in work, no APK yet · Claude (QA audit)
 
 **Not released:** the number in the app is still 1.1.3+31.
