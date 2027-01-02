@@ -32,6 +32,7 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 | 1.2.1, still open | 28 (days that already have a workout can't be picked, and no better day is suggested when muscles are tired), the vibrations of 3 (only a real phone shows them), the calories of the everyday dishes in 32 |
 | Later, in this order | **30** (the owner said yes), 16, 18 and 19, 17, 20, 23 |
 | Maybe | 29, 34, more pop-up sounds (the owner makes them) |
+| Future, only after a clear yes (the owner's second report, 2027-01-02) | a widget for the stopwatch of one exercise (the one exception to "no widgets"); a look at whether the band can give heart rate and stress right after a recovery session |
 | Together with the owner | 35 |
 | At the very end | 22 |
 | On hold | 21 |
