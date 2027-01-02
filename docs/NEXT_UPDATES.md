@@ -357,7 +357,7 @@ The owner on 2027-01-02, after the slides with ten ideas. **Yes, but not yet:** 
 - **Welcome back** (9): lighter after a long break.
 - **Everyday food** (10): burrito, burger, pizza, and an own dish stays one line. Only as long as it stays simple.
 
-Not answered yet: "Beat last time" (3: last time's numbers on the set, pull the weight) and "Pick a plan in one look" (8). The smaller wishes: the owner is not sure.
+**Taken out by the owner on 2027-01-02, do not suggest again:** "Beat last time" (3), "Pick a plan in one look" (8) and the smaller wishes of the test people, except the run without an end, which became Endless mode (33).
 
 ### 33. A timer for one exercise, and Endless mode
 Both are the owner's own ideas of 2027-01-02, for after the report about the demo.
