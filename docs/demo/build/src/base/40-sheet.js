@@ -3,8 +3,8 @@ let sheet = null; const dim = $('#dim');
 class Sheet {
   constructor(html, ready) {
     this.el = make('<div class="sheet" role="dialog" aria-modal="true" tabindex="-1"></div>'); $('#sheets').append(this.el);
-    this.born = performance.now(); this.from = document.activeElement; this.el.addEventListener('click', (e) => { if (performance.now() - this.born < 320) { e.stopPropagation(); e.preventDefault(); } }, true);
-    this.fill(html, ready); this.H = this.el.offsetHeight + 14;
+    this.born = performance.now(); this.from = document.activeElement; this.el.addEventListener('click', (e) => { if (this.gone || (performance.now() - this.born < 320 && !this.again1)) { e.stopPropagation(); e.preventDefault(); } }, true);
+    this.trail = []; this.fill(html, ready); this.H = this.el.offsetHeight + 14;
     this.y = new Spring(this.H, .48, .68); this.b = body([this.y], () => this.draw()); this.draw(); this.y.go(0); wake(this.b); buzz('Tap');
     arrive($$('[data-in]', this.el).slice(0, 10), { wait: 90 }); this.el.focus({ preventScroll: true });
     let at; this.el.canMove = (dx, dy, on) => { const s = $('.body', this.el); return !(s && s.contains(on) && s.scrollHeight > s.clientHeight + 2 && (dy < 0 || s.scrollTop > 0)); };
@@ -15,13 +15,15 @@ class Sheet {
     });
   }
   fill(html, ready) {
-    this.el.innerHTML = `<div class="gr"></div>${html}`; const s = $('.body', this.el);
+    this.html = html; this.el.innerHTML = `<div class="gr"></div>${html}`; const s = $('.body', this.el);
     if (s) { s.style.maxHeight = phone.clientHeight - 190 + 'px'; const long = () => { const a = s.firstElementChild, z = [...s.children].reverse().find((n) => n.offsetHeight); return a && z ? z.offsetTop + z.offsetHeight - a.offsetTop - s.clientHeight : 0; }, fade = () => { const more = long(), a = clamp(s.scrollTop, 0, 54), b = clamp(more - s.scrollTop, 0, 54); s.style.maskImage = s.style.webkitMaskImage = more > 4 ? `linear-gradient(transparent,#000 ${a}px,#000 calc(100% - ${b}px),transparent)` : ''; }; s.onscroll = fade; requestAnimationFrame(() => { s.style.touchAction = long() > 2 ? 'pan-y' : 'none'; fade(); }); setTimeout(() => { fade(); s.style.touchAction = long() > 2 ? 'pan-y' : 'none'; }, 900); }
     this.ready = ready; ready && ready(this.el, this);
     /* what stands over and under the list keeps its room, also on a low phone */
     if (s) s.style.maxHeight = Math.max(160, Math.min(phone.clientHeight - 190, phone.clientHeight - 44 - (this.el.offsetHeight - s.offsetHeight))) + 'px';
   }
-  turn(html, ready) { const was = this.el.offsetHeight; this.fill(html, ready); const now = this.el.offsetHeight; this.H = now + 14; this.y.x += now - was; this.y.go(0); wake(this.b); buzz('Tick'); arrive($$('[data-in]', this.el).slice(0, 10)); }
+  /* it becomes the next sheet. What it was before stays in trail, for the Back key of the phone: the same sheet again, or the one before, adds nothing */
+  turn(html, ready, back) { const t = this.trail; if (!back) { if (t.length && html === t.at(-1)[0]) t.pop(); else if (html !== this.html) t.push([this.html, this.ready]); } this.born = performance.now(); const was = this.el.offsetHeight; this.fill(html, ready); const now = this.el.offsetHeight; this.H = now + 14; this.y.x += now - was; this.y.go(0); wake(this.b); buzz('Tick'); arrive($$('[data-in]', this.el).slice(0, 10)); }
+  stepBack() { if (this.busy || !this.trail.length) return false; this.turn(...this.trail.pop(), true); return true; }
   size(was) { const now = this.el.offsetHeight; this.H = now + 14; this.y.x += now - was; this.y.go(0); wake(this.b); }
   close(v, then) {
     if (this.gone) return; this.gone = true; sheet = null; clearInterval(this.clock); if (this.from && this.from.isConnected && this.from !== document.body) this.from.focus({ preventScroll: true });

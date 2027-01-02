@@ -34,6 +34,6 @@ let wins = 880; /* when the number has rolled */
 const check = () => { const now = ALL.filter((a) => !isDone(a) && a.of && a.have() >= a.of); now.forEach((a, i) => { a.d = D; const k = 'feat:' + a.key; K[k] = { i: a.i, c: a.c, t: a.time ? `${a.t} with GymMane` : a.t, l: 'New achievement', feat: 1, a, f: 'Landing', bell: 1, sw: 'course' }; after(() => say(k), wins + i * 1500); }); if (now.length) paintFeats(); return now.length; };
 /* a skill counts when its level is finished, not before */
 const ownDays = {}, ownDone = (ids) => ids.forEach((id) => { (ownDays[id] = ownDays[id] || new Set()).add(D); });
-const skills = (old) => SKILL.filter((a) => { if (!isDone(a) && (old && a.at === old || ownDays[a.m] && ownDays[a.m].size > 1)) { a.d = D; const k = 'feat:' + a.key; K[k] = { i: a.i, c: a.c, t: a.t, l: 'New achievement', feat: 1, a, f: 'Landing', bell: 1, sw: 'course' }; after(() => say(k), wins); return true; } return false; }).length;
+const skills = (old) => SKILL.filter((a) => { if (!isDone(a) && (old && a.at === old && atLevel(old).all.some((m) => m.id === a.m) || ownDays[a.m] && ownDays[a.m].size > 1)) { a.d = D; const k = 'feat:' + a.key; K[k] = { i: a.i, c: a.c, t: a.t, l: 'New achievement', feat: 1, a, f: 'Landing', bell: 1, sw: 'course' }; after(() => say(k), wins); return true; } return false; }).length;
 const paintAll = () => { paintLines(); paintFeats(); };
 

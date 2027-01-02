@@ -1,11 +1,11 @@
-/* a new level: no pop-up. The dot of the bell opens into a ring of four parts with the number in it, where the bell is. It runs full without a sound, and the moment it closes the chord strikes and the number rolls over. Then it opens into its four parts again and the green runs out of them: this level is still to be done. At last a rubber band snaps it back, and it is the green dot.
+/* a new level: no pop-up. The dot of the bell opens into a ring of as many parts as the level had workouts, with the number in it, where the bell is. It runs full without a sound, and the moment it closes the chord strikes and the number rolls over. Then it opens into the parts of the new level and the green runs out of them: this level is still to be done. At last a rubber band snaps it back, and it is the green dot.
    o is the way from the dot (0) to the ring (1): place, size, hole and bell hang on it alone */
 const CLIMB = { out: .03, go: .17, hit: .52, cut: 1.24, empty: 1.32, grey: 1.68, shut: 2.02, end: 3.2, big: 17 };
 class Climb {
   constructor(n, was) {
     this.n = n; this.to = rgb(n.c); this.old = was ? was.ink : dotS.x > .5 ? rgb(dotColor) : null; this.num = [big(n.lv - 1), big(n.lv)]; this.size = Math.min(14.5, 33 / this.num[1].length); owner = this; dotS.set(0); bellBody.draw(); sky.style.opacity = 1; this.parts = 0;
     this.clock = clockOf(CLIMB.end); this.s = new Spring(this.old ? 1 : 0, .24, .7); this.o = new Spring(was ? was.o.x : 0, .4, .6); this.c = new Spring(0, .22, 1); this.join = new Spring(1, .22, .9); this.roll = new Spring(0, .38, .62); this.beat = new Spring(1, .34, .36); this.tone = new Spring(0, .3, 1); this.j = new Spring(0, .3, .26); this.r = new Spring(0, .3, .3); this.o.e = .0006;
-    this.b = body([this.clock, this.s, this.o, this.c, this.join, this.roll, this.beat, this.tone, this.j, this.r], () => this.draw(), () => this.kill()); this.s.go(1); wake(this.b); sound('popup', .42, .902); this.bell = setTimeout(() => { if (!this.gone && !this.quick) sound('level_up'); }, CLIMB.hit * 1000);
+    this.b = body([this.clock, this.s, this.o, this.c, this.join, this.roll, this.beat, this.tone, this.j, this.r], () => this.draw(), () => this.kill()); this.s.go(1); wake(this.b); this.bell = setTimeout(() => { if (!this.gone && !this.quick) sound('level_up'); }, CLIMB.hit * 1000);
   }
   /* how full the ring is: it gathers speed and is full exactly at the chord */
   get full() { return clamp((this.clock.x - CLIMB.go) / (CLIMB.hit - CLIMB.go), 0, 1) ** 1.3; }
@@ -15,7 +15,7 @@ class Climb {
   get glint() { return this.quick ? 0 : clamp((this.clock.x - CLIMB.hit) / .56, 0, 1); }
   draw() {
     if (this.gone) return; if (sheet && this.o.x <= 0 || bell.closest('.page').hidden || !$('#lock').hidden) { this.kill(); return; } if (sheet && !this.quick) { this.quick = this.met = this.cut = this.shut = this.up = true; this.o.feel(.3, .7).go(0); this.join.go(1); this.tone.go(1); }
-    const T = this.clock.x, at = (t, k, f) => { if (T >= t && !this[k]) { this[k] = true; f(); } }, parts = Math.min(3, Math.floor(this.full * 4));
+    const T = this.clock.x, at = (t, k, f) => { if (T >= t && !this[k]) { this[k] = true; f(); } }, N = Math.max(1, need(T < CLIMB.cut ? this.n.lv - 1 : this.n.lv)), parts = Math.min(N - 1, Math.floor(this.full * N));
     at(CLIMB.out, 'up', () => { this.o.go(1, 3); this.c.go(1); this.join.go(0); push.v += 20; pushTo = [-.5, .6]; wake(bellBody); buzz('Tap'); });
     if (parts > this.parts && !this.quick) { this.parts = parts; this.beat.v += .6; buzz('Tick'); }
     at(CLIMB.hit, 'met', () => { this.roll.go(1); this.join.feel(.16, 1).go(1); this.beat.v += 3.4; buzz('Finish'); }); at(CLIMB.cut, 'cut', () => { this.join.feel(.24, .8).go(0); buzz('Tick'); });
@@ -32,10 +32,10 @@ class Climb {
     const near1 = 1 - clamp((v - .12) / .3, 0, 1); if (near1 > .01) { c.globalAlpha = near1; c.fillStyle = '#0A0A0A'; c.beginPath(); c.arc(0, 0, out + 2, 0, 2 * P); c.fill(); c.globalAlpha = 1; }
     if (hole < .3) { c.fillStyle = paint; c.beginPath(); c.arc(0, 0, out, 0, 2 * P); c.fill(); }
     else {
-      const m = out - line / 2, g = .15 * (1 - clamp(this.join.x, 0, 1)) * clamp((hole - 3) / 8, 0, 1), f = this.full * 4, left = this.rest, whole = P / 2 - 2 * g, arc = (i, a0, b0, q) => { c.strokeStyle = q; const z = -P / 2 + i * P / 2 + g; c.beginPath(); c.arc(0, 0, m, z + whole * a0, z + whole * b0); c.stroke(); }, round1 = (q) => { c.strokeStyle = q; c.beginPath(); c.arc(0, 0, m, 0, 2 * P); c.stroke(); }; c.lineWidth = line; c.lineCap = 'round';
-      if (this.quick || f <= 0 || left < .01) { if (g < .004) round1(paint); else for (let i = 0; i < 4; i++) arc(i, 0, 1, paint); }
-      else if (f >= 4 && left > .999 && g < .004) round1(green);
-      else { for (let i = 0; i < 4; i++) arc(i, 0, 1, paint); c.save(); if (left < .999) c.globalAlpha = clamp(left * 7, 0, 1); for (let i = 0; i < 4; i++) { const q = clamp(f - i, 0, 1); if (q > .01) left < .999 ? arc(i, 1 - left, 1, green) : arc(i, 0, q, green); } c.restore(); }
+      const m = out - line / 2, g = .15 * (1 - clamp(this.join.x, 0, 1)) * clamp((hole - 3) / 8, 0, 1), f = this.full * N, left = this.rest, part = 2 * P / N, whole = part - 2 * g, arc = (i, a0, b0, q) => { c.strokeStyle = q; const z = -P / 2 + i * part + g; c.beginPath(); c.arc(0, 0, m, z + whole * a0, z + whole * b0); c.stroke(); }, round1 = (q) => { c.strokeStyle = q; c.beginPath(); c.arc(0, 0, m, 0, 2 * P); c.stroke(); }; c.lineWidth = line; c.lineCap = 'round';
+      if (this.quick || f <= 0 || left < .01) { if (g < .004) round1(paint); else for (let i = 0; i < N; i++) arc(i, 0, 1, paint); }
+      else if (f >= N && left > .999 && g < .004) round1(green);
+      else { for (let i = 0; i < N; i++) arc(i, 0, 1, paint); c.save(); if (left < .999) c.globalAlpha = clamp(left * 7, 0, 1); for (let i = 0; i < N; i++) { const q = clamp(f - i, 0, 1); if (q > .01) left < .999 ? arc(i, 1 - left, 1, green) : arc(i, 0, q, green); } c.restore(); }
       const z = this.glint; if (z > 0 && z < 1) {
         const A = Math.sin(P * z) ** .5, w = rgb(this.n.c), g1 = c.createConicGradient(-P / 2 + 2 * P * (z * 1.16 - .16), 0, 0); for (const [q, r1, al] of [[0, w, 0], [.07, w, .5], [.13, [200, 255, 224], .9], [.16, [255, 255, 255], 1], [.19, [200, 255, 224], .9], [.25, w, .4], [.32, w, 0], [1, w, 0]]) g1.addColorStop(q, `rgba(${r1.join()},${al})`); c.strokeStyle = g1; c.globalAlpha = A; c.beginPath(); c.arc(0, 0, m, 0, 2 * P); c.stroke(); for (let i = 1; i <= 5; i++) { c.globalAlpha = A * .13 * (1 - i / 7); c.lineWidth = line + i * 2.2; c.beginPath(); c.arc(0, 0, m, 0, 2 * P); c.stroke(); } c.globalAlpha = 1; c.lineWidth = line;
       }

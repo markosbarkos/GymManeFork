@@ -1,7 +1,7 @@
 /* the weight: where it is, where it goes, and every weigh-in */
 const RNG = ['30D', '90D', '1Y', 'All'], DAYS = [30, 90, 365, 1e4]; let rng = 1;
 const inRng = (i = rng) => KG.filter((k) => k.d > D - DAYS[i]);
-const trendW = () => go('trend', { kind: 'weight', id: 'weight', name: 'Bodyweight', unit: me.unit, c: B1, goal: me.goalW || 0, xs: KG.slice().reverse().map((k) => ({ d: k.d, v: k.v })) });
+const trendW = () => go('trend', { kind: 'weight', id: 'weight', name: 'Bodyweight', unit: me.unit, c: B1, goal: me.goalW || 0, /* the same span, and the same pace as on this page */ rg: rng, pace: (pace() || {}).lb, xs: KG.slice().reverse().map((k) => ({ d: k.d, v: k.v })) });
 /* averages of whole weeks (Monday to Sunday), months, or years. Newest last */
 const averages = (i = rng) => {
   const how = i < 2 ? 'Week' : i === 2 || KG.at(-1).d > D - 730 ? 'Month' : 'Year', mon = (d) => d - (dateOf(d).getDay() + 6) % 7, o = new Map();

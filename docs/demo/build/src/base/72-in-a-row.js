@@ -1,12 +1,12 @@
 /* days in a row: one entry for each day, a later one takes the place of the earlier one */
 const AMB = '#FFB04D', VIO = '#B79CFF', ORA = '#FF9E6B', GRN = '#3DDC84', BLU = '#6FB6FF';
-let sleepGoal = 480; const SLACK = 15, KCAL = 2400, ROOM = .1;
+let sleepGoal = 480, hoursDec = true; const SLACK = 15, KCAL = 2400, ROOM = .1;
 const nights = new Map([372, 436, 501, 477, 485, 511, 468].map((v, i) => [i - 6, { v, g: 480 }])), meals = new Map([1720, 2950, 2280, 2510, 2390].map((v, i) => [i - 5, { v, g: KCAL }]));
 const LINES = {
   sleep: { k: 'sleep', i: 'moon', c: VIO, xs: nights, ok: (x) => x.v >= x.g - SLACK, t: () => `Sleep goal, ${hrs(sleepGoal)}`, one: 'night' },
   food: { k: 'food', i: 'food', c: ORA, xs: meals, ok: (x) => Math.abs(x.v - x.g) <= x.g * ROOM, t: () => 'Close to your calories', one: 'day' },
 };
-const hm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, hrs = (m) => `${Math.floor(m / 60)}${m % 60 ? '½' : ''} h`;
+const hm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, hrs = (m) => (!hoursDec ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${+(m / 60).toFixed(2)} hours`);
 /* today does not break a row while the day is still open */
 const run = (l) => { const t = l.xs.get(D); let d = D, n = 0; if (!t || l.k === 'food' && !l.ok(t)) d--; while (l.xs.has(d) && l.ok(l.xs.get(d))) { n++; d--; } return n; };
 const lineHtml = (l) => `<button class="fe" data-line="${l.k}" data-s=".98" style="--c:${l.c}"><span class="row">${dot(l)}<span><b></b><span></span></span></span><span class="wk">${'<i></i>'.repeat(7)}</span></button>`;

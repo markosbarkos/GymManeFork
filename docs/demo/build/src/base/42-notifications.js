@@ -6,9 +6,9 @@ const openNews = (k) => {
     if (k === 'course') return turnOr(change);
     if (k === 'level') return openSub('course');
     if (k.startsWith('feat:')) return seeFeat(k.slice(5));
-    if (k === 'sleep') { tab('health'); return sheet ? sheet?.close(0, overall) : overall(); }
+    if (k === 'sleep') { tab('health'); return sheet ? sheet?.close(0, DO.overall) : DO.overall(); }
     news = news.filter((n) => n.k !== k); showDot(); if (k.startsWith('p:')) return sheet && sheet?.close();
-    const done = () => k === 'bad' ? say('backup') : say({ i: 'camera', c: '#FFB04D', t: 'Reminder moved', l: 'It comes back tomorrow', f: 'Landing' });
+    const done = () => k === 'bad' ? say('backup') : (go('timeline'), go('pose'));
     return sheet ? sheet?.close(0, done) : done();
   };
   const n = news.find((x) => x.k === k); if (n) n.fresh = false; show(); showDot();

@@ -15,6 +15,6 @@ const lockUp = () => {
   }, 500 + i * 900));
 };
 
-const none = () => {}; note('heart', '#FF7B7B', 'Rest day moved', 'From Wednesday to Thursday', none, none, 'Yesterday'); note('lift', '#3DDC84', 'Reps changed', 'Incline row, 9 to 8', none, none, 'Yesterday'); note('swap', '#3DDC84', 'New exercise', 'Bulgarian split squat, not Split squat', none, none);
+const none = () => {}; note('heart', '#FF7B7B', 'Rest day moved', 'From Wednesday to Thursday', none, none, 'Yesterday'); note('lift', '#3DDC84', 'Reps changed', 'Incline row, 9 to 8', none, none, 'Yesterday'); note('swap', '#3DDC84', 'New exercise', 'Split squat is now Bulgarian split squat', none, none);
 
 /* sending */

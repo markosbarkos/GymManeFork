@@ -97,3 +97,29 @@ Alex (`me`): 28, 5′10″, 176 lb, goal 170 lb. Trains since 8 months, course l
 - `window.__stage(host).play().show(id, 0)` moves the drawing of every exercise (workout-a). Use it on big drawings, `pic` and still pictures in lists.
 - **Dark only** (the owner, newest word, counts more than the map): there is no light look any more. No choice Dark or Light, no light theme, nothing about it in search or help.
 - Nothing of docs about widgets, accounts, ads. Nothing with other people.
+
+## The owner's review of 2027-01-02 (newest word: where it differs from anything above, the review wins)
+The whole text: `/opt/sdk/run5/report/REPORT.txt`. What holds for every page:
+1. **Everybody must see what a control does before they tap it.** Its name says the thing, what is on now is always visible, and what a tap will do is never the only thing written there.
+2. **One short line of explanation is wanted now** where a setting would otherwise be guessed: directly under the setting, one line, two at most, everyday words. Still no paragraphs, no tips, nothing that only repeats the title.
+3. **Questioned is not removed.** "Explain", "clarify", "review": make it understandable. Take something out only where the review says remove.
+4. Few colons in the words of the app. Write "Rest between sets, 30 seconds" and not "Rest: 30 s".
+5. Buttons rather square with round corners (as the kit draws them); rounder only where it fits. The check mark on schedule, place and equipment pages stands beside the word "Apply".
+6. Every tap answers in view. When the change happens outside of what one sees, bring it into view.
+7. Edges: nothing looks cut, also at rest and not only while it is pressed. Everything that scrolls sideways can be scrolled to its very end.
+8. What the real app does is the truth. Look it up (`docs/FEATURE_REFERENCE.md` and `lib/` in `/home/user/wt5/base`, read only) before you explain a rule, and never invent one.
+9. Smooth like iOS: springs, calm for what happens often, and only a once in a lifetime moment may be big.
+10. A tap on Undo always answers (`tickOff` in `34-popup.js`): the key closes to a green round one, a check draws itself, the words become "Undone", then the message flows into the bell. It comes by itself for every message with `act: 'Undo'`.
+
+## The owner's second report (2027-01-02, newest word)
+The whole text: `/opt/sdk/run5/report/REPORT2.txt`. It was written on a demo that is a few hours older, so check every point in the newest version first. What holds for every page:
+1. "Remove" in it means: take it off this screen, never delete stored data or the thing behind it.
+2. Every pop-up that says something worked shows the icon of ITS thing (fork and knife, dumbbell, stopwatch, calendar ...), and a small check draws itself in its lower right corner, completely, and stays until the message leaves. Warnings, problems and plain news look different and have no check.
+3. A pop-up can have a second key beside Undo: `say({ act: 'Undo', do: f, also: { t: 'Open', do: g } })`.
+4. A number never stands alone: it has its unit, and the time it covers.
+5. Seconds are written out where they could be taken for repetitions: "3 sets of 30 seconds".
+6. After a workout one is back on the page one came from.
+7. No new features. What would be one goes to the owner as a question.
+
+## New shared parts (2027-01-02)
+`78-flow.js` in workout-b: the picture that travels from a tile into its page, keys that glide, big times whose digits never move sideways (used by timer, Endless, workout). `bandArt(h)` the drawn fitness band. `say({ ok: false })` takes the corner check away. `TRY.back.push(f)` for a layer the Back key beside the phone must close. `dayFrom` when the day begins (Auto). `me.suits(id)` how an exercise is counted and which settings make sense. `endLow()` ends a paused workout from the bar. Gone: me.weekGoalStreak, me.mode, the page performance.

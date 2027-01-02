@@ -21,7 +21,7 @@ let from = 0, over = -1, fling = 0;
 finger(nav, { axis: 'x', start: () => { from = px.x; over = here; }, move: (dx) => { const w = wide(), most = slot(3), x = from + dx; px.set(x > most ? most + pull(x - most, 12) : Math.max(0, x)); qx.set(x < 0 ? w - pull(-x, 12) : Math.min(most + w, x + w)); wake(navB); if (near() !== over) { over = near(); buzz('Tick'); $$('button', nav).forEach((b, j) => j === over ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); } }, end: (v) => { if (v) { const i = clamp(Math.round((px.x + v.vx * .08) / (wide() + 4)), 0, 3); fling = v.vx * .5; tab(TABS[i][0]); } } });
 let sub = null;
 const tab = (id) => {
-  if (path.length) dropPath();
+  if (path.length) dropPath(); noWait();
   if (picking) endPick();
   if (sub) { const p = sub === 'profile'; sub = null; if (TABS[here][0] === id) { buzz('Tap'); glide(here); if (p) return fly(0); show(id); slideTitle(id, -22); arrive($$('#p-' + id + ' > :not(.top)'), { from: 22, gap: 26 }); return; } }
   const i = TABS.findIndex((x) => x[0] === id), way = Math.sign(i - here), same = i === here; here = i; $$('button', nav).forEach((b, j) => j === i ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));

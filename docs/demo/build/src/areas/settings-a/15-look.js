@@ -1,4 +1,4 @@
-/* Pure black, background and text size change the whole app at once */
+/* Pure black, background and text size change the whole app at once. dark: how much of the page lies over the photo */
 const DIM = [.5, .68, .84], pageC = () => (me.look === 'Black' ? '#000000' : '#0A0A0A');
 /* the background: picture, size, place. big: as it is drawn in the small tiles of Settings */
 const backOf = (k, dark = DIM[me.dark], big1) => {
@@ -7,7 +7,9 @@ const backOf = (k, dark = DIM[me.dark], big1) => {
 };
 const setBack = (dark) => ['i', 's', 'p'].forEach((n, i) => phone.style.setProperty('--back-' + n, backOf(me.bg, dark)[i]));
 const darkS = new Spring(DIM[me.dark], .4, 1), darkB = body([darkS], () => setBack(darkS.x)); let lookWas = '';
-const putLook = () => { lookWas = [me.look, me.bg, me.photo].join(); const s = phone.style; s.setProperty('--bg', pageC()); darkS.set(DIM[me.dark]); setBack(); s.setProperty('--z', [.93, 1, 1.09][me.text]); phone.dataset.text = me.text; };
+/* Pure black comes and goes as one even flow of the colour, both ways the same */
+const blackS = new Spring(me.look === 'Black' ? 0 : 10, .5, 1), blackB = body([blackS], () => { const v = clamp(blackS.x, 0, 10).toFixed(1); phone.style.setProperty('--bg', `rgb(${v},${v},${v})`); }), blacker = (v) => { put1('look', v ? 'Black' : 'Dark'); lookWas = [me.look, me.bg, me.photo].join(); blackS.go(v ? 0 : 10); wake(blackB); };
+const putLook = () => { lookWas = [me.look, me.bg, me.photo].join(); const s = phone.style; darkS.set(DIM[me.dark]); setBack(); s.setProperty('--z', [.93, 1, 1.09][me.text]); phone.dataset.text = me.text; };
 /* a new background grows as a circle out of the tile that was tapped. The browser keeps a picture of the old one below it, one spring draws the edge. Tapping the old one again lets it shrink back */
 let ring1 = null;
 const looks = (from) => {
@@ -24,4 +26,4 @@ document.addEventListener('click', (e) => { if (!ring1 || e.target !== document.
 const darker = (i) => { me.dark = i; news1('dark', i); darkS.go(DIM[i]); wake(darkB); };
 /* fewer movements: the base asks "still" before it moves anything */
 const calmOfPhone = still.matches; Object.defineProperty(still, 'matches', { configurable: true, get: () => calmOfPhone || me.perf.calm });
-putLook();
+blackB.draw(); putLook();

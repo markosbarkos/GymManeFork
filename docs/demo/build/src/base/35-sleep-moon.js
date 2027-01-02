@@ -18,16 +18,19 @@ class Moon {
   kill() { if (this.gone) return; this.gone = true; if (owner === this) { owner = null; pen.clearRect(0, 0, 2000, 400); arrived('sleep'); paintDot(this.n.c); dotS.set(news.some((n) => n.fresh && !n.air) ? 1 : 0); bellBody.draw(); showDot(); } live.delete(this.b); }
 }
 /* as the app opens and the night has come in. A good night says nothing here */
+let nightTold = '';
 const nightly = (i) => {
-  const n = K.sleep = NIGHT[i]; news = news.filter((x) => x.k !== 'sleep'); if (n.t === 'Good sleep' || !on.sleep) { if (!on.sleep) $('#felt').textContent = 'Switched off in Settings'; showDot(); return; }
+  if (i !== undefined) { nights.set(D, { v: NIGHT[i].m, g: sleepGoal }); sleptText(NIGHT[i].m); paintLines(); }
+  const n = nightNow(); nightTold = n ? n.key : ''; if (n) K.sleep = n; news = news.filter((x) => x.k !== 'sleep'); if (!n || n.t === 'Good sleep' || !on.sleep) { if (n && !on.sleep) $('#felt').textContent = 'Switched off in Settings'; showDot(); return; }
   news.unshift({ k: 'sleep', fresh: true, day: 'Today', air: true }); const plain = () => { arrived('sleep'); showDot(true); }; if (still.matches || sheet || bell.closest('.page').hidden) { plain(); return; }
   const go = (n0) => { if (sheet || K.sleep !== n || bell.closest('.page').hidden) { plain(); return; } if (owner && !(owner instanceof Moon) || pops.some((p) => !p.gone)) { if (n0 < 40) setTimeout(() => go(n0 + 1), 250); return; } const was = owner && owner.ink ? owner : null; if (owner) owner.kill(); new Moon(n, was); }; go(0);
 };
-setTimeout(() => nightly(0), 1900);
+/* another night came in, or this one was corrected */
+setTimeout(() => { nightly(); hear1('health', () => { const n = nightNow(); if ((n ? n.key : '') !== nightTold) nightly(); }); }, 1900);
 const say = (k, extra) => {
   /* something that did not work stays behind the bell until it was seen. With bell: 0 it is only said once */
   if (typeof k === 'object' && k.f === 'Problem' && k.bell !== 0) { const id = 'p:' + k.t; K[id] = { ...k, bell: 1, sw: 'bad' }; k = id; }
-  if (k === 'sleep') { nightly(Math.max(0, NIGHT.indexOf(K.sleep))); return; }
+  if (k === 'sleep') { nightly(); return; }
   const n = { ...(typeof k === 'string' ? K[k] : k), ...extra };
   if (n.sw && !on[n.sw]) { $('#felt').textContent = 'Switched off in Settings'; return; }
   if (k === 'level') { climb(n); return; }

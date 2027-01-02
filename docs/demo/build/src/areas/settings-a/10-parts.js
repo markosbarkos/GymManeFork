@@ -1,8 +1,8 @@
 /* what these pages keep. Everything lives in "me", so that other pages can read it, and news1(name) tells them */
 const START = {
-  look: 'Dark', bg: 'Dots', photo: '', dark: 1, icon: 'default', text: 1, tall: 'in', weekStart: 0, dayStart: 0, weekGoalStreak: false, calendar: 0, mapLabels: true, ai: true,
-  mode: 1, perf: { blur: true, fine: false, hz: true, calm: false, plain: false },
-  rest: 0, restEx: 0, restSide: 0, restIn: 20, step: { lb: 5, kg: 2.5 }, up: 0, light: 0, monitor: '', airpods: false, awake: true, tune: true, effort: 0, nfc: false, tiles: {}, smallBody: true, several: false, harder: true,
+  look: 'Dark', bg: 'Dots', photo: '', dark: 1, icon: 'default', text: 1, tall: 'in', weekStart: 0, dayStart: 'auto', calendar: 0, mapLabels: true, ai: true,
+  perf: { blur: true, fine: false, hz: true, calm: false, plain: false },
+  rest: 0, restEx: 0, restSide: 0, restIn: 20, step: { lb: 5, kg: 2.5 }, up: 0, light: 0, monitor: '', tune: true, effort: 0, tiles: {}, smallBody: true, several: false, harder: true,
 };
 for (const k in START) if (!(k in me)) me[k] = START[k];
 const put1 = (k, v) => { me[k] = v; news1(k, v); };
@@ -35,11 +35,11 @@ const asked = (t) => { const p = make(`<div class="sa-help"><p class="say">${t}<
 /* a small drawing of what a choice does: bars of two parts, [solid, light], that grow when they come */
 const sketch = (xs, w = 11, h = 38) => `<span class="sa-sk"><svg width="${xs.length * w - 3}" height="${h}" fill="currentColor" aria-hidden="true">${xs.map(([a, b = 0], i) => `<rect x="${i * w}" y="${h - a}" width="${w - 3}" height="${a}" rx="2.5"/>${b ? `<rect x="${i * w}" y="${h - a - b - 2}" width="${w - 3}" height="${b}" rx="2.5" opacity=".38"/>` : ''}`).join('')}</svg></span>`;
 const grow1 = (host) => $$('.sa-sk svg', host).forEach((v, i) => { const s = new Spring(0, .55, .62), b = body([s], () => { v.style.transform = `scaleY(${Math.max(0, s.x)})`; }); v.style.transformOrigin = '50% 100%'; b.draw(); after(() => { s.go(1); wake(b); }, 200 + i * 60); });
-/* one choice: a tap takes it and closes. help: behind the "?" */
-const choose = ({ t, list, at, help, f }) => { const [k, p] = help ? asked(help) : []; return drawer({ t, right: k, make: (s) => { const xs = oneOf(list.map((o) => ({ ...o, end: o.pic })), at, (v) => { f(v); after(() => sheet === s && s.close(), 190); }); grow1(xs); return [p, xs]; } }); };
+/* one choice: a tap takes it and closes. help: behind the "?". line: what it does, always seen */
+const choose = ({ t, list, at, help, line, f }) => { const [k, p] = help ? asked(help) : []; return drawer({ t, right: k, make: (s) => { const xs = oneOf(list.map((o) => ({ ...o, end: o.pic })), at, (v) => { f(v); after(() => sheet === s && s.close(), 190); }); grow1(xs); return [line ? make(`<p class="say sa-line">${line}</p>`) : p, xs]; } }); };
 door('choice', choose);
 /* a row that shows its choice. names: what stands at the right if it is shorter than in the sheet */
-const choiceRow = ({ list, at, help, f, names, sub, ...o }) => { const word1 = (k) => (names && names[k]) || (list.find((x) => x.k === k) || {}).t; const e = row({ ...o, l: sub ? sub(at) || ' ' : '', v: word1(at), tap: () => choose({ t: o.t, list, at, help, f: (k) => { at = k; const v = $('.v', e); v.textContent = word1(k); bump(v, .8, .6); if (sub) paint(); f(k); } }) }), paint = () => { const l = $('b+span', e); l.textContent = sub(at) || ''; l.hidden = !sub(at); }; if (sub) paint(); return e; };
+const choiceRow = ({ list, at, help, line, more, f, names, sub, ...o }) => { const word1 = (k) => (names && names[k]) || (list.find((x) => x.k === k) || {}).t; const e = row({ ...o, l: sub ? sub(at) || ' ' : line || '', v: word1(at), tap: () => choose({ t: o.t, list, at, help, line: more || line, f: (k) => { at = k; const v = $('.v', e); v.textContent = word1(k); bump(v, .8, .6); if (sub) paint(); f(k); } }) }), paint = () => { const l = $('b+span', e); l.textContent = sub(at) || ''; l.hidden = !sub(at); }; if (sub) paint(); return e; };
 /* rows glide to their new places, new ones come in */
 const flow2 = (host, list) => { const was = new Map([...host.children].map((e) => [e, e.offsetTop])); host.replaceChildren(...list); if (!was.size) return arrive(list.slice(0, 12), { from: 18, gap: 22 }); const fresh = []; list.forEach((e) => { if (!was.has(e)) return fresh.push(e); const d = was.get(e) - e.offsetTop, s = e.sy1 || (e.sy1 = new Spring(0, .36, .9)); s.x += d; if (!s.x) return; s.go(0); wake(e.sb1 || (e.sb1 = body([s], () => { e.style.transform = `translateY(${s.x}px)`; }, () => { e.style.transform = ''; }))); }); arrive(fresh, { from: 12, gap: 16 }); };
 /* words that change in place */

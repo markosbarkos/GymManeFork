@@ -7,3 +7,6 @@ const seg3 = seg($('#fsides'), ['Done', 'Next', 'All'], 0, (i) => { tab3 = i; pa
 const seeFeat = (k) => openSub('profile', () => { if (tab3 !== 0) { seg3.set(0); tab3 = 0; } paintFeats(); const e = $(`[data-w="${k}"]`, feats), r = $('#proll'); if (!e) return; proG.to(e.getBoundingClientRect().top - r.getBoundingClientRect().top + r.scrollTop - 200); after(() => bump(e, .88, .4), 300); });
 const pro = $('#proll'), proG = glider(pro); pro.addEventListener('scroll', () => fade(pro), { passive: true }); fade(pro);
 
+
+/* level, workouts and months each with its picture */
+$$('#p-profile .num3>button').forEach((d, i) => { d.onclick = () => [() => openSub('course'), () => go('history'), () => go('progress')][i](); const e = make(`<span class="hi-nk">${ic(['stairs', 'lift', 'calF'][i], 17)}</span>`); [...d.childNodes].slice(1).forEach((n) => e.append(n)); d.append(e); });

@@ -20,8 +20,17 @@ class Sign {
   get t() { return this.clock.x; }
   get more() { return 0; }
   get left() { return still.matches ? 2400 : Math.max(0, (this.S.last - this.t) * 1000); }
-  quiet() {} away() { this.pop.el.style.scale = 1; } fold() {} tint(c) { return c; }
+  /* back to how it began. Says how long until it may leave */
+  rewind() { const far = this.S.back ? this.S.back(this) : 0; this.n = this.S.at.length; wake(this.pop.b); return still.matches ? 0 : far ? 250 : 60; }
+  quiet() {} away() { this.pop.el.style.scale = 1; } fold() { this.draw(); } tint(c) { return c; }
   draw() { const S = this.S, c = this.pen; while (this.n < S.at.length && this.t >= S.at[this.n][0]) S.at[this.n++][1](this); c.clearRect(0, 0, 64, 64); c.save(); c.translate(32, 32 - this.hop.x * 9); c.rotate(this.turn.x * .32); S.draw(c, this, this.pop.k.c); c.restore(); }
   /* on the way into the bell */
   ink(c, s, ix, iy) { if (s.icon < .004) return; c.save(); c.translate(ix, iy); c.scale(s.k, s.k); c.globalAlpha = s.icon; c.drawImage(this.art, -32, -32, 64, 64); c.restore(); }
 }
+/* it worked: the thing stays what it is, makes a little room, and a small check draws itself in its lower right corner. Every message that says something worked has this one check.
+   m: how much of the round field is there, t: how much of the line in it, big: the small push at its end. thing() draws the sign itself in its field of 24 x 24 */
+const okMark = (c, m, t, big, thing) => {
+  m = Math.max(0, m); c.save(); c.translate(-2.4 * m, -2.2 * m); thing(); c.restore(); if (m < .01) return; const r = 7 * m, k = clamp(t, 0, 1), full = (f) => { c.beginPath(); f(); };
+  c.save(); c.translate(8.4, 7.8); c.scale(big, big); c.globalCompositeOperation = 'destination-out'; full(() => c.arc(0, 0, r + 2 * Math.min(1, m), 0, 2 * Math.PI)); c.fill(); c.globalCompositeOperation = 'source-over'; full(() => c.arc(0, 0, r, 0, 2 * Math.PI)); c.fill();
+  if (k > .01) { const a = Math.min(1, k / .33), b = clamp((k - .33) / .67, 0, 1); c.globalCompositeOperation = 'destination-out'; c.lineWidth = 2.3; c.lineCap = c.lineJoin = 'round'; full(() => { c.moveTo(-3.3, .3); c.lineTo(-3.3 + 2.2 * a, .3 + 2.2 * a); if (b) c.lineTo(-1.1 + 4.6 * b, 2.5 - 4.8 * b); }); c.stroke(); } c.restore();
+};

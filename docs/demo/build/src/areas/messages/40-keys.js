@@ -6,5 +6,5 @@ const SHOWN = [
 after(() => {
   const all = $$('#chips button'), named = (t, g) => all.find((b) => b.textContent === t && b.parentElement.dataset.g === g), at = named('No internet', 'Pop-ups'), more = named('Problem', 'Pop-ups'); if (!at) return; if (more) more.remove();
   const keyOf = (n) => { const b = make(`<button data-s=".96">${dot({ ...n, i: STILL[signFor(n)] }, 19)}<span>${n.t}</span></button>`); b.onclick = () => { if (!lock.hidden) unlock(); say({ ...n }); }; return b; };
-  at.after(...SHOWN.map(keyOf)); SHOWN.forEach((n) => { const b = named(n.t, 'All'); if (b) b.replaceWith(keyOf(n)); }); $('#chips [data-g=All]').append(keyOf({ i: 'bad', c: R1, t: 'That name is taken', l: '', f: 'Problem', bell: 0 }));
+  at.after(...SHOWN.map(keyOf)); SHOWN.forEach((n) => { const b = named(n.t, 'All'); if (b) b.replaceWith(keyOf(n)); });
 }, 0);

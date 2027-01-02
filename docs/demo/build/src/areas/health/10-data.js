@@ -6,16 +6,18 @@ const C2 = { calm: B1, train: G1, heart: R1, sleep: V1, burn: O1 }, DAYS8 = -236
 const WEEK = { rhr: [64, 61, 59, 59, 57, 57, 58], hrv: [38, 43, 47, 49, 53, 54, 52], stress: [71, 48, 31, 29, 24, 20, 23], hr: [78, 74, 72, 71, 70, 73, 70], ox: [96, 96, 97, 97, 98, 97, 97], br: [15.2, 14.8, 14.3, 14.1, 13.9, 14, 14.2], steps: [4310, 5870, 8640, 9120, 10450, 7980, 6240], dist: [1.98, 2.7, 3.98, 4.21, 4.82, 3.67, 2.87], cal: [260, 334, 498, 512, 604, 571, 412] };
 const HB = me.health = {
   on: Object.fromEntries(['rhr', 'hr', 'hrv', 'ox', 'br', 'stress', 'sleep', 'steps', 'cal', 'dist'].map((k) => [k, true])), also: { sport: false, scale: false, save: false }, allow: { steps: true, dist: true, cal: true, sport: false, scale: false, save: false },
-  goal: { steps: 8000 }, line: 'hr', age: 12, empty: false, more: {}, old: {},
+  goal: { steps: 8000 }, dec: true, /* the sleep goal as 7.5 hours, or 7 h 30 min */ line: 'hr', age: 12, empty: false, more: {}, old: {},
 };
 const has1 = (d) => !HB.empty && d <= D && d > DAYS8 && !(d < -7 && pick0('gone', d) < .035) && d !== -9;
 const slept2 = (d) => { if (HB.empty || d > D) return null; if (nights.has(d)) return nights.get(d).v; if (d > -7 || !has1(d)) return null; if (d === -7) return 230; const q = pick0('short', d); return Math.round(454 + near0('sl', d) * 74 - (q < .1 ? 95 : 0)); };
+/* what was done on a day, for the stress of the demo */
+const trainedOn = (d) => !!(me.log && me.log.ofDay(d).some((w) => w.kind !== 'stretch')), didRec = (d, ks) => !!(me.rec && me.rec.list.some((x) => x.d === d && ks.includes(x.k)));
 /* all: also what the person does not want to see, so a switch never changes the word of the day */
 const get0 = (k, d, all) => {
   if (HB.empty || !all && !HB.on[k]) return null; if (k === 'sleep') return slept2(d); if (HB.old[k] && d === D) return null; if (!has1(d) && !(d > -7 && d <= D)) return null;
   const w = WEEK[k]; if (d <= 0 && d > -7) return w[d + 6] + (d === D && HB.more[k] || 0); if (d > 0) return Math.round((w[6] + near0(k, d) * w[6] * .06) * (k === 'dist' || k === 'br' ? 100 : 1)) / (k === 'dist' || k === 'br' ? 100 : 1);
   const s = slept2(d), bad = s === null ? 0 : clamp((430 - s) / 150, 0, 1.3), n = near0(k, d), far = -d / 236, move = Math.max(.3, 1 + near0('mv', d) * .62 - bad * .3);
-  return { rhr: () => Math.round(58.4 + far * 3.2 + n * 4.2 + bad * 5), hrv: () => Math.round(50 - far * 5 + n * 9 - bad * 9), stress: () => Math.round(28 + n * 12 + bad * 38), hr: () => Math.round(72 + far * 2 + n * 3.4 + bad * 4), ox: () => Math.round(97 + n * 1.1 - bad * .8), br: () => +(14.2 + n * .7 + bad * .9).toFixed(1), steps: () => Math.round(7600 * move / 10) * 10, dist: () => +(7600 * move / 2170).toFixed(2), cal: () => Math.round(460 * move) }[k]();
+  return { rhr: () => Math.round(58.4 + far * 3.2 + n * 4.2 + bad * 5), hrv: () => Math.round(50 - far * 5 + n * 9 - bad * 9), stress: () => Math.round(clamp(30 + n * 11 + bad * 38 - (trainedOn(d) ? 5 : 0) + (didRec(d, ['cold']) ? 9 : 0), 6, 92)), hr: () => Math.round(72 + far * 2 + n * 3.4 + bad * 4), ox: () => Math.round(97 + n * 1.1 - bad * .8), br: () => +(14.2 + n * .7 + bad * .9).toFixed(1), steps: () => Math.round(7600 * move / 10) * 10, dist: () => +(7600 * move / 2170).toFixed(2), cal: () => Math.round(460 * move) }[k]();
 };
 const usual0 = (k, n = 30, all) => { const xs = []; for (let d = D - 1; d >= D - n; d--) { const v = get0(k, d, all); if (v !== null) xs.push(v); } if (xs.length < 7) return null; const avg = xs.reduce((a, b) => a + b, 0) / xs.length, sd = Math.sqrt(xs.reduce((a, b) => a + (b - avg) ** 2, 0) / xs.length), r = k === 'br' ? 1 : 0; return { avg, lo: +(avg - sd).toFixed(r), hi: +(avg + sd).toFixed(r) }; };
 const mean = (k, from, to) => { const xs = []; for (let d = from; d <= to; d++) { const v = get0(k, d); if (v !== null) xs.push(v); } return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; };
@@ -32,9 +34,9 @@ const word3 = (v) => (v < 40 ? 'Low' : v < 65 ? 'Medium' : 'High');
 /* t: title, s: short title, u: unit, f: the number as text, from: who sends it */
 const from1 = (sum) => (HB.half ? 'Health Connect' : sum && me.band === false ? 'Phone' : 'Mi Band');
 const KIND = {
-  hr: { t: 'Heart rate', i: 'heartbeat-fill', c: R1, u: 'bpm', g: 'Heart', get from() { return from1(); }, avg: 1, info: ['60 to 100 bpm', 'Most adults at rest, lower if fit', 'Mayo Clinic'] },
-  rhr: { t: 'Resting heart rate', s: 'Resting heart', i: 'heart', c: R1, u: 'bpm', g: 'Heart', get from() { return from1(); }, info: ['60 to 100 bpm', 'Most adults, lower if fit', 'Mayo Clinic'] },
-  hrv: { t: 'Heart rate variability', s: 'HRV', i: 'hbWave', c: R1, u: 'ms', g: 'Heart', get from() { return from1(); }, info: ['Your own range', 'It differs a lot between people', ''] },
+  hr: { t: 'Heart rate', i: 'heartbeat-fill', c: R1, u: 'bpm', g: 'Heart', get from() { return from1(); }, avg: 1, info: ['60 to 100 bpm', 'Most adults at rest, one range for all adult ages', 'Mayo Clinic'] },
+  rhr: { t: 'Resting heart rate', s: 'Resting heart', i: 'heart', c: R1, u: 'bpm', g: 'Heart', get from() { return from1(); }, info: ['60 to 100 bpm', 'Most adults at rest, one range for all adult ages', 'Mayo Clinic', 'Lower, Usual and Higher compare you only with your own last 30 days. Your age and BMI are not used.'] },
+  hrv: { t: 'Heart rate variability', s: 'HRV', i: 'hbWave', c: R1, u: 'ms', g: 'Heart', get from() { return from1(); }, info: ['Your own range', 'It differs a lot between people', '', 'Lower, Usual and Higher compare you only with your own last 30 days.'] },
   stress: { t: 'Stress', i: 'hbStress', c: G1, u: '', g: 'Body', get from() { return from1(); }, f: word3 },
   ox: { t: 'Blood oxygen', i: 'drop-fill', c: B1, u: '%', g: 'Body', get from() { return from1(); }, info: ['95 to 100 %', 'Most healthy people', 'FDA'] },
   br: { t: 'Breathing rate', s: 'Breathing', i: 'hbWind', c: B1, u: 'a min', g: 'Body', get from() { return from1(); }, f: (v) => v.toFixed(1), info: ['12 to 20 a minute', 'Most adults at rest', 'University of Michigan Health'] },
@@ -59,7 +61,7 @@ const sumLine = (k, d) => {
 const inkOf = (k, v) => { if (k !== 'stress') return KIND[k].c; const z = zoneOf(k, v); return z.c || G1; };
 
 /* ---- the night: pieces [kind, minutes]. D deep, L light, R REM, A awake */
-const STAGE = { A: ['Awake', '#FF9E6B'], R: ['REM', '#7CC7FF'], L: ['Light', '#9C86FF'], D: ['Deep', '#5E4FE6'] }, LANES = ['A', 'R', 'L', 'D'], NAP = '#B79CFF';
+const STAGE = { A: ['Awake', '#FF763B'], R: ['REM', '#61C7FF'], L: ['Light', '#3986F6'], D: ['Deep', '#4A50F0'] }, LANES = ['A', 'R', 'L', 'D'], NAP = '#7D6FDB';
 const PLAN = [['L', 18], ['D', 34], ['L', 26], ['R', 12], ['L', 30], ['D', 26], ['L', 24], ['R', 22], ['A', 6], ['L', 36], ['D', 28], ['L', 30], ['R', 36], ['A', 8], ['L', 42], ['R', 50], ['L', 26]], nightsOf = new Map();
 const nightOf = (d) => {
   const v = slept2(d); if (v === null) return null; const key = d + '/' + v; if (nightsOf.has(key)) return nightsOf.get(key); const nap = d === -6 ? 33 : 0, want = v - nap;
@@ -81,7 +83,7 @@ const dayLine = (k, d) => {
   const avg = get0(k, d); if (avg === null || k === 'rhr') return null; const n = nightOf(d), end = d === D ? outM() ?? nowM() : 1440, step = k === 'ox' ? 60 : 10, xs = [], train = (me.log ? me.log.ofDay(d) : []).map((w) => [w.at, w.min]), up = n ? n.to : 400; if ((k === 'hrv' || k === 'br') && !n) return null;
   for (let m = 0; m <= end; m += step) {
     const asleep = n && m < up, night1 = asleep && ['hr', 'ox', 'stress'].includes(k) ? nightAt(n, k, m, step) : 0, w = pick0(k + d, m) - .5, slow = Math.sin(m / 97 + d) * .5 + Math.sin(m / 41 + d * 2) * .5, go1 = train.reduce((a, [t, l]) => a + clamp(1 - Math.abs(m - t - l / 2) / (l / 2 + 14), 0, 1), 0), walk = Math.exp(-(((m - up - 62) / 24) ** 2)) + .6 * Math.exp(-(((m - 765) / 30) ** 2)) + .7 * Math.exp(-(((m - 1050) / 36) ** 2));
-    if (k === 'hr') xs.push([m, asleep ? night1 : 74 + slow * 6 + w * 7 + walk * 30 + go1 * 62]); else if (k === 'stress') { if (go1 < .2) xs.push([m, asleep ? night1 : avg + 4 + slow * 13 + w * 10 + 22 * Math.exp(-(((m - 690 - (d % 3) * 60) / 60) ** 2))]); } else if (k === 'ox') xs.push([m, asleep ? night1 : avg + w * 3.4]); else if (asleep) xs.push([m, k === 'hrv' ? avg + slow * 7 + w * 5 : avg + slow * .5 + w * .4]);
+    if (k === 'hr') xs.push([m, asleep ? night1 : 74 + slow * 6 + w * 7 + walk * 30 + go1 * 62]); else if (k === 'stress') { if (!train.some(([t, l]) => m >= t - 4 && m < t + l + 12 + pick0('still', d) * 46)) xs.push([m, asleep ? night1 : avg + 4 + slow * 13 + w * 10 + train.reduce((a, [t, l]) => a + (m >= t + l ? 9 * Math.exp(-(m - t - l) / 50) : 0), 0) + 22 * Math.exp(-(((m - 690 - (d % 3) * 60) / 60) ** 2))]); } else if (k === 'ox') xs.push([m, asleep ? night1 : avg + w * 3.4]); else if (asleep) xs.push([m, k === 'hrv' ? avg + slow * 7 + w * 5 : avg + slow * .5 + w * .4]);
   }
   if (k === 'hrv' || k === 'br') { const off = avg - xs.reduce((a, x) => a + x[1], 0) / xs.length; xs.forEach((x) => { x[1] += off; }); }
   xs.forEach((x) => { x[1] = k === 'br' ? +x[1].toFixed(1) : k === 'ox' ? clamp(Math.round(x[1]), 91, 100) : k === 'stress' ? clamp(Math.round(x[1]), 3, 97) : Math.round(x[1]); }); if (k === 'hr' && d === D) xs.at(-1)[1] = 64 + (HB.more.now || 0); return xs;
@@ -90,4 +92,4 @@ const dayLine = (k, d) => {
 /* ---- the day in one word, from sleep, stress, resting heart rate and HRV */
 const OVER = (d) => { const s = slept2(d); if (s === null) return null; const st = get0('stress', d, 1), r = get0('rhr', d, 1), h = get0('hrv', d, 1), part = [[clamp((s - 230) / 282, 0, 1) - clamp((s - 590) / 200, 0, .3), .56]]; if (st !== null) part.push([1 - clamp((st - 14) / 62, 0, 1), .18]); for (const [k, v, way] of [['rhr', r, -1], ['hrv', h, 1]]) { const u = usual0(k, 30, 1); if (v !== null && u) part.push([clamp(.8 + way * (v - u.avg) / (u.hi - u.lo || 1) * .5, 0, 1), .13]); } const q = part.reduce((a, [v, w]) => a + v * w, 0) / part.reduce((a, x) => a + x[1], 0); return q > .9 ? 'Great' : q > .74 ? 'Good' : q > .52 ? 'Okay' : q > .2 ? 'Poor' : 'Terrible'; };
 const isOn = (k) => !HB.empty && HB.on[k], tellH = () => news1('health', HB);
-Object.assign(HB, { get: get0, usual: usual0, say: full0 });
+Object.assign(HB, { get: get0, usual: usual0, say: full0, night: nightOf });

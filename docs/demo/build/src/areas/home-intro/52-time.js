@@ -1,0 +1,15 @@
+/* ---- How much time today? Planned, 5, 10, 15 or 30 minutes. Stands on the card of today, in its list and before one starts. What is picked counts for this day only */
+const setTime = (t) => { HS.time = t ? { d: D, t } : null; look(); };
+const timeRow = (f, tight) => {
+  const at = () => TIMES.indexOf(time1()) + 1, c = choice(['', '', '', '', ''], at(), (i) => { setTime(i ? TIMES[i - 1] : 0); put(); f && f(); }), nums = []; c.classList.add('hk-t5'); $$('button', c).forEach((b, i) => b.setAttribute('aria-label', i ? `${TIMES[i - 1]} minutes` : 'As planned'));
+  $$('.ink', c).forEach((k) => [...k.children].forEach((n, i) => { n.innerHTML = `<span><b><span class="rd"></span></b><em>${i ? 'min' : 'planned'}</em></span>`; const r = roller($('.rd', n), 24); if (i) r(TIMES[i - 1], true); else nums.push(r); }));
+  const e = make('<div class="hk-time"><p></p></div>'), say1 = flowIn($('p', e), 16), put = (quiet) => { nums.forEach((r) => r(planAt(pace1(), 0).min, quiet)); const q = planAt(), p = planAt(pace1(), 0), t = time1(); const had = new Set(p.xs.map((m) => m.id)), neu = q.xs.filter((m) => !had.has(m.id)).length, add = q.xs.length - p.xs.length; say1(!t ? `${q.sets} sets, a full break after each` : `${q.sets} sets in turns${app.clientWidth < 380 ? '' : ', short breaks'}${add > 0 ? `, ${add} more exercise${add > 1 ? 's' : ''}` : neu ? `, ${neu} other exercise${neu > 1 ? 's' : ''}` : ''}`, quiet); }; put(true); e.prepend(c); e.again = (quiet) => { if (at() !== [...$$('button', c)].findIndex((b) => b.getAttribute('aria-pressed') === 'true')) c.put(at()); put(quiet); }; return e;
+};
+/* on the card: a key under the minutes opens the row above the big keys, and the card follows while one picks */
+const timeK = make(`<button class="hk-k" data-s=".94" aria-expanded="false">${ic('timer', 20)}<span></span><i>${ic('down', 16)}</i></button>`), timeW = flowIn($('span', timeK), 18), timeB = make('<div class="hk-o"></div>'), timeO = new Spring(0, .42, .86); let timeE = null, timeH = 0;
+$('.hd', card0).append(timeK); hkeys.before(timeB); timeB.hidden = true;
+const timeS = body([timeO], () => { const q = Math.max(0, timeO.x); timeB.style.height = q * timeH + 'px'; timeB.style.opacity = clamp((q - .5) * 2.2, 0, 1); timeB.style.scale = .9 + .1 * Math.min(1, q); $('i', timeK).style.transform = `rotate(${timeO.x * 180}deg)`; }, () => { if (!timeO.to) timeB.hidden = true; });
+const openTime = (v) => { if (!!timeO.to === v) return; if (v) { if (!timeE) { timeE = timeRow(); timeB.append(timeE); } timeB.hidden = false; timeE.again(true); timeH = timeE.offsetHeight + 10; } timeK.setAttribute('aria-expanded', v); timeO.go(v ? 1 : 0); wake(timeS); };
+timeK.onclick = () => { buzz('Tap'); openTime(!timeO.to); };
+/* look() calls it: only a workout of the course that is ready has it */
+timeLook = (ready) => { timeK.hidden = !ready; if (!ready) { if (timeO.to) openTime(false); return; } const t = time1(); timeW(t ? `${t} min today` : 'How much time?'); timeK.classList.toggle('on', !!t); if (timeE && timeO.to) timeE.again(); };

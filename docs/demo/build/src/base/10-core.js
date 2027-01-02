@@ -50,10 +50,10 @@ const buzz = (n) => {
 /* a finger: follows, and knows its speed when it lets go */
 const finger = (el, { can = () => true, start, move, end, axis }) => {
   let f = null;
-  el.addEventListener('pointerdown', (e) => { if (e.button || !can(e)) return; f = { x: e.clientX, y: e.clientY, id: e.pointerId, t: e.target, log: [[performance.now(), e.clientX, e.clientY]] }; hear(true); start && start(e); });
+  el.addEventListener('pointerdown', (e) => { if (e.button || !can(e)) return; f = { x: e.clientX, y: e.clientY, id: e.pointerId, t: e.target, t0: performance.now(), log: [[performance.now(), e.clientX, e.clientY]] }; hear(true); start && start(e); });
   const moved = (e) => {
     if (!f || e.pointerId !== f.id) return;
-    const dx = e.clientX - f.x, dy = e.clientY - f.y;
+    const dx = e.clientX - f.x, dy = e.clientY - f.y; f.far = Math.max(f.far || 0, Math.hypot(dx, dy));
     if (!f.on) {
       if (Math.hypot(dx, dy) < 6) return;
       if (axis === 'x' && Math.abs(dy) > Math.abs(dx) || axis === 'y' && Math.abs(dx) > Math.abs(dy) * 1.4) { f = null; end && end(null); return; }
@@ -64,9 +64,11 @@ const finger = (el, { can = () => true, start, move, end, axis }) => {
     move(dx, dy);
   };
   const up = (e) => {
-    if (f && e.pointerId !== f.id) return; hear(false); if (!f) return; const a = f.log[0], b = f.log.at(-1), t = (b[0] - a[0]) / 1000, late = performance.now() - b[0] > 90, was = f.on; f = null;
+    if (f && e.pointerId !== f.id) return; hear(false); if (!f) return; const a = f.log[0], b = f.log.at(-1), t = (b[0] - a[0]) / 1000, late = performance.now() - b[0] > 90, was = f.on, on1 = f.t, tap = f.far < 13 && b[0] - f.t0 < 400; f = null;
     end && end(was ? (t > .004 && !late ? { vx: (b[1] - a[1]) / t, vy: (b[2] - a[2]) / t } : { vx: 0, vy: 0 }) : null);
     if (was) setTimeout(() => { delete el.dataset.drag; }, 30);
+    /* a hand that trembles a little still taps. The browser gives that click to el, so the key gets its own */
+    const key = was && tap && !e.tapped && e.type === 'pointerup' && on1.closest && on1.closest('button,label,[role=button]'); if (key && el.contains(key)) { e.tapped = true; if (twice1) { twice1 = false; return; } const list = $$('[data-drag]').filter((n) => n.contains(key)); list.forEach((n) => { delete n.dataset.drag; }); key.click(); list.forEach((n) => { n.dataset.drag = 1; setTimeout(() => { delete n.dataset.drag; }, 30); }); }
   };
   const hear = (y) => { const q = y ? 'addEventListener' : 'removeEventListener'; window[q]('pointermove', moved); window[q]('pointerup', up); window[q]('pointercancel', up); };
   el.addEventListener('click', (e) => { if (el.dataset.drag) { e.stopPropagation(); e.preventDefault(); } }, true);

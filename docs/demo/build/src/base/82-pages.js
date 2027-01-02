@@ -1,19 +1,28 @@
 /* pages inside Home, and the bell that goes along everywhere */
-const pc = $('#p-course'), atHome = $('#p-home .top').lastElementChild;
-const carry = (id) => { const t = $(`#p-${id} .top`); bell.style.translate = ''; id === 'home' ? t.insertBefore(bell, atHome) : t.append(bell); };
+let courseSeen = null; const pc = $('#p-course'), atHome = $('#p-home .top').lastElementChild;
+const carry = (id) => { const t = $(`#p-${id} .top`); freeBell(document); bell.style.translate = ''; id === 'home' ? t.insertBefore(bell, atHome) : t.append(bell); };
 const moveBell = (put) => {
   const o = owner && owner.fly && !owner.fly.cut ? owner : null; put(); if (!o) return; const f = o.fly, a = phone.getBoundingClientRect(), d = dotEl.getBoundingClientRect(), X = d.left + d.width / 2 - a.left - a.width / 2, Y = d.top + d.height / 2 - a.top;
   f.tx = new Spring(f.X - X, f.in ? .18 : .34, 1).go(0); f.ty = new Spring(f.Y - Y, f.in ? .18 : .34, 1).go(0); f.X0 = X; f.Y0 = Y; o.b.s.push(f.tx, f.ty); wake(o.b);
 };
 const show = (id) => moveBell(() => { land(); $$('.page:not(.deep)').forEach((p) => { p.hidden = p.id !== 'p-' + id; }); carry(id); });
 const slideTitle = (id, from) => { const h = $(`#p-${id} h1`), x = new Spring(from, .4, .85).go(0); wake(body([x], () => { h.style.translate = x.x + 'px 0'; }, () => { h.style.translate = ''; })); };
-const openSub = (id, then) => {
+/* the pages one came from wait behind the course or the profile. again: opens the sheet that stood there */
+let waiting = null;
+const setAside = (again) => { const xs = path.splice(0), top = xs.at(-1), s = new Spring(1, .22, 1).go(0), b = body([s], () => { top.el.style.opacity = clamp(s.x, 0, 1); }, () => { top.el.style.opacity = ''; top.el.style.display = 'none'; }); live.delete(top.b); top.q.set(1); top.el.style.pointerEvents = 'none'; xs.forEach((p) => { p.veil.style.display = 'none'; if (p !== top) p.el.style.display = 'none'; }); xs[0].show(true); xs[0].veil.hidden = true; xs[0].under.forEach((n) => { n.style.transform = ''; }); wake(b); return { xs, b, tab: TABS[here][0], again }; };
+const noWait = () => { if (!waiting) return; const w = waiting; waiting = null; live.delete(w.b); w.xs.forEach((p) => { p.gone = true; p.veil.remove(); p.el.remove(); }); const t = w.xs.at(-1); t.d.left && t.d.left(t, t.args); };
+const comeBack = () => {
+  const w = waiting; if (!w) return tab('home'); waiting = null; live.delete(w.b); buzz('Tap'); wentBack();
+  moveBell(() => { if (fl) land(); sub = null; here = Math.max(0, TABS.findIndex((x) => x[0] === w.tab)); glide(here); $$('button', nav).forEach((b, j) => (j === here ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); $$('.page:not(.deep)').forEach((p) => { p.hidden = p.id !== 'p-' + w.tab; }); path.push(...w.xs); w.xs.forEach((p) => { p.el.style.display = p.el.style.opacity = p.el.style.pointerEvents = p.veil.style.display = ''; p.el.style.transform = ''; p.show(false); }); freeBell(document); w.xs.forEach((p) => { const t = p.home[0], n = p.home[1]; const h = make('<i class="bhold" aria-hidden="true"></i>'); h.style.width = bell.offsetWidth + 'px'; t.insertBefore(h, n && n.parentElement === t ? n : null); }); bell.style.translate = ''; w.xs.at(-1).top.append(bell); });
+  const t = w.xs.at(-1), x = new Spring(-9, .4, .85).go(0); wake(body([x], () => { t.h1.style.translate = x.x + 'px 0'; }, () => { t.h1.style.translate = ''; })); if (t.d.seen) t.d.seen(t); if (w.again) sheetBack(w.again); else arrive([...t.flow.children].slice(0, 9), { from: 22, gap: 26 });
+};
+const openSub = (id, then, again) => {
   const pic = !sheet && !sub && !here;
   const go = () => {
-    if (path.length) dropPath(); if (sub === id) { then && then(); return; } const low = fl ? fl.low : $$('.page').find((p) => !p.hidden); if (here) tab('home'); if (picking) endPick(); sub = id; buzz('Tap');
+    let w = null; if (path.length) { if (sub || path.some((p) => p.d.stay && p.id !== 'settings')) dropPath(); else w = setAside(again); } if (sub === id) { then && then(); return; } const low = fl ? fl.low : $$('.page:not(.deep)').find((p) => !p.hidden); if (here) tab('home'); if (sub) noWait(); if (w) waiting = w; if (picking) endPick(); came(); sub = id; buzz('Tap');
     if (id === 'profile') { if (!fl) { pp.hidden = false; pro.scrollTop = 0; seg3.fit(); paintFeats(); } fly(1, pic, low); then && after(then, 420); return; }
     show(id); slideTitle(id, 26);
-    if (id === 'course') { lv.scrollTop = home2(); looked(); arrive([...pastL.children].slice(-1).concat(hero, [...nextL.children].slice(0, 5)), { from: 22, gap: 26 }); }
+    if (id === 'course') { courseSeen && courseSeen(); lv.scrollTop = home2(); looked(); arrive([...pastL.children].slice(-1).concat(hero, [...nextL.children].slice(0, 5)), { from: 22, gap: 26 }); }
     then && after(then, 380);
   };
   sheet ? sheet?.close(0, go) : go();
@@ -62,14 +71,19 @@ const fly = (to, pic = true, low = hp) => {
 addEventListener('resize', () => { if (fl) { spots(); fzB.draw(); } });
 pro.addEventListener('scroll', () => { if (!fl || !goal) return; fl.roll = pro.scrollTop; if (fz.x > .9 && fl.roll) { fz.set(1); go1.set(1); lag.set(1); jl.set(0); show('profile'); } }, { passive: true });
 mug.onclick = () => { if (!fl || (goal && fz.x > .9)) pickFace(); else if (!goal) openSub('profile'); };
-$$('.back').forEach((b) => { b.onclick = () => tab('home'); });
+$$('.back').forEach((b) => { b.innerHTML = ic('back', 24); b.setAttribute('aria-label', 'Back'); b.onclick = () => comeBack(); });
 $('#hnow').onclick = () => {
-  const a = atLevel(level), m = a.now, w = a.was, same = !m.fresh && !m.back; open(head(m.n) + `<div class="stack"><div class="row" data-in><img src="img/${w.id}.webp" alt=""><span><span>Before</span><b>${same ? w.d : `${w.n}, ${w.d}`}</b></span></div><div class="row" data-in style="background:#26392F"><img src="img/${m.id}.webp" alt=""><span><span>Now</span><b>${m.d}</b></span></div></div>`);
+  const a = atLevel(level), m = a.now, w = a.was, same = !m.fresh && !m.back; open(head(m.n) + `<div class="stack"><div class="row" data-in><img src="img/${picOf1(w)}.webp" alt=""><span><span>Before</span><b>${same ? w.d : `${w.n}, ${w.d}`}</b></span></div><div class="row" data-in style="background:#26392F"><img src="img/${picOf1(m)}.webp" alt=""><span><span>Now</span><b>${m.d}</b></span></div></div>`);
 };
 $$('.well button').forEach((b) => { b.onclick = better; });
-const jump = (to, n) => {
-  if (wait) { clearTimeout(wait.t); wait = null; } [...slides].forEach((f) => f()); level = base = to; did = n; doneOn.clear(); baseDay = D; ALL.forEach((a) => { if (a.key.startsWith('level') || a.key.startsWith('work')) a.d = a.have() >= a.of ? D - 20 : null; if (a.at) a.d = a.at < level ? D - 30 : null; }); today(); paintAll(); words2(); arcTo(n, true);
+const jump = (to, n, keep) => {
+  if (!keep) pastOn.clear(); if (wait) { clearTimeout(wait.t); wait = null; } [...slides].forEach((f) => f()); level = base = to; did = n; doneOn.clear(); baseDay = D; ALL.forEach((a) => { if (a.key.startsWith('level') || a.key.startsWith('work')) a.d = a.have() >= a.of ? D - 20 : null; if (a.at) a.d = a.at < level ? D - 30 : null; }); today(); paintAll(); words2(); arcTo(shown(), true);
   const s = new Spring(1, .16, 1).go(0), b = body([s], () => { pastL.style.opacity = nextL.style.opacity = clamp(s.x, 0, 1); }, () => { buildLevels(); pastL.style.opacity = nextL.style.opacity = ''; if (sub === 'course') { lv.scrollTop = home2(); looked(); arrive([...pastL.children].slice(-1).concat([...nextL.children].slice(0, 5)), { from: 22, gap: 26 }); } }); wake(b);
+};
+/* the person goes on at another level: what was done keeps its day, what is jumped over was not done, and every workout and achievement stays */
+const levelAt = (to, n) => {
+  const from = level, all = workAll(), won = ALL.map((a) => a.d); for (let i = 1; i < from; i++) { if (pastOn.has(i) && !doneOn.has(i) || !doneOn.has(i) && i < startAt()) continue; const d = agoOf(i); if (d != null) pastOn.set(i, D - d); } for (let i = from; i < to; i++) if (!pastOn.has(i)) pastOn.set(i, 'skip');
+  jump(to, n, true); extra = all - workouts(); ALL.forEach((a, i) => { if (won[i] != null && !(a.jumped && a.d == null)) { a.d = won[i]; return; } a.jumped = a.d != null; if (a.jumped) a.d = D; }); paintAll();
 };
 const nextDay = () => { D++; if (plan && plan.kind !== 'sick' && !(plan.kind === 'moved' && plan.to > D)) plan = null; showPlan(); kc.go(0); wake(kcB); paintAll(); check(); buzz('Tap'); };
 buildLevels(); words2(did, level, true); sleptText(468); paintLines(true); paintFeats(); today(); setFace(true);

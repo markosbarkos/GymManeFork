@@ -30,7 +30,7 @@ const muscleFilm = () => {
 page('timeline', {
   t: 'Timeline', foot: () => keys([{ i: 'camera', t: 'Add photos', main: 1, tap: () => go('pose') }], 64),
   make: (p) => {
-    const two1 = choice(['Photos', 'Muscle map'], side1, (i) => { side1 = i; p.roll.scrollTop = 0; put(true); }), a = make('<div class="pb-fl"></div>'), b = make('<div class="pb-fl"></div>'); let film = null, every = 0, keyP = '';
+    const two1 = choice(['Progress photos', 'Muscle map'], side1, (i) => { side1 = i; p.roll.scrollTop = 0; put(true); }), a = make('<div class="pb-fl"></div>'), b = make('<div class="pb-fl"></div>'); let film = null, every = 0, keyP = '';
     const put = (turn) => {
       a.hidden = side1 === 1; b.hidden = side1 === 0; p.foot && veil1(p.foot, side1 === 1); p.roll.classList.toggle('low', side1 === 0);
       if (!side1) { const now = JSON.stringify([SHOTS.map((x) => [x.d, !!x.f, !!x.s, !!x.b, (x.f || '').length]), me.unit, me.every, D, me.w]); if (now !== keyP) { keyP = now; a.replaceChildren(heroP(), remindRow(), ...SHOTS.flatMap((x, i) => [i ? make(`<div class="pb-gap"><i></i><span>${apart(SHOTS[i - 1].d, x.d)}</span><i></i></div>`) : null, dayBlock(x)]).filter(Boolean)); if (flash) { const t = $(`[data-sh="${flash}"]`, a); flash = null; if (t) after(() => bump(t, .7, .5), 260); } } }

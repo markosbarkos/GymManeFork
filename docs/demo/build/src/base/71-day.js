@@ -1,7 +1,11 @@
 /* the day: easier, later, or paused. Each shows at once on the page, and History can take it back */
 const PLAN = { easy: ['feather', '#3DDC84', 'Easy today'], moved: ['cal', '#6FB6FF', 'Moved'], sick: ['heart', '#FF7B7B', 'Paused'] };
 let plan = null, extra = 0, D = 0;
-const dateOf = (d) => { const x = new Date(); x.setDate(x.getDate() + d); return x; }, dayName = (d) => d === D ? 'Today' : d === D + 1 ? 'Tomorrow' : dateOf(d).toLocaleDateString('en-US', { weekday: 'long' });
+/* a day begins at dayFrom (minutes) and not at midnight: what comes before still belongs to the day before. That is decided as the app opens, and every day keeps its date from then on: a later change never moves what is there.
+   At first it is what Auto had found when the app was last open (settings-a keeps it) */
+let dayFrom = 402; const early = () => { const t = new Date(); return t.getHours() * 60 + t.getMinutes() < dayFrom ? 1 : 0; }, day0 = new Date(); day0.setDate(day0.getDate() - early());
+const beginAt = (m) => { const was = early(); dayFrom = m; const by = was - early(); if (by > 0) nextDay(); if (by < 0) { D--; clearPlan(); paintAll(); news1('log'); } };
+const dateOf = (d) => { const x = new Date(day0); x.setDate(x.getDate() + d); return x; }, dayName = (d) => d === D ? 'Today' : d === D + 1 ? 'Tomorrow' : dateOf(d).toLocaleDateString('en-US', { weekday: 'long' });
 const showPlan = () => {
   const easy = !!plan && plan.kind === 'easy'; $$('.ez').forEach((e) => { if (e.hidden === easy) { e.hidden = !easy; if (easy && !still.matches) bump(e, .5, .5); } }); $$('[data-do=day]').forEach((b) => b.classList.toggle('lit', easy));
   mood = !plan ? '' : plan.kind === 'easy' ? '' : plan.kind === 'moved' ? dayName(plan.to) : 'Paused';

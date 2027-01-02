@@ -1,9 +1,9 @@
-#deep{position:absolute;inset:0;pointer-events:none}#deep>*{pointer-events:auto}
+.bhold{flex:none;height:1px}#deep{position:absolute;inset:0;pointer-events:none}#deep>*{pointer-events:auto}
 .page.deep{background:var(--bg) radial-gradient(#1b1b1b 1.2px,transparent 1.4px) 0 0/26px 26px;overflow:visible;will-change:transform;box-shadow:-30px 0 60px #0007;padding-bottom:0}
 .veil{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none!important}.veil[hidden]{display:none}
 .deep .roll{padding-bottom:22px}.deep .roll.low{padding-bottom:10px}.flow{display:flex;flex-direction:column;gap:10px}.flow>.lab{padding:10px 8px 0}.flow>.lab:first-child{padding-top:2px}.flow>.stack+.stack{margin-top:0}
 .foot{flex:none;padding:0 0 12px;display:flex;flex-direction:column;gap:8px}.sfoot{flex:none;margin-top:14px;display:flex;flex-direction:column;gap:8px}.sheet .body>.stack+.stack,.sheet .body>.stack+.seg,.sheet .body>.seg+.stack{margin-top:10px}.shr{display:flex;gap:8px;align-items:center}
-.sheet .body>.lab:first-child{padding-top:0}.say{color:#C9CECB;padding:0 8px 4px}.sheet .body:has(>.say:first-child){border-radius:8px}
+.sheet .body>.lab:first-child{padding-top:0}.say{color:#C9CECB;padding:0 8px 4px}
 .v{color:var(--mut);font-weight:800;text-align:right;flex:none!important;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row>.v+.car{margin-left:-4px}
 .btns2{--r:30px;--h:60px}.btns2 .big{height:var(--h);display:flex;align-items:center;justify-content:center;gap:9px;transition:background .2s,color .2s}.btns2 .only{flex:0 0 calc(var(--h) + 14px)}.btns2 [aria-disabled=true]{background:#2a302d;color:#7c8681;cursor:default}
 .cps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none;margin:0 -12px;padding:0 12px;touch-action:pan-x}.sheet .cps{margin:0 -14px;padding:0 14px}.cps button{height:44px;padding:0 17px;border-radius:22px;background:var(--up);font-weight:800;white-space:nowrap;flex:none;display:flex;align-items:center;gap:7px;transition:background .2s,color .2s}.sheet .cps button{background:var(--soft)}.cps [aria-pressed=true]{background:#fff!important;color:#0A0A0A}
