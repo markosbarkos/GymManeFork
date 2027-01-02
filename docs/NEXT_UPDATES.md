@@ -379,6 +379,11 @@ Both are the owner's own ideas of 2027-01-02, for after the report about the dem
 - **Your plan and your course together on Home** (slide 5): the owner finds it worth thinking about, but it changes the look a lot.
 - **A shopping list with the code scanner** (the owner's idea on 2027-01-02).
 
+### 35. Weights: look at all of it again, together with the owner
+The owner on 2027-01-02: everything about weights gets reviewed again. While using the app they could not really pick their own options at one place (they do not remember where): change the weight, change the dumbbells and so on, depending on the exercise. **They will say more. Do not decide or build anything here before that.**
+
+*Open, belongs to it:* a heavy day and a light day with the same exercise and the same reps (5 x 100 kg and 5 x 60 kg) share one weight now, so the light day is asked for 100 kg. Claude's advice: a light day keeps its own weight.
+
 ## Ideas from the long coach test (by Claude, not asked for)
 
 They came up while testing the course and were left out, because they are new functions or need a decision.
