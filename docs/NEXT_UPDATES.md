@@ -364,7 +364,7 @@ The owner on 2027-01-02, after the slides with ten ideas. **Yes, but not yet:** 
 - **How much time today** (4): 5, 10, 15 or 30 minutes. "You have to account for time to body workout: how much strength can we really get going within that much time?" So it does not just cut the list: it picks what gives the most strength in those minutes.
 - **Go easy on** knees, back, shoulders ... (6): "actually really good". The course swaps the hard moves.
 - **What got better** (7): one page that shows it.
-- **Welcome back** (9): lighter after a long break.
+- **Welcome back** (9): lighter after a long break. **How many levels one goes back depends on how many workouts were missed** (the owner on 2027-01-02), no fixed 20 steps any more. The rule in the demo: the first week costs nothing. After it, every level's worth of missed planned workouts is one level back. With 3 workouts a week and 4 for a level: 5 weeks away is 3 levels, 3 months is 9. Never below level 1, and "As before" brings everything back. This replaces the fixed steps of `missed()` in `lib/services/course.dart`.
 - **Everyday food** (10): burrito, burger, pizza, and an own dish stays one line. Only as long as it stays simple.
 
 **Taken out by the owner on 2027-01-02, do not suggest again:** "Beat last time" (3), "Pick a plan in one look" (8) and the smaller wishes of the test people, except the run without an end, which became Endless mode (33).
