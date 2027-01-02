@@ -17,6 +17,8 @@ Sorted from easy to hard. After each round the owner tests, then the easiest one
 2. **all repairs** of the six rounds of test people and the four big repairs after them. They are finished in the code and do not get an APK of their own
 3. **the features the owner said yes to** (32 and 33), first in the demo, then in the app, in the same look and with the same kind of movement
 
+**How it is built:** [`plans/1.2.1-workflow.md`](plans/1.2.1-workflow.md): who does what, the order, the board, the rules.
+
 **No old fault comes back:** every page that is built anew is checked against its part of [`QA_PEOPLE.md`](QA_PEOPLE.md), line by line, and the tests that came with the repairs stay. The new features are tested the same way as the old ones.
 
 **The owner's order (new on 2027-01-01, the same as at the top of the board).** First the finished demo goes into the real app (no new redesign: the demo is the design), everything else comes with it or after it.
